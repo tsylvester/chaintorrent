@@ -180,7 +180,6 @@ mod mock;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_outcomes;
 mod store_ops;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -233,17 +232,14 @@ pub use self::mock::{
     build_reconciled_port_execution, build_reconciled_settled_replay, mock_reconcile_lifecycle,
 };
 
-use tracing::Instrument;
-
 use self::engine::execute_reconcile;
-use self::telemetry::{build_reconcile_span, emit_reconcile_outcome_event};
 
 /// Asynchronous four-slot reconciliation entrypoint reclaiming lapsed `FencingToken` stage leases across single-instance locks, OS daemon services, and provisional saga completions.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, SI-06, IC-03, BRANCH-RECONCILE-ZERO-TIMESTAMP-OR-BATCH-REFUSAL
+/// // Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-RECONCILE-ZERO-TIMESTAMP-OR-BATCH-REFUSAL@v2
 /// // Contract: reconcile_lifecycle matches LifecycleReconcileFn and fails closed on zero observation timestamp before touching the store or ILifecyclePort.
 /// // Arrange: empty LifecycleReconcileDeps, valid Systemd StartService LifecycleReconcileParams, and a payload with observed_at_unix_millis = 0.
 /// // Act: invoke reconcile_lifecycle through LifecycleReconcileFn and poll the ready Send future.
@@ -372,15 +368,8 @@ pub fn reconcile_lifecycle<'a>(
     params: LifecycleReconcileParams,
     payload: LifecycleReconcilePayload,
 ) -> LifecycleReconcileFuture<'a> {
-    let span = build_reconcile_span(&params, &payload);
-    let started_at_unix_millis = payload.observed_at_unix_millis;
-    Box::pin(
-        async move {
-            let mut latest_observed = started_at_unix_millis;
-            let result = execute_reconcile(deps, params, payload, &mut latest_observed).await;
-            emit_reconcile_outcome_event(&result, started_at_unix_millis, latest_observed);
-            result
-        }
-        .instrument(span),
-    )
+    Box::pin(async move {
+        let mut latest_observed = payload.observed_at_unix_millis;
+        execute_reconcile(deps, params, payload, &mut latest_observed).await
+    })
 }

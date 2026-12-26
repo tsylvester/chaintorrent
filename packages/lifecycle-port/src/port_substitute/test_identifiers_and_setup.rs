@@ -50,7 +50,7 @@ use crate::port_substitute::{
     build_prepared_lifecycle_contract_subject,
 };
 
-/// Covers: SI-06, IC-03, XA-03, BRANCH-CLOSED-SET-ORDER
+/// Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: ALL slices of LifecycleSubstituteState, LifecyclePortContractFaultMode, and LifecyclePortContractCheck are strictly ascending under Ord, and ordered records compare deterministically.
 /// Arrange: reversed ALL slices and pairs of LifecycleSubstituteInstanceId, LifecycleHostUnitKey, LifecyclePortContractParams, and LifecyclePortContractReport.
 /// Act: collect reversed ALL slices into BTreeSet and compare ordered record pairs.
@@ -154,7 +154,7 @@ fn closed_sets_and_ordered_records_maintain_strict_total_order() {
     assert!(report_low < report_high);
 } // closed_sets_and_ordered_records_maintain_strict_total_order
 
-/// Covers: SI-06, IC-03, XA-03, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING
+/// Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING
 /// Contract: every closed variant of LifecycleSubstituteState, LifecyclePortContractFaultMode, and LifecyclePortContractCheck maps to a distinct lowercase snake-case spelling matching Display, and LifecycleSubstituteInstanceId projects get() and Display.
 /// Arrange: all variants of the three closed enums and LifecycleSubstituteInstanceId(42).
 /// Act: collect name() and Display strings across every variant and project instance_id.get() and Display.
@@ -244,7 +244,7 @@ fn closed_identifiers_and_instance_id_spellings_are_distinct_and_canonical() {
     assert_eq!(id42.to_string(), "42");
 } // closed_identifiers_and_instance_id_spellings_are_distinct_and_canonical
 
-/// Covers: SI-06, IC-03, XA-03, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE
+/// Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE
 /// Contract: Debug and Display across substitute, factory, subject, contract deps, and error types render metadata and closed descriptors alone with zero raw secret bytes.
 /// Arrange: fingerprint_check containing recognizable ASCII secret markers wrapped into substitute params, substitute, factory params, factory, from-factory params, prepared subject, contract deps, and all four error types.
 /// Act: format every value with Debug and error types with Display.
@@ -349,7 +349,7 @@ fn debug_and_display_outputs_omit_raw_secret_bytes() -> Result<(), Box<dyn Error
     Ok(())
 } // debug_and_display_outputs_omit_raw_secret_bytes
 
-/// Covers: SI-06, IC-03, XA-03, BRANCH-ERROR-SOURCE-DELEGATION
+/// Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-ERROR-SOURCE-DELEGATION
 /// Contract: Error::source delegates to typed inner errors on wrapping variants of LifecycleSubstituteSetupError, LifecycleSubstituteMemberError, and LifecyclePortContractError and returns None on local variants and LifecycleSubstituteControlError.
 /// Arrange: wrapping and local variants across all four error enums.
 /// Act: inspect source() and attempt downcast_ref to the expected inner error types.

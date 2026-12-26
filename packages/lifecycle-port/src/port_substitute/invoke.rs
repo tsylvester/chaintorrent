@@ -1,9 +1,6 @@
 //! [`ILifecyclePort`] implementation for [`LifecyclePortSubstitute`] with synchronous single-mutex critical sections that never span `.await`.
 
-use std::time::Instant;
-
 use boundary_wrappers::single_use_wrapper::{SingleUseCommitMode, SingleUseCommitParams};
-use tracing::Instrument;
 
 use crate::acceptance::LifecycleAcceptedForms;
 use crate::declaration::{
@@ -33,10 +30,6 @@ use super::invoke_store::{map_store_error, reconstruct_authorization_from_recove
 use super::invoke_store_dispatch::{
     ObservedConflictSettlementInput, SettleStageParams, call_store_settle_observed_conflict,
     call_store_settle_output,
-};
-use super::invoke_telemetry::{
-    emit_lease_ttl_setting_event, emit_substitute_error_event, emit_substitute_success_event,
-    make_invoke_span,
 };
 
 pub(super) fn box_err(spec: LifecycleErrorSpec) -> Box<LifecycleError> {
@@ -71,24 +64,7 @@ impl ILifecyclePort for LifecyclePortSubstitute {
         params: LifecyclePortParams,
         payload: LifecyclePayload,
     ) -> LifecycleCallFuture<'a> {
-        let operation = params.plan_params.operation();
-        let span = make_invoke_span(
-            self.declaration.identifier(),
-            operation,
-            payload.idempotency_key,
-        );
-        Box::pin(
-            async move {
-                let started_at = Instant::now();
-                let outcome = self.invoke_inner(params, payload).await.map_err(|err| *err);
-                match &outcome {
-                    Ok(_) => emit_substitute_success_event(started_at),
-                    Err(err) => emit_substitute_error_event(err, started_at),
-                }
-                outcome
-            }
-            .instrument(span),
-        )
+        Box::pin(async move { self.invoke_inner(params, payload).await.map_err(|err| *err) })
     }
 }
 
@@ -321,7 +297,7 @@ impl LifecyclePortSubstitute {
             }
         };
 
-        let (outcome_view, observed_expiry) = {
+        let outcome_view = {
             let guard = lock_state(&self.shared_state);
             match (inspection_op, &cmd_view) {
                 (
@@ -329,12 +305,7 @@ impl LifecyclePortSubstitute {
                     LifecycleCommandView::SingleInstanceLock(lock_cmd),
                 ) => {
                     let result = inspect_lock_locked(&guard, self.instance_id, lock_cmd);
-                    (
-                        LifecycleOutcomeView::LockOutcome(result.outcome_view),
-                        result
-                            .observed_expiry
-                            .map(|exp| (exp, guard.current_unix_millis)),
-                    )
+                    LifecycleOutcomeView::LockOutcome(result.outcome_view)
                 }
                 (
                     LifecycleInspectionOperation::InspectService,
@@ -356,7 +327,7 @@ impl LifecyclePortSubstitute {
                                 unconsumed_authorization: None,
                             })
                         })?;
-                    (LifecycleOutcomeView::ServiceOutcome(svc_view), None)
+                    LifecycleOutcomeView::ServiceOutcome(svc_view)
                 }
                 (
                     LifecycleInspectionOperation::InspectLock,
@@ -376,10 +347,6 @@ impl LifecyclePortSubstitute {
                 }
             }
         };
-
-        if let Some((expiry, observed_at)) = observed_expiry {
-            emit_lease_ttl_setting_event(inspection_op.into_operation_kind(), expiry, observed_at);
-        }
 
         let outcome = LifecycleOutcomeProduct::try_new(LifecycleOutcomeProductConstructorParams {
             form_descriptor: accepted_forms.computed_outcome_form,

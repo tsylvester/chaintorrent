@@ -43,7 +43,7 @@ use super::test_harness::{
     BASE_UNIX_MILLIS, LEASE_DURATION_MILLIS, advance_store_clock, poll_ready,
     seed_in_flight_stage_lease,
 };
-use super::test_port_harness::{RecordingSubscriber, ScriptedLifecyclePort};
+use super::test_port_harness::ScriptedLifecyclePort;
 use super::{
     LifecycleFingerprintCheckOverrides, LifecycleInspectTargetOverrides,
     LifecycleReconcileDepsOverrides, LifecycleReconcileError, LifecycleReconcileMemberOverrides,
@@ -54,13 +54,13 @@ use super::{
     build_lifecycle_reconcile_payload, reconcile_lifecycle,
 };
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-RECONCILE-LAPSED-SUMMARY-CUSTODY-OR-FINGERPRINT-MISMATCH
-/// Contract: lapsed stage records emit "timing_policy.lease_duration_millis" and fail closed on custody slot count/form mismatch, expected_fingerprint mismatch, or command-only fingerprint_check mismatch on Absent-authorization stages ahead of OS port calls.
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-RECONCILE-LAPSED-SUMMARY-CUSTODY-OR-FINGERPRINT-MISMATCH@v2
+/// Contract: lapsed stage records fail closed on custody slot count/form mismatch, expected_fingerprint mismatch, or command-only fingerprint_check mismatch on Absent-authorization stages ahead of OS port calls.
 /// Arrange: lapsed stage leases with (a) unexpected custody slot vs Absent plan, (b) mismatched RawWrapper descriptor vs Required plan, (c) mismatched expected_fingerprint, and (d) mismatched command-only fingerprint_check on an Absent plan.
-/// Act: invoke reconcile_lifecycle across all four mismatches under a recording tracing subscriber.
-/// Assert: returns CustodySlotMismatch or RecordedFingerprintMismatch, emits "timing_policy.lease_duration_millis", and invokes ILifecyclePort zero times.
+/// Act: invoke reconcile_lifecycle across all four mismatches.
+/// Assert: returns CustodySlotMismatch or RecordedFingerprintMismatch and invokes ILifecyclePort zero times.
 #[test]
-fn reconcile_refuses_lapsed_custody_and_fingerprint_mismatches_and_emits_lease_event() {
+fn reconcile_refuses_lapsed_custody_and_fingerprint_mismatches() {
     // Arrange
     let substitute = build_idempotency_store_port_substitute(
         IdempotencyStorePortSubstituteConstructorParamsOverrides {
@@ -279,25 +279,19 @@ fn reconcile_refuses_lapsed_custody_and_fingerprint_mismatches_and_emits_lease_e
         ))),
         ..Default::default()
     });
-    let capture = RecordingSubscriber::new_capture();
-
     // Act
-    let (extra_res, desc_res, expected_fp_res, cmd_fp_res) =
-        tracing::subscriber::with_default(capture.subscriber, || {
-            let r1 = poll_ready(reconcile_lifecycle(
-                &deps,
-                absent_params.clone(),
-                extra_payload,
-            ));
-            let r2 = poll_ready(reconcile_lifecycle(&deps, required_params, desc_payload));
-            let r3 = poll_ready(reconcile_lifecycle(
-                &deps,
-                absent_params.clone(),
-                expected_fp_payload,
-            ));
-            let r4 = poll_ready(reconcile_lifecycle(&deps, absent_params, cmd_fp_payload));
-            (r1, r2, r3, r4)
-        });
+    let extra_res = poll_ready(reconcile_lifecycle(
+        &deps,
+        absent_params.clone(),
+        extra_payload,
+    ));
+    let desc_res = poll_ready(reconcile_lifecycle(&deps, required_params, desc_payload));
+    let expected_fp_res = poll_ready(reconcile_lifecycle(
+        &deps,
+        absent_params.clone(),
+        expected_fp_payload,
+    ));
+    let cmd_fp_res = poll_ready(reconcile_lifecycle(&deps, absent_params, cmd_fp_payload));
 
     // Assert
     assert_eq!(
@@ -337,10 +331,4 @@ fn reconcile_refuses_lapsed_custody_and_fingerprint_mismatches_and_emits_lease_e
         )))
     );
     assert_eq!(port.call_count(), 0);
-    let captured = capture.events.lock().expect("lock events");
-    assert!(
-        captured
-            .iter()
-            .any(|e| e.name == "timing_policy.lease_duration_millis")
-    );
-} // reconcile_refuses_lapsed_custody_and_fingerprint_mismatches_and_emits_lease_event
+} // reconcile_refuses_lapsed_custody_and_fingerprint_mismatches

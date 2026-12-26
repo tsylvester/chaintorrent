@@ -57,7 +57,7 @@ use super::{
     build_reconciled_settled_replay, mock_reconcile_lifecycle,
 };
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: ALL slices on LifecycleHostObservationKind and LifecycleReconcileResolutionKind are strictly ascending under Ord and parameterized records order deterministically by variant then fields.
 /// Arrange: reversed ALL slices, representative LifecycleUnresolvableReason variants and same-variant single-field pairs, and two LifecycleReconcileParams differing in lifecycle_member.
 /// Act: collect reversed sets into BTreeSet and compare parameterized records under Ord.
@@ -150,7 +150,7 @@ fn closed_sets_and_params_maintain_strict_total_order() {
     assert_eq!(params_sorted, vec![params_systemd, params_launchd]);
 } // closed_sets_and_params_maintain_strict_total_order
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-IDENTIFIER-SPELLING-AND-PROJECTIONS
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-IDENTIFIER-SPELLING-AND-PROJECTIONS
 /// Contract: closed observation and resolution enums map to distinct lowercase snake-case spellings and Display, LifecycleUnresolvableReason formats canonical .name() spellings, and LifecycleReconcileSuccessReturn::resolution_kind projects every arm.
 /// Arrange: all LifecycleHostObservationKind, LifecycleReconcileResolutionKind, LifecycleUnresolvableReason, and LifecycleReconcileSuccessReturn variants.
 /// Act: evaluate name(), Display::to_string(), and resolution_kind().
@@ -245,7 +245,7 @@ fn identifiers_format_canonical_spellings_and_project_resolution_kinds() {
     assert_eq!(DEFAULT_RECONCILE_SCAN_BATCH_LIMIT, 64_u16);
 } // identifiers_format_canonical_spellings_and_project_resolution_kinds
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-DEBUG-DISPLAY-AND-ERROR-RECOVERY
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-DEBUG-DISPLAY-AND-ERROR-RECOVERY
 /// Contract: Debug redacts secret/key bytes and adapter private state, Display stays secret-free, Error::source delegates on inner errors and returns None on local validation variants, and error extractors recover IdempotencyStoreError and LifecycleError unchanged.
 /// Arrange: a non-Debug ILifecyclePort with private sentinel, LifecycleFingerprintCheck with sentinel secret/key bytes, all validation error source/non-source variants, and all four LifecycleReconcileError arms.
 /// Act: format Debug and Display, inspect Error::source and borrowing extractors, and move inner errors via consuming extractors.
@@ -448,7 +448,7 @@ fn debug_display_error_source_and_recovery_stay_secret_free_and_intact() {
     let _member_type_check: LifecycleReconcileMember = member;
 } // debug_display_error_source_and_recovery_stay_secret_free_and_intact
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-TEST-SUPPORT-BUILDERS-AND-FUNCTION-MOCK
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-TEST-SUPPORT-BUILDERS-AND-FUNCTION-MOCK
 /// Contract: test-support builders supply valid owned defaults/overrides and mock_reconcile_lifecycle implements LifecycleReconcileFn aligning outcome form with params and stage_key.
 /// Arrange: default and overridden builders for every reconcile struct/enum, plus Lock and Service stage plans handed to mock_reconcile_lifecycle.
 /// Act: build fixtures and invoke mock_reconcile_lifecycle through LifecycleReconcileFn for both DaemonService and SingleInstanceLock stage plans.

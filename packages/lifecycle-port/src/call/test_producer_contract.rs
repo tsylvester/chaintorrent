@@ -26,7 +26,7 @@ use super::{
     build_lifecycle_registered_member, run_lifecycle_producer_contract,
 };
 
-/// Covers: SI-06, IC-03, BRANCH-PRODUCER-CONTRACT-PRECONDITION-REFUSAL
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-PRODUCER-CONTRACT-PRECONDITION-REFUSAL
 /// Contract: run_lifecycle_producer_contract refuses zero and above-maximum cases_per_form with CasesPerFormOutOfBounds and refuses missing or miskeyed member registrations with UnregisteredContractMember ahead of any port call.
 /// Arrange: valid Systemd deps, empty deps, miskeyed deps (Launchd declaration under Systemd key), and params with cases_per_form = 0, MAX + 1, and valid count = 1.
 /// Act: invoke run_lifecycle_producer_contract across zero cases, over-max cases, missing member, and miskeyed member.
@@ -129,7 +129,7 @@ fn producer_contract_refuses_precondition_violations() -> Result<(), Box<dyn std
     Ok(())
 } // producer_contract_refuses_precondition_violations
 
-/// Covers: SI-06, IC-03, BRANCH-PRODUCER-CONTRACT-REGRESSION-CASE-INVALID
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-PRODUCER-CONTRACT-REGRESSION-CASE-INVALID
 /// Contract: run_lifecycle_producer_contract validates all regression cases in payload order ahead of invoking call_lifecycle, returning InvalidRegressionCase for Absent-slot bytes, None-bytes explicit wrapper form, and single-use wrapper constructor refusal.
 /// Arrange: Normal Systemd deps plus three invalid regression cases covering Absent-slot with raw_authorization_bytes, authorization_single_use_form without raw_authorization_bytes, and mismatched declared_byte_length on explicit single_use_form.
 /// Act: invoke run_lifecycle_producer_contract for each invalid regression case.
@@ -229,7 +229,7 @@ fn producer_contract_refuses_invalid_regression_cases_before_dispatch()
     Ok(())
 } // producer_contract_refuses_invalid_regression_cases_before_dispatch
 
-/// Covers: SI-06, IC-03, BRANCH-PRODUCER-CONTRACT-VIOLATION
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-PRODUCER-CONTRACT-VIOLATION
 /// Contract: run_lifecycle_producer_contract detects unexpected call failures and malformed/wrong-form outcomes, capturing a reproducible minimal LifecycleContractRegressionCase that replays cleanly into the same failure.
 /// Arrange: Systemd deps configured with FailOperation(InstallService) and EmitWrongOutcomeForm, with cases_per_form = 1.
 /// Act: invoke run_lifecycle_producer_contract on each faulty port, then replay the captured minimal_case back into run_lifecycle_producer_contract.
@@ -332,7 +332,7 @@ fn producer_contract_detects_violations_and_captures_reproducible_regression_cas
     Ok(())
 } // producer_contract_detects_violations_and_captures_reproducible_regression_case
 
-/// Covers: SI-06, IC-03, BRANCH-PRODUCER-CONTRACT-SUCCESS
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-PRODUCER-CONTRACT-SUCCESS
 /// Contract: run_lifecycle_producer_contract replays valid regression cases and executes seeded proptest cycles across every accepted form and operation in lifecycle prerequisite sequence, verifying outcome receipt decoding, inherited fields, and SettledOutputSlot round-trip conformance.
 /// Arrange: Normal Systemd deps, cases_per_form = 2, and one valid persisted regression fixture.
 /// Act: invoke run_lifecycle_producer_contract and inspect the returned LifecycleProducerContractSuccessReturn.

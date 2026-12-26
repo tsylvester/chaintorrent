@@ -59,7 +59,7 @@ use super::{
     build_lifecycle_reconcile_payload, reconcile_lifecycle,
 };
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-RECONCILE-HOST-UNRESOLVABLE-ESCALATION
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-RECONCILE-HOST-UNRESOLVABLE-ESCALATION
 /// Contract: Failed runtime state on non-cleanup/non-restart operations and transitional Starting/Stopping states classify as UnresolvableState and return EscalationRequired without mutating the store.
 /// Arrange: lapsed StartService stage lease inspected as Failed, Starting, and Stopping.
 /// Act: invoke reconcile_lifecycle for each observed state.
@@ -232,7 +232,7 @@ fn reconcile_escalates_failed_and_transitional_host_runtime_states() {
     assert_eq!(port.call_count(), 3);
 } // reconcile_escalates_failed_and_transitional_host_runtime_states
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-RECONCILE-HOST-APPLIED-DIRECT-SETTLEMENT
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-RECONCILE-HOST-APPLIED-DIRECT-SETTLEMENT
 /// Contract: when InspectService or InspectLock proves the target mutation already settled on the host, reconciliation re-encodes the outcome with computed provisional flag, advances the fencing token via ResumeStageByKey, commits OutputProducts via SettleStageOutcome, and scrubs custodied single-use inputs without re-running the mutation.
 /// Arrange: (a) lapsed Compensable InstallService with Required authorization custody observing ProvisionalPendingFinalize, and (b) lapsed AcquireLock observing HeldByCaller at lapsed_fencing_token.
 /// Act: invoke reconcile_lifecycle on both lapsed stages, then invoke reconcile_lifecycle a second time on the InstallService key to prove durable settlement replay.

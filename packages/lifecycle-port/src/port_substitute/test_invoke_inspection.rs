@@ -42,7 +42,7 @@ use crate::port_substitute::{
     build_lifecycle_simulated_lock_entry, build_lifecycle_simulated_service_entry,
 };
 
-/// Covers: SI-06, IC-03, BRANCH-INVOKE-READ-ONLY-INSPECTION
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-INVOKE-READ-ONLY-INSPECTION@v2
 /// Contract: InspectLock and InspectService read host tables without store calls or mutations, reporting live/competing/expired locks, uninstalled/installed/wedged services, and re-encoded MerkleRootProducts under any requested MerkleCodecKind.
 /// Arrange: primary and peer substitute handles, seeded lock entry with 1_000 ms TTL, and seeded service entry inspected under both FieldFrame and EvmAbi codecs plus WedgedFailedRuntimeForEscalation.
 /// Act: invoke InspectLock from primary, peer, distinct principal, and after TTL expiry, and invoke InspectService before seed, after seed under FieldFrame and EvmAbi, and while wedged.

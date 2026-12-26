@@ -25,7 +25,6 @@ use super::interface_substitute::SubstituteHostState;
 
 pub(super) struct LockInspectionResult {
     pub(super) outcome_view: LifecycleLockOutcomeView,
-    pub(super) observed_expiry: Option<u64>,
 }
 
 pub(super) struct HostConflictObservation {
@@ -144,7 +143,6 @@ pub(super) fn inspect_lock_locked(
                     fencing_token: cmd.fencing_token,
                     observed_at_unix_millis: now,
                 },
-                observed_expiry: Some(entry.lease_expires_at_unix_millis),
             };
         }
         let applies = match cmd.lock_scope {
@@ -171,7 +169,6 @@ pub(super) fn inspect_lock_locked(
                     fencing_token: entry.fencing_token,
                     observed_at_unix_millis: now.max(entry.acquired_at_unix_millis),
                 },
-                observed_expiry: None,
             };
         }
     }
@@ -187,7 +184,6 @@ pub(super) fn inspect_lock_locked(
             fencing_token: cmd.fencing_token,
             observed_at_unix_millis: now,
         },
-        observed_expiry: None,
     }
 }
 

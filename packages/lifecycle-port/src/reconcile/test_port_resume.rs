@@ -49,7 +49,7 @@ use super::{
     build_lifecycle_reconcile_params, build_lifecycle_reconcile_payload, reconcile_lifecycle,
 };
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-RECONCILE-RESUME-THROUGH-PORT-ERROR, BRANCH-RECONCILE-RESUME-THROUGH-PORT-AND-SETTLE
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-RECONCILE-RESUME-THROUGH-PORT-ERROR, BRANCH-RECONCILE-RESUME-THROUGH-PORT-AND-SETTLE
 /// Contract: PendingExecution or ResumeByKeyOnly dispatches ILifecyclePort::invoke(ResumeByKey), surfacing port errors verbatim, confirming store settlement when the port already settled, and committing SettleStageOutcome when the port left the store unsettled.
 /// Arrange: three lapsed StartService stage leases: (a) port returns LiveLeaseConflict error, (b) port settles the store record itself and returns valid outcome, and (c) port returns valid outcome without settling the store record.
 /// Act: invoke reconcile_lifecycle across all three stages.

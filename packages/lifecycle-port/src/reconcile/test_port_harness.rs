@@ -1,8 +1,8 @@
-//! Test-local scripted [`ILifecyclePort`] and `tracing::Subscriber` recorder for [`super`].
+//! Test-local scripted [`ILifecyclePort`] for [`super`].
 
 use std::collections::{BTreeMap, VecDeque};
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, Once};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use boundary_wrappers::idempotency_primitives::{
     InputFingerprint, SettlementOutcomeRecordVersion, StageIdempotencyKey,
@@ -23,11 +23,6 @@ use idempotency_store_port::port::{
     IdempotencyStoreInput, IdempotencyStoreOutput, IdempotencyStorePayload,
 };
 use idempotency_store_port::port_substitute::IdempotencyStorePortSubstitute;
-use tracing::field::{Field, Visit};
-use tracing::level_filters::LevelFilter;
-use tracing::span::{Attributes, Id, Record};
-use tracing::subscriber::Interest;
-use tracing::{Event, Metadata, Subscriber};
 
 use crate::declaration::{
     LifecycleAuthorizationSlotForm, LifecycleFamilyOutput, LifecycleOperationKind,
@@ -212,157 +207,4 @@ impl ILifecyclePort for ScriptedLifecyclePort {
             }
         }
     }
-}
-
-#[derive(Clone, Debug)]
-pub(super) struct CapturedRecord {
-    pub(super) name: String,
-    pub(super) fields: BTreeMap<String, String>,
-}
-
-#[derive(Default)]
-struct FieldCollector {
-    fields: BTreeMap<String, String>,
-}
-
-impl Visit for FieldCollector {
-    fn record_debug(&mut self, field: &Field, value: &dyn std::fmt::Debug) {
-        self.fields
-            .insert(field.name().to_owned(), format!("{value:?}"));
-    }
-
-    fn record_str(&mut self, field: &Field, value: &str) {
-        self.fields
-            .insert(field.name().to_owned(), value.to_owned());
-    }
-
-    fn record_u64(&mut self, field: &Field, value: u64) {
-        self.fields
-            .insert(field.name().to_owned(), value.to_string());
-    }
-
-    fn record_bool(&mut self, field: &Field, value: bool) {
-        self.fields
-            .insert(field.name().to_owned(), value.to_string());
-    }
-}
-
-struct IdleInterestSubscriber;
-
-impl Subscriber for IdleInterestSubscriber {
-    fn register_callsite(&self, _metadata: &'static Metadata<'static>) -> Interest {
-        Interest::sometimes()
-    }
-
-    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
-        false
-    }
-
-    fn max_level_hint(&self) -> Option<LevelFilter> {
-        Some(LevelFilter::TRACE)
-    }
-
-    fn new_span(&self, _span: &Attributes<'_>) -> Id {
-        Id::from_u64(1)
-    }
-
-    fn record(&self, _span: &Id, _values: &Record<'_>) {}
-
-    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
-
-    fn event(&self, _event: &Event<'_>) {}
-
-    fn enter(&self, _span: &Id) {}
-
-    fn exit(&self, _span: &Id) {}
-}
-
-static IDLE_INTEREST_ANCHOR: Once = Once::new();
-
-fn ensure_idle_interest_anchor() {
-    IDLE_INTEREST_ANCHOR.call_once(|| {
-        let _ = tracing::subscriber::set_global_default(IdleInterestSubscriber);
-    });
-}
-
-pub(super) struct RecordingSubscriber {
-    next_id: AtomicU64,
-    spans: Arc<Mutex<Vec<CapturedRecord>>>,
-    events: Arc<Mutex<Vec<CapturedRecord>>>,
-}
-
-pub(super) struct CapturedTrace {
-    pub(super) subscriber: RecordingSubscriber,
-    pub(super) spans: Arc<Mutex<Vec<CapturedRecord>>>,
-    pub(super) events: Arc<Mutex<Vec<CapturedRecord>>>,
-}
-
-impl RecordingSubscriber {
-    pub(super) fn new_capture() -> CapturedTrace {
-        ensure_idle_interest_anchor();
-        let spans = Arc::new(Mutex::new(Vec::new()));
-        let events = Arc::new(Mutex::new(Vec::new()));
-        CapturedTrace {
-            subscriber: Self {
-                next_id: AtomicU64::new(1),
-                spans: Arc::clone(&spans),
-                events: Arc::clone(&events),
-            },
-            spans,
-            events,
-        }
-    }
-}
-
-impl Subscriber for RecordingSubscriber {
-    fn register_callsite(&self, _metadata: &'static Metadata<'static>) -> Interest {
-        Interest::always()
-    }
-
-    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
-        true
-    }
-
-    fn max_level_hint(&self) -> Option<LevelFilter> {
-        Some(LevelFilter::TRACE)
-    }
-
-    fn new_span(&self, span: &Attributes<'_>) -> Id {
-        let mut collector = FieldCollector::default();
-        span.record(&mut collector);
-        self.spans
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .push(CapturedRecord {
-                name: span.metadata().name().to_owned(),
-                fields: collector.fields,
-            });
-        let raw = self.next_id.fetch_add(1, Ordering::SeqCst);
-        Id::from_u64(raw.max(1))
-    }
-
-    fn record(&self, _span: &Id, _values: &Record<'_>) {}
-
-    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
-
-    fn event(&self, event: &Event<'_>) {
-        let mut collector = FieldCollector::default();
-        event.record(&mut collector);
-        let message = collector
-            .fields
-            .get("message")
-            .cloned()
-            .unwrap_or_else(|| event.metadata().name().to_owned());
-        self.events
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .push(CapturedRecord {
-                name: message,
-                fields: collector.fields,
-            });
-    }
-
-    fn enter(&self, _span: &Id) {}
-
-    fn exit(&self, _span: &Id) {}
 }

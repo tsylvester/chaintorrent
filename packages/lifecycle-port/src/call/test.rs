@@ -31,7 +31,7 @@ use super::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: SI-06, IC-03, BRANCH-REGISTERED-MEMBER-DEBUG-METADATA-ONLY
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-REGISTERED-MEMBER-DEBUG-METADATA-ONLY
 /// Contract: LifecycleRegisteredMember and LifecycleCallDeps are Send + Sync + 'static and format via Debug with registration identifier and declaration metadata alone without requiring Debug on dyn ILifecyclePort or exposing secret state.
 /// Arrange: an opaque non-Debug ILifecyclePort implementer carrying a secret marker string, wrapped inside LifecycleRegisteredMember and LifecycleCallDeps.
 /// Act: format both LifecycleRegisteredMember and LifecycleCallDeps using Debug formatting.
@@ -91,7 +91,7 @@ fn registered_member_and_deps_debug_format_metadata_only_without_adapter_state()
     assert!(!deps_debug.contains("TOP_SECRET_ADAPTER_STATE_MARKER"));
 } // registered_member_and_deps_debug_format_metadata_only_without_adapter_state
 
-/// Covers: SI-06, IC-03, BRANCH-CONTRACT-CHECK-ORDER-AND-SPELLING
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-CONTRACT-CHECK-ORDER-AND-SPELLING
 /// Contract: LifecycleContractCheck::ALL is strictly ascending under derived Ord with 12 distinct canonical snake-case names matching Display, and LifecycleContractError emits secret-free Display diagnostics and delegates Error::source only on declaration_error: Some(_).
 /// Arrange: LifecycleContractCheck::ALL and all seven LifecycleContractError variants including InvalidRegressionCase and OutcomeConformanceFailure with and without declaration_error plus minimal_case carrying a marker nonce.
 /// Act: verify adjacent Ord order, BTreeSet cardinality, name()/Display agreement, Display rendering, and Error::source delegation.
@@ -186,7 +186,7 @@ fn contract_check_order_spellings_and_contract_error_display_and_source() {
     );
 } // contract_check_order_spellings_and_contract_error_display_and_source
 
-/// Covers: SI-06, IC-03, BRANCH-TEST-SUPPORT-BUILDERS-AND-MOCKS
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-TEST-SUPPORT-BUILDERS-AND-MOCKS
 /// Contract: every owned-object builder defaults deterministically and honors overrides, and mock_call_lifecycle, mock_run_lifecycle_producer_contract, and mock_run_lifecycle_consumer_contract match their function-pointer types with zero extra parameters and resolve to valid default success records.
 /// Arrange: default and overridden inputs for all call and contract-runner builders plus function pointers bound to the three standalone mocks.
 /// Act: build fixtures, coerce mocks to LifecycleCallFn, LifecycleProducerContractFn, and LifecycleConsumerContractFn, and poll each mock future.

@@ -27,7 +27,7 @@ use super::{
     build_lifecycle_registered_member, run_lifecycle_consumer_contract,
 };
 
-/// Covers: SI-06, IC-03, BRANCH-CONSUMER-CONTRACT-PRECONDITION-REFUSAL
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-CONSUMER-CONTRACT-PRECONDITION-REFUSAL
 /// Contract: run_lifecycle_consumer_contract refuses zero and above-maximum cases_per_form with CasesPerFormOutOfBounds and refuses missing or miskeyed members with UnregisteredContractMember ahead of any port call.
 /// Arrange: Normal Systemd deps, empty deps, miskeyed deps, and params with cases_per_form = 0, MAX + 1, and 1.
 /// Act: invoke run_lifecycle_consumer_contract across zero cases, over-max cases, missing member, and miskeyed member.
@@ -130,7 +130,7 @@ fn consumer_contract_refuses_precondition_violations() -> Result<(), Box<dyn std
     Ok(())
 } // consumer_contract_refuses_precondition_violations
 
-/// Covers: SI-06, IC-03, BRANCH-CONSUMER-CONTRACT-REGRESSION-CASE-INVALID
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-CONSUMER-CONTRACT-REGRESSION-CASE-INVALID
 /// Contract: run_lifecycle_consumer_contract validates all regression cases in payload order ahead of invoking call_lifecycle or port.invoke, returning InvalidRegressionCase on field-shape conflicts and single-use wrapper constructor refusals.
 /// Arrange: Normal Systemd deps plus invalid regression cases for Absent-slot bytes, None-bytes wrapper form, and wrapper declared_byte_length refusal.
 /// Act: invoke run_lifecycle_consumer_contract for each invalid regression case.
@@ -230,7 +230,7 @@ fn consumer_contract_refuses_invalid_regression_cases_before_dispatch()
     Ok(())
 } // consumer_contract_refuses_invalid_regression_cases_before_dispatch
 
-/// Covers: SI-06, IC-03, BRANCH-CONSUMER-CONTRACT-VIOLATION
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-CONSUMER-CONTRACT-VIOLATION
 /// Contract: run_lifecycle_consumer_contract detects accepted-form failures, direct port.invoke unaccepted-descriptor acceptance, out-of-bounds/malformed acceptance, relational-mismatch acceptance, execution-scope/resume acceptance, and dropped single-use authorization recovery, capturing minimal reproducible regression cases.
 /// Arrange: narrow-scope Systemd member declarations paired with six fault-injecting harness modes covering every consumer-contract check category.
 /// Act: invoke run_lifecycle_consumer_contract across all six fault modes with cases_per_form = 1 and replay one captured minimal regression case.
@@ -387,7 +387,7 @@ fn consumer_contract_detects_every_refusal_and_recovery_violation()
     Ok(())
 } // consumer_contract_detects_every_refusal_and_recovery_violation
 
-/// Covers: SI-06, IC-03, BRANCH-CONSUMER-CONTRACT-SUCCESS
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-CONSUMER-CONTRACT-SUCCESS
 /// Contract: run_lifecycle_consumer_contract verifies accepted single-slot/relational/boundary forms, unaccepted descriptors and single-use wrapper forms across both call_lifecycle and direct port.invoke, out-of-bounds wire fixtures, malformed encodings, relational mismatches, execution-scope/resume refusals, and single-use recovery.
 /// Arrange: a constrained-scope Normal Systemd member (so unaccepted privilege, lock, and principal-width variants are all exercised) plus one valid regression fixture.
 /// Act: invoke run_lifecycle_consumer_contract with cases_per_form = 2.

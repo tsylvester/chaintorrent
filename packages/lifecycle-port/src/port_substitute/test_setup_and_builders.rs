@@ -78,7 +78,7 @@ use crate::port_substitute::{
     build_transition_lifecycle_substitute_state_payload, mock_run_lifecycle_port_contract,
 };
 
-/// Covers: SI-06, IC-03, BRANCH-INSTANCE-ID-CONSTRUCTORS
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-INSTANCE-ID-CONSTRUCTORS
 /// Contract: LifecycleSubstituteInstanceId::initial() returns 1, from_nonzero wraps NonZeroU64, and try_new rejects 0 while accepting nonzero raw_id.
 /// Arrange: NonZeroU64(9), raw_id 5, and raw_id 0.
 /// Act: invoke initial, from_nonzero, and try_new on valid and zero inputs.
@@ -113,7 +113,7 @@ fn instance_id_constructors_enforce_nonzero_invariant() -> Result<(), Box<dyn Er
     Ok(())
 } // instance_id_constructors_enforce_nonzero_invariant
 
-/// Covers: SI-06, IC-03, XA-03, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY
+/// Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY
 /// Contract: LifecyclePortSubstitute::from_subject_factory constructs an isolated substitute paired with a confined IdempotencyStorePortSubstitute at initial_unix_millis in initial_state.
 /// Arrange: validated LifecycleSubstituteSubjectFactory, PreCustodySupervisorUnavailable state, and NonZeroU64 timestamp.
 /// Act: construct via LifecyclePortSubstitute::from_subject_factory and inspect snapshot and accessors.
@@ -158,7 +158,7 @@ fn from_subject_factory_constructs_isolated_substitute() -> Result<(), Box<dyn E
     Ok(())
 } // from_subject_factory_constructs_isolated_substitute
 
-/// Covers: SI-06, IC-03, XA-03, BRANCH-SETUP-ZERO-TIMESTAMP-OR-DEADLINE-REFUSAL
+/// Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-SETUP-ZERO-TIMESTAMP-OR-DEADLINE-REFUSAL
 /// Contract: LifecyclePortSubstitute::try_new refuses zero initial_unix_millis and out-of-bounds configured_deadline_millis, and LifecycleSubstituteSubjectFactory::try_new refuses out-of-bounds configured_deadline_millis.
 /// Arrange: params with initial_unix_millis = 0, configured_deadline_millis below MIN, and configured_deadline_millis above MAX.
 /// Act: call LifecyclePortSubstitute::try_new and LifecycleSubstituteSubjectFactory::try_new on each invalid input.
@@ -224,7 +224,7 @@ fn setup_refuses_zero_timestamp_and_out_of_bounds_deadlines() {
     );
 } // setup_refuses_zero_timestamp_and_out_of_bounds_deadlines
 
-/// Covers: SI-06, IC-03, XA-03, BRANCH-SETUP-FINGERPRINT-OR-STORE-REFUSAL
+/// Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-SETUP-FINGERPRINT-OR-STORE-REFUSAL
 /// Contract: setup validation rejects oversized digest_key, oversized context, unregistered backing store member, and unaccepted store plan parameters.
 /// Arrange: params triggering each of FingerprintDigestKeyExceedsMaximum, DigestContextExceedsMaximum, UnregisteredBackingStoreMember, and StoreComposition.
 /// Act: call LifecyclePortSubstitute::try_new and LifecycleSubstituteSubjectFactory::try_new on each invalid configuration.
@@ -346,7 +346,7 @@ fn setup_refuses_invalid_fingerprint_bounds_and_backing_store() {
     assert_eq!(err_sub_comp, Some(expected_store_comp));
 } // setup_refuses_invalid_fingerprint_bounds_and_backing_store
 
-/// Covers: SI-06, IC-03, XA-03, BRANCH-SETUP-VALID
+/// Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-SETUP-VALID
 /// Contract: valid setup parameters construct LifecyclePortSubstitute and LifecycleSubstituteSubjectFactory and expose all non-consuming accessors.
 /// Arrange: valid default substitute and subject factory constructor parameters.
 /// Act: invoke try_new on both types and query every metadata accessor.
@@ -390,7 +390,7 @@ fn valid_setup_constructs_substitute_and_factory_with_accessors() -> Result<(), 
     Ok(())
 } // valid_setup_constructs_substitute_and_factory_with_accessors
 
-/// Covers: SI-06, IC-03, XA-03, BRANCH-TEST-SUPPORT-BUILDERS-AND-FUNCTION-MOCK
+/// Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-TEST-SUPPORT-BUILDERS-AND-FUNCTION-MOCK
 /// Contract: every mock.rs builder returns valid defaults and mock_run_lifecycle_port_contract matches LifecyclePortContractFn and resolves to Ok(report).
 /// Arrange: invoke all mock builders with default overrides and wire mock_run_lifecycle_port_contract through LifecyclePortContractFn.
 /// Act: poll mock_run_lifecycle_port_contract synchronously and inspect constructed fixtures.

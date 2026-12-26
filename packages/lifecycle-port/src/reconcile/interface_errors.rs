@@ -86,7 +86,7 @@ pub enum LifecycleReconcileValidationError {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, SI-06, IC-03, BRANCH-DEBUG-DISPLAY-AND-ERROR-RECOVERY
+/// // Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-DEBUG-DISPLAY-AND-ERROR-RECOVERY
 /// // Contract: LifecycleReconcileError surfaces inner errors via Error::source and preserves LifecycleError unchanged across borrow and consuming extractors.
 /// // Arrange: a LifecycleReconcileError::LifecyclePort wrapping a pre-effect LifecycleError carrying a custom thread-safe adapter error.
 /// // Act: inspect Error::source, lifecycle_error(), idempotency_store_error(), Display, and move out via into_lifecycle_error().

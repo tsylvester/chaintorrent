@@ -1,4 +1,4 @@
-//! Unit tests covering [`super::call_lifecycle`] member lookup, pre-dispatch acceptance refusal, and port error propagation (`SI-06`, `IC-03`).
+//! Unit tests covering [`super::call_lifecycle`] member lookup, pre-dispatch acceptance refusal, and port error propagation (`SI-06@v2`, `IC-03@v2`).
 
 use std::collections::BTreeMap;
 
@@ -20,14 +20,13 @@ use crate::declaration::{
     build_single_use_lifecycle_authorization_product,
 };
 use crate::error::{
-    LIFECYCLE_CAPABILITY_NAME, LifecycleDisposition, LifecycleError, LifecycleErrorSpec,
-    LifecycleErrorVerifiedParams, LifecyclePostCustodyDisposition, LifecyclePreCustodyDisposition,
-    LifecycleReceiptSlot, LifecycleVerifiedPreCustodyRefusalDetail, SampleLifecycleMemberError,
+    LifecycleDisposition, LifecycleError, LifecycleErrorSpec, LifecycleErrorVerifiedParams,
+    LifecyclePostCustodyDisposition, LifecyclePreCustodyDisposition, LifecycleReceiptSlot,
+    LifecycleVerifiedPreCustodyRefusalDetail, SampleLifecycleMemberError,
     SampleLifecycleMemberErrorOverrides, build_sample_lifecycle_member_error,
 };
 use crate::port::{LifecyclePayloadOverrides, build_lifecycle_payload};
 
-use super::test_call_outcomes::{TelemetryCapture, capture_telemetry, find_field};
 use super::test_harness::{
     HarnessLifecyclePort, HarnessMode, HarnessPortFault, build_single_member_deps, poll_ready,
     pre_custody_refusal,
@@ -38,11 +37,11 @@ use super::{
     build_lifecycle_registered_member, call_lifecycle,
 };
 
-/// Covers: SI-06, IC-03, BRANCH-CALL-UNSELECTED-IDENTIFIER
-/// Contract: call_lifecycle refuses both missing and miskeyed LifecycleIdentifier entries ahead of acceptance or port dispatch with ValueRefusal UnselectedIdentifier, returning any Fresh single-use authorization unconsumed and emitting secret-free error telemetry.
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
+/// Contract: call_lifecycle refuses both missing and miskeyed LifecycleIdentifier entries ahead of acceptance or port dispatch with ValueRefusal UnselectedIdentifier, returning any Fresh single-use authorization unconsumed.
 /// Arrange: empty LifecycleCallDeps and miskeyed LifecycleCallDeps (Launchd declaration registered under Systemd key), two Fresh payloads carrying a marker-nonce single-use authorization, and a ResumeByKey payload.
-/// Act: invoke call_lifecycle under a recording tracing subscriber on missing identifier (Fresh), and invoke call_lifecycle on miskeyed identifier (Fresh) and missing identifier (ResumeByKey).
-/// Assert: every call returns whole-equal UnselectedIdentifier ValueRefusal LifecycleError, Fresh calls return the intact single-use authorization ready for DurableStoreCustody commit, ResumeByKey carries None, and telemetry records canonical identifiers without raw nonce bytes.
+/// Act: invoke call_lifecycle on missing identifier (Fresh), miskeyed identifier (Fresh), and missing identifier (ResumeByKey).
+/// Assert: every call returns whole-equal UnselectedIdentifier ValueRefusal LifecycleError, Fresh calls return the intact single-use authorization ready for DurableStoreCustody commit, and ResumeByKey carries None.
 #[test]
 fn call_lifecycle_refuses_missing_and_miskeyed_identifier_and_recovers_authorization()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -164,11 +163,7 @@ fn call_lifecycle_refuses_missing_and_miskeyed_identifier_and_recovers_authoriza
     });
 
     // Act
-    let TelemetryCapture {
-        output: missing_res,
-        telemetry,
-    } = capture_telemetry(|| poll_ready(call_fn(&empty_deps, params, missing_fresh_payload)));
-    let Err(missing_err) = missing_res? else {
+    let Err(missing_err) = poll_ready(call_fn(&empty_deps, params, missing_fresh_payload))? else {
         return Err("missing identifier must fail".into());
     };
     let Err(miskeyed_err) = poll_ready(call_fn(&miskeyed_deps, params, miskeyed_fresh_payload))?
@@ -224,37 +219,10 @@ fn call_lifecycle_refuses_missing_and_miskeyed_identifier_and_recovers_authoriza
         commit_outcome.commit_receipt.commit_mode,
         SingleUseCommitMode::DurableStoreCustody
     );
-    assert_eq!(
-        telemetry.span_names.first().map(String::as_str),
-        Some("lifecycle_call")
-    );
-    assert_eq!(
-        find_field(&telemetry.span_fields, "capability"),
-        Some(LIFECYCLE_CAPABILITY_NAME)
-    );
-    assert_eq!(find_field(&telemetry.event_fields, "outcome"), Some("err"));
-    assert_eq!(
-        find_field(&telemetry.event_fields, "disposition"),
-        Some(LifecycleDisposition::ValueRefusal.name())
-    );
-    assert_eq!(
-        find_field(&telemetry.event_fields, "refusal_kind"),
-        Some("unselected_identifier")
-    );
-    assert_eq!(
-        find_field(&telemetry.event_fields, "has_unconsumed_authorization"),
-        Some("true")
-    );
-    assert!(
-        telemetry
-            .event_fields
-            .iter()
-            .all(|(_, value)| !value.contains("UNSELECTED_NONCE_SECRET"))
-    );
     Ok(())
 } // call_lifecycle_refuses_missing_and_miskeyed_identifier_and_recovers_authorization
 
-/// Covers: SI-06, IC-03, BRANCH-CALL-PRE-DISPATCH-FORM-REFUSAL
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-CALL-PRE-DISPATCH-FORM-REFUSAL@v2
 /// Contract: call_lifecycle runs accept_lifecycle before port dispatch, attributing command/declaration refusals to Command and authorization/memory-only/slot-relation/incompatible-authorization-kind refusals to Authorization while preserving any unconsumed single-use authorization intact.
 /// Arrange: a registered Linux Systemd member, plus four pre-dispatch refusal cases: MacOs host platform mismatch, IncompatibleAuthorizationKindForOperation (LockLeaseRelease on InstallService), MissingRequiredSlotRelation, and MemoryOnly single-use authorization wrapper.
 /// Act: invoke call_lifecycle on all four cases and inspect whole LifecycleError values and recovered single-use authorizations.
@@ -393,11 +361,11 @@ fn call_lifecycle_refuses_pre_dispatch_acceptance_violations_with_slot_attributi
     Ok(())
 } // call_lifecycle_refuses_pre_dispatch_acceptance_violations_with_slot_attribution
 
-/// Covers: SI-06, IC-03, BRANCH-CALL-PORT-ERROR-PROPAGATED
-/// Contract: call_lifecycle propagates port errors intact across all LifecycleDisposition variants, preserving opaque member-source downcasting, refusal details, and any unconsumed single-use authorization while emitting structured error telemetry.
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-CALL-PORT-ERROR-PROPAGATED@v2
+/// Contract: call_lifecycle propagates port errors intact across all LifecycleDisposition variants, preserving opaque member-source downcasting, refusal details, and any unconsumed single-use authorization.
 /// Arrange: registered members returning PreEffectFailure (SampleLifecycleMemberError + authorization), SettledPostEffectFailure (SampleLifecycleMemberError), AmbiguousInFlightFailure (LiveLeaseConflict), ReplayedFailure, KeyPayloadMismatch, and AlreadyClaimedSingleUseOutput.
-/// Act: invoke call_lifecycle across all six fault modes and inspect whole outer LifecycleError equality, opaque downcasts, extracted unconsumed authorizations, and telemetry fields.
-/// Assert: every returned LifecycleError equals the whole expected outer error, preserves opaque member source downcast or refusal detail, recovery action, and extracted single-use authorization custody, and error telemetry reports matching fields.
+/// Act: invoke call_lifecycle across all six fault modes and inspect whole outer LifecycleError equality, opaque downcasts, and extracted unconsumed authorizations.
+/// Assert: every returned LifecycleError equals the whole expected outer error, and preserves opaque member source downcast or refusal detail, recovery action, and extracted single-use authorization custody.
 #[test]
 fn call_lifecycle_propagates_port_errors_intact_across_dispositions()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -519,23 +487,18 @@ fn call_lifecycle_propagates_port_errors_intact_across_dispositions()
         expected_error,
         expected_downcast,
         expected_unconsumed,
-        expected_refusal_kind,
+        _expected_refusal_kind,
     ) in cases
     {
         let deps = build_single_member_deps(declaration.clone(), HarnessMode::FixedError(fault));
 
         // Act
-        let TelemetryCapture {
-            output: result,
-            telemetry,
-        } = capture_telemetry(|| {
-            poll_ready(call_lifecycle(
-                &deps,
-                params,
-                build_lifecycle_payload(LifecyclePayloadOverrides::default()),
-            ))
-        });
-        let Err(error) = result? else {
+        let Err(error) = poll_ready(call_lifecycle(
+            &deps,
+            params,
+            build_lifecycle_payload(LifecyclePayloadOverrides::default()),
+        ))?
+        else {
             return Err(format!("{case_name} must return Err").into());
         };
 
@@ -544,26 +507,6 @@ fn call_lifecycle_propagates_port_errors_intact_across_dispositions()
         assert_eq!(
             error.downcast_member_source::<SampleLifecycleMemberError>(),
             expected_downcast,
-            "{case_name}"
-        );
-        assert_eq!(
-            find_field(&telemetry.event_fields, "disposition"),
-            Some(expected_error.disposition().name()),
-            "{case_name}"
-        );
-        assert_eq!(
-            find_field(&telemetry.event_fields, "cause_kind"),
-            Some(expected_error.cause_kind().name()),
-            "{case_name}"
-        );
-        assert_eq!(
-            find_field(&telemetry.event_fields, "refusal_kind"),
-            Some(expected_refusal_kind),
-            "{case_name}"
-        );
-        assert_eq!(
-            find_field(&telemetry.event_fields, "recovery_action"),
-            Some(expected_error.recovery_action().name()),
             "{case_name}"
         );
         assert_eq!(

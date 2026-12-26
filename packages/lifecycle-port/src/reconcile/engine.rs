@@ -33,7 +33,6 @@ use super::store_ops::{
     StoreCallContext, decode_settled_replay, find_lapsed_stage_lease, resume_stage_by_key,
     settle_observed_conflict, settle_output_products,
 };
-use super::telemetry::emit_lapsed_lease_observed_event;
 
 fn validation_err(err: LifecycleReconcileValidationError) -> LifecycleReconcileError {
     LifecycleReconcileError::Validation(Box::new(err))
@@ -390,7 +389,6 @@ pub(super) async fn execute_reconcile(
         };
     };
 
-    emit_lapsed_lease_observed_event(&params, &lapsed_summary);
     let computed_cmd_fp = intake
         .target_command
         .as_ref()

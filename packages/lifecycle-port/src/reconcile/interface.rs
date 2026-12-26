@@ -40,7 +40,7 @@ pub const DEFAULT_RECONCILE_SCAN_BATCH_LIMIT: u16 = 64_u16;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, SI-06, IC-03, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-PROJECTIONS
+/// // Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-PROJECTIONS
 /// // Contract: LifecycleHostObservationKind::ALL is strictly ascending under Ord and every variant maps to its canonical lowercase snake-case spelling and Display output.
 /// // Arrange: reversed LifecycleHostObservationKind::ALL variants.
 /// // Act: collect into BTreeSet and inspect name() and Display output for each variant.
@@ -94,7 +94,7 @@ pub enum LifecycleHostObservationKind {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, SI-06, IC-03, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-PROJECTIONS
+/// // Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-PROJECTIONS
 /// // Contract: LifecycleReconcileResolutionKind::ALL is strictly ascending under Ord and every variant formats identically via name() and Display.
 /// // Arrange: reversed LifecycleReconcileResolutionKind::ALL variants.
 /// // Act: collect into BTreeSet and project name() and Display output.
@@ -295,7 +295,7 @@ pub enum LifecycleReconcileTarget {
 #[derive(Clone, Debug)]
 #[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]
 pub struct LifecycleReconcilePayload {
-    /// Enclosing run or stage [`StageIdempotencyKey`] supplying span attribution and store call context.
+    /// Enclosing run or stage [`StageIdempotencyKey`] supplying store call context.
     pub run_key: StageIdempotencyKey,
     /// Narrowed non-`SagaRun` [`ExecutionStageIdempotencyKey`] identifying the reconciled stage record.
     pub stage_key: ExecutionStageIdempotencyKey,

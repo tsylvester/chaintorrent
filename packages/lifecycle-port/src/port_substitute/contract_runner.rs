@@ -34,7 +34,7 @@ use super::interface_identifiers_and_errors::LifecyclePortContractCheck;
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-06, IC-03, XA-03, BRANCH-PORT-CONTRACT-SUCCESS
+/// // Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-PORT-CONTRACT-SUCCESS
 /// // Contract: run_lifecycle_port_contract verifies baseline producer/consumer conformance, lock contention, Compensable/Resumable service lifecycle, idempotent replay, single-use recovery, and all five reconcile_lifecycle paths over LifecycleSubstituteSubjectFactory.
 /// // Arrange: a validated LifecycleSubstituteSubjectFactory, cases_per_form = 1, and require_fault_injection = true.
 /// // Act: invoke run_lifecycle_port_contract and poll the returned Send future synchronously via Waker::noop().

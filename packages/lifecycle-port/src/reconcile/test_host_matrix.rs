@@ -58,7 +58,7 @@ use super::{
     build_lifecycle_reconcile_params, build_lifecycle_reconcile_payload, reconcile_lifecycle,
 };
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-RECONCILE-HOST-APPLIED-DIRECT-SETTLEMENT, BRANCH-RECONCILE-HOST-CONFLICT-OBSERVED-SETTLEMENT, BRANCH-RECONCILE-RESUME-THROUGH-PORT-AND-SETTLE
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-RECONCILE-HOST-APPLIED-DIRECT-SETTLEMENT, BRANCH-RECONCILE-HOST-CONFLICT-OBSERVED-SETTLEMENT, BRANCH-RECONCILE-RESUME-THROUGH-PORT-AND-SETTLE
 /// Contract: every daemon-service operation (Resumable InstallService, StopService, RestartService, EnableService, RemoveService, FinalizeService, CompensateService) and ReleaseLock classifies Applied, PendingExecution, and ConflictObserved deterministically across registration, runtime, binary commitment, and fencing-token combinations.
 /// Arrange: table of lapsed stages covering EnableService (InstalledEnabled vs InstalledDisabled), RestartService (Running at current token vs Failed triggering resume), StopService (Stopped), RemoveService/CompensateService (NotInstalled+Stopped), Compensable InstallService (existing InstalledEnabled conflict), mismatched binary commitment conflict, and ReleaseLock (Unlocked).
 /// Act: invoke reconcile_lifecycle for each table case against a fresh lapsed stage lease.

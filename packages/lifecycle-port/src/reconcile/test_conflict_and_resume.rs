@@ -64,7 +64,7 @@ use super::{
     build_lifecycle_reconcile_params, build_lifecycle_reconcile_payload, reconcile_lifecycle,
 };
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-RECONCILE-HOST-CONFLICT-OBSERVED-SETTLEMENT
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-RECONCILE-HOST-CONFLICT-OBSERVED-SETTLEMENT
 /// Contract: definitive host conflicts commit 13-byte ObservedServiceSettlement facts (CounterpartyStateOccupied, NoEffectObserved releasing single-use custody, and RevertedOnServiceState) with zero stored errors or error codes.
 /// Arrange: (a) StartService with Required custody observing NotInstalled (-> NoEffectObserved releasing custody slot), (b) FinalizeService observing NotInstalled (-> RevertedOnServiceState), and (c) AcquireLock observing HeldByOtherInstance / differing principal / AheadOfGrant (-> CounterpartyStateOccupied).
 /// Act: invoke reconcile_lifecycle across all three lapsed stages.

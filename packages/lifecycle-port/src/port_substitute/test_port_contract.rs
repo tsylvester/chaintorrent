@@ -130,7 +130,7 @@ impl ILifecyclePortContractSubjectFactory for BrokenClockFactory {
     }
 }
 
-/// Covers: SI-06, IC-03, XA-03, BRANCH-PORT-CONTRACT-PRECONDITION-OR-SUBJECT-REFUSAL
+/// Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-PORT-CONTRACT-PRECONDITION-OR-SUBJECT-REFUSAL
 /// Contract: run_lifecycle_port_contract refuses out-of-bounds cases_per_form, zero initial_unix_millis, subject preparation failures, and missing fault_injector when require_fault_injection is true.
 /// Arrange: valid substitute factory, FailingSubjectFactory, and NoFaultInjectorFactory.
 /// Act: invoke run_lifecycle_port_contract across each precondition failure.
@@ -227,7 +227,7 @@ fn port_contract_refuses_invalid_preconditions_and_missing_fault_injector()
     Ok(())
 } // port_contract_refuses_invalid_preconditions_and_missing_fault_injector
 
-/// Covers: SI-06, IC-03, XA-03, BRANCH-PORT-CONTRACT-BASELINE-PRODUCER-OR-CONSUMER-FAILURE
+/// Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-PORT-CONTRACT-BASELINE-PRODUCER-OR-CONSUMER-FAILURE
 /// Contract: when baseline producer or consumer conformance fails, run_lifecycle_port_contract surfaces LifecycleContractError intact under BaselineProducerAndConsumerConformance.
 /// Arrange: BrokenBaselineFactory returning AlwaysFailPort for call_port and a deterministic regression fixture replayed first.
 /// Act: invoke run_lifecycle_port_contract with cases_per_form = 1 and the deterministic regression fixture.
@@ -271,7 +271,7 @@ fn port_contract_surfaces_baseline_producer_or_consumer_failure() -> Result<(), 
     Ok(())
 } // port_contract_surfaces_baseline_producer_or_consumer_failure
 
-/// Covers: SI-06, IC-03, XA-03, BRANCH-PORT-CONTRACT-PROTOCOL-STATE-OR-RECONCILE-VIOLATION
+/// Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-PORT-CONTRACT-PROTOCOL-STATE-OR-RECONCILE-VIOLATION
 /// Contract: a protocol/clock violation during lock-contention checks fails closed naming SingleInstanceLockContentionAndTtlExpiry.
 /// Arrange: BrokenClockFactory whose clock_driver fails on advance_subject_clock.
 /// Act: invoke run_lifecycle_port_contract with cases_per_form = 1.
@@ -306,7 +306,7 @@ fn port_contract_detects_protocol_and_clock_violations() -> Result<(), Box<dyn E
     Ok(())
 } // port_contract_detects_protocol_and_clock_violations
 
-/// Covers: SI-06, IC-03, XA-03, BRANCH-PORT-CONTRACT-SUCCESS
+/// Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-PORT-CONTRACT-SUCCESS
 /// Contract: run_lifecycle_port_contract verifies all ten checks over LifecycleSubstituteSubjectFactory (with fault injection) and also succeeds in live-like mode (require_fault_injection: false, fault_injector: None).
 /// Arrange: default LifecycleSubstituteSubjectFactory and NoFaultInjectorFactory with cases_per_form = 1.
 /// Act: invoke run_lifecycle_port_contract through LifecyclePortContractFn on both factories.

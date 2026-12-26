@@ -29,7 +29,7 @@ pub const LIFECYCLE_SUBSTITUTE_DEDUP_PREFIX: &str = "chaintorrent.lifecycle-port
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-06, IC-03, XA-03, BRANCH-CLOSED-SET-ORDER, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING
+/// // Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING
 /// // Contract: LifecycleSubstituteState::ALL is strictly ascending under Ord and maps every variant to its canonical snake-case spelling and Display output.
 /// // Arrange: reversed LifecycleSubstituteState::ALL variants.
 /// // Act: collect into BTreeSet and project name() and Display text.
@@ -155,7 +155,7 @@ pub struct LifecycleSubstituteInstanceIdConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-06, IC-03, BRANCH-INSTANCE-ID-CONSTRUCTORS, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING
+/// // Covers: SI-06@v2, IC-03@v2, BRANCH-INSTANCE-ID-CONSTRUCTORS, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING
 /// // Contract: LifecycleSubstituteInstanceId::initial() returns 1, from_nonzero wraps NonZeroU64, and try_new admits nonzero raw ids while refusing 0.
 /// // Arrange: NonZeroU64::new(3), valid raw_id 7, and invalid raw_id 0.
 /// // Act: construct via initial(), from_nonzero(), and try_new() and project get() and Display.

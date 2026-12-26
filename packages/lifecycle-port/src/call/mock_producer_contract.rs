@@ -257,7 +257,7 @@ async fn run_sampled_sequences(
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-06, IC-03, BRANCH-PRODUCER-CONTRACT-PRECONDITION-REFUSAL
+/// // Covers: SI-06@v2, IC-03@v2, BRANCH-PRODUCER-CONTRACT-PRECONDITION-REFUSAL
 /// // Contract: run_lifecycle_producer_contract refuses an unregistered member identifier ahead of invoking call_lifecycle.
 /// // Arrange: empty LifecycleCallDeps and default producer contract params and payload.
 /// // Act: poll run_lifecycle_producer_contract to completion.

@@ -141,7 +141,7 @@ pub(super) fn pre_custody_refusal(
 }
 
 fn refusal_slot_from_composition(refusal: LifecycleCompositionRefusal) -> LifecycleReceiptSlot {
-    super::telemetry::map_composition_refusal_slot(refusal)
+    super::map_composition_refusal_slot(refusal)
 }
 
 fn scope_matches_operation(

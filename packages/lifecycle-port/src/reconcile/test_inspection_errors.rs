@@ -58,7 +58,7 @@ use super::{
     build_lifecycle_reconcile_payload, reconcile_lifecycle,
 };
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-RECONCILE-INSPECTION-UNSUPPORTED-WITHOUT-CRASH-REPETITION
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-RECONCILE-INSPECTION-UNSUPPORTED-WITHOUT-CRASH-REPETITION
 /// Contract: when a lapsed stage (including a key at MIN_ISSUED_AT_UNIX_MILLIS discovered via paginated scan) targets a member omitting InspectService and crash_repetition_admitted is false, reconciliation returns EscalationRequired(InspectionUnsupportedWithoutCrashRepetition) without invoking ILifecyclePort.
 /// Arrange: store seeded with three lapsed leases at MIN_ISSUED_AT_UNIX_MILLIS (with scan_batch_limit = 1 forcing pagination) and a LifecycleMemberDeclaration omitting InspectService paired with crash_repetition_admitted = false.
 /// Act: invoke reconcile_lifecycle on the third MIN_ISSUED_AT_UNIX_MILLIS key.
@@ -204,7 +204,7 @@ fn reconcile_escalates_when_inspection_unsupported_without_crash_repetition_incl
     assert_eq!(port.call_count(), 0);
 } // reconcile_escalates_when_inspection_unsupported_without_crash_repetition_including_min_ts_scan
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-RECONCILE-HOST-INSPECTION-PORT-OR-RECEIPT-ERROR
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-RECONCILE-HOST-INSPECTION-PORT-OR-RECEIPT-ERROR
 /// Contract: inspection child-key derivation errors, ILifecyclePort errors, malformed inspection outcomes, and mismatched (target_kind, service_unit_id) inspection responses fail without mutating the lapsed store record.
 /// Arrange: lapsed stage lease with (a) observed_at_unix_millis < stage_key.issued_at_unix_millis() triggering ChildTimestampPrecedesParent, (b) port returning PreEffectFailure with downcastable member error, (c) port returning malformed outcome bytes, and (d) port returning an outcome for a different LifecycleUnitName.
 /// Act: invoke reconcile_lifecycle across all four failure modes.

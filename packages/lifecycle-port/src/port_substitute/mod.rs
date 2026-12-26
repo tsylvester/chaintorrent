@@ -293,7 +293,6 @@ mod invoke_host_mutate;
 mod invoke_intake;
 mod invoke_store;
 mod invoke_store_dispatch;
-mod invoke_telemetry;
 mod mock;
 mod mock_contract;
 mod mock_control;

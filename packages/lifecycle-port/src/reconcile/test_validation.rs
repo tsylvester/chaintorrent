@@ -22,7 +22,7 @@ use crate::declaration::{
 };
 
 use super::test_harness::{BASE_UNIX_MILLIS, poll_ready};
-use super::test_port_harness::{RecordingSubscriber, ScriptedLifecyclePort};
+use super::test_port_harness::ScriptedLifecyclePort;
 use super::{
     LifecycleFingerprintCheckOverrides, LifecycleInspectTargetOverrides,
     LifecycleReconcileDepsOverrides, LifecycleReconcileError, LifecycleReconcileMemberOverrides,
@@ -34,13 +34,13 @@ use super::{
     build_lifecycle_reconcile_target, reconcile_lifecycle,
 };
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-RECONCILE-ZERO-TIMESTAMP-OR-BATCH-REFUSAL
-/// Contract: zero observed_at_unix_millis or zero scan_batch_limit is refused ahead of member lookup, store calls, or port dispatch while emitting a tracing error event with duration_millis = 0 inside "lifecycle_reconcile".
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-RECONCILE-ZERO-TIMESTAMP-OR-BATCH-REFUSAL@v2
+/// Contract: zero observed_at_unix_millis or zero scan_batch_limit is refused ahead of member lookup, store calls, or port dispatch.
 /// Arrange: valid deps/params with a scripted port, one payload with observed_at_unix_millis = 0, and one payload with scan_batch_limit = 0.
-/// Act: invoke reconcile_lifecycle under a recording tracing subscriber for both invalid payloads.
-/// Assert: returns ZeroObservationTimestamp and ScanBatchZero respectively, calls port zero times, records "lifecycle_reconcile" span, and emits error outcome event with duration_millis = 0.
+/// Act: invoke reconcile_lifecycle for both invalid payloads.
+/// Assert: returns ZeroObservationTimestamp and ScanBatchZero respectively and calls port zero times.
 #[test]
-fn reconcile_refuses_zero_timestamp_and_zero_scan_batch_with_zero_duration_tracing() {
+fn reconcile_refuses_zero_timestamp_and_zero_scan_batch() {
     // Arrange
     let port = Arc::new(ScriptedLifecyclePort::new(Vec::new()));
     let cloned_port = Arc::clone(&port);
@@ -65,14 +65,10 @@ fn reconcile_refuses_zero_timestamp_and_zero_scan_batch_with_zero_duration_traci
             scan_batch_limit: Some(0_u16),
             ..Default::default()
         });
-    let capture = RecordingSubscriber::new_capture();
 
     // Act
-    let (ts_res, batch_res) = tracing::subscriber::with_default(capture.subscriber, || {
-        let r1 = poll_ready(reconcile_lifecycle(&deps, params.clone(), zero_ts_payload));
-        let r2 = poll_ready(reconcile_lifecycle(&deps, params, zero_batch_payload));
-        (r1, r2)
-    });
+    let ts_res = poll_ready(reconcile_lifecycle(&deps, params.clone(), zero_ts_payload));
+    let batch_res = poll_ready(reconcile_lifecycle(&deps, params, zero_batch_payload));
 
     // Assert
     assert_eq!(
@@ -88,20 +84,9 @@ fn reconcile_refuses_zero_timestamp_and_zero_scan_batch_with_zero_duration_traci
         )))
     );
     assert_eq!(port.call_count(), 0);
-    let captured_spans = capture.spans.lock().expect("lock spans");
-    assert!(
-        captured_spans
-            .iter()
-            .any(|s| s.name == "lifecycle_reconcile")
-    );
-    let captured_events = capture.events.lock().expect("lock events");
-    assert!(captured_events.iter().any(|e| {
-        e.fields.get("outcome").map(String::as_str) == Some("err")
-            && e.fields.get("duration_millis").map(String::as_str) == Some("0")
-    }));
-} // reconcile_refuses_zero_timestamp_and_zero_scan_batch_with_zero_duration_tracing
+} // reconcile_refuses_zero_timestamp_and_zero_scan_batch
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-RECONCILE-UNSELECTED-MEMBER
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-RECONCILE-UNSELECTED-MEMBER@v2
 /// Contract: unregistered or miskeyed lifecycle_member is refused ahead of acceptance, store, or OS port dispatch with UnselectedMember.
 /// Arrange: one deps map missing Launchd and one deps map keying a Systemd declaration under Launchd.
 /// Act: invoke reconcile_lifecycle selecting Launchd on both deps maps.
@@ -157,7 +142,7 @@ fn reconcile_refuses_unregistered_and_miskeyed_lifecycle_member() {
     assert_eq!(port.call_count(), 0);
 } // reconcile_refuses_unregistered_and_miskeyed_lifecycle_member
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-RECONCILE-READ-ONLY-INSPECTION-REFUSAL
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-RECONCILE-READ-ONLY-INSPECTION-REFUSAL
 /// Contract: read-only InspectLock and InspectService stage plans are refused with ReadOnlyInspection ahead of acceptance or store dispatch.
 /// Arrange: registered Systemd member with stage plans targeting InspectLock and InspectService.
 /// Act: call reconcile_lifecycle for both inspection stage plans.
@@ -219,7 +204,7 @@ fn reconcile_refuses_read_only_inspection_stage_plans() {
     assert_eq!(port.call_count(), 0);
 } // reconcile_refuses_read_only_inspection_stage_plans
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-RECONCILE-ACCEPTANCE-REFUSAL
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-RECONCILE-ACCEPTANCE-REFUSAL
 /// Contract: accept_lifecycle refusal is surfaced intact inside LifecycleReconcileError::Acceptance ahead of store or port calls.
 /// Arrange: a Linux Systemd member paired with a Windows stage plan triggering HostPlatformMismatch.
 /// Act: invoke reconcile_lifecycle.
@@ -273,7 +258,7 @@ fn reconcile_surfaces_acceptance_refusal_intact() {
     assert_eq!(port.call_count(), 0);
 } // reconcile_surfaces_acceptance_refusal_intact
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-RECONCILE-EXECUTION-SCOPE-MISMATCH
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-RECONCILE-EXECUTION-SCOPE-MISMATCH
 /// Contract: stage_key execution scope outside accepted_forms.admitted_execution_scopes is refused with ExecutionScopeMismatch before store or port calls.
 /// Arrange: a FinalizeService saga-completion plan (requiring SagaFinalizer) paired with a StageExecution stage_key.
 /// Act: invoke reconcile_lifecycle.
@@ -335,7 +320,7 @@ fn reconcile_refuses_incompatible_execution_scope() {
     assert_eq!(port.call_count(), 0);
 } // reconcile_refuses_incompatible_execution_scope
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-RECONCILE-INVALID-TARGET-COMMAND
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-RECONCILE-INVALID-TARGET-COMMAND
 /// Contract: malformed target_command encodings or failing optional fingerprint_check parameters are refused with Validation(TargetCommand(_)) ahead of store or port calls.
 /// Arrange: one InspectWithCommand carrying empty raw command bytes under the accepted DaemonService descriptor, and one carrying a valid command with oversized fingerprint_check context (> MAX_LIFECYCLE_DIGEST_CONTEXT_BYTES).
 /// Act: invoke reconcile_lifecycle on both targets.

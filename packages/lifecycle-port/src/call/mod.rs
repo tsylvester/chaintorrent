@@ -172,7 +172,6 @@ mod mock_contract_verify;
 mod mock_producer_contract;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_producer_plans;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -221,29 +220,55 @@ pub use self::mock_consumer_contract::run_lifecycle_consumer_contract;
 pub use self::mock_producer_contract::run_lifecycle_producer_contract;
 
 use std::fmt::{Debug, Formatter};
-use std::time::Instant;
-
-use tracing::Instrument;
 
 use crate::acceptance::{
     LifecycleAcceptanceDeps, LifecycleAcceptanceParams, LifecycleAcceptancePayload,
-    accept_lifecycle,
+    LifecycleCompositionRefusal, accept_lifecycle,
 };
 use crate::declaration::{
     LifecycleAuthorizationSlotForm, LifecycleInvocationEnvelope,
     LifecycleOutcomeProductReceiptParams, SingleUseLifecycleAuthorizationProduct,
 };
 use crate::error::{
-    LIFECYCLE_CAPABILITY_NAME, LifecycleError, LifecycleErrorSpec, LifecycleErrorVerifiedParams,
+    LifecycleError, LifecycleErrorSpec, LifecycleErrorVerifiedParams,
     LifecyclePostCustodyDisposition, LifecyclePreCustodyDisposition, LifecycleReceiptSlot,
     LifecycleVerifiedPreCustodyRefusalDetail,
 };
 use crate::port::{LifecycleCallFuture, LifecyclePayload, LifecyclePortParams};
 
-use self::telemetry::{
-    emit_call_error_event, emit_call_success_event, encode_lowercase_hex,
-    map_composition_refusal_slot,
-};
+pub(super) const fn map_composition_refusal_slot(
+    refusal: LifecycleCompositionRefusal,
+) -> LifecycleReceiptSlot {
+    match refusal.refused_input_slot() {
+        Some(slot) => LifecycleReceiptSlot::from_input_slot(slot),
+        None => match refusal {
+            LifecycleCompositionRefusal::IncompatibleAuthorizationKindForOperation { .. }
+            | LifecycleCompositionRefusal::MissingRequiredSlotRelation { .. } => {
+                LifecycleReceiptSlot::Authorization
+            }
+            LifecycleCompositionRefusal::HostPlatformMismatch { .. }
+            | LifecycleCompositionRefusal::UnacceptedPrivilegeScope { .. }
+            | LifecycleCompositionRefusal::UnacceptedLockScope { .. }
+            | LifecycleCompositionRefusal::UnacceptedPrincipalIdForm { .. }
+            | LifecycleCompositionRefusal::UnacceptedBinaryRootCodec { .. }
+            | LifecycleCompositionRefusal::UnacceptedOperation { .. }
+            | LifecycleCompositionRefusal::UnacceptedFinalityMode { .. }
+            | LifecycleCompositionRefusal::PostEffectRefusalRequiresCompensableFinality {
+                ..
+            }
+            | LifecycleCompositionRefusal::UnadmittedCrashRepetition { .. }
+            | LifecycleCompositionRefusal::UnacceptedCommandForm { .. }
+            | LifecycleCompositionRefusal::CommandSlotFormMismatch { .. }
+            | LifecycleCompositionRefusal::UnacceptedAuthorizationSlotForm { .. }
+            | LifecycleCompositionRefusal::AuthorizationSlotFormMismatch { .. }
+            | LifecycleCompositionRefusal::UnexpectedSingleUseWrapperForm { .. }
+            | LifecycleCompositionRefusal::MemoryOnlySingleUseCustodyRefused { .. }
+            | LifecycleCompositionRefusal::SingleUseAuthorizationWrapperFormMismatch { .. } => {
+                LifecycleReceiptSlot::Command
+            }
+        },
+    }
+}
 
 impl Debug for LifecycleRegisteredMember {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
@@ -263,12 +288,12 @@ fn extract_unconsumed_authorization(
     }
 }
 
-/// Dispatches an operating-system lifecycle call by [`crate::declaration::LifecycleIdentifier`] across `Fresh` and `ResumeByKey` envelopes inside a secret-free workspace `tracing` span (`SI-06`, `IC-03`).
+/// Dispatches an operating-system lifecycle call by [`crate::declaration::LifecycleIdentifier`] across `Fresh` and `ResumeByKey` envelopes (`SI-06@v2`, `IC-03@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-06, IC-03, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-REGISTERED-MEMBER-DEBUG-METADATA-ONLY
+/// // Covers: SI-06@v2, IC-03@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2, BRANCH-REGISTERED-MEMBER-DEBUG-METADATA-ONLY
 /// // Contract: call_lifecycle refuses unregistered identifiers with ValueRefusal UnselectedIdentifier while LifecycleRegisteredMember Debug formats metadata only.
 /// // Arrange: an empty LifecycleCallDeps, a registered Systemd LifecycleRegisteredMember over a minimal ILifecyclePort, an InspectLock stage plan, and a Fresh payload.
 /// // Act: inspect LifecycleRegisteredMember Debug formatting and poll call_lifecycle against empty deps.
@@ -440,139 +465,109 @@ pub fn call_lifecycle<'a>(
     params: LifecycleCallParams,
     payload: LifecyclePayload,
 ) -> LifecycleCallFuture<'a> {
-    let correlation_id_hex = encode_lowercase_hex(payload.idempotency_key.correlation_id());
-    let stage_id_hex = encode_lowercase_hex(payload.idempotency_key.stage_identity_digest());
-    let span = tracing::info_span!(
-        "lifecycle_call",
-        capability = LIFECYCLE_CAPABILITY_NAME,
-        correlation_id = %correlation_id_hex,
-        stage_id = %stage_id_hex,
-        member = params.identifier.name(),
-        operation = params.plan_params.operation().name(),
-        execution_scope = payload.idempotency_key.execution_scope_kind().name(),
-        issued_at_unix_millis = payload.idempotency_key.issued_at_unix_millis(),
-    );
-
-    Box::pin(
-        async move {
-            let started_at = Instant::now();
-            let registered = match deps.members.get(&params.identifier) {
-                Some(entry) if entry.declaration.identifier() == params.identifier => entry,
-                Some(_) | None => {
-                    let error = LifecycleError::new(LifecycleErrorVerifiedParams {
-                        spec: LifecycleErrorSpec::PreCustodyRefusal {
-                            disposition: LifecyclePreCustodyDisposition::ValueRefusal,
-                            detail:
-                                LifecycleVerifiedPreCustodyRefusalDetail::UnselectedIdentifier {
-                                    identifier: params.identifier,
-                                },
-                            unconsumed_authorization: extract_unconsumed_authorization(
-                                payload.envelope,
-                            ),
-                        },
-                    });
-                    emit_call_error_event(&error, started_at);
-                    return Err(error);
-                }
-            };
-
-            let (input_forms, received_single_use_form) = match &payload.envelope {
-                LifecycleInvocationEnvelope::Fresh(input) => (
-                    input.input_forms(),
-                    input
-                        .authorization
-                        .as_ref()
-                        .map(SingleUseLifecycleAuthorizationProduct::single_use_form_descriptor),
-                ),
-                LifecycleInvocationEnvelope::ResumeByKey => (
-                    params.plan_params.expected_input_forms(),
-                    match params.plan_params.authorization_slot() {
-                        LifecycleAuthorizationSlotForm::Absent => None,
-                        LifecycleAuthorizationSlotForm::Required(auth_form) => {
-                            Some(auth_form.single_use_form_descriptor())
-                        }
-                    },
-                ),
-            };
-
-            let accepted_forms = match accept_lifecycle(
-                &LifecycleAcceptanceDeps,
-                LifecycleAcceptanceParams {
-                    declaration: registered.declaration.clone(),
-                    plan_params: params.plan_params,
-                },
-                LifecycleAcceptancePayload {
-                    input_forms,
-                    received_single_use_form,
-                },
-            ) {
-                Ok(accepted) => accepted,
-                Err(composition_refusal) => {
-                    let expected_slot = map_composition_refusal_slot(composition_refusal);
-                    let error = LifecycleError::new(LifecycleErrorVerifiedParams {
-                        spec: LifecycleErrorSpec::PreCustodyRefusal {
-                            disposition: LifecyclePreCustodyDisposition::ValueRefusal,
-                            detail: LifecycleVerifiedPreCustodyRefusalDetail::ReceiptFormRefusal {
-                                expected_slot,
-                            },
-                            unconsumed_authorization: extract_unconsumed_authorization(
-                                payload.envelope,
-                            ),
-                        },
-                    });
-                    emit_call_error_event(&error, started_at);
-                    return Err(error);
-                }
-            };
-
-            let output = match registered
-                .port
-                .invoke(
-                    LifecyclePortParams {
-                        plan_params: params.plan_params,
-                    },
-                    payload,
-                )
-                .await
-            {
-                Ok(out) => out,
-                Err(port_error) => {
-                    emit_call_error_event(&port_error, started_at);
-                    return Err(port_error);
-                }
-            };
-
-            if output
-                .outcome
-                .decode_receipt(LifecycleOutcomeProductReceiptParams {
-                    accepted_form: accepted_forms.computed_outcome_form,
-                })
-                .is_err()
-            {
-                let spec = if params.plan_params.is_irreversible_effect() {
-                    LifecycleErrorSpec::PostCustodyRefusal {
-                        disposition: LifecyclePostCustodyDisposition::SettledPostEffect,
-                        detail: LifecycleVerifiedPreCustodyRefusalDetail::ReceiptFormRefusal {
-                            expected_slot: LifecycleReceiptSlot::Outcome,
-                        },
-                    }
-                } else {
-                    LifecycleErrorSpec::PreCustodyRefusal {
+    Box::pin(async move {
+        let registered = match deps.members.get(&params.identifier) {
+            Some(entry) if entry.declaration.identifier() == params.identifier => entry,
+            Some(_) | None => {
+                let error = LifecycleError::new(LifecycleErrorVerifiedParams {
+                    spec: LifecycleErrorSpec::PreCustodyRefusal {
                         disposition: LifecyclePreCustodyDisposition::ValueRefusal,
-                        detail: LifecycleVerifiedPreCustodyRefusalDetail::ReceiptFormRefusal {
-                            expected_slot: LifecycleReceiptSlot::Outcome,
+                        detail: LifecycleVerifiedPreCustodyRefusalDetail::UnselectedIdentifier {
+                            identifier: params.identifier,
                         },
-                        unconsumed_authorization: None,
-                    }
-                };
-                let error = LifecycleError::new(LifecycleErrorVerifiedParams { spec });
-                emit_call_error_event(&error, started_at);
+                        unconsumed_authorization: extract_unconsumed_authorization(
+                            payload.envelope,
+                        ),
+                    },
+                });
                 return Err(error);
             }
+        };
 
-            emit_call_success_event(started_at);
-            Ok(output)
+        let (input_forms, received_single_use_form) = match &payload.envelope {
+            LifecycleInvocationEnvelope::Fresh(input) => (
+                input.input_forms(),
+                input
+                    .authorization
+                    .as_ref()
+                    .map(SingleUseLifecycleAuthorizationProduct::single_use_form_descriptor),
+            ),
+            LifecycleInvocationEnvelope::ResumeByKey => (
+                params.plan_params.expected_input_forms(),
+                match params.plan_params.authorization_slot() {
+                    LifecycleAuthorizationSlotForm::Absent => None,
+                    LifecycleAuthorizationSlotForm::Required(auth_form) => {
+                        Some(auth_form.single_use_form_descriptor())
+                    }
+                },
+            ),
+        };
+
+        let accepted_forms = match accept_lifecycle(
+            &LifecycleAcceptanceDeps,
+            LifecycleAcceptanceParams {
+                declaration: registered.declaration.clone(),
+                plan_params: params.plan_params,
+            },
+            LifecycleAcceptancePayload {
+                input_forms,
+                received_single_use_form,
+            },
+        ) {
+            Ok(accepted) => accepted,
+            Err(composition_refusal) => {
+                let expected_slot = map_composition_refusal_slot(composition_refusal);
+                let error = LifecycleError::new(LifecycleErrorVerifiedParams {
+                    spec: LifecycleErrorSpec::PreCustodyRefusal {
+                        disposition: LifecyclePreCustodyDisposition::ValueRefusal,
+                        detail: LifecycleVerifiedPreCustodyRefusalDetail::ReceiptFormRefusal {
+                            expected_slot,
+                        },
+                        unconsumed_authorization: extract_unconsumed_authorization(
+                            payload.envelope,
+                        ),
+                    },
+                });
+                return Err(error);
+            }
+        };
+
+        let output = registered
+            .port
+            .invoke(
+                LifecyclePortParams {
+                    plan_params: params.plan_params,
+                },
+                payload,
+            )
+            .await?;
+
+        if output
+            .outcome
+            .decode_receipt(LifecycleOutcomeProductReceiptParams {
+                accepted_form: accepted_forms.computed_outcome_form,
+            })
+            .is_err()
+        {
+            let spec = if params.plan_params.is_irreversible_effect() {
+                LifecycleErrorSpec::PostCustodyRefusal {
+                    disposition: LifecyclePostCustodyDisposition::SettledPostEffect,
+                    detail: LifecycleVerifiedPreCustodyRefusalDetail::ReceiptFormRefusal {
+                        expected_slot: LifecycleReceiptSlot::Outcome,
+                    },
+                }
+            } else {
+                LifecycleErrorSpec::PreCustodyRefusal {
+                    disposition: LifecyclePreCustodyDisposition::ValueRefusal,
+                    detail: LifecycleVerifiedPreCustodyRefusalDetail::ReceiptFormRefusal {
+                        expected_slot: LifecycleReceiptSlot::Outcome,
+                    },
+                    unconsumed_authorization: None,
+                }
+            };
+            return Err(LifecycleError::new(LifecycleErrorVerifiedParams { spec }));
         }
-        .instrument(span),
-    )
+
+        Ok(output)
+    })
 }

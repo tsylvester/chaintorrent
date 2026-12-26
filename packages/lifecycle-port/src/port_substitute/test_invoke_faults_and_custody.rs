@@ -162,7 +162,7 @@ pub(super) fn expected_pre_custody_refusal_err(
     })
 }
 
-/// Covers: SI-06, IC-03, XA-03, BRANCH-INVOKE-STORE-REPLAY-OR-CUSTODY-REFUSAL, BRANCH-INVOKE-POST-CUSTODY-CRASH-BEFORE-EFFECT
+/// Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-INVOKE-STORE-REPLAY-OR-CUSTODY-REFUSAL, BRANCH-INVOKE-POST-CUSTODY-CRASH-BEFORE-EFFECT
 /// Contract: invoke replays settled OutputProducts idempotently, maps KeyPayloadMismatch, LiveLeaseConflict, store offline errors (preserving Fresh auth), MissingStagedCommandForResume, and PostCustodyCrashBeforeEffect.
 /// Arrange: Healthy substitute with backing store; run AcquireLock once, replay identical Fresh and ResumeByKey, send different payload on same key, simulate PostCustodyCrashBeforeEffect + concurrent LiveLeaseConflict, take store offline, and clear staged command before ResumeByKey.
 /// Act: invoke each scenario via ILifecyclePort::invoke.

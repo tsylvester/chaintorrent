@@ -34,7 +34,6 @@ use super::invoke_store::{
 use super::invoke_store_dispatch::{
     AcquireStoreInputs, call_store_acquire_lease, call_store_resume_by_key,
 };
-use super::invoke_telemetry::emit_deadline_setting_event;
 
 pub(super) struct ActiveLeaseContext {
     pub(super) active_fencing_token: FencingToken,
@@ -111,7 +110,6 @@ pub(super) fn check_outer_pre_custody_refusals(
             }))
         }
         LifecycleSubstituteState::PreCustodyDeadlineExceeded => {
-            emit_deadline_setting_event(operation, sub.configured_deadline_millis);
             Err(box_err(LifecycleErrorSpec::PreCustodyMemberSource {
                 disposition: LifecyclePreCustodyDisposition::PreEffectFailure,
                 member_source: Box::new(

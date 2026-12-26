@@ -68,7 +68,7 @@ pub struct LifecycleSubstituteFromFactoryParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-06, IC-03, XA-03, BRANCH-SETUP-VALID, BRANCH-SPAWN-PEER-INSTANCE-SUCCESS, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-INSPECT-SNAPSHOT
+/// // Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-SETUP-VALID, BRANCH-SPAWN-PEER-INSTANCE-SUCCESS, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-INSPECT-SNAPSHOT
 /// // Contract: LifecyclePortSubstitute initializes via try_new, spawns a competing peer handle sharing the host kernel, transitions state, advances its virtual clock, and exposes a secret-free snapshot.
 /// // Arrange: default validated LifecyclePortSubstituteConstructorParams at DEFAULT_LIFECYCLE_SUBSTITUTE_INITIAL_UNIX_MILLIS.
 /// // Act: construct primary substitute, spawn peer instance, transition to PreCustodyPrivilegeRefused, advance virtual clock by 1_500 ms, and inspect snapshot.

@@ -53,7 +53,7 @@ use super::test_harness::{
     advance_store_clock, poll_ready, seed_in_flight_stage_lease, seed_observed_failure,
     seed_settled_stage_output,
 };
-use super::test_port_harness::{RecordingSubscriber, ScriptedLifecyclePort};
+use super::test_port_harness::ScriptedLifecyclePort;
 use super::{
     LifecycleReconcileDepsOverrides, LifecycleReconcileError, LifecycleReconcileMemberOverrides,
     LifecycleReconcileParamsOverrides, LifecycleReconcilePayloadOverrides,
@@ -63,7 +63,7 @@ use super::{
     build_lifecycle_reconcile_payload, reconcile_lifecycle,
 };
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-RECONCILE-STORE-DISCOVERY-OR-REPLAY-ERROR
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-RECONCILE-STORE-DISCOVERY-OR-REPLAY-ERROR@v2
 /// Contract: store errors from ListLapsedRecords or non-lapsed ResumeStageByKey (RecordNotFound, LiveLeaseConflict, ReplayedFailure, or opaque member error) surface intact inside LifecycleReconcileError::IdempotencyStore without calling ILifecyclePort.
 /// Arrange: real IdempotencyStorePortSubstitute seeded with unknown key, live lease key, observed-failure settled key, and PreCustodyUnavailable store state.
 /// Act: invoke reconcile_lifecycle across all four cases.
@@ -324,11 +324,11 @@ fn reconcile_surfaces_store_discovery_and_non_lapsed_replay_errors_intact() {
     assert_eq!(port.call_count(), 0);
 } // reconcile_surfaces_store_discovery_and_non_lapsed_replay_errors_intact
 
-/// Covers: XA-03, SI-06, IC-03, BRANCH-RECONCILE-NON-LAPSED-ALREADY-SETTLED-REPLAY
+/// Covers: XA-03@v2, SI-06@v2, IC-03@v2, BRANCH-RECONCILE-NON-LAPSED-ALREADY-SETTLED-REPLAY@v2
 /// Contract: already-settled stage keys replay validated LifecycleOutcomeProduct from slot 0 without calling ILifecyclePort, refuse malformed settled slot bytes with SettledOutcomeDecode, and refuse unexpected non-settled ResumeStageByKey decisions with UnexpectedStoreOutput.
 /// Arrange: real IdempotencyStorePortSubstitute seeded with a settled valid LifecycleOutcomeProduct record, a settled corrupted-bytes record, and a lapsed record filtered out of ListLapsedRecords via lapsed_filter so non-lapsed ResumeStageByKey yields ReclaimedInFlight.
-/// Act: invoke reconcile_lifecycle under a recording subscriber for the valid replay, and directly for the corrupted slot and unexpected non-settled ResumeStageByKey decision.
-/// Assert: valid replay returns Ok(AlreadySettled) matching the seeded outcome and emits "already_settled_replay" tracing event; corrupted slot equals SettledOutcomeDecode(UnsupportedEncodingVersion { wire_code: 0xFF }); filtered lapsed key equals UnexpectedStoreOutput(ResumeStageByKey, ResumeStageByKey); ILifecyclePort called zero times.
+/// Act: invoke reconcile_lifecycle for the valid replay, corrupted slot, and unexpected non-settled ResumeStageByKey decision.
+/// Assert: valid replay returns Ok(AlreadySettled) matching the seeded outcome; corrupted slot equals SettledOutcomeDecode(UnsupportedEncodingVersion { wire_code: 0xFF }); filtered lapsed key equals UnexpectedStoreOutput(ResumeStageByKey, ResumeStageByKey); ILifecyclePort called zero times.
 #[test]
 fn reconcile_replays_settled_output_and_refuses_corrupt_slot_or_wrong_store_output() {
     // Arrange
@@ -511,12 +511,8 @@ fn reconcile_replays_settled_output_and_refuses_corrupt_slot_or_wrong_store_outp
             target: Some(LifecycleReconcileTarget::ResumeByKeyOnly),
             ..Default::default()
         });
-    let capture = RecordingSubscriber::new_capture();
-
     // Act
-    let valid_res = tracing::subscriber::with_default(capture.subscriber, || {
-        poll_ready(reconcile_lifecycle(&deps, params.clone(), valid_payload))
-    });
+    let valid_res = poll_ready(reconcile_lifecycle(&deps, params.clone(), valid_payload));
     let corrupt_res = poll_ready(reconcile_lifecycle(&deps, params.clone(), corrupt_payload));
     let unexpected_decision_res =
         poll_ready(reconcile_lifecycle(&deps, params, filtered_lapsed_payload));
@@ -557,8 +553,4 @@ fn reconcile_replays_settled_output_and_refuses_corrupt_slot_or_wrong_store_outp
         )))
     );
     assert_eq!(port.call_count(), 0);
-    let captured = capture.events.lock().expect("lock events");
-    assert!(captured.iter().any(|e| {
-        e.fields.get("resolution").map(String::as_str) == Some("already_settled_replay")
-    }));
 } // reconcile_replays_settled_output_and_refuses_corrupt_slot_or_wrong_store_output

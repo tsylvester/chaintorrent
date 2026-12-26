@@ -79,7 +79,7 @@ fn expected_receipt_refusal_err(
     })
 }
 
-/// Covers: SI-06, IC-03, BRANCH-INVOKE-OUTER-PRE-CUSTODY-UNAVAILABLE-OR-DEADLINE, BRANCH-INVOKE-OUTER-PRE-CUSTODY-PRIVILEGE-REFUSED
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-INVOKE-OUTER-PRE-CUSTODY-UNAVAILABLE-OR-DEADLINE@v2, BRANCH-INVOKE-OUTER-PRE-CUSTODY-PRIVILEGE-REFUSED@v2
 /// Contract: outer-edge pre-custody states refuse ahead of store calls with exact member errors and return any Fresh SingleUseLifecycleAuthorizationProduct unconsumed by move.
 /// Arrange: a LifecyclePortSubstitute transitioned across PreCustodySupervisorUnavailable, PreCustodyDeadlineExceeded, and PreCustodyPrivilegeRefused.
 /// Act: invoke InstallService with a Fresh payload carrying a single-use authorization in each state.
@@ -202,7 +202,7 @@ fn invoke_outer_pre_custody_states_return_unconsumed_authorization() -> Result<(
     Ok(())
 } // invoke_outer_pre_custody_states_return_unconsumed_authorization
 
-/// Covers: SI-06, IC-03, BRANCH-INVOKE-ACCEPTANCE-FORM-REFUSAL
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-INVOKE-ACCEPTANCE-FORM-REFUSAL
 /// Contract: unaccepted host platform or MemoryOnly single-use authorization fails ahead of decode with (ValueRefusal, ReceiptFormRefusal) and preserves unconsumed authorization by move.
 /// Arrange: Linux LifecyclePortSubstitute with a MacOs stage plan and a Linux stage plan carrying a MemoryOnly single-use authorization.
 /// Act: invoke both payloads via ILifecyclePort::invoke.
@@ -280,7 +280,7 @@ fn invoke_acceptance_refusals_preserve_slot_attribution_and_single_use_recovery(
     Ok(())
 } // invoke_acceptance_refusals_preserve_slot_attribution_and_single_use_recovery
 
-/// Covers: SI-06, IC-03, BRANCH-INVOKE-EXECUTION-SCOPE-OR-RECEIPT-REFUSAL
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-INVOKE-EXECUTION-SCOPE-OR-RECEIPT-REFUSAL
 /// Contract: invoke refuses unadmitted execution scopes, ResumeByKey on inspections, malformed command receipts, and relational authorization mismatches while preserving unconsumed authorization.
 /// Arrange: Healthy substitute with (1) CompensationExecution key on InstallService, (2) ResumeByKey on InspectLock, (3) malformed command bytes, and (4) authorization bound to a different unit name.
 /// Act: invoke each invalid request via ILifecyclePort::invoke.

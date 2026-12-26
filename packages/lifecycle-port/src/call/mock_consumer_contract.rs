@@ -357,7 +357,7 @@ async fn verify_accepted_forms_and_bounds(
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-06, IC-03, BRANCH-CONSUMER-CONTRACT-PRECONDITION-REFUSAL
+/// // Covers: SI-06@v2, IC-03@v2, BRANCH-CONSUMER-CONTRACT-PRECONDITION-REFUSAL
 /// // Contract: run_lifecycle_consumer_contract refuses cases_per_form == 0 ahead of sample generation or port dispatch.
 /// // Arrange: empty LifecycleCallDeps and consumer contract params with cases_per_form = 0.
 /// // Act: poll run_lifecycle_consumer_contract to completion.

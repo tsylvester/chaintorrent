@@ -16,7 +16,7 @@ use crate::port_substitute::{
     build_lifecycle_host_unit_key, build_lifecycle_substitute_subject_factory,
 };
 
-/// Covers: SI-06, IC-03, XA-03, BRANCH-FACTORY-PREPARE-ZERO-INITIAL-TIMESTAMP, BRANCH-FACTORY-PREPARE-SUBJECT-SUCCESS, BRANCH-CONTRACT-CLOCK-ADVANCE-OVERFLOW, BRANCH-CONTRACT-CLOCK-ADVANCE-SUCCESS, BRANCH-CONTRACT-FAULT-INJECTOR-APPLY
+/// Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-FACTORY-PREPARE-ZERO-INITIAL-TIMESTAMP, BRANCH-FACTORY-PREPARE-SUBJECT-SUCCESS, BRANCH-CONTRACT-CLOCK-ADVANCE-OVERFLOW, BRANCH-CONTRACT-CLOCK-ADVANCE-SUCCESS, BRANCH-CONTRACT-FAULT-INJECTOR-APPLY
 /// Contract: LifecycleSubstituteSubjectFactory refuses zero initial timestamp, prepares isolated primary+competing subjects, advances subject clocks (or reports DeadlineArithmeticOverflow), and applies all eight fault modes.
 /// Arrange: a validated LifecycleSubstituteSubjectFactory and a host unit key.
 /// Act: call prepare_lifecycle_contract_subject with 0 and valid timestamp, advance clock normally and with u64::MAX overflow, and apply every LifecyclePortContractFaultMode variant.

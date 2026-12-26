@@ -26,7 +26,7 @@ use crate::port_substitute::{
     TransitionLifecycleSubstituteStatePayload, build_lifecycle_port_substitute,
 };
 
-/// Covers: SI-06, IC-03, XA-03, BRANCH-INVOKE-HOST-MUTATION-AND-POST-EFFECT-FAULTS-OR-SETTLE
+/// Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-INVOKE-HOST-MUTATION-AND-POST-EFFECT-FAULTS-OR-SETTLE
 /// Contract: invoke executes lock and Compensable/Resumable service state transitions, refuses lock TTL u64 overflow, aborts ahead of settle under PostEffectCrashBeforeSettle, and raises SettledPostEffectFailure under SettledPostEffectVerificationFailed while leaving durable replay settled.
 /// Arrange: Healthy substitute exercising full service lifecycle, an overflow-positioned substitute near u64::MAX for AcquireLock TTL overflow, and PostEffectCrashBeforeSettle and SettledPostEffectVerificationFailed states.
 /// Act: run InstallService(Compensable) -> FinalizeService -> EnableService -> StartService -> RestartService -> StopService -> RemoveService, AcquireLock -> ReleaseLock, AcquireLock TTL overflow, post-effect crash, and post-settle verification failure followed by ResumeByKey replay.

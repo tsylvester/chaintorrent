@@ -40,7 +40,7 @@ use crate::port_substitute::{
     build_lifecycle_port_substitute, build_lifecycle_simulated_service_entry,
 };
 
-/// Covers: SI-06, IC-03, XA-03, BRANCH-INVOKE-HOST-CONFLICT-OBSERVED-SETTLEMENT
+/// Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-INVOKE-HOST-CONFLICT-OBSERVED-SETTLEMENT
 /// Contract: host conflicts (competing live lock, wedged Failed runtime, strict missing unit, strict finalize on NotInstalled, strict committed-unit conflict, and superseded fencing token) settle ObservedServiceSettlement without mutating host state, return unconsumed Fresh authorization, and replay as ReplayedFailure with zero wrapper.
 /// Arrange: primary and peer substitute handles, seeded services, and StrictInstalledUnitPrerequisite state.
 /// Act: trigger each conflict path and replay the strict-missing-unit key via ResumeByKey.

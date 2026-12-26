@@ -41,7 +41,7 @@ fn build_protocol_bytes64_principal() -> Result<PrincipalId, Box<dyn Error>> {
     })?)
 }
 
-/// Covers: SI-06, IC-03, BRANCH-SPAWN-PEER-INSTANCE-EXHAUSTED, BRANCH-SPAWN-PEER-INSTANCE-SUCCESS
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-SPAWN-PEER-INSTANCE-EXHAUSTED, BRANCH-SPAWN-PEER-INSTANCE-SUCCESS
 /// Contract: spawn_peer_instance allocates monotonically increasing instance IDs sharing the host kernel and refuses wraparound at u64::MAX.
 /// Arrange: a fresh LifecyclePortSubstitute; then advance its internal last_instance_id to u64::MAX.
 /// Act: spawn two peer instances normally, mutate state and virtual clock on primary and inspect via peer2, then attempt a third spawn at u64::MAX.
@@ -125,7 +125,7 @@ fn spawn_peer_instance_increments_and_refuses_u64_max_overflow() -> Result<(), B
     Ok(())
 } // spawn_peer_instance_increments_and_refuses_u64_max_overflow
 
-/// Covers: SI-06, IC-03, BRANCH-TRANSITION-SERVICE-STATE
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-TRANSITION-SERVICE-STATE
 /// Contract: transition_service_state atomically records previous_state, installs target_state, and clears any wedged_fault_unit when returning to Healthy.
 /// Arrange: a LifecyclePortSubstitute with WedgedFailedRuntimeForEscalation applied on a unit key.
 /// Act: transition to PostCustodyCrashBeforeEffect and then back to Healthy.
@@ -179,7 +179,7 @@ fn transition_service_state_updates_state_and_clears_wedged_unit_on_healthy()
     Ok(())
 } // transition_service_state_updates_state_and_clears_wedged_unit_on_healthy
 
-/// Covers: SI-06, IC-03, XA-03, BRANCH-VIRTUAL-CLOCK-OVERFLOW, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS
+/// Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-VIRTUAL-CLOCK-OVERFLOW, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS
 /// Contract: advance_virtual_clock advances both substitute and linked store clocks atomically and refuses u64 overflow without mutating either clock.
 /// Arrange: a LifecyclePortSubstitute linked to its backing IdempotencyStorePortSubstitute at DEFAULT_LIFECYCLE_SUBSTITUTE_INITIAL_UNIX_MILLIS.
 /// Act: advance by 2_500 ms, then attempt an overflowing advance of u64::MAX.
@@ -238,7 +238,7 @@ fn virtual_clock_advances_in_lockstep_and_refuses_overflow() -> Result<(), Box<d
     Ok(())
 } // virtual_clock_advances_in_lockstep_and_refuses_overflow
 
-/// Covers: SI-06, IC-03, BRANCH-SEED-HOST-LOCK-INVALID, BRANCH-SEED-HOST-LOCK-APPLIED, BRANCH-INSPECT-SNAPSHOT
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-SEED-HOST-LOCK-INVALID, BRANCH-SEED-HOST-LOCK-APPLIED, BRANCH-INSPECT-SNAPSHOT
 /// Contract: seed_host_lock_state rejects principal-form mismatch, zero timestamp, and non-advancing expiry, inserts/replaces/removes valid entries, and inspect_snapshot distinguishes live vs expired locks.
 /// Arrange: valid host unit key (EvmBytes20) and invalid/valid lock entries with short TTL.
 /// Act: invoke seed_host_lock_state on all three invalid shapes, seed valid entry, inspect live/expired snapshots before and after clock advance, and remove entry.
@@ -363,7 +363,7 @@ fn seed_host_lock_state_validates_invariants_and_snapshot_tracks_expiry()
     Ok(())
 } // seed_host_lock_state_validates_invariants_and_snapshot_tracks_expiry
 
-/// Covers: SI-06, IC-03, BRANCH-SEED-HOST-SERVICE-INVALID, BRANCH-SEED-HOST-SERVICE-APPLIED
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-SEED-HOST-SERVICE-INVALID, BRANCH-SEED-HOST-SERVICE-APPLIED
 /// Contract: seed_host_service_state rejects principal mismatch, zero timestamp, uninstalled binary root, and installed missing binary root, and inserts/replaces/removes valid service entries.
 /// Arrange: valid host unit key and four invalid plus one valid LifecycleSimulatedServiceEntry.
 /// Act: invoke seed_host_service_state across all invalid shapes, insert valid entry, and remove it.
