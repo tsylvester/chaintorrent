@@ -72,7 +72,6 @@ pub(super) async fn handle_resume_stage_by_key(
         op,
         table_kind,
     )
-    .await
     .map_err(|cause| {
         lift_pre_custody_cause(
             ctx.adapter,
@@ -286,9 +285,7 @@ pub(super) async fn handle_resume_stage_by_key(
                 ctx.started_monotonic,
                 op,
                 table_kind,
-            )
-            .await
-            {
+            ) {
                 for resealed_slot in resealed_slots {
                     let _ = erase_stored_custody_slot(
                         ctx.adapter,
@@ -406,7 +403,6 @@ pub(super) async fn handle_renew_stage_lease(
         op,
         table_kind,
     )
-    .await
     .map_err(|cause| {
         lift_pre_custody_cause(
             ctx.adapter,

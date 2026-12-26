@@ -37,12 +37,13 @@ use crate::settings::RedbSettingKey;
 
 use super::test_harness::{
     TEST_INITIAL_WALL_MILLIS, TestAdapterHarness, arm_adapter_telemetry,
-    assert_invoke_span_recorded, assert_table_scan_deadline_error, block_on_current_thread,
-    make_acquire_payload, make_fingerprint, make_public_custody_slot, make_public_outcome_form,
-    make_secret_custody_slot, make_stage_key,
+    assert_invoke_span_recorded, assert_outcome_events_omit_duration_millis,
+    assert_table_scan_deadline_error, block_on_current_thread, make_acquire_payload,
+    make_fingerprint, make_public_custody_slot, make_public_outcome_form, make_secret_custody_slot,
+    make_stage_key,
 };
 
-/// Covers: XA-03, CR-07, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-OR-DECODE-REFUSED
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-OR-DECODE-REFUSED@v2
 /// Contract: invoke refuses foreign holder namespaces and variant/slot mismatches ahead of custody consumption, recovering every SingleUseCustodySlot intact in encounter order and emitting a secret-free span and refusal event.
 /// Arrange: TestAdapterHarness bound to "holder.confined", a foreign plan_params ("holder.foreign"), a payload with two custody slots (secret + public), and an armed telemetry capture.
 /// Act: invoke with foreign namespace and invoke with mismatched input_form vs input variant.
@@ -135,6 +136,7 @@ fn invoke_refuses_foreign_namespace_and_envelope_mismatch_preserving_all_slots()
     assert_eq!(recovered_mismatch.len(), 1);
     assert_eq!(recovered_mismatch[0].slot_index(), 2);
     assert_invoke_span_recorded(&captured, "acquire_stage_lease", "holder.confined");
+    assert_outcome_events_omit_duration_millis(&captured);
     assert!(
         captured
             .events
@@ -145,7 +147,7 @@ fn invoke_refuses_foreign_namespace_and_envelope_mismatch_preserving_all_slots()
     );
 }
 
-/// Covers: XA-03, CR-07, BRANCH-INVOKE-DEADLINE-OR-FENCING-OVERFLOW
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-INVOKE-DEADLINE-OR-FENCING-OVERFLOW@v2
 /// Contract: lease-deadline u64 overflow maps to ValueRefusal ReceiptFormRefusal(TimingWindow) with unconsumed slots intact, and FencingToken::advance() overflow maps to PreEffectFailure downcastable to RedbIdempotencyStoreError(Primitive(FencingTokenOverflow)).
 /// Arrange: TestAdapterHarness with a stage key issued at u64::MAX - 10 (overflowing lease_duration_millis) and a lapsed record seeded at FencingToken(u64::MAX).
 /// Act: invoke AcquireStageLease at u64::MAX - 10 and invoke ResumeStageByKey against a lapsed u64::MAX fencing-token row.
@@ -240,7 +242,7 @@ fn invoke_handles_deadline_overflow_and_fencing_token_overflow_cleanly() {
     );
 }
 
-/// Covers: XA-03, CR-07, BRANCH-INVOKE-CLOCK-OR-DEADLINE-FAILURE
+/// Covers: XA-03@v2, CR-07@v3, XA-10@v3, BRANCH-INVOKE-CLOCK-OR-DEADLINE-FAILURE@v2
 /// Contract: inner ClockError is preserved unchanged under PreEffectFailure with slots recovered, and exceeding call_deadline_millis emits a setting-named "call_deadline_millis" event and fails with CallDeadlineExceeded.
 /// Arrange: one harness with ClockSubstituteFault::SourceUnavailable queued and one harness whose ClockPortSubstitute auto_step_millis exceeds call_deadline_millis, both under armed telemetry capture.
 /// Act: invoke AcquireStageLease carrying a single-use secret slot on each harness.
@@ -344,6 +346,7 @@ fn invoke_preserves_clock_error_and_enforces_call_deadline_with_setting_event() 
         IdempotencyRecordTableKind::StageLeasesAndOutcomes,
     );
     assert_invoke_span_recorded(&captured, "acquire_stage_lease", "clock.deadline");
+    assert_outcome_events_omit_duration_millis(&captured);
     assert!(
         captured
             .events
@@ -359,7 +362,7 @@ fn invoke_preserves_clock_error_and_enforces_call_deadline_with_setting_event() 
         });
 }
 
-/// Covers: XA-03, CR-07, BRANCH-INVOKE-FILESYSTEM-OR-REDB-STORAGE-FAILURE
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-INVOKE-FILESYSTEM-OR-REDB-STORAGE-FAILURE@v2
 /// Contract: filesystem failures roll back uncommitted mutations, compensate pre-commit sealed slots, and preserve inner FilesystemError unchanged; corrupt stored record version bytes fail closed with RecordFraming.
 /// Arrange: TestAdapterHarness whose FilesystemPortSubstitute transitions to PreEffectIoUnavailable (and a second harness whose persisted row header version byte is corrupted to 0_u8).
 /// Act: invoke AcquireStageLease during filesystem outage, restore filesystem to Healthy and re-acquire the same key, and read a corrupted-version row.
@@ -536,7 +539,7 @@ fn invoke_rolls_back_on_filesystem_failure_and_refuses_corrupt_record_version() 
     );
 }
 
-/// Covers: XA-03, CR-07, BRANCH-INVOKE-AT-REST-CIPHER-FAILURE
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-INVOKE-AT-REST-CIPHER-FAILURE@v2
 /// Contract: at-rest cipher failure splits unconsumed input via split_unconsumed_input, recovers all slots in encounter order, and preserves inner AtRestCipherError unchanged inside RedbIdempotencyStoreError.
 /// Arrange: TestAdapterHarness whose InMemoryAtRestCipherPort is switched to KeySlotBackendOffline and an AcquireStageLease carrying both a public slot (index 0) and a secret slot (index 1).
 /// Act: invoke AcquireStageLease during cipher outage.

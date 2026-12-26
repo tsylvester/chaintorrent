@@ -66,7 +66,6 @@ pub(super) async fn handle_checkpoint_saga_run(
         op,
         table_kind,
     )
-    .await
     .map_err(|cause| {
         lift_pre_custody_cause(
             ctx.adapter,

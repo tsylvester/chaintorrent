@@ -36,7 +36,7 @@ use super::mock::{
     build_redb_operation_error_context,
 };
 
-/// Covers: XA-03, CR-07, BRANCH-ERROR-INSPECTORS-AND-INNER-ERRORS, BRANCH-ERROR-SLOT-SUMMARIES-AND-INSTRUMENTATION, BRANCH-ERROR-SOURCE-DELEGATE-AND-NONE
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-ERROR-INSPECTORS-AND-INNER-ERRORS, BRANCH-ERROR-SLOT-SUMMARIES-AND-INSTRUMENTATION, BRANCH-ERROR-SOURCE-DELEGATE-AND-NONE
 /// Contract: all RedbIdempotencyStoreError inspectors, unconsumed_slot_summaries, instrumentation_view, and Error::source project exact closed identifiers, inner dispositions, duplicate encounter-ordered slot summaries, and delegated sources across all nine cause kinds.
 /// Arrange: errors covering all nine RedbErrorCauseKind variants, including Clock/Filesystem/AtRestCipher inner dispositions and repeated (slot_index, slot_form) pre-custody slots.
 /// Act: inspect every non-consuming accessor, unconsumed_slot_summaries(), instrumentation_view(), and std::error::Error::source().

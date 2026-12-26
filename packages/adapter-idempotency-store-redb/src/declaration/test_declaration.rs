@@ -30,7 +30,7 @@ use super::mock::{
 };
 use super::mock_proptest::arb_redb_idempotency_store_declaration;
 
-/// Covers: XA-03, CR-07, BRANCH-DECLARATION-TRY-NEW-VALID-AND-ACCESSORS, BRANCH-DECLARE-STATIC-FULL-CAPABILITY, BRANCH-DECLARE-HOLDER-SCOPED
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-DECLARATION-TRY-NEW-VALID-AND-ACCESSORS, BRANCH-DECLARE-STATIC-FULL-CAPABILITY, BRANCH-DECLARE-HOLDER-SCOPED
 /// Contract: RedbIdempotencyStoreDeclaration::try_new and declare_redb_idempotency_store construct validated StaticFullCapability and HolderScoped declarations exposing every stored field and invariant accessor.
 /// Arrange: fieldless deps/params, StaticFullCapability payload, HolderScoped settings payload, and matching try_new params.
 /// Act: call declare_redb_idempotency_store on both payloads, call RedbIdempotencyStoreDeclaration::try_new, verify DeclareRedbIdempotencyStoreFn coercion and mock_declare_redb_idempotency_store, and inspect every accessor.
@@ -125,7 +125,7 @@ fn declaration_try_new_and_declare_function_produce_validated_static_and_holder_
     assert!(holder_decl.enforces_at_rest_secret_encryption());
 } // declaration_try_new_and_declare_function_produce_validated_static_and_holder_declarations
 
-/// Covers: XA-03, CR-07, BRANCH-DECLARATION-TRY-NEW-MEMBER-OR-FLAGS-INVALID, BRANCH-DECLARATION-TRY-NEW-DEADLINE-OR-SCOPE-INVALID
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-DECLARATION-TRY-NEW-MEMBER-OR-FLAGS-INVALID, BRANCH-DECLARATION-TRY-NEW-DEADLINE-OR-SCOPE-INVALID
 /// Contract: RedbIdempotencyStoreDeclaration::try_new refuses mismatched slot/stage ceilings, missing post-admission failure flag, false irreversible flag, true post-effect refusal flag, out-of-bounds or mismatched inner deadlines, static-vs-holder scope mismatches, narrowed static ceilings, holder capability mismatches, and out-of-bounds holder timing policies.
 /// Arrange: table of invalid RedbIdempotencyStoreDeclarationConstructorParams covering every member-flag, deadline, and scope refusal arm.
 /// Act: invoke RedbIdempotencyStoreDeclaration::try_new on each invalid parameter set.
@@ -323,7 +323,7 @@ fn declaration_try_new_refuses_invalid_member_flags_deadlines_and_scopes() {
     }
 } // declaration_try_new_refuses_invalid_member_flags_deadlines_and_scopes
 
-/// Covers: XA-03, CR-07, BRANCH-DECLARE-STATIC-FULL-CAPABILITY, BRANCH-DECLARE-HOLDER-SCOPED, BRANCH-DECLARATION-TRY-NEW-VALID-AND-ACCESSORS
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-DECLARE-STATIC-FULL-CAPABILITY, BRANCH-DECLARE-HOLDER-SCOPED, BRANCH-DECLARATION-TRY-NEW-VALID-AND-ACCESSORS
 /// Contract: multi-sample seeded arb_redb_idempotency_store_declaration produces valid StaticFullCapability and HolderScoped declarations whose invariants, inner filesystem deadlines, and at-rest encryption enforcement always hold.
 /// Arrange: proptest TestRunner configured over arb_redb_idempotency_store_declaration with persisted regression directory.
 /// Act: run 64 seeded samples verifying scope/plan_params consistency, Redb identity, mandatory at-rest encryption, and inner deadline alignment.

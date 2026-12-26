@@ -229,7 +229,7 @@ impl Drop for TempDirCleanupGuard {
     }
 }
 
-/// Covers: XA-03, CR-07
+/// Covers: XA-03@v2, CR-07@v3, XA-10@v3
 /// Contract: out-of-band live verification runs all ten port-contract checks and a real on-disk `redb` reopen cycle against a temporary local directory outside package checks.
 /// Arrange: a unique temporary directory under std::env::temp_dir() wired into RedbSubstituteContractFactory::live with an RAII cleanup guard.
 /// Act: execute run_idempotency_store_port_contract over real local disk files.

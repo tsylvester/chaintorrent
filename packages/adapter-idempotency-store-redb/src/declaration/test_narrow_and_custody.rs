@@ -11,15 +11,16 @@ use boundary_wrappers::single_use_wrapper::{
 };
 use idempotency_store_port::declaration::{
     IdempotencyNamespaceOverrides, IdempotencyRecordTableKind, IdempotencyStoreDeclarationError,
-    IdempotencyStoreOperationKind, LeaseDurationBoundsOverrides, RetentionBoundsOverrides,
-    SingleUseCustodySlotForm, build_idempotency_namespace, build_lease_duration_bounds,
-    build_retention_bounds,
+    IdempotencyStoreIdentifier, IdempotencyStoreOperationKind, LeaseDurationBoundsOverrides,
+    RetentionBoundsOverrides, SingleUseCustodySlotForm, build_idempotency_namespace,
+    build_lease_duration_bounds, build_retention_bounds,
 };
 use protocol_products::credential_forms::IssuanceSecretFormDescriptor;
 use protocol_products::deployment_identity::DeploymentIdFormDescriptor;
 use protocol_products::intent_and_voucher_forms::{
     ClaimVoucherFormDescriptor, SignedIntentFormDescriptor,
 };
+use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::settings::{
     DEFAULT_CALL_DEADLINE_MILLIS, DEFAULT_MAX_LEASE_DURATION_MILLIS,
@@ -31,11 +32,11 @@ use crate::settings::{
 use super::interface::{RedbCustodyStoragePolicy, RedbDeclarationError};
 use super::mock::build_redb_idempotency_store_declaration;
 
-/// Covers: XA-03, CR-07, BRANCH-NARROW-FOR-HOLDER-VALID, BRANCH-NARROW-FOR-HOLDER-NAMESPACE-MISMATCH, BRANCH-NARROW-FOR-HOLDER-CAPABILITY-WIDENING-REFUSED, BRANCH-NARROW-FOR-HOLDER-BOUNDS-OR-DEADLINE-WIDENING-REFUSED
-/// Contract: narrow_for_holder_settings permits monotonic narrowing (and equal preservation) from static or holder-scoped declarations while refusing namespace changes, table/operation widening, lease/retention bound widening, scan-batch widening, and call-deadline widening.
-/// Arrange: a holder-scoped parent declaration alongside a stricter child settings instance and widening settings instances covering every refusal arm (including both lower-bound and upper-bound lease/retention widening).
-/// Act: invoke narrow_for_holder_settings with the stricter settings, equal settings, each widening settings instance, and lower-bound widening against the narrowed child declaration.
-/// Assert: stricter and equal narrowing return Ok with updated HolderScoped bounds while every widening attempt returns its exact RedbDeclarationError variant.
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-NARROW-FOR-HOLDER-VALID, BRANCH-NARROW-FOR-HOLDER-NAMESPACE-MISMATCH@v2, BRANCH-NARROW-FOR-HOLDER-CAPABILITY-WIDENING-REFUSED@v2, BRANCH-NARROW-FOR-HOLDER-BOUNDS-OR-DEADLINE-WIDENING-REFUSED@v2
+/// Contract: narrow_for_holder_settings permits monotonic narrowing (and equal preservation) from static or holder-scoped declarations while refusing namespace changes, table/operation widening, lease/retention bound widening, scan-batch widening, and call-deadline widening and emitting secret-free warn events naming member_id="redb" with zero duration fields.
+/// Arrange: a holder-scoped parent declaration alongside a stricter child settings instance, widening settings instances covering every refusal arm (including both lower-bound and upper-bound lease/retention widening), and an armed telemetry_capture::capture guard targeting "adapter_idempotency_store_redb::declaration".
+/// Act: invoke narrow_for_holder_settings with the stricter settings, equal settings, each widening settings instance, and lower-bound widening against the narrowed child declaration under capture.
+/// Assert: stricter and equal narrowing return Ok with updated HolderScoped bounds while every widening attempt returns its exact RedbDeclarationError variant and emits a WARN event naming member_id="redb" without duration_millis.
 #[test]
 fn narrow_for_holder_settings_enforces_monotonic_authority_narrowing() {
     // Arrange
@@ -205,15 +206,30 @@ fn narrow_for_holder_settings_enforces_monotonic_authority_narrowing() {
     );
 
     for (case_name, widening, expected_error) in widening_cases {
+        let guard = arm(ArmCaptureParams {
+            targets: vec!["adapter_idempotency_store_redb::declaration".to_owned()],
+            max_records: 8,
+        });
+
         // Act
         let result = parent_decl.narrow_for_holder_settings(&widening);
+        let captured = guard.finish();
 
         // Assert
         assert_eq!(result, Err(expected_error), "{case_name}");
+        assert_eq!(captured.events.len(), 1, "{case_name}");
+        let event = &captured.events[0];
+        assert_eq!(event.level, tracing::Level::WARN, "{case_name}");
+        assert_eq!(
+            event.field("member_id"),
+            Some(IdempotencyStoreIdentifier::Redb.name()),
+            "{case_name}"
+        );
+        assert!(event.field("duration_millis").is_none(), "{case_name}");
     }
 } // narrow_for_holder_settings_enforces_monotonic_authority_narrowing
 
-/// Covers: XA-03, CR-07, BRANCH-CUSTODY-SLOT-MEMORY-ONLY-OR-INVALID-REFUSED, BRANCH-CUSTODY-SLOT-ENCRYPTED-AT-REST, BRANCH-CUSTODY-SLOT-CANONICAL-PUBLIC
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-CUSTODY-SLOT-MEMORY-ONLY-OR-INVALID-REFUSED, BRANCH-CUSTODY-SLOT-ENCRYPTED-AT-REST, BRANCH-CUSTODY-SLOT-CANONICAL-PUBLIC
 /// Contract: admits_custody_slot_form refuses MemoryOnly secret forms and out-of-bounds byte lengths, routes IssuanceSecret and CustodyProtected secret wrappers to AtRestEncryptedViaAes256Gcm, and routes public single-use forms to CanonicalPublicBytes.
 /// Arrange: a validated RedbIdempotencyStoreDeclaration alongside memory-only, zero-length, secret-protected, and public SingleUseCustodySlotForm variants.
 /// Act: invoke admits_custody_slot_form on each slot form.

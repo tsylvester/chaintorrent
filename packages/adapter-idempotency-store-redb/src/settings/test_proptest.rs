@@ -50,7 +50,7 @@ fn assert_refusal_invariants(error: &RedbSettingsAdmissionError, context: &str) 
     }
 }
 
-/// Covers: XA-03, BRANCH-SETTINGS-TRY-NEW-VALID-AND-ACCESSORS, BRANCH-ADMIT-DEFAULTS-AND-EXPLICIT-SETTINGS-VALID
+/// Covers: XA-03@v2, BRANCH-SETTINGS-TRY-NEW-VALID-AND-ACCESSORS, BRANCH-ADMIT-DEFAULTS-AND-EXPLICIT-SETTINGS-VALID
 /// Contract: persisted valid settings regression fixtures replay cleanly before seeded proptest generators, and every sample from arb_redb_idempotency_store_settings and arb_valid_redb_settings_json_document admits cleanly within declared bounds.
 /// Arrange: persisted valid regression fixtures plus seeded proptest runners configured with FileFailurePersistence.
 /// Act: replay persisted valid fixtures first, then run arb_redb_idempotency_store_settings and arb_valid_redb_settings_json_document.
@@ -143,7 +143,7 @@ fn valid_settings_regressions_and_proptest_strategies_admit_cleanly() {
     assert!(json_run.is_ok(), "{json_run:?}");
 } // valid_settings_regressions_and_proptest_strategies_admit_cleanly
 
-/// Covers: XA-03, BRANCH-ADMIT-DOCUMENT-NOT-OBJECT, BRANCH-ADMIT-OBJECT-KEY-COUNT-EXCEEDS-MAXIMUM, BRANCH-ADMIT-UNKNOWN-SETTING-KEY, BRANCH-ADMIT-MISSING-REQUIRED-SETTING, BRANCH-ADMIT-INVALID-FIELD-TYPE, BRANCH-ADMIT-ARRAY-LENGTH-EXCEEDS-MAXIMUM, BRANCH-ADMIT-DUPLICATE-TABLE-OR-OPERATION, BRANCH-ADMIT-DECLARATION-VALIDATION-REFUSED, BRANCH-ADMIT-OPERATIONAL-BOUND-REFUSED
+/// Covers: XA-03@v2, BRANCH-ADMIT-DOCUMENT-NOT-OBJECT, BRANCH-ADMIT-OBJECT-KEY-COUNT-EXCEEDS-MAXIMUM@v2, BRANCH-ADMIT-UNKNOWN-SETTING-KEY, BRANCH-ADMIT-MISSING-REQUIRED-SETTING, BRANCH-ADMIT-INVALID-FIELD-TYPE, BRANCH-ADMIT-ARRAY-LENGTH-EXCEEDS-MAXIMUM@v2, BRANCH-ADMIT-DUPLICATE-TABLE-OR-OPERATION, BRANCH-ADMIT-DECLARATION-VALIDATION-REFUSED, BRANCH-ADMIT-OPERATIONAL-BOUND-REFUSED@v2
 /// Contract: persisted malformed settings regression fixtures replay cleanly before seeded proptest runs, every malformed document from arb_malformed_redb_settings_json_document is refused with typed RedbSettingsAdmissionError, and the fuzz seed corpus matches each entry's expected_valid flag.
 /// Arrange: persisted malformed regression fixtures, fuzz seed corpus, and a proptest TestRunner configured with FileFailurePersistence.
 /// Act: replay persisted malformed fixtures, run arb_malformed_redb_settings_json_document, and replay build_redb_settings_fuzz_seed_corpus.

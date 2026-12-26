@@ -34,7 +34,7 @@ use super::mock::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-03, CR-07, BRANCH-ERROR-FROM-PRE-CUSTODY, BRANCH-ERROR-FROM-POST-CUSTODY, BRANCH-ERROR-TRY-NEW-VALID
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-ERROR-FROM-PRE-CUSTODY, BRANCH-ERROR-FROM-POST-CUSTODY, BRANCH-ERROR-TRY-NEW-VALID
 /// Contract: from_pre_custody and from_post_custody widen dispositions and bind Storage tables infallibly from operation_context, and try_new admits aligned storage/non-storage causes and valid pre- and post-custody slot lists.
 /// Arrange: built pre-custody params with use_context_table=true and false, built post-custody params, and built try_new params (including unscoped storage detail and post-custody empty slots).
 /// Act: construct errors via from_pre_custody, from_post_custody, and try_new.
@@ -187,7 +187,7 @@ fn typed_and_fallible_constructors_admit_valid_pre_and_post_custody_errors() {
     );
 } // typed_and_fallible_constructors_admit_valid_pre_and_post_custody_errors
 
-/// Covers: XA-03, CR-07, BRANCH-ERROR-TRY-NEW-POST-CUSTODY-SLOTS-REFUSED, BRANCH-ERROR-TRY-NEW-STORAGE-TABLE-MISMATCH-REFUSED
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-ERROR-TRY-NEW-POST-CUSTODY-SLOTS-REFUSED, BRANCH-ERROR-TRY-NEW-STORAGE-TABLE-MISMATCH-REFUSED
 /// Contract: RedbIdempotencyStoreError::try_new refuses post-custody non-empty custody slots and cross-table or unscoped storage-failure table attribution fail-closed while returning every move-only SingleUseCustodySlot intact inside RedbIdempotencyStoreErrorRejectedError.
 /// Arrange: (1) SettledPostEffectFailure and AmbiguousInFlightFailure with secret custody slots; (2) StageLeasesAndOutcomes context with SagaRuns storage detail and unscoped TableScan context with StageLeasesAndOutcomes storage detail, both carrying secret custody slots.
 /// Act: invoke RedbIdempotencyStoreError::try_new on each invalid parameter bundle and extract recovered slots from each Err.

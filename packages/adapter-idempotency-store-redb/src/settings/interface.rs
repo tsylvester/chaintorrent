@@ -83,7 +83,7 @@ const _: () = assert!(MAX_ADMITTED_OPERATIONS_ENTRIES == IdempotencyStoreOperati
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-SETTING-KEY-SPELLING, BRANCH-SETTING-KEY-ADMIT-KNOWN-NAME, BRANCH-SETTING-KEY-REFUSE-UNKNOWN-NAME, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-03@v2, BRANCH-SETTING-KEY-SPELLING, BRANCH-SETTING-KEY-ADMIT-KNOWN-NAME, BRANCH-SETTING-KEY-REFUSE-UNKNOWN-NAME, BRANCH-CLOSED-SET-ORDER
 /// // Contract: RedbSettingKey::name maps every closed variant to its canonical spelling, try_from_name and TryFrom<&str> round-trip known keys while refusing unknown keys, and ALL is strictly ascending under Ord.
 /// // Arrange: RedbSettingKey::ALL and an unrecognized key spelling "db_path".
 /// // Act: inspect name(), call try_from_name and TryFrom::try_from on known and unknown spellings, and collect reversed ALL into a BTreeSet.
@@ -152,7 +152,7 @@ pub enum RedbSettingKey {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-SETTING-KEY-SPELLING, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-03@v2, BRANCH-SETTING-KEY-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// // Contract: JsonValueKind::name maps all six closed variants to canonical lowercase names and ALL is strictly ascending under Ord.
 /// // Arrange: JsonValueKind::ALL.
 /// // Act: project name() over ALL and collect reversed ALL into a BTreeSet.
@@ -201,7 +201,7 @@ pub enum JsonValueKind {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-SETTING-KEY-SPELLING, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-03@v2, BRANCH-SETTING-KEY-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// // Contract: ExpectedJsonValueKind::name maps all three closed variants to canonical lowercase names and ALL is strictly ascending under Ord.
 /// // Arrange: ExpectedJsonValueKind::ALL.
 /// // Act: project name() over ALL and collect reversed ALL into a BTreeSet.
@@ -262,7 +262,7 @@ pub struct RedbIdempotencyStoreSettingsConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-SETTINGS-TRY-NEW-VALID-AND-ACCESSORS
+/// // Covers: XA-03@v2, BRANCH-SETTINGS-TRY-NEW-VALID-AND-ACCESSORS
 /// // Contract: RedbIdempotencyStoreSettings::try_new admits bounded holder scope, timing bounds, deadline, and scan batch, exposing member_identifier() == Redb and every admitted field verbatim.
 /// // Arrange: validated namespace, admitted table and operation sets, lease/retention bounds, timing policy, call deadline, and scan batch.
 /// // Act: construct RedbIdempotencyStoreSettings via try_new and read every accessor.
@@ -343,7 +343,7 @@ pub struct RedbIdempotencyStoreSettings {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-ADMIT-DOCUMENT-NOT-OBJECT, BRANCH-ADMIT-DECLARATION-VALIDATION-REFUSED
+/// // Covers: XA-03@v2, BRANCH-ADMIT-DOCUMENT-NOT-OBJECT, BRANCH-ADMIT-DECLARATION-VALIDATION-REFUSED
 /// // Contract: RedbSettingsAdmissionError formats secret-free diagnostics, downcasts Declaration via Error::source, and returns None on local refusal variants.
 /// // Arrange: a DocumentNotObject refusal and a Declaration(InvalidNamespaceSyntax) refusal.
 /// // Act: format both refusals via Display and inspect std::error::Error::source.

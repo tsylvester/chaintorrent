@@ -27,12 +27,13 @@ use crate::settings::DEFAULT_CALL_DEADLINE_MILLIS;
 
 use super::test_harness::{
     TEST_INITIAL_WALL_MILLIS, TestAdapterHarness, arm_adapter_telemetry,
-    assert_invoke_span_recorded, block_on_current_thread, make_acquire_payload, make_fingerprint,
-    make_issuance_secret_slot, make_public_custody_slot, make_public_outcome_form,
-    make_secret_custody_slot, make_settle_public_payload, make_stage_key,
+    assert_invoke_span_recorded, assert_outcome_events_omit_duration_millis,
+    block_on_current_thread, make_acquire_payload, make_fingerprint, make_issuance_secret_slot,
+    make_public_custody_slot, make_public_outcome_form, make_secret_custody_slot,
+    make_settle_public_payload, make_stage_key,
 };
 
-/// Covers: XA-03, CR-07, BRANCH-ACQUIRE-FRESH-OR-LAPSED-ZERO-CUSTODY-GRANTED, BRANCH-ACQUIRE-CONFLICT-MISMATCH-OR-LAPSED-CUSTODY
+/// Covers: XA-03@v2, CR-07@v3, XA-10@v3, BRANCH-ACQUIRE-FRESH-OR-LAPSED-ZERO-CUSTODY-GRANTED@v2, BRANCH-ACQUIRE-CONFLICT-MISMATCH-OR-LAPSED-CUSTODY@v2
 /// Contract: AcquireStageLease grants FencingToken::initial() on fresh keys, refuses live leases and mismatched fingerprints while recovering all unconsumed slots intact, reclaims zero-custody lapsed leases monotonically with previous_lapsed_token, and refuses lapsed custody-holding leases with LeaseLapsed and a "lease_duration_millis" event.
 /// Arrange: TestAdapterHarness (ProtocolBytes64 principal exercising PQ cipher context), fresh keys with and without custody slots, and armed telemetry capture.
 /// Act: acquire fresh zero-custody key, test live conflict and fingerprint mismatch, advance wall clock past lease expiry, re-acquire zero-custody lapsed key, and test lapsed key holding encrypted custody.
@@ -159,9 +160,10 @@ fn acquire_grants_fresh_reclaims_zero_custody_lapsed_and_refuses_conflicts_or_la
         "expected lease_duration_millis setting event, got {:?}",
         captured.events
     );
+    assert_outcome_events_omit_duration_millis(&captured);
 }
 
-/// Covers: XA-03, CR-07, BRANCH-RESUME-RECLAIMED-SETTLED-OR-REFUSED, BRANCH-RENEW-LEASE-GRANTED-OR-REFUSED
+/// Covers: XA-03@v2, CR-07@v3, XA-10@v3, BRANCH-RESUME-RECLAIMED-SETTLED-OR-REFUSED@v2, BRANCH-RENEW-LEASE-GRANTED-OR-REFUSED@v2
 /// Contract: RenewStageLease extends live current leases and refuses absent/superseded/lapsed/settled records; ResumeStageByKey reclaims lapsed encrypted+public custody across a store reopen cycle with an advanced FencingToken and replays settled OutputProducts.
 /// Arrange: TestAdapterHarness acquiring a stage with both encrypted secret (slot 0) and public (slot 1) custody slots.
 /// Act: renew live lease, verify superseded token refusal, let lease lapse, reopen a fresh RedbIdempotencyStoreAdapter over the shared FilesystemPortSubstitute, call ResumeStageByKey, settle, and call ResumeStageByKey again.
@@ -321,7 +323,7 @@ fn renew_extends_live_lease_and_resume_reclaims_custody_across_reopen_cycle() {
     ));
 }
 
-/// Covers: XA-03, CR-07, BRANCH-ACQUIRE-SETTLED-REPLAY-OR-REPLAYED-FAILURE, BRANCH-SETTLE-OUTPUT-PRODUCTS-OR-OBSERVED-SETTLEMENT, BRANCH-CLAIM-SINGLE-USE-OUTPUTS-GRANTED-OR-REFUSED
+/// Covers: XA-03@v2, CR-07@v3, XA-10@v3, BRANCH-ACQUIRE-SETTLED-REPLAY-OR-REPLAYED-FAILURE@v2, BRANCH-SETTLE-OUTPUT-PRODUCTS-OR-OBSERVED-SETTLEMENT@v2, BRANCH-CLAIM-SINGLE-USE-OUTPUTS-GRANTED-OR-REFUSED@v2
 /// Contract: OutputProducts settles claim-once encrypted outputs delivered once via ClaimSingleUseOutputs and refused on repeat claim; ObservedServiceSettlement(NoEffectObserved) releases unconsumed in-flight inputs once and replays as ValueRefusal(ReplayedFailure) with zero stored errors.
 /// Arrange: TestAdapterHarness with one OutputProducts stage (carrying IssuanceSecret output) and one ObservedServiceSettlement(NoEffectObserved) stage (carrying in-flight secret input), under armed telemetry capture.
 /// Act: acquire, settle, claim once, repeat claim, and replay settled OutputProducts; acquire, settle NoEffectObserved, and replay via AcquireStageLease.
@@ -564,4 +566,5 @@ fn settle_claim_once_and_observed_settlement_replay_enforce_custody_and_data_onl
     );
     assert_invoke_span_recorded(&captured, "settle_stage_outcome", "stage.settle.claim");
     assert_invoke_span_recorded(&captured, "claim_single_use_outputs", "stage.settle.claim");
+    assert_outcome_events_omit_duration_millis(&captured);
 }

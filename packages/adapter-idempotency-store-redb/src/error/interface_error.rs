@@ -213,7 +213,7 @@ pub struct RedbIdempotencyStoreErrorConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, CR-07, BRANCH-ERROR-FROM-PRE-CUSTODY, BRANCH-ERROR-SLOT-SUMMARIES-AND-INSTRUMENTATION, BRANCH-ERROR-INTO-FAMILY-PRE-CUSTODY
+/// // Covers: XA-03@v2, CR-07@v3, BRANCH-ERROR-FROM-PRE-CUSTODY, BRANCH-ERROR-SLOT-SUMMARIES-AND-INSTRUMENTATION, BRANCH-ERROR-INTO-FAMILY-PRE-CUSTODY
 /// // Contract: RedbIdempotencyStoreError::from_pre_custody preserves unconsumed single-use custody slots, projects a secret-free instrumentation_view, and lifts into IdempotencyStoreError preserving member downcasting and by-move single-use recovery.
 /// // Arrange: a StageScope AcquireStageLease context, a CustodyProtected SingleUseCustodySlot, and a Storage KeyValueStorage failure cause.
 /// // Act: construct via from_pre_custody, read instrumentation_view, lift via into_family_error, and split recovered inputs from the lifted IdempotencyStoreError.

@@ -19,7 +19,7 @@ use super::mock::{
     build_redb_storage_failure_detail, build_redb_storage_failure_detail_params,
 };
 
-/// Covers: XA-03, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-ERROR-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// Covers: XA-03@v2, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-ERROR-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// Contract: RedbErrorDomain, RedbStorageFailureKind, and RedbErrorCauseKind map every closed variant to distinct lowercase snake-case names, round-trip known names via try_from_name and TryFrom<&str>, and refuse unknown names with UnknownIdentifierName.
 /// Arrange: ALL slices of all three text-admitted identifier sets and an unrecognized spelling "redb_vendor_unknown".
 /// Act: project name(), call try_from_name and TryFrom::try_from on every known spelling and the unknown spelling.
@@ -136,7 +136,7 @@ fn closed_error_identifiers_spellings_and_name_admissions_round_trip_and_refuse_
     assert_eq!(unknown_cause.1, expected_cause_err);
 } // closed_error_identifiers_spellings_and_name_admissions_round_trip_and_refuse_unknown
 
-/// Covers: XA-03, BRANCH-CAUSE-KIND-INNER-FAMILY-SOME, BRANCH-CAUSE-KIND-INNER-FAMILY-NONE, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-SCAN-OPERATION-WIDENING
+/// Covers: XA-03@v2, BRANCH-CAUSE-KIND-INNER-FAMILY-SOME, BRANCH-CAUSE-KIND-INNER-FAMILY-NONE, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-SCAN-OPERATION-WIDENING
 /// Contract: RedbErrorCauseKind::inner_family_kind maps Clock, Filesystem, and AtRestCipher to their RedbInnerFamilyKind and all other variants to None; RedbScanOperationKind widens ListLapsed and PurgeExpired to IdempotencyStoreOperationKind with matching spellings.
 /// Arrange: all nine RedbErrorCauseKind variants and both RedbScanOperationKind variants.
 /// Act: evaluate inner_family_kind() over RedbErrorCauseKind::ALL and name()/into_operation_kind() over RedbScanOperationKind::ALL.
@@ -192,7 +192,7 @@ fn cause_kind_inner_family_projection_and_scan_operation_widening_match_contract
     );
 } // cause_kind_inner_family_projection_and_scan_operation_widening_match_contract
 
-/// Covers: XA-03, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-03@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: derived Ord orders RedbErrorDomain, RedbStorageFailureKind, RedbErrorCauseKind, and RedbScanOperationKind strictly ascending matching ALL, and orders RedbStorageFailureDetail lexicographically by failure_kind then table_kind.
 /// Arrange: reversed ALL slices of all four closed identifier enums and RedbStorageFailureDetail values spanning distinct failure_kind and table_kind pairs.
 /// Act: collect each reversed sequence into a BTreeSet and evaluate adjacent strict ascending comparisons across all four ALL slices.
@@ -280,7 +280,7 @@ fn closed_set_enums_and_storage_failure_detail_follow_canonical_total_order() {
     );
 } // closed_set_enums_and_storage_failure_detail_follow_canonical_total_order
 
-/// Covers: XA-03, BRANCH-STORAGE-FAILURE-DETAIL-CONSTRUCT-AND-DISPLAY
+/// Covers: XA-03@v2, BRANCH-STORAGE-FAILURE-DETAIL-CONSTRUCT-AND-DISPLAY
 /// Contract: RedbStorageFailureDetail::new stores failure_kind and table_kind infallibly, exposes them by copy, and formats canonical spellings with or without a table_kind.
 /// Arrange: built params for one table-scoped RecordFraming detail and one unscoped CallDeadlineExceeded detail.
 /// Act: construct both details via RedbStorageFailureDetail::new, inspect accessors, and format via Display.

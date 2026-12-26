@@ -91,7 +91,7 @@ const _: () = assert!(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-03@v2, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-CLOSED-SET-ORDER
 /// // Contract: RedbDeclarationDomain::name maps all six closed variants to canonical snake-case names, try_from_name and TryFrom<&str> round-trip known names while refusing unknown names, and ALL is strictly ascending under Ord.
 /// // Arrange: RedbDeclarationDomain::ALL and an unrecognized domain spelling "vendor".
 /// // Act: inspect name(), call try_from_name and TryFrom::try_from on known and unknown spellings, and collect reversed ALL into a BTreeSet.
@@ -208,7 +208,7 @@ pub struct RedbInnerClockSelectionConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-INNER-CLOCK-CANONICAL-AND-VALID, BRANCH-INNER-CLOCK-EXPECTED-AND-VERIFY-VALID
+/// // Covers: XA-03@v2, BRANCH-INNER-CLOCK-CANONICAL-AND-VALID, BRANCH-INNER-CLOCK-EXPECTED-AND-VERIFY-VALID
 /// // Contract: RedbInnerClockSelection::from_canonical builds the exact read-only OsClock selection, derives its expected ClockDeclaration, and verifies that declaration cleanly.
 /// // Arrange: RedbCanonicalInnerClockParams {}.
 /// // Act: construct RedbInnerClockSelection::from_canonical, derive expected_clock_declaration, and verify it via verify_clock_declaration.

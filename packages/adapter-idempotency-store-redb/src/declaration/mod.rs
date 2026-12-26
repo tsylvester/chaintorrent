@@ -341,7 +341,7 @@ fn build_static_full_capability_declaration() -> DeclareRedbIdempotencyStoreRetu
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, CR-07, BRANCH-DECLARE-STATIC-FULL-CAPABILITY, BRANCH-DECLARE-HOLDER-SCOPED, BRANCH-CUSTODY-SLOT-ENCRYPTED-AT-REST, BRANCH-CUSTODY-SLOT-CANONICAL-PUBLIC
+/// // Covers: XA-03@v2, CR-07@v3, BRANCH-DECLARE-STATIC-FULL-CAPABILITY, BRANCH-DECLARE-HOLDER-SCOPED, BRANCH-CUSTODY-SLOT-ENCRYPTED-AT-REST, BRANCH-CUSTODY-SLOT-CANONICAL-PUBLIC
 /// // Contract: declare_redb_idempotency_store produces both StaticFullCapability and HolderScoped declarations enforcing mandatory at-rest encryption and classifying secret versus public custody slots.
 /// // Arrange: fieldless deps/params, admitted holder settings with 4_000 ms call deadline, one IssuanceSecret custody slot, and one DeploymentAllocation slot.
 /// // Act: invoke declare_redb_idempotency_store for StaticFullCapability and HolderScoped and classify both custody slots via admits_custody_slot_form.

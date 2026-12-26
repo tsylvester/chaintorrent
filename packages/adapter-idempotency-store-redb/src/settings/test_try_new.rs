@@ -14,14 +14,15 @@ use idempotency_store_port::declaration::{
 
 use super::interface::{
     MAX_CALL_DEADLINE_MILLIS, MIN_CALL_DEADLINE_MILLIS, MIN_SCAN_BATCH_RECORDS,
-    RedbIdempotencyStoreSettings, RedbSettingsAdmissionError,
+    RedbIdempotencyStoreSettings, RedbSettingKey, RedbSettingsAdmissionError,
 };
 use super::mock::{
     RedbIdempotencyStoreSettingsConstructorParamsOverrides,
     build_redb_idempotency_store_settings_constructor_params,
 };
+use telemetry_capture::capture::{ArmCaptureParams, arm};
 
-/// Covers: XA-03, BRANCH-SETTINGS-TRY-NEW-TIMING-POLICY-OUT-OF-BOUNDS
+/// Covers: XA-03@v2, BRANCH-SETTINGS-TRY-NEW-TIMING-POLICY-OUT-OF-BOUNDS
 /// Contract: RedbIdempotencyStoreSettings::try_new refuses default_timing_policy violating lease_duration_bounds or retention_bounds by propagating IdempotencyStoreDeclarationError intact.
 /// Arrange: four constructor-param variations placing default lease or retention below minimum or above maximum declared bounds.
 /// Act: invoke RedbIdempotencyStoreSettings::try_new on each variation.
@@ -145,11 +146,11 @@ fn settings_try_new_refuses_timing_policy_outside_declared_bounds() {
     }
 } // settings_try_new_refuses_timing_policy_outside_declared_bounds
 
-/// Covers: XA-03, BRANCH-SETTINGS-TRY-NEW-CALL-DEADLINE-OUT-OF-BOUNDS
-/// Contract: RedbIdempotencyStoreSettings::try_new refuses call_deadline_millis outside MIN_CALL_DEADLINE_MILLIS..=MAX_CALL_DEADLINE_MILLIS with CallDeadlineOutOfBounds.
-/// Arrange: constructor params carrying call_deadline_millis at 0, 99, 60_001, and u64::MAX.
-/// Act: invoke RedbIdempotencyStoreSettings::try_new on each case.
-/// Assert: each returns exact Err(CallDeadlineOutOfBounds { min_millis: 100, max_millis: 60_000, actual_millis }) with source() == None.
+/// Covers: XA-03@v2, BRANCH-SETTINGS-TRY-NEW-CALL-DEADLINE-OUT-OF-BOUNDS@v2
+/// Contract: RedbIdempotencyStoreSettings::try_new refuses call_deadline_millis outside MIN_CALL_DEADLINE_MILLIS..=MAX_CALL_DEADLINE_MILLIS with CallDeadlineOutOfBounds and emits a secret-free warn event naming RedbSettingKey::CallDeadlineMillis.name() with zero duration fields.
+/// Arrange: constructor params carrying call_deadline_millis at 0, 99, 60_001, and u64::MAX, and an armed telemetry_capture::capture guard targeting "adapter_idempotency_store_redb::settings".
+/// Act: invoke RedbIdempotencyStoreSettings::try_new on each case under capture.
+/// Assert: each returns exact Err(CallDeadlineOutOfBounds { min_millis: 100, max_millis: 60_000, actual_millis }) with source() == None and emits a WARN event naming member_id="redb" and setting="call_deadline_millis" without duration_millis.
 #[test]
 fn settings_try_new_refuses_call_deadline_outside_bounds() {
     // Arrange
@@ -179,9 +180,14 @@ fn settings_try_new_refuses_call_deadline_outside_bounds() {
                 ..Default::default()
             },
         );
+        let guard = arm(ArmCaptureParams {
+            targets: vec!["adapter_idempotency_store_redb::settings".to_owned()],
+            max_records: 8,
+        });
 
         // Act
         let result = RedbIdempotencyStoreSettings::try_new(params);
+        let captured = guard.finish();
 
         // Assert
         assert_eq!(
@@ -196,14 +202,32 @@ fn settings_try_new_refuses_call_deadline_outside_bounds() {
         if let Err(err) = result {
             assert!(err.source().is_none(), "{case_name}: no wrapped source");
         }
+        assert_eq!(
+            captured.events.len(),
+            1,
+            "{case_name}: expected one warn event"
+        );
+        let event = &captured.events[0];
+        assert_eq!(event.level, tracing::Level::WARN, "{case_name}");
+        assert_eq!(
+            event.field("member_id"),
+            Some(IdempotencyStoreIdentifier::Redb.name()),
+            "{case_name}"
+        );
+        assert_eq!(
+            event.field("setting"),
+            Some(RedbSettingKey::CallDeadlineMillis.name()),
+            "{case_name}"
+        );
+        assert!(event.field("duration_millis").is_none(), "{case_name}");
     }
 } // settings_try_new_refuses_call_deadline_outside_bounds
 
-/// Covers: XA-03, BRANCH-SETTINGS-TRY-NEW-SCAN-BATCH-OUT-OF-BOUNDS
-/// Contract: RedbIdempotencyStoreSettings::try_new refuses max_scan_batch_records outside MIN_SCAN_BATCH_RECORDS..=MAX_SCAN_BATCH_RECORDS with ScanBatchOutOfBounds.
-/// Arrange: constructor params carrying max_scan_batch_records at 0, 1_025, and u16::MAX.
-/// Act: invoke RedbIdempotencyStoreSettings::try_new on each case.
-/// Assert: each returns exact Err(ScanBatchOutOfBounds { min_records: 1, max_records: 1_024, actual_records }) with source() == None.
+/// Covers: XA-03@v2, BRANCH-SETTINGS-TRY-NEW-SCAN-BATCH-OUT-OF-BOUNDS@v2
+/// Contract: RedbIdempotencyStoreSettings::try_new refuses max_scan_batch_records outside MIN_SCAN_BATCH_RECORDS..=MAX_SCAN_BATCH_RECORDS with ScanBatchOutOfBounds and emits a secret-free warn event naming RedbSettingKey::MaxScanBatchRecords.name() with zero duration fields.
+/// Arrange: constructor params carrying max_scan_batch_records at 0, 1_025, and u16::MAX, and an armed telemetry_capture::capture guard targeting "adapter_idempotency_store_redb::settings".
+/// Act: invoke RedbIdempotencyStoreSettings::try_new on each case under capture.
+/// Assert: each returns exact Err(ScanBatchOutOfBounds { min_records: 1, max_records: 1_024, actual_records }) with source() == None and emits a WARN event naming member_id="redb" and setting="max_scan_batch_records" without duration_millis.
 #[test]
 fn settings_try_new_refuses_scan_batch_outside_bounds() {
     // Arrange
@@ -229,9 +253,14 @@ fn settings_try_new_refuses_scan_batch_outside_bounds() {
                 ..Default::default()
             },
         );
+        let guard = arm(ArmCaptureParams {
+            targets: vec!["adapter_idempotency_store_redb::settings".to_owned()],
+            max_records: 8,
+        });
 
         // Act
         let result = RedbIdempotencyStoreSettings::try_new(params);
+        let captured = guard.finish();
 
         // Assert
         assert_eq!(
@@ -246,10 +275,28 @@ fn settings_try_new_refuses_scan_batch_outside_bounds() {
         if let Err(err) = result {
             assert!(err.source().is_none(), "{case_name}: no wrapped source");
         }
+        assert_eq!(
+            captured.events.len(),
+            1,
+            "{case_name}: expected one warn event"
+        );
+        let event = &captured.events[0];
+        assert_eq!(event.level, tracing::Level::WARN, "{case_name}");
+        assert_eq!(
+            event.field("member_id"),
+            Some(IdempotencyStoreIdentifier::Redb.name()),
+            "{case_name}"
+        );
+        assert_eq!(
+            event.field("setting"),
+            Some(RedbSettingKey::MaxScanBatchRecords.name()),
+            "{case_name}"
+        );
+        assert!(event.field("duration_millis").is_none(), "{case_name}");
     }
 } // settings_try_new_refuses_scan_batch_outside_bounds
 
-/// Covers: XA-03, BRANCH-SETTINGS-TRY-NEW-PLAN-PARAMS-INVALID
+/// Covers: XA-03@v2, BRANCH-SETTINGS-TRY-NEW-PLAN-PARAMS-INVALID
 /// Contract: RedbIdempotencyStoreSettings::try_new propagates IdempotencyStorePlanParams::try_new refusals intact when admitted_tables or admitted_operations is empty or table-inconsistent.
 /// Arrange: constructor params with empty tables, empty operations, stage op missing StageLeasesAndOutcomes, and saga op missing SagaRuns.
 /// Act: invoke RedbIdempotencyStoreSettings::try_new on each case.
@@ -335,7 +382,7 @@ fn settings_try_new_refuses_invalid_plan_params_and_preserves_declaration_source
     }
 } // settings_try_new_refuses_invalid_plan_params_and_preserves_declaration_source
 
-/// Covers: XA-03, BRANCH-SETTINGS-TRY-NEW-VALID-AND-ACCESSORS
+/// Covers: XA-03@v2, BRANCH-SETTINGS-TRY-NEW-VALID-AND-ACCESSORS
 /// Contract: RedbIdempotencyStoreSettings::try_new constructs validated settings at min, default, and max bounds and exposes member_identifier() == Redb plus every admitted field verbatim.
 /// Arrange: three valid constructor-parameter sets spanning min boundaries, shipped defaults, and max boundaries.
 /// Act: construct each via RedbIdempotencyStoreSettings::try_new and inspect every accessor.

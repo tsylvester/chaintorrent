@@ -27,8 +27,9 @@ use super::mock::{
     build_redb_settings_json_document, invalidate_redb_settings_json_document,
     mock_admit_redb_idempotency_store_settings,
 };
+use telemetry_capture::capture::{ArmCaptureParams, arm};
 
-/// Covers: XA-03, BRANCH-ADMIT-DECLARATION-VALIDATION-REFUSED
+/// Covers: XA-03@v2, BRANCH-ADMIT-DECLARATION-VALIDATION-REFUSED
 /// Contract: admit_redb_idempotency_store_settings propagates upstream idempotency_store_port::declaration constructor refusals unchanged inside RedbSettingsAdmissionError::Declaration.
 /// Arrange: table covering invalid namespace, unknown table/operation names, invalid lease/retention bounds, retention < lease, policy outside bounds, empty capability sets, and table-operation mismatch.
 /// Act: invoke admit_redb_idempotency_store_settings on each document.
@@ -206,11 +207,11 @@ fn admit_propagates_upstream_declaration_validation_refusals_intact() {
     }
 } // admit_propagates_upstream_declaration_validation_refusals_intact
 
-/// Covers: XA-03, BRANCH-ADMIT-OPERATIONAL-BOUND-REFUSED
-/// Contract: admit_redb_idempotency_store_settings refuses out-of-bounds call_deadline_millis and max_scan_batch_records (including u64 values exceeding u16::MAX prior to narrowing).
-/// Arrange: JSON documents with call_deadline_millis at 0, 99, 60_001, u64::MAX and max_scan_batch_records at 0, 1_025, 70_000, u64::MAX.
-/// Act: invoke admit_redb_idempotency_store_settings on each document.
-/// Assert: each returns exact Err(CallDeadlineOutOfBounds { .. }) or Err(ScanBatchOutOfBounds { .. }).
+/// Covers: XA-03@v2, BRANCH-ADMIT-OPERATIONAL-BOUND-REFUSED@v2
+/// Contract: admit_redb_idempotency_store_settings refuses out-of-bounds call_deadline_millis and max_scan_batch_records (including u64 values exceeding u16::MAX prior to narrowing) and emits secret-free warn events naming the governing setting key with zero duration fields.
+/// Arrange: JSON documents with call_deadline_millis at 0, 99, 60_001, u64::MAX and max_scan_batch_records at 0, 1_025, 70_000, u64::MAX, and an armed telemetry_capture::capture guard targeting "adapter_idempotency_store_redb::settings".
+/// Act: invoke admit_redb_idempotency_store_settings on each document under capture.
+/// Assert: each returns exact Err(CallDeadlineOutOfBounds { .. }) or Err(ScanBatchOutOfBounds { .. }) and emits a WARN event naming member_id="redb" and the governing setting without duration_millis.
 #[test]
 fn admit_refuses_out_of_bounds_call_deadline_and_scan_batch_including_above_u16_max() {
     // Arrange
@@ -226,9 +227,14 @@ fn admit_refuses_out_of_bounds_call_deadline_and_scan_batch_including_above_u16_
                 )]),
                 ..Default::default()
             });
+        let guard = arm(ArmCaptureParams {
+            targets: vec!["adapter_idempotency_store_redb::settings".to_owned()],
+            max_records: 8,
+        });
 
         // Act
         let result = admit_redb_idempotency_store_settings(&deps, params, corrupted);
+        let captured = guard.finish();
 
         // Assert
         assert_eq!(
@@ -240,6 +246,18 @@ fn admit_refuses_out_of_bounds_call_deadline_and_scan_batch_including_above_u16_
             }),
             "call_deadline_millis={bad_deadline}"
         );
+        assert_eq!(captured.events.len(), 1);
+        let event = &captured.events[0];
+        assert_eq!(event.level, tracing::Level::WARN);
+        assert_eq!(
+            event.field("member_id"),
+            Some(IdempotencyStoreIdentifier::Redb.name())
+        );
+        assert_eq!(
+            event.field("setting"),
+            Some(RedbSettingKey::CallDeadlineMillis.name())
+        );
+        assert!(event.field("duration_millis").is_none());
     }
 
     for bad_scan_batch in [0_u64, 1_025_u64, 70_000_u64, u64::MAX] {
@@ -251,9 +269,14 @@ fn admit_refuses_out_of_bounds_call_deadline_and_scan_batch_including_above_u16_
                 )]),
                 ..Default::default()
             });
+        let guard = arm(ArmCaptureParams {
+            targets: vec!["adapter_idempotency_store_redb::settings".to_owned()],
+            max_records: 8,
+        });
 
         // Act
         let result = admit_redb_idempotency_store_settings(&deps, params, corrupted);
+        let captured = guard.finish();
 
         // Assert
         assert_eq!(
@@ -265,10 +288,22 @@ fn admit_refuses_out_of_bounds_call_deadline_and_scan_batch_including_above_u16_
             }),
             "max_scan_batch_records={bad_scan_batch}"
         );
+        assert_eq!(captured.events.len(), 1);
+        let event = &captured.events[0];
+        assert_eq!(event.level, tracing::Level::WARN);
+        assert_eq!(
+            event.field("member_id"),
+            Some(IdempotencyStoreIdentifier::Redb.name())
+        );
+        assert_eq!(
+            event.field("setting"),
+            Some(RedbSettingKey::MaxScanBatchRecords.name())
+        );
+        assert!(event.field("duration_millis").is_none());
     }
 } // admit_refuses_out_of_bounds_call_deadline_and_scan_batch_including_above_u16_max
 
-/// Covers: XA-03, BRANCH-ADMIT-DEFAULTS-AND-EXPLICIT-SETTINGS-VALID
+/// Covers: XA-03@v2, BRANCH-ADMIT-DEFAULTS-AND-EXPLICIT-SETTINGS-VALID
 /// Contract: admit_redb_idempotency_store_settings narrows required-only, partial-override, and explicit boundary JSON documents into validated RedbIdempotencyStoreSettings and matches AdmitRedbIdempotencyStoreSettingsFn.
 /// Arrange: required-only JSON document, partial-override JSON document, full explicit max-bounds JSON document, and function-pointer binding to both production and mock functions.
 /// Act: admit each document via AdmitRedbIdempotencyStoreSettingsFn and invoke mock_admit_redb_idempotency_store_settings.

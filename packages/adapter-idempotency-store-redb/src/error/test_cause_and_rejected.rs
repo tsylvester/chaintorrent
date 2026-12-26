@@ -37,7 +37,7 @@ use super::mock::{
     build_redb_idempotency_store_error_rejected_params, build_redb_storage_failure_detail,
 };
 
-/// Covers: XA-03, CR-07, BRANCH-CAUSE-CLASSIFICATION-AND-ACCESSORS, BRANCH-CAUSE-SOURCE-DELEGATE, BRANCH-CAUSE-SOURCE-STORAGE-NONE, BRANCH-CAUSE-DISPLAY-SECRET-FREE
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-CAUSE-CLASSIFICATION-AND-ACCESSORS, BRANCH-CAUSE-SOURCE-DELEGATE, BRANCH-CAUSE-SOURCE-STORAGE-NONE, BRANCH-CAUSE-DISPLAY-SECRET-FREE
 /// Contract: every one of the nine RedbIdempotencyStoreCause variants classifies accurately via kind() and inner_family_kind(), exposes only its matching typed accessor, delegates source_error() for all eight wrapped errors while returning None on Storage, and renders secret-free Display text containing kind().name().
 /// Arrange: one built RedbIdempotencyStoreCause per variant in RedbErrorCauseKind::ALL plus independent expected inner errors.
 /// Act: inspect kind(), inner_family_kind(), all nine typed accessors, source_error() downcasts, and Display formatting for each variant.
@@ -217,7 +217,7 @@ fn cause_classification_accessors_source_error_and_display_cover_all_nine_varian
     }
 } // cause_classification_accessors_source_error_and_display_cover_all_nine_variants
 
-/// Covers: XA-03, CR-07, BRANCH-REJECTED-ERROR-CONSTRUCT-AND-RECOVER, BRANCH-REJECTED-ERROR-TRAITS
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-REJECTED-ERROR-CONSTRUCT-AND-RECOVER, BRANCH-REJECTED-ERROR-TRAITS
 /// Contract: RedbIdempotencyStoreErrorRejectedError preserves reason and encounter-ordered SingleUseCustodySlot inputs by move, renders form-descriptor-only Debug and Display without leaking secret bytes, exposes reason via Error::source, and compares slots via constant-time equality under test/test-support.
 /// Arrange: two secret-bearing custody slots holding ASCII sentinel "REDB_REJECTED_SECRET" in non-ascending slot indices (5, 1) plus a matching and a differing rejected error built via mock builders.
 /// Act: construct via from_parts, inspect reason() and unconsumed_single_use_slots(), format Debug and Display, query Error::source, compare equality, and extract slots via into_unconsumed_single_use_slots.

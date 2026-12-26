@@ -23,7 +23,7 @@ use super::mock::{RedbIdempotencyStoreSettingsOverrides, build_redb_idempotency_
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-03, BRANCH-SETTING-KEY-SPELLING
+/// Covers: XA-03@v2, BRANCH-SETTING-KEY-SPELLING
 /// Contract: declared operational bounds, defaults, and intake ceilings match their specified values, and name() exhaustively maps every variant of RedbSettingKey, JsonValueKind, and ExpectedJsonValueKind to its distinct canonical spelling.
 /// Arrange: ALL slices of RedbSettingKey, JsonValueKind, and ExpectedJsonValueKind plus all declared bound and default constants.
 /// Act: project name() over each ALL slice and inspect every declared constant.
@@ -100,7 +100,7 @@ fn closed_set_spellings_and_declared_constants_match_specification() {
     assert_eq!(MAX_ADMITTED_OPERATIONS_ENTRIES, 8_usize);
 } // closed_set_spellings_and_declared_constants_match_specification
 
-/// Covers: XA-03, BRANCH-SETTING-KEY-ADMIT-KNOWN-NAME
+/// Covers: XA-03@v2, BRANCH-SETTING-KEY-ADMIT-KNOWN-NAME
 /// Contract: RedbSettingKey::try_from_name and TryFrom<&str> admit every canonical spelling in RedbSettingKey::ALL into its unique closed variant.
 /// Arrange: every variant in RedbSettingKey::ALL paired with its canonical name() and an unrecognized counterfactual spelling.
 /// Act: invoke try_from_name and TryFrom::try_from on each canonical spelling and on the counterfactual spelling.
@@ -125,7 +125,7 @@ fn setting_key_admits_all_canonical_spellings_via_method_and_try_from() {
     }
 } // setting_key_admits_all_canonical_spellings_via_method_and_try_from
 
-/// Covers: XA-03, BRANCH-SETTING-KEY-REFUSE-UNKNOWN-NAME
+/// Covers: XA-03@v2, BRANCH-SETTING-KEY-REFUSE-UNKNOWN-NAME
 /// Contract: RedbSettingKey::try_from_name and TryFrom<&str> refuse empty, non-canonical case, whitespace-padded, and unrecognized spellings with UnknownSettingKey.
 /// Arrange: table of unrecognized boundary key spellings.
 /// Act: call try_from_name and TryFrom::try_from for each unrecognized spelling.
@@ -174,7 +174,7 @@ fn setting_key_refuses_unknown_spellings_closed() {
     }
 } // setting_key_refuses_unknown_spellings_closed
 
-/// Covers: XA-03, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-03@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: derived Ord strictly orders RedbSettingKey::ALL, JsonValueKind::ALL, ExpectedJsonValueKind::ALL, and every single-field variation of RedbIdempotencyStoreSettings in declared order.
 /// Arrange: all three ALL slices plus pairs of RedbIdempotencyStoreSettings differing in each declared field one at a time.
 /// Act: check adjacent Ord windows, BTreeSet round-trips, and single-field comparisons.
@@ -271,7 +271,7 @@ fn closed_set_enums_and_settings_record_satisfy_canonical_ord_and_btreeset_order
     );
 } // closed_set_enums_and_settings_record_satisfy_canonical_ord_and_btreeset_order
 
-/// Covers: XA-03, BRANCH-ADMIT-DECLARATION-VALIDATION-REFUSED
+/// Covers: XA-03@v2, BRANCH-ADMIT-DECLARATION-VALIDATION-REFUSED
 /// Contract: RedbSettingsAdmissionError is Send + Sync + 'static, formats every variant non-emptily via Display, and returns Error::source() solely on Declaration(source).
 /// Arrange: one instance of every variant of RedbSettingsAdmissionError.
 /// Act: assert Send + Sync + 'static, format each variant via Display, and inspect Error::source().

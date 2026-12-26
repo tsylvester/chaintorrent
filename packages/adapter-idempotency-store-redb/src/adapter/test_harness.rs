@@ -541,6 +541,27 @@ pub(super) fn assert_invoke_span_recorded(
     );
 }
 
+pub(super) fn assert_outcome_events_omit_duration_millis(
+    captured: &telemetry_capture::capture::CapturedTelemetry,
+) {
+    let outcome_events: Vec<_> = captured
+        .events
+        .iter()
+        .filter(|event| event.field("message") == Some("adapter_idempotency_store_redb_outcome"))
+        .collect();
+    assert!(
+        !outcome_events.is_empty(),
+        "expected at least one adapter_idempotency_store_redb_outcome event, got {:?}",
+        captured.events
+    );
+    for event in outcome_events {
+        assert!(
+            event.field("duration_millis").is_none(),
+            "outcome event must omit duration_millis, got {event:?}"
+        );
+    }
+}
+
 pub(super) fn assert_table_scan_deadline_error(
     err: &IdempotencyStoreError,
     namespace: &IdempotencyNamespace,

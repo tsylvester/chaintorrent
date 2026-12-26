@@ -6,7 +6,7 @@ use boundary_wrappers::idempotency_primitives::{
     MIN_ISSUED_AT_UNIX_MILLIS, STAGE_IDENTITY_DIGEST_BYTE_LENGTH, StageIdempotencyKey,
     StageIdempotencyKeyConstructorParams,
 };
-use clock_port::call::{CallClockParams, CallClockPayload, call_clock};
+use clock_port::call::{CallClockParams, CallClockPayload, read_clock};
 use clock_port::declaration::{
     ClockAuthorityScope, ClockIdentifier, ClockRequestForm, ClockRequestProduct, ClockRequestView,
     ClockStagePlanParams, ClockTimestampForm, ClockTimestampView, EncodeClockRequestParams,
@@ -407,17 +407,15 @@ pub(super) fn emit_setting_event(
     );
 }
 
-/// Emits the mandatory secret-free exit outcome event carrying `clock-port`-measured `duration_millis`.
+/// Emits the mandatory secret-free exit outcome event (zero durations or timers).
 pub(super) fn emit_outcome_event(
     operation_kind: IdempotencyStoreOperationKind,
     table_kind: IdempotencyRecordTableKind,
-    duration_millis: u64,
     result: &Result<idempotency_store_port::port::IdempotencyStoreOutput, IdempotencyStoreError>,
 ) {
     match result {
         Ok(_) => {
             tracing::info!(
-                duration_millis = duration_millis,
                 operation_kind = operation_kind.name(),
                 table_kind = table_kind.name(),
                 member_identifier = IdempotencyStoreIdentifier::Redb.name(),
@@ -444,7 +442,6 @@ pub(super) fn emit_outcome_event(
                 .refusal_kind()
                 .map_or("none", IdempotencyStoreRefusalKind::name);
             tracing::warn!(
-                duration_millis = duration_millis,
                 operation_kind = operation_kind.name(),
                 table_kind = table_kind.name(),
                 member_identifier = IdempotencyStoreIdentifier::Redb.name(),
@@ -461,8 +458,8 @@ pub(super) fn emit_outcome_event(
     }
 }
 
-/// Samples wall-clock Unix milliseconds via `call_clock` (`ClockIdentifier::OsClock`).
-pub(super) async fn sample_wall_clock(
+/// Samples wall-clock Unix milliseconds via synchronous no-deadline `read_clock` (`ClockIdentifier::OsClock`).
+pub(super) fn sample_wall_clock(
     adapter: &RedbIdempotencyStoreAdapter,
     call_key: StageIdempotencyKey,
 ) -> InnerCauseU64Return {
@@ -474,7 +471,7 @@ pub(super) async fn sample_wall_clock(
         failure_kind: RedbStorageFailureKind::CustodyInvariant,
         use_context_table: true,
     })?;
-    let product = call_clock(
+    let product = read_clock(
         &adapter.clock_deps,
         CallClockParams {
             identifier: ClockIdentifier::OsClock,
@@ -488,7 +485,6 @@ pub(super) async fn sample_wall_clock(
             envelope: ClockInvocationEnvelope::Fresh(request),
         },
     )
-    .await
     .map_err(|err| RedbTypedFailureCause::Clock(Box::new(err)))?;
     match product.decode_receipt(ClockTimestampForm::WallClock) {
         Ok(ClockTimestampView::WallClock { unix_millis }) => Ok(unix_millis),
@@ -504,8 +500,8 @@ pub(super) async fn sample_wall_clock(
     }
 }
 
-/// Samples monotonic elapsed milliseconds via `call_clock` (`ClockIdentifier::OsClock`).
-pub(super) async fn sample_monotonic_clock(
+/// Samples monotonic elapsed milliseconds via synchronous no-deadline `read_clock` (`ClockIdentifier::OsClock`).
+pub(super) fn sample_monotonic_clock(
     adapter: &RedbIdempotencyStoreAdapter,
     call_key: StageIdempotencyKey,
 ) -> InnerCauseU64Return {
@@ -517,7 +513,7 @@ pub(super) async fn sample_monotonic_clock(
         failure_kind: RedbStorageFailureKind::CustodyInvariant,
         use_context_table: true,
     })?;
-    let product = call_clock(
+    let product = read_clock(
         &adapter.clock_deps,
         CallClockParams {
             identifier: ClockIdentifier::OsClock,
@@ -531,7 +527,6 @@ pub(super) async fn sample_monotonic_clock(
             envelope: ClockInvocationEnvelope::Fresh(request),
         },
     )
-    .await
     .map_err(|err| RedbTypedFailureCause::Clock(Box::new(err)))?;
     match product.decode_receipt(ClockTimestampForm::Monotonic) {
         Ok(ClockTimestampView::Monotonic { monotonic_millis }) => Ok(monotonic_millis),
@@ -548,14 +543,14 @@ pub(super) async fn sample_monotonic_clock(
 }
 
 /// Samples monotonic clock and checks `current.saturating_sub(started) <= call_deadline_millis`, returning elapsed millis.
-pub(super) async fn check_call_deadline(
+pub(super) fn check_call_deadline(
     adapter: &RedbIdempotencyStoreAdapter,
     call_key: StageIdempotencyKey,
     started_monotonic: u64,
     operation_kind: IdempotencyStoreOperationKind,
     table_kind: IdempotencyRecordTableKind,
 ) -> InnerCauseU64Return {
-    let now_mono = sample_monotonic_clock(adapter, call_key).await?;
+    let now_mono = sample_monotonic_clock(adapter, call_key)?;
     let elapsed = now_mono.saturating_sub(started_monotonic);
     if elapsed > adapter.declaration.call_deadline_millis() {
         emit_setting_event(

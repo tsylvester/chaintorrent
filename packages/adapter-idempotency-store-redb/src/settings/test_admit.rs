@@ -3,8 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use idempotency_store_port::declaration::{
-    IdempotencyRecordTableKind, IdempotencyStoreOperationKind,
+    IdempotencyRecordTableKind, IdempotencyStoreIdentifier, IdempotencyStoreOperationKind,
 };
+use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use super::admit_redb_idempotency_store_settings;
 use super::interface::{
@@ -19,7 +20,7 @@ use super::mock::{
     build_admit_redb_idempotency_store_settings_params, invalidate_redb_settings_json_document,
 };
 
-/// Covers: XA-03, BRANCH-ADMIT-DOCUMENT-NOT-OBJECT
+/// Covers: XA-03@v2, BRANCH-ADMIT-DOCUMENT-NOT-OBJECT
 /// Contract: admit_redb_idempotency_store_settings classifies non-object JSON payloads (Null, Bool, Number, String, Array) into JsonValueKind and fails closed with DocumentNotObject.
 /// Arrange: five non-object JSON documents paired with their expected JsonValueKind.
 /// Act: invoke admit_redb_idempotency_store_settings on each document.
@@ -82,11 +83,11 @@ fn admit_refuses_all_non_object_json_documents() {
     }
 } // admit_refuses_all_non_object_json_documents
 
-/// Covers: XA-03, BRANCH-ADMIT-OBJECT-KEY-COUNT-EXCEEDS-MAXIMUM
-/// Contract: admit_redb_idempotency_store_settings refuses top-level JSON objects with more than MAX_SETTINGS_OBJECT_KEYS keys before per-key validation.
-/// Arrange: JSON objects holding 12 keys (one beyond MAX_SETTINGS_OBJECT_KEYS) and 15 keys (including unknown keys).
-/// Act: invoke admit_redb_idempotency_store_settings on each oversized object.
-/// Assert: each returns exact Err(ObjectKeyCountExceedsMaximum { actual_keys, max_keys: MAX_SETTINGS_OBJECT_KEYS }).
+/// Covers: XA-03@v2, BRANCH-ADMIT-OBJECT-KEY-COUNT-EXCEEDS-MAXIMUM@v2
+/// Contract: admit_redb_idempotency_store_settings refuses top-level JSON objects with more than MAX_SETTINGS_OBJECT_KEYS keys before per-key validation and emits a secret-free warn event naming IdempotencyStoreIdentifier::Redb.name() with zero duration fields.
+/// Arrange: JSON objects holding 12 keys (one beyond MAX_SETTINGS_OBJECT_KEYS) and 15 keys (including unknown keys), and an armed telemetry_capture::capture guard targeting "adapter_idempotency_store_redb::settings".
+/// Act: invoke admit_redb_idempotency_store_settings on each oversized object under capture.
+/// Assert: each returns exact Err(ObjectKeyCountExceedsMaximum { actual_keys, max_keys: MAX_SETTINGS_OBJECT_KEYS }) and emits a WARN event naming member_id="redb" without duration_millis.
 #[test]
 fn admit_refuses_object_with_more_than_max_keys_before_key_scan() {
     // Arrange
@@ -106,10 +107,15 @@ fn admit_refuses_object_with_more_than_max_keys_before_key_scan() {
             ]),
             ..Default::default()
         });
+    let guard = arm(ArmCaptureParams {
+        targets: vec!["adapter_idempotency_store_redb::settings".to_owned()],
+        max_records: 8,
+    });
 
     // Act
     let twelve_result = admit_redb_idempotency_store_settings(&deps, params, twelve_keys);
     let fifteen_result = admit_redb_idempotency_store_settings(&deps, params, fifteen_keys);
+    let captured = guard.finish();
 
     // Assert
     assert_eq!(
@@ -126,9 +132,19 @@ fn admit_refuses_object_with_more_than_max_keys_before_key_scan() {
             max_keys: MAX_SETTINGS_OBJECT_KEYS,
         })
     );
+    assert_eq!(captured.events.len(), 2);
+    for (event, expected_keys) in captured.events.iter().zip(["12", "15"]) {
+        assert_eq!(event.level, tracing::Level::WARN);
+        assert_eq!(
+            event.field("member_id"),
+            Some(IdempotencyStoreIdentifier::Redb.name())
+        );
+        assert_eq!(event.field("actual_keys"), Some(expected_keys));
+        assert!(event.field("duration_millis").is_none());
+    }
 } // admit_refuses_object_with_more_than_max_keys_before_key_scan
 
-/// Covers: XA-03, BRANCH-ADMIT-UNKNOWN-SETTING-KEY
+/// Covers: XA-03@v2, BRANCH-ADMIT-UNKNOWN-SETTING-KEY
 /// Contract: admit_redb_idempotency_store_settings scans keys in serde_json::Map order and refuses any unrecognized key closed before required-key checks.
 /// Arrange: bounded JSON objects containing an unrecognized key alongside valid keys and an object omitting required keys with an unrecognized key.
 /// Act: invoke admit_redb_idempotency_store_settings on both documents.
@@ -165,7 +181,7 @@ fn admit_refuses_unknown_setting_key_within_key_count_limit() {
     );
 } // admit_refuses_unknown_setting_key_within_key_count_limit
 
-/// Covers: XA-03, BRANCH-ADMIT-MISSING-REQUIRED-SETTING
+/// Covers: XA-03@v2, BRANCH-ADMIT-MISSING-REQUIRED-SETTING
 /// Contract: admit_redb_idempotency_store_settings checks Namespace, AdmittedTables, and AdmittedOperations in declaration order and refuses any missing required key without defaulting authority.
 /// Arrange: JSON documents omitting each required key individually plus an empty JSON object omitting all three.
 /// Act: invoke admit_redb_idempotency_store_settings on each document.
@@ -220,7 +236,7 @@ fn admit_refuses_missing_required_least_authority_keys_in_declaration_order() {
     }
 } // admit_refuses_missing_required_least_authority_keys_in_declaration_order
 
-/// Covers: XA-03, BRANCH-ADMIT-INVALID-FIELD-TYPE
+/// Covers: XA-03@v2, BRANCH-ADMIT-INVALID-FIELD-TYPE
 /// Contract: admit_redb_idempotency_store_settings refuses field and array-element type mismatches with exact (key, expected_kind, actual_kind) before domain admission.
 /// Arrange: table covering non-string namespace, non-array tables/operations, non-string array elements, negative/float/non-numeric u64 settings, and type mismatch paired with invalid namespace syntax.
 /// Act: invoke admit_redb_idempotency_store_settings on each corrupted document.
@@ -380,11 +396,11 @@ fn admit_refuses_invalid_field_types_across_string_array_and_u64_settings() {
     );
 } // admit_refuses_invalid_field_types_across_string_array_and_u64_settings
 
-/// Covers: XA-03, BRANCH-ADMIT-ARRAY-LENGTH-EXCEEDS-MAXIMUM
-/// Contract: admit_redb_idempotency_store_settings refuses oversized admitted_tables (> 2) and admitted_operations (> 8) arrays before element admission.
-/// Arrange: corrupted documents with 3 entries in admitted_tables (including non-string elements) and 9 entries in admitted_operations.
-/// Act: invoke admit_redb_idempotency_store_settings on each document.
-/// Assert: each returns exact Err(ArrayLengthExceedsMaximum { key, actual_entries, max_entries }).
+/// Covers: XA-03@v2, BRANCH-ADMIT-ARRAY-LENGTH-EXCEEDS-MAXIMUM@v2
+/// Contract: admit_redb_idempotency_store_settings refuses oversized admitted_tables (> 2) and admitted_operations (> 8) arrays before element admission and emits secret-free warn events naming key.name() with zero duration fields.
+/// Arrange: corrupted documents with 3 entries in admitted_tables (including non-string elements) and 9 entries in admitted_operations, and an armed telemetry_capture::capture guard targeting "adapter_idempotency_store_redb::settings".
+/// Act: invoke admit_redb_idempotency_store_settings on each document under capture.
+/// Assert: each returns exact Err(ArrayLengthExceedsMaximum { key, actual_entries, max_entries }) and emits a WARN event naming member_id="redb" and setting=key.name() without duration_millis.
 #[test]
 fn admit_refuses_oversized_capability_arrays_before_element_admission() {
     // Arrange
@@ -416,10 +432,15 @@ fn admit_refuses_oversized_capability_arrays_before_element_admission() {
             )]),
             ..Default::default()
         });
+    let guard = arm(ArmCaptureParams {
+        targets: vec!["adapter_idempotency_store_redb::settings".to_owned()],
+        max_records: 8,
+    });
 
     // Act
     let tables_result = admit_redb_idempotency_store_settings(&deps, params, oversized_tables);
     let ops_result = admit_redb_idempotency_store_settings(&deps, params, oversized_operations);
+    let captured = guard.finish();
 
     // Assert
     assert_eq!(
@@ -438,9 +459,22 @@ fn admit_refuses_oversized_capability_arrays_before_element_admission() {
             max_entries: MAX_ADMITTED_OPERATIONS_ENTRIES,
         })
     );
+    assert_eq!(captured.events.len(), 2);
+    for (event, expected_setting) in captured.events.iter().zip([
+        RedbSettingKey::AdmittedTables.name(),
+        RedbSettingKey::AdmittedOperations.name(),
+    ]) {
+        assert_eq!(event.level, tracing::Level::WARN);
+        assert_eq!(
+            event.field("member_id"),
+            Some(IdempotencyStoreIdentifier::Redb.name())
+        );
+        assert_eq!(event.field("setting"), Some(expected_setting));
+        assert!(event.field("duration_millis").is_none());
+    }
 } // admit_refuses_oversized_capability_arrays_before_element_admission
 
-/// Covers: XA-03, BRANCH-ADMIT-DUPLICATE-TABLE-OR-OPERATION
+/// Covers: XA-03@v2, BRANCH-ADMIT-DUPLICATE-TABLE-OR-OPERATION
 /// Contract: admit_redb_idempotency_store_settings detects repeated canonical spellings inside admitted_tables and admitted_operations via BTreeSet::insert.
 /// Arrange: bounded JSON documents repeating StageLeasesAndOutcomes, SagaRuns, AcquireStageLease, and PurgeExpiredRecords.
 /// Act: invoke admit_redb_idempotency_store_settings on each document.

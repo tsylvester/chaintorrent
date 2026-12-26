@@ -51,7 +51,7 @@ use super::mock::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-03, CR-07, BRANCH-IDENTIFIER-SPELLING
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-IDENTIFIER-SPELLING
 /// Contract: declared slot, saga, path-depth, I/O, and cardinality constants match upstream bounds and name() exhaustively maps every variant of all six closed identifiers to its distinct canonical snake-case spelling.
 /// Arrange: ALL slices of RedbDeclarationDomain, RedbInnerFamilyKind, RedbDeclarationScopeKind, RedbFinalityMode, RedbCrashRepetitionBehavior, and RedbCustodyStoragePolicy plus declared constants.
 /// Act: project name() over each ALL slice and inspect every declared constant.
@@ -145,7 +145,7 @@ fn closed_set_spellings_and_declared_constants_match_specification() {
     assert_eq!(REDB_INNER_AT_REST_TARGET_KINDS_COUNT, 4_usize);
 } // closed_set_spellings_and_declared_constants_match_specification
 
-/// Covers: XA-03, CR-07, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// Contract: try_from_name and TryFrom<&str> round-trip every canonical spelling across all six closed identifiers and refuse unknown spellings with UnknownIdentifierName carrying the exact domain and input string.
 /// Arrange: ALL variants of every closed declaration identifier alongside an unrecognized spelling "unknown_spelling" and a case-mismatched spelling "DOMAIN".
 /// Act: invoke try_from_name and TryFrom::try_from on every known spelling and on both rejected spellings across all six identifier types.
@@ -302,7 +302,7 @@ fn closed_identifiers_admit_known_names_and_refuse_unknown_names() {
     }
 } // closed_identifiers_admit_known_names_and_refuse_unknown_names
 
-/// Covers: XA-03, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-03@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: derived Ord orders every closed identifier ALL slice strictly ascending, orders DeclareRedbIdempotencyStorePayload with StaticFullCapability ahead of HolderScoped and ascending settings, and orders inner selection and declaration structs deterministically in BTreeSet.
 /// Arrange: reversed ALL slices of all six identifiers, distinct DeclareRedbIdempotencyStorePayload variants, distinct RedbInnerFilesystemSelection deadlines, and static versus holder-scoped declarations.
 /// Act: collect items into BTreeSet and compare pairs via Ord::cmp.
@@ -421,7 +421,7 @@ fn closed_sets_payloads_and_declarations_have_canonical_deterministic_order() {
     assert_eq!(ordered_decls, vec![static_decl, holder_decl]);
 } // closed_sets_payloads_and_declarations_have_canonical_deterministic_order
 
-/// Covers: XA-03, CR-07, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-DELEGATE, BRANCH-ERROR-SOURCE-NONE
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-DELEGATE, BRANCH-ERROR-SOURCE-NONE
 /// Contract: RedbDeclarationError is Send + Sync + 'static, formats every variant with secret-free diagnostics, delegates Error::source solely on the four upstream wrapper variants, and returns None on every local variant.
 /// Arrange: all four upstream wrapper variants constructed via From and a complete table covering every local RedbDeclarationError variant.
 /// Act: assert Send + Sync + 'static, format every variant via Display, and inspect Error::source with concrete downcasting on each wrapper.

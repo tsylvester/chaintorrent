@@ -25,7 +25,7 @@ use super::mock::{
     build_redb_operation_error_context_new_params,
 };
 
-/// Covers: XA-03, BRANCH-OPERATION-CONTEXT-NEW-VALID, BRANCH-OPERATION-CONTEXT-TRY-NEW-VALID, BRANCH-OPERATION-CONTEXT-DISPLAY-SECRET-FREE
+/// Covers: XA-03@v2, BRANCH-OPERATION-CONTEXT-NEW-VALID, BRANCH-OPERATION-CONTEXT-TRY-NEW-VALID, BRANCH-OPERATION-CONTEXT-DISPLAY-SECRET-FREE
 /// Contract: RedbOperationErrorContext::new covers StageScope, SagaRunScope, and TableScan in exact bijection with try_new and formats secret-free diagnostics naming operation, table, namespace, scope_kind, and fencing token without correlation digests.
 /// Arrange: typed targets covering StageScope (Unscoped, NamespaceOnly, Keyed), SagaRunScope (Unscoped, NamespaceOnly, Keyed), and TableScan (ListLapsed and PurgeExpired) paired with independent expected field values.
 /// Act: build each context via new(), rebuild via try_new() from its accessors, and format Display output.
@@ -263,7 +263,7 @@ fn operation_error_context_new_matches_try_new_and_displays_secret_free() {
     }
 } // operation_error_context_new_matches_try_new_and_displays_secret_free
 
-/// Covers: XA-03, BRANCH-OPERATION-CONTEXT-TRY-NEW-TABLE-OR-SCAN-INVALID, BRANCH-OPERATION-CONTEXT-TRY-NEW-KEY-OR-TOKEN-INVALID
+/// Covers: XA-03@v2, BRANCH-OPERATION-CONTEXT-TRY-NEW-TABLE-OR-SCAN-INVALID, BRANCH-OPERATION-CONTEXT-TRY-NEW-KEY-OR-TOKEN-INVALID
 /// Contract: RedbOperationErrorContext::try_new fails closed on table mismatches, scan keys/tokens, orphan fencing tokens, unnamespaced stage keys, and cross-table key scopes.
 /// Arrange: invalid parameter combinations for each of the five refusal conditions.
 /// Act: invoke RedbOperationErrorContext::try_new on each invalid parameter bundle.

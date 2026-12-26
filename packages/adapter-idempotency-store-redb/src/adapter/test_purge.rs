@@ -21,11 +21,12 @@ use idempotency_store_port::port::{
 use protocol_products::credential_forms::IssuanceSecretFormDescriptor;
 
 use super::test_harness::{
-    TEST_INITIAL_WALL_MILLIS, TestAdapterHarness, arm_adapter_telemetry, make_acquire_payload,
-    make_fingerprint, make_issuance_secret_slot, make_public_outcome_form, make_stage_key,
+    TEST_INITIAL_WALL_MILLIS, TestAdapterHarness, arm_adapter_telemetry,
+    assert_outcome_events_omit_duration_millis, make_acquire_payload, make_fingerprint,
+    make_issuance_secret_slot, make_public_outcome_form, make_stage_key,
 };
 
-/// Covers: XA-03, CR-07, BRANCH-PURGE-EXPIRED-RECORDS-SETTLED-ONLY
+/// Covers: XA-03@v2, CR-07@v3, XA-10@v3, BRANCH-PURGE-EXPIRED-RECORDS-SETTLED-ONLY@v2
 /// Contract: PurgeExpiredRecords evicts only retention-expired settled stages and terminal sagas, erases unclaimed encrypted single-use outputs via at-rest-cipher-port and tracks erased_encrypted_slot_count, preserves unsettled stages and EscalatedUnresolvable sagas, and emits "retention_duration_millis" telemetry events.
 /// Arrange: TestAdapterHarness with one settled stage holding an unclaimed encrypted IssuanceSecret output, one unsettled lapsed stage, one EscalatedUnresolvable saga, and one terminal Completed saga.
 /// Act: advance clock past retention_duration_millis and call PurgeExpiredRecords on both tables under armed telemetry capture.
@@ -242,4 +243,5 @@ fn purge_expired_evicts_settled_only_erases_encrypted_outputs_and_preserves_esca
             .any(|e| e.field("setting") == Some("retention_duration_millis")),
         "expected retention_duration_millis setting event"
     );
+    assert_outcome_events_omit_duration_millis(&captured);
 }

@@ -255,7 +255,7 @@ impl RedbIdempotencyStoreAdapter {
                 None,
                 extract_unconsumed_single_use_slots(payload.input),
             ));
-            emit_outcome_event(operation_kind, table_kind, 0_u64, &res);
+            emit_outcome_event(operation_kind, table_kind, &res);
             return res;
         }
 
@@ -271,7 +271,7 @@ impl RedbIdempotencyStoreAdapter {
                     None,
                     extract_unconsumed_single_use_slots(payload.input),
                 ));
-                emit_outcome_event(operation_kind, table_kind, 0_u64, &res);
+                emit_outcome_event(operation_kind, table_kind, &res);
                 return res;
             }
         };
@@ -284,7 +284,7 @@ impl RedbIdempotencyStoreAdapter {
                 None,
                 extract_unconsumed_single_use_slots(payload.input),
             ));
-            emit_outcome_event(operation_kind, table_kind, 0_u64, &res);
+            emit_outcome_event(operation_kind, table_kind, &res);
             return res;
         }
 
@@ -300,12 +300,12 @@ impl RedbIdempotencyStoreAdapter {
                     cause,
                     extract_unconsumed_single_use_slots(payload.input),
                 ));
-                emit_outcome_event(operation_kind, table_kind, 0_u64, &res);
+                emit_outcome_event(operation_kind, table_kind, &res);
                 return res;
             }
         };
 
-        let started_monotonic = match sample_monotonic_clock(self, call_key).await {
+        let started_monotonic = match sample_monotonic_clock(self, call_key) {
             Ok(m) => m,
             Err(cause) => {
                 let res = Err(lift_pre_custody_cause(
@@ -316,11 +316,11 @@ impl RedbIdempotencyStoreAdapter {
                     cause,
                     extract_unconsumed_single_use_slots(payload.input),
                 ));
-                emit_outcome_event(operation_kind, table_kind, 0_u64, &res);
+                emit_outcome_event(operation_kind, table_kind, &res);
                 return res;
             }
         };
-        let observed_wall_now = match sample_wall_clock(self, call_key).await {
+        let observed_wall_now = match sample_wall_clock(self, call_key) {
             Ok(w) => w,
             Err(cause) => {
                 let res = Err(lift_pre_custody_cause(
@@ -331,7 +331,7 @@ impl RedbIdempotencyStoreAdapter {
                     cause,
                     extract_unconsumed_single_use_slots(payload.input),
                 ));
-                emit_outcome_event(operation_kind, table_kind, 0_u64, &res);
+                emit_outcome_event(operation_kind, table_kind, &res);
                 return res;
             }
         };
@@ -417,11 +417,7 @@ impl RedbIdempotencyStoreAdapter {
             )),
         };
 
-        let end_monotonic = sample_monotonic_clock(self, call_key)
-            .await
-            .unwrap_or(started_monotonic);
-        let duration_millis = end_monotonic.saturating_sub(started_monotonic);
-        emit_outcome_event(operation_kind, table_kind, duration_millis, &result);
+        emit_outcome_event(operation_kind, table_kind, &result);
         result
     }
 }

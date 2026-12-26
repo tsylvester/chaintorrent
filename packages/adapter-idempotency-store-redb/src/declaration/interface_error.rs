@@ -24,7 +24,7 @@ use super::interface::{RedbDeclarationDomain, RedbDeclarationScopeKind};
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, CR-07, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-DELEGATE, BRANCH-ERROR-SOURCE-NONE
+/// // Covers: XA-03@v2, CR-07@v3, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-DELEGATE, BRANCH-ERROR-SOURCE-NONE
 /// // Contract: RedbDeclarationError formats secret-free diagnostics, exposes wrapped upstream port declaration errors via Error::source, and returns None on local refusal variants.
 /// // Arrange: a local NamespaceNarrowingMismatch refusal and a wrapped IdempotencyStore(AtRestSecretEncryptionMandatory) refusal.
 /// // Act: format both refusals via Display and inspect std::error::Error::source.

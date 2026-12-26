@@ -21,11 +21,15 @@ use crate::settings::{
     build_redb_idempotency_store_settings,
 };
 
+use idempotency_store_port::declaration::IdempotencyStoreIdentifier;
+use telemetry_capture::capture::{ArmCaptureParams, arm};
+
 use super::interface::{
     REDB_INNER_CLOCK_REQUEST_FORMS_COUNT, REDB_INNER_FILESYSTEM_MAX_IO_BYTES,
     REDB_INNER_FILESYSTEM_OPERATIONS_COUNT, REDB_INNER_FILESYSTEM_PATH_FORMS_COUNT,
     REDB_INNER_FILESYSTEM_PERMISSION_FORMS_COUNT, REDB_STORE_MAX_RELATIVE_PATH_DEPTH,
-    RedbDeclarationError, RedbInnerClockSelection, RedbInnerFilesystemSelection,
+    RedbDeclarationError, RedbInnerClockSelection, RedbInnerFamilyKind,
+    RedbInnerFilesystemSelection,
 };
 use super::mock::{
     RedbInnerClockSelectionConstructorParamsOverrides,
@@ -36,7 +40,7 @@ use super::mock::{
     build_redb_scoped_inner_filesystem_params, build_redb_static_inner_filesystem_params,
 };
 
-/// Covers: XA-03, BRANCH-INNER-CLOCK-CANONICAL-AND-VALID, BRANCH-INNER-CLOCK-EXPECTED-AND-VERIFY-VALID
+/// Covers: XA-03@v2, BRANCH-INNER-CLOCK-CANONICAL-AND-VALID, BRANCH-INNER-CLOCK-EXPECTED-AND-VERIFY-VALID
 /// Contract: RedbInnerClockSelection::from_canonical and try_new produce identical OsClock read-only selections, expected_clock_declaration builds a valid ClockDeclaration, and verify_clock_declaration admits equal or strictly broader read/wait declarations covering both forms.
 /// Arrange: canonical params, valid constructor params, expected ClockDeclaration, and a broader WallAndMonotonicReadAndWait ClockDeclaration covering WallClockSample, MonotonicSample, and RetryBackoffWait.
 /// Act: construct selections via from_canonical and try_new, derive expected_clock_declaration, and verify both candidates.
@@ -83,11 +87,11 @@ fn inner_clock_selection_constructs_derives_expected_and_verifies_compatible_dec
     assert_eq!(verify_broader, Ok(()));
 } // inner_clock_selection_constructs_derives_expected_and_verifies_compatible_declarations
 
-/// Covers: XA-03, BRANCH-INNER-CLOCK-TRY-NEW-INVALID, BRANCH-INNER-CLOCK-VERIFY-REFUSED
-/// Contract: RedbInnerClockSelection::try_new refuses wrong authority scope, missing forms, and extra forms; verify_clock_declaration refuses insufficient authority scope and omitted required forms.
-/// Arrange: invalid try_new parameter variants (widened sleep scope, missing MonotonicSample, extra FreshnessWindowCheck) and deficient candidate ClockDeclarations (WallClockReadOnly scope, MonotonicSample omitted).
-/// Act: invoke try_new on each invalid parameter set and verify_clock_declaration on each deficient candidate.
-/// Assert: each call returns the exact expected RedbDeclarationError variant and payload.
+/// Covers: XA-03@v2, BRANCH-INNER-CLOCK-TRY-NEW-INVALID, BRANCH-INNER-CLOCK-VERIFY-REFUSED@v2
+/// Contract: RedbInnerClockSelection::try_new refuses wrong authority scope, missing forms, and extra forms; verify_clock_declaration refuses insufficient authority scope and omitted required forms and emits secret-free warn events naming RedbInnerFamilyKind::Clock.name() with zero duration fields.
+/// Arrange: invalid try_new parameter variants (widened sleep scope, missing MonotonicSample, extra FreshnessWindowCheck), deficient candidate ClockDeclarations (WallClockReadOnly scope, MonotonicSample omitted), and an armed telemetry_capture::capture guard targeting "adapter_idempotency_store_redb::declaration".
+/// Act: invoke try_new on each invalid parameter set and verify_clock_declaration on each deficient candidate under capture.
+/// Assert: each call returns the exact expected RedbDeclarationError variant and payload, and each verify refusal emits a WARN event naming member_id="redb" and inner_family="clock_port" without duration_millis.
 #[test]
 fn inner_clock_selection_refuses_invalid_construction_and_deficient_candidates() {
     // Arrange
@@ -132,8 +136,13 @@ fn inner_clock_selection_refuses_invalid_construction_and_deficient_candidates()
     let bad_scope = RedbInnerClockSelection::try_new(bad_scope_params);
     let missing_form = RedbInnerClockSelection::try_new(missing_form_params);
     let extra_form_res = RedbInnerClockSelection::try_new(extra_form_params);
+    let guard = arm(ArmCaptureParams {
+        targets: vec!["adapter_idempotency_store_redb::declaration".to_owned()],
+        max_records: 8,
+    });
     let verify_narrow_scope = selection.verify_clock_declaration(&narrow_scope_candidate);
     let verify_missing_form = selection.verify_clock_declaration(&missing_monotonic_candidate);
+    let captured = guard.finish();
 
     // Assert
     assert_eq!(
@@ -168,9 +177,22 @@ fn inner_clock_selection_refuses_invalid_construction_and_deficient_candidates()
             missing_form: ClockRequestForm::MonotonicSample,
         })
     );
+    assert_eq!(captured.events.len(), 2);
+    for event in &captured.events {
+        assert_eq!(event.level, tracing::Level::WARN);
+        assert_eq!(
+            event.field("member_id"),
+            Some(IdempotencyStoreIdentifier::Redb.name())
+        );
+        assert_eq!(
+            event.field("inner_family"),
+            Some(RedbInnerFamilyKind::Clock.name())
+        );
+        assert!(event.field("duration_millis").is_none());
+    }
 } // inner_clock_selection_refuses_invalid_construction_and_deficient_candidates
 
-/// Covers: XA-03, BRANCH-INNER-FILESYSTEM-CANONICAL-AND-VALID, BRANCH-INNER-FILESYSTEM-VERIFY-VALID
+/// Covers: XA-03@v2, BRANCH-INNER-FILESYSTEM-CANONICAL-AND-VALID, BRANCH-INNER-FILESYSTEM-VERIFY-VALID
 /// Contract: RedbInnerFilesystemSelection constructs from static ceiling, from admitted settings, or via try_new with exact JobAndIdempotencyStore sets and verifies compatible FilesystemDeclarations.
 /// Arrange: static ceiling params, holder settings with narrowed 12_000 ms call deadline, matching try_new params, and a compatible FilesystemDeclaration.
 /// Act: construct via from_static_ceiling, from_settings, and try_new, inspect all accessors, and call verify_filesystem_declaration.
@@ -248,11 +270,11 @@ fn inner_filesystem_selection_constructs_and_verifies_compatible_declaration() {
     assert_eq!(verified_scoped, Ok(()));
 } // inner_filesystem_selection_constructs_and_verifies_compatible_declaration
 
-/// Covers: XA-03, BRANCH-INNER-FILESYSTEM-TRY-NEW-INVALID, BRANCH-INNER-FILESYSTEM-VERIFY-REFUSED
-/// Contract: RedbInnerFilesystemSelection::try_new refuses non-JobAndIdempotencyStore scopes, missing/extra operations, path forms, permission forms, finality sets, wrong I/O ceilings, and out-of-bounds deadlines; verify_filesystem_declaration refuses every incompatible FilesystemDeclaration.
-/// Arrange: table of invalid try_new constructor inputs and deficient candidate FilesystemDeclarations covering every refusal arm.
-/// Act: call try_new on each invalid input and verify_filesystem_declaration on each deficient candidate.
-/// Assert: every call returns its exact expected RedbDeclarationError variant and payload.
+/// Covers: XA-03@v2, BRANCH-INNER-FILESYSTEM-TRY-NEW-INVALID, BRANCH-INNER-FILESYSTEM-VERIFY-REFUSED@v2
+/// Contract: RedbInnerFilesystemSelection::try_new refuses non-JobAndIdempotencyStore scopes, missing/extra operations, path forms, permission forms, finality sets, wrong I/O ceilings, and out-of-bounds deadlines; verify_filesystem_declaration refuses every incompatible FilesystemDeclaration and emits secret-free warn events naming RedbInnerFamilyKind::Filesystem.name() with zero duration fields.
+/// Arrange: table of invalid try_new constructor inputs, deficient candidate FilesystemDeclarations covering every refusal arm, and an armed telemetry_capture::capture guard targeting "adapter_idempotency_store_redb::declaration".
+/// Act: call try_new on each invalid input and verify_filesystem_declaration on each deficient candidate under capture.
+/// Assert: every call returns its exact expected RedbDeclarationError variant and payload, and every verify refusal emits a WARN event naming member_id="redb" and inner_family="filesystem_port" without duration_millis.
 #[test]
 fn inner_filesystem_selection_refuses_invalid_construction_and_deficient_candidates() {
     // Arrange
@@ -507,10 +529,30 @@ fn inner_filesystem_selection_refuses_invalid_construction_and_deficient_candida
         assert_eq!(result, Err(expected_error), "{case_name}");
     }
     for (case_name, candidate, expected_error) in verify_cases {
+        let guard = arm(ArmCaptureParams {
+            targets: vec!["adapter_idempotency_store_redb::declaration".to_owned()],
+            max_records: 8,
+        });
+
         // Act
         let result = selection.verify_filesystem_declaration(&candidate);
+        let captured = guard.finish();
 
         // Assert
         assert_eq!(result, Err(expected_error), "{case_name}");
+        assert_eq!(captured.events.len(), 1, "{case_name}");
+        let event = &captured.events[0];
+        assert_eq!(event.level, tracing::Level::WARN, "{case_name}");
+        assert_eq!(
+            event.field("member_id"),
+            Some(IdempotencyStoreIdentifier::Redb.name()),
+            "{case_name}"
+        );
+        assert_eq!(
+            event.field("inner_family"),
+            Some(RedbInnerFamilyKind::Filesystem.name()),
+            "{case_name}"
+        );
+        assert!(event.field("duration_millis").is_none(), "{case_name}");
     }
 } // inner_filesystem_selection_refuses_invalid_construction_and_deficient_candidates

@@ -39,7 +39,7 @@ pub type RedbIdempotencyStoreErrorTryNewReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-ERROR-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-03@v2, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-ERROR-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-CLOSED-SET-ORDER
 /// // Contract: RedbErrorDomain maps all three variants to canonical snake-case names, round-trips known names via try_from_name and TryFrom<&str>, refuses unknown names, and orders ALL strictly ascending.
 /// // Arrange: RedbErrorDomain::ALL and an unrecognized spelling "vendor_domain".
 /// // Act: project name(), call try_from_name and TryFrom::try_from on known and unknown spellings, and collect reversed ALL into a BTreeSet.
@@ -113,7 +113,7 @@ pub enum RedbStorageFailureKind {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-CAUSE-KIND-INNER-FAMILY-SOME, BRANCH-CAUSE-KIND-INNER-FAMILY-NONE
+/// // Covers: XA-03@v2, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-CAUSE-KIND-INNER-FAMILY-SOME, BRANCH-CAUSE-KIND-INNER-FAMILY-NONE
 /// // Contract: RedbErrorCauseKind maps Clock, Filesystem, and AtRestCipher to their RedbInnerFamilyKind and maps adapter-local and validation cause kinds to None.
 /// // Arrange: inner-family cause kinds (Clock, Filesystem, AtRestCipher) and local cause kind Storage.
 /// // Act: inspect name() and inner_family_kind() on each variant.
@@ -175,7 +175,7 @@ pub enum RedbErrorCauseKind {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-SCAN-OPERATION-WIDENING
+/// // Covers: XA-03@v2, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-SCAN-OPERATION-WIDENING
 /// // Contract: RedbScanOperationKind widens ListLapsed and PurgeExpired to IdempotencyStoreOperationKind with matching canonical spellings.
 /// // Arrange: both RedbScanOperationKind variants.
 /// // Act: invoke name() and into_operation_kind().
@@ -312,7 +312,7 @@ pub struct RedbOperationErrorContextConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-OPERATION-CONTEXT-NEW-VALID, BRANCH-OPERATION-CONTEXT-TRY-NEW-VALID, BRANCH-OPERATION-CONTEXT-DISPLAY-SECRET-FREE
+/// // Covers: XA-03@v2, BRANCH-OPERATION-CONTEXT-NEW-VALID, BRANCH-OPERATION-CONTEXT-TRY-NEW-VALID, BRANCH-OPERATION-CONTEXT-DISPLAY-SECRET-FREE
 /// // Contract: RedbOperationErrorContext::new binds fixed tables and key metadata infallibly in bijection with try_new and formats secret-free diagnostics.
 /// // Arrange: a StageScope AcquireStageLease target with a validated NamespacedStageKey and FencingToken.
 /// // Act: construct via RedbOperationErrorContext::new, rebuild via try_new, and format via Display.

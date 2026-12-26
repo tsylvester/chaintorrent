@@ -22,11 +22,12 @@ use protocol_products::merkle_commitment::{
 use crate::settings::RedbSettingKey;
 
 use super::test_harness::{
-    TEST_INITIAL_WALL_MILLIS, TestAdapterHarness, arm_adapter_telemetry, make_acquire_payload,
-    make_fingerprint, make_public_outcome_form, make_stage_key,
+    TEST_INITIAL_WALL_MILLIS, TestAdapterHarness, arm_adapter_telemetry,
+    assert_outcome_events_omit_duration_millis, make_acquire_payload, make_fingerprint,
+    make_public_outcome_form, make_stage_key,
 };
 
-/// Covers: XA-03, BRANCH-CHECKPOINT-SAGA-RUN-TRANSITIONS
+/// Covers: XA-03@v2, XA-10@v3, BRANCH-CHECKPOINT-SAGA-RUN-TRANSITIONS@v2
 /// Contract: CheckpointSagaRun enforces InitialGrant, FencedUpdate, and ReclaimLapsed transitions, rejects non-initial tokens on InitialGrant, rejects live/superseded/terminal conflicts, and moves terminal Completed runs to retention expiry with lease_expires_at_unix_millis == None.
 /// Arrange: TestAdapterHarness with a SagaRun key and InitialGrant -> FencedUpdate -> ReclaimLapsed -> Terminal Completed transition sequence.
 /// Act: execute InitialGrant (plus ahead-token refusal), live-conflict refusal, FencedUpdate, advance clock past lease expiry, ReclaimLapsed, and terminal FencedUpdate.
@@ -190,7 +191,7 @@ fn checkpoint_saga_run_enforces_initial_fenced_reclaim_and_terminal_transitions(
     );
 }
 
-/// Covers: XA-03, CR-07, BRANCH-LIST-LAPSED-RECORDS-PAGINATED
+/// Covers: XA-03@v2, CR-07@v3, XA-10@v3, BRANCH-LIST-LAPSED-RECORDS-PAGINATED@v2
 /// Contract: ListLapsedRecords paginates stage and saga tables in exact ascending StageIdempotencyKey order with accurate next_cursor, applies LapsedRecordFilter (failing closed on stage-only predicates for SagaRuns), and emits "lease_duration_millis" and "max_scan_batch_records" telemetry events.
 /// Arrange: TestAdapterHarness with three lapsed stage leases (one carrying MerkleArtifact deduplication) and one lapsed saga run, under armed telemetry capture.
 /// Act: paginate stage leases with batch_limit 2 -> cursor -> page 2, filter stage leases by MerkleArtifact, and query SagaRuns with and without a stage-only filter predicate.
@@ -399,4 +400,5 @@ fn list_lapsed_records_paginates_filters_and_emits_setting_events() {
             .any(|e| e.field("setting") == Some(RedbSettingKey::MaxScanBatchRecords.name())),
         "expected max_scan_batch_records event"
     );
+    assert_outcome_events_omit_duration_millis(&captured);
 }

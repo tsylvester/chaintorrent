@@ -292,7 +292,7 @@ fn narrow_optional_u64_fields<const N: usize>(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-ADMIT-DEFAULTS-AND-EXPLICIT-SETTINGS-VALID, BRANCH-ADMIT-MISSING-REQUIRED-SETTING, BRANCH-ADMIT-OPERATIONAL-BOUND-REFUSED
+/// // Covers: XA-03@v2, BRANCH-ADMIT-DEFAULTS-AND-EXPLICIT-SETTINGS-VALID, BRANCH-ADMIT-MISSING-REQUIRED-SETTING, BRANCH-ADMIT-OPERATIONAL-BOUND-REFUSED@v2
 /// // Contract: admit_redb_idempotency_store_settings applies shipped defaults for omitted operational keys, refuses missing required authority keys, and refuses out-of-bounds operational settings.
 /// // Arrange: fieldless deps and params, a minimal valid JSON document, a document omitting namespace, and a document with call_deadline_millis below MIN_CALL_DEADLINE_MILLIS.
 /// // Act: invoke admit_redb_idempotency_store_settings on all three documents.

@@ -16,6 +16,8 @@ use clock_port::declaration::{
 use filesystem_port::declaration::{
     FilesystemDeclarationOverrides, FilesystemHolderScope, build_filesystem_declaration,
 };
+use idempotency_store_port::declaration::IdempotencyStoreIdentifier;
+use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::settings::{
     MAX_CALL_DEADLINE_MILLIS, RedbIdempotencyStoreSettingsOverrides,
@@ -35,11 +37,11 @@ use super::mock::{
     build_redb_static_inner_selections_params, build_verify_redb_inner_declarations_params,
 };
 
-/// Covers: XA-03, CR-07, BRANCH-INNER-AT-REST-CANONICAL-AND-VALID, BRANCH-INNER-AT-REST-TRY-NEW-MEMORY-ONLY-REFUSED, BRANCH-INNER-AT-REST-TRY-NEW-INVALID, BRANCH-INNER-AT-REST-VERIFY-VALID, BRANCH-INNER-AT-REST-VERIFY-REFUSED
-/// Contract: RedbInnerAtRestCipherSelection enforces exact Aes256Gcm lease/outcome confinement, unconditionally refuses all five memory-only plaintext targets, refuses missing/disallowed operations, purposes, contexts, targets, and wrong byte ceilings, and verifies candidate AtRestCipherDeclarations.
-/// Arrange: canonical selection, all five memory-only target kinds, invalid try_new cases, canonical AtRestCipherDeclaration, and deficient candidate declarations omitting a context, omitting a target, or capping plaintext below MAX_AT_REST_PLAINTEXT_BYTES.
-/// Act: construct via from_canonical and try_new, inspect all accessors, and call verify_at_rest_cipher_declaration across valid and deficient candidates.
-/// Assert: canonical selection matches specification, every memory-only target returns MemoryOnlyAtRestTargetForbidden, every invalid try_new and verify case returns its exact expected error, and canonical AtRestCipherDeclaration verifies cleanly.
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-INNER-AT-REST-CANONICAL-AND-VALID, BRANCH-INNER-AT-REST-TRY-NEW-MEMORY-ONLY-REFUSED, BRANCH-INNER-AT-REST-TRY-NEW-INVALID, BRANCH-INNER-AT-REST-VERIFY-VALID, BRANCH-INNER-AT-REST-VERIFY-REFUSED@v2
+/// Contract: RedbInnerAtRestCipherSelection enforces exact Aes256Gcm lease/outcome confinement, unconditionally refuses all five memory-only plaintext targets, refuses missing/disallowed operations, purposes, contexts, targets, and wrong byte ceilings, verifies candidate AtRestCipherDeclarations, and emits secret-free warn events naming RedbInnerFamilyKind::AtRestCipher.name() with zero duration fields on verify refusals.
+/// Arrange: canonical selection, all five memory-only target kinds, invalid try_new cases, canonical AtRestCipherDeclaration, deficient candidate declarations omitting a context, omitting a target, or capping plaintext below MAX_AT_REST_PLAINTEXT_BYTES, and an armed telemetry_capture::capture guard targeting "adapter_idempotency_store_redb::declaration".
+/// Act: construct via from_canonical and try_new, inspect all accessors, and call verify_at_rest_cipher_declaration across valid and deficient candidates under capture.
+/// Assert: canonical selection matches specification, every memory-only target returns MemoryOnlyAtRestTargetForbidden, every invalid try_new and verify case returns its exact expected error, canonical AtRestCipherDeclaration verifies cleanly, and each verify refusal emits a WARN event naming member_id="redb" and inner_family="at_rest_cipher_port" without duration_millis.
 #[test]
 fn inner_at_rest_cipher_selection_enforces_custody_confinement_and_verifies_declarations() {
     // Arrange
@@ -192,9 +194,14 @@ fn inner_at_rest_cipher_selection_enforces_custody_confinement_and_verifies_decl
         build_redb_inner_at_rest_cipher_selection_constructor_params(Default::default()),
     );
     let verified_canonical = canonical.verify_at_rest_cipher_declaration(&canonical_decl);
+    let guard = arm(ArmCaptureParams {
+        targets: vec!["adapter_idempotency_store_redb::declaration".to_owned()],
+        max_records: 8,
+    });
     let verify_missing_ctx = canonical.verify_at_rest_cipher_declaration(&decl_missing_ctx);
     let verify_missing_target = canonical.verify_at_rest_cipher_declaration(&decl_missing_target);
     let verify_low_ceiling = canonical.verify_at_rest_cipher_declaration(&decl_low_ceiling);
+    let captured = guard.finish();
 
     // Assert
     assert_eq!(admitted, Ok(canonical.clone()));
@@ -245,6 +252,19 @@ fn inner_at_rest_cipher_selection_enforces_custody_confinement_and_verifies_decl
             }
         )
     );
+    assert_eq!(captured.events.len(), 3);
+    for event in &captured.events {
+        assert_eq!(event.level, tracing::Level::WARN);
+        assert_eq!(
+            event.field("member_id"),
+            Some(IdempotencyStoreIdentifier::Redb.name())
+        );
+        assert_eq!(
+            event.field("inner_family"),
+            Some(RedbInnerFamilyKind::AtRestCipher.name())
+        );
+        assert!(event.field("duration_millis").is_none());
+    }
 
     for mem_only in memory_only_targets {
         // Arrange
@@ -279,7 +299,7 @@ fn inner_at_rest_cipher_selection_enforces_custody_confinement_and_verifies_decl
     }
 } // inner_at_rest_cipher_selection_enforces_custody_confinement_and_verifies_declarations
 
-/// Covers: XA-03, CR-07, BRANCH-INNER-SELECTIONS-CONSTRUCT-AND-ACCESS, BRANCH-INNER-SELECTIONS-VERIFY-ALL-VALID, BRANCH-INNER-SELECTIONS-VERIFY-REFUSED
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-INNER-SELECTIONS-CONSTRUCT-AND-ACCESS, BRANCH-INNER-SELECTIONS-VERIFY-ALL-VALID, BRANCH-INNER-SELECTIONS-VERIFY-REFUSED
 /// Contract: RedbInnerFamilySelections constructs from static ceiling, from settings, or from selections, declares all three RedbInnerFamilyKind variants, verifies compatible inner declarations, and fails closed at the earliest failing family in RedbInnerFamilyKind::ALL order.
 /// Arrange: static and holder-scoped selections, compatible upstream declarations, and deficient clock, filesystem, and at-rest-cipher candidate declarations.
 /// Act: call from_static_ceiling, from_settings, from_selections, declared_inner_families, and verify_inner_declarations across all-valid and single-failing/multi-failing combinations.

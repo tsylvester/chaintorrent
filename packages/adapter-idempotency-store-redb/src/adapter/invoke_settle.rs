@@ -68,9 +68,7 @@ pub(super) async fn handle_settle_stage_outcome(
         ctx.started_monotonic,
         op,
         table_kind,
-    )
-    .await
-    {
+    ) {
         return Err(lift_pre_custody_cause(
             ctx.adapter,
             op,
@@ -315,9 +313,7 @@ pub(super) async fn handle_settle_stage_outcome(
         ctx.started_monotonic,
         op,
         table_kind,
-    )
-    .await
-    {
+    ) {
         let recovered = rollback_sealed_batch_to_slots(
             ctx.adapter,
             ctx.call_key,

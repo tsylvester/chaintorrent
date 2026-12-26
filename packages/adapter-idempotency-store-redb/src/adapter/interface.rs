@@ -219,7 +219,7 @@ pub(super) enum StoredSagaRow {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, CR-07, BRANCH-TRY-NEW-VALID-ACCESSORS-AND-DEBUG, BRANCH-ACQUIRE-FRESH-OR-LAPSED-ZERO-CUSTODY-GRANTED, BRANCH-SETTLE-OUTPUT-PRODUCTS-OR-OBSERVED-SETTLEMENT, BRANCH-CLAIM-SINGLE-USE-OUTPUTS-GRANTED-OR-REFUSED
+/// // Covers: XA-03@v2, CR-07@v3, XA-10@v3, BRANCH-TRY-NEW-VALID-ACCESSORS-AND-DEBUG, BRANCH-ACQUIRE-FRESH-OR-LAPSED-ZERO-CUSTODY-GRANTED@v2, BRANCH-SETTLE-OUTPUT-PRODUCTS-OR-OBSERVED-SETTLEMENT@v2, BRANCH-CLAIM-SINGLE-USE-OUTPUTS-GRANTED-OR-REFUSED@v2
 /// // Contract: RedbIdempotencyStoreAdapter constructs cleanly from a HolderScoped declaration and inner ports, renders secret-free Debug diagnostics, and executes AcquireStageLease -> SettleStageOutcome -> ClaimSingleUseOutputs end-to-end through IIdempotencyStorePort.
 /// // Arrange: stateful test-support ClockPortSubstitute, FilesystemPortSubstitute, and InMemoryAtRestCipherPort wired into RedbIdempotencyStoreAdapter::try_new, plus a StageExecution key and encrypted single-use output slot.
 /// // Act: construct RedbIdempotencyStoreAdapter, inspect declaration(), holder_principal(), and Debug output, then acquire, settle, and claim single-use outputs on a current-thread executor.

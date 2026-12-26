@@ -31,7 +31,7 @@ use super::mock::{
     build_redb_idempotency_store_cause, build_redb_idempotency_store_error,
 };
 
-/// Covers: XA-03, CR-07, BRANCH-ERROR-RECOVER-AND-SPLIT-SINGLE-USE, BRANCH-ERROR-INTO-FAMILY-PRE-CUSTODY, BRANCH-ERROR-INTO-FAMILY-POST-CUSTODY
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-ERROR-RECOVER-AND-SPLIT-SINGLE-USE, BRANCH-ERROR-INTO-FAMILY-PRE-CUSTODY, BRANCH-ERROR-INTO-FAMILY-POST-CUSTODY
 /// Contract: move recovery preserves encounter order and partitions slots cleanly, split detaches slots while preserving cause, and into_family_error lifts both pre-custody and post-custody errors into IdempotencyStoreError with downcastable RedbIdempotencyStoreError and nested inner family causes.
 /// Arrange: pre-custody errors carrying mixed RawWrapper and DeploymentAllocation slots plus Clock/Filesystem/AtRestCipher causes, and post-custody SettledPostEffectFailure and AmbiguousInFlightFailure errors.
 /// Act: exercise into_unconsumed_single_use_slots, into_partitioned_single_use_inputs, split_unconsumed_single_use_inputs, and into_family_error across all four dispositions.

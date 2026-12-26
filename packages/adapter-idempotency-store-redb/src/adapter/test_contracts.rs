@@ -369,7 +369,7 @@ impl IIdempotencyStoreContractSubjectFactory for RedbSubstituteContractFactory {
     }
 }
 
-/// Covers: XA-03, CR-07, BRANCH-ACQUIRE-FRESH-OR-LAPSED-ZERO-CUSTODY-GRANTED, BRANCH-SETTLE-OUTPUT-PRODUCTS-OR-OBSERVED-SETTLEMENT, BRANCH-CLAIM-SINGLE-USE-OUTPUTS-GRANTED-OR-REFUSED, BRANCH-CHECKPOINT-SAGA-RUN-TRANSITIONS, BRANCH-LIST-LAPSED-RECORDS-PAGINATED, BRANCH-PURGE-EXPIRED-RECORDS-SETTLED-ONLY
+/// Covers: XA-03@v2, CR-07@v3, XA-10@v3, BRANCH-ACQUIRE-FRESH-OR-LAPSED-ZERO-CUSTODY-GRANTED@v2, BRANCH-SETTLE-OUTPUT-PRODUCTS-OR-OBSERVED-SETTLEMENT@v2, BRANCH-CLAIM-SINGLE-USE-OUTPUTS-GRANTED-OR-REFUSED@v2, BRANCH-CHECKPOINT-SAGA-RUN-TRANSITIONS@v2, BRANCH-LIST-LAPSED-RECORDS-PAGINATED@v2, BRANCH-PURGE-EXPIRED-RECORDS-SETTLED-ONLY@v2
 /// Contract: RedbIdempotencyStoreAdapter passes run_idempotency_store_producer_contract, run_idempotency_store_consumer_contract, and all ten checks of run_idempotency_store_port_contract wired solely against stateful test-support port substitutes.
 /// Arrange: RedbSubstituteContractFactory wired over ClockPortSubstitute, FilesystemPortSubstitute, and InMemoryAtRestCipherPort.
 /// Act: execute run_idempotency_store_producer_contract, run_idempotency_store_consumer_contract, and run_idempotency_store_port_contract.

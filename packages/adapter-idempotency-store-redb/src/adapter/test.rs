@@ -133,7 +133,7 @@ fn make_base_collaborators() -> (
     (clock_deps, fs_decl, fs, cipher_decl, cipher_deps)
 }
 
-/// Covers: XA-03, CR-07, BRANCH-TRY-NEW-NON-HOLDER-SCOPED-REFUSED
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-TRY-NEW-NON-HOLDER-SCOPED-REFUSED
 /// Contract: RedbIdempotencyStoreAdapter::try_new refuses a StaticFullCapability declaration with ValueRefusal and ScopePlanParamsMismatch.
 /// Arrange: a StaticFullCapability RedbIdempotencyStoreDeclaration alongside valid inner collaborators.
 /// Act: call RedbIdempotencyStoreAdapter::try_new.
@@ -181,7 +181,7 @@ fn try_new_refuses_static_full_capability_declaration() {
     );
 }
 
-/// Covers: XA-03, CR-07, BRANCH-TRY-NEW-PRINCIPAL-RECEIPT-REFUSED
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-TRY-NEW-PRINCIPAL-RECEIPT-REFUSED
 /// Contract: RedbIdempotencyStoreAdapter::try_new refuses a malformed or all-zero holder PrincipalId with ValueRefusal and Storage(CustodyInvariant).
 /// Arrange: a HolderScoped declaration paired with a corrupted PrincipalId failing decode_receipt.
 /// Act: call RedbIdempotencyStoreAdapter::try_new.
@@ -231,7 +231,7 @@ fn try_new_refuses_corrupted_holder_principal_receipt() {
     );
 }
 
-/// Covers: XA-03, CR-07, BRANCH-TRY-NEW-INNER-COLLABORATOR-UNWIRED
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-TRY-NEW-INNER-COLLABORATOR-UNWIRED
 /// Contract: RedbIdempotencyStoreAdapter::try_new refuses construction with PreEffectFailure preserving ClockError or AtRestCipherError(UnselectedIdentifier) when OsClock or Aes256Gcm is unwired.
 /// Arrange: one constructor params omitting OsClock from clock_deps and one omitting Aes256Gcm from at_rest_cipher_deps.
 /// Act: call RedbIdempotencyStoreAdapter::try_new on both parameter sets.
@@ -307,7 +307,7 @@ fn try_new_refuses_unwired_inner_clock_or_cipher_collaborators() {
     );
 }
 
-/// Covers: XA-03, CR-07, BRANCH-TRY-NEW-INNER-DECLARATIONS-REFUSED
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-TRY-NEW-INNER-DECLARATIONS-REFUSED
 /// Contract: RedbIdempotencyStoreAdapter::try_new refuses incompatible inner ClockDeclaration or FilesystemDeclaration via verify_inner_declarations under ValueRefusal.
 /// Arrange: one params with WallClockReadOnly clock declaration (missing MonotonicSample) and one with ConfigurationStore filesystem declaration.
 /// Act: call RedbIdempotencyStoreAdapter::try_new on both invalid inner declarations.
@@ -414,7 +414,7 @@ fn try_new_refuses_incompatible_inner_declarations() {
     );
 }
 
-/// Covers: XA-03, CR-07, BRANCH-TRY-NEW-VALID-ACCESSORS-AND-DEBUG
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-TRY-NEW-VALID-ACCESSORS-AND-DEBUG
 /// Contract: valid construction performs zero host I/O, exposes declaration() and holder_principal(), satisfies Send + Sync + 'static, and renders secret-free Debug diagnostics across both adapter and constructor params.
 /// Arrange: valid TestAdapterHarness with namespace "tmp" (proving leading "stores/" avoids reserved staging collision) and standalone constructor params.
 /// Act: inspect constants, declaration(), holder_principal(), filesystem snapshot before any invoke, and Debug formatting.
@@ -477,7 +477,7 @@ fn try_new_valid_performs_zero_io_and_exposes_secret_free_debug_and_accessors() 
     assert!(!params_debug.contains("filesystem_port"));
 }
 
-/// Covers: XA-03, CR-07, BRANCH-TRY-NEW-VALID-ACCESSORS-AND-DEBUG
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-TRY-NEW-VALID-ACCESSORS-AND-DEBUG
 /// Contract: dropping a woken-but-unpolled StoreCoordinator waiter forwards the wakeup to the next queued waiter without deadlock.
 /// Arrange: an active StoreCoordinator turn guard and two queued AcquireTurnFuture waiters (waiter_b and waiter_c) armed with wake counters.
 /// Act: drop the active turn guard (popping and waking waiter_b), drop waiter_b without polling it, then poll waiter_c.

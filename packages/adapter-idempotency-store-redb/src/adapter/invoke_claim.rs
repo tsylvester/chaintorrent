@@ -58,7 +58,6 @@ pub(super) async fn handle_claim_single_use_outputs(
         op,
         table_kind,
     )
-    .await
     .map_err(|cause| {
         lift_pre_custody_cause(
             ctx.adapter,
@@ -266,7 +265,6 @@ pub(super) async fn handle_claim_single_use_outputs(
         op,
         table_kind,
     )
-    .await
     .map_err(|cause| {
         lift_pre_custody_cause(
             ctx.adapter,

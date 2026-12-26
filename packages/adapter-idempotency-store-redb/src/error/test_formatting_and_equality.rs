@@ -23,7 +23,7 @@ use super::mock::{
     build_redb_idempotency_store_error, build_redb_idempotency_store_error_split,
 };
 
-/// Covers: XA-03, CR-07, BRANCH-ERROR-DEBUG-AND-DISPLAY-SECRET-FREE, BRANCH-ERROR-EQUALITY
+/// Covers: XA-03@v2, CR-07@v3, BRANCH-ERROR-DEBUG-AND-DISPLAY-SECRET-FREE, BRANCH-ERROR-EQUALITY
 /// Contract: Debug and Display on RedbIdempotencyStoreError, Debug on RedbIdempotencyStoreErrorSplit, and Display/Error::source on all RedbErrorBuildReason variants emit secret-free form descriptors and canonical names, and PartialEq/Eq distinguishes differing secret custody slots under test/test-support.
 /// Arrange: secret-bearing RedbIdempotencyStoreError and RedbIdempotencyStoreErrorSplit carrying sentinel "TOP_SECRET_CUSTODY_DATA!", matching and differing instances, and all RedbErrorBuildReason variants (including Some/None optional table variants).
 /// Act: format Debug and Display, inspect RedbErrorBuildReason::source(), and compare equal and unequal errors and splits.
