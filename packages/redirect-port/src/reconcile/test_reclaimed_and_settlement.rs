@@ -42,7 +42,7 @@ use super::test_harness::{
     make_reclaimed_response_presence, make_valid_key_aligned_output, poll_ready,
 };
 
-/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-OBSERVE-PORT-ERROR-PROPAGATED@v3
+/// Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-OBSERVE-PORT-ERROR-PROPAGATED@v3
 /// Contract: reconcile_redirect leaves the reclaimed store lease unsettled and propagates observe_settlement RedirectError with whole-error equality and opaque member source intact.
 /// Arrange: lapsed in-flight lease in real IdempotencyStorePortSubstitute and ScriptedRedirectPort returning a pre-effect SyntheticHostMemberError on observe_settlement.
 /// Act: execute reconcile_redirect.
@@ -96,7 +96,7 @@ fn reconcile_propagates_observe_port_error_leaving_lease_unsettled() -> Result<(
     Ok(())
 } // reconcile_propagates_observe_port_error_leaving_lease_unsettled
 
-/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-OBSERVE-RECEIPT-REFUSAL@v3
+/// Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-OBSERVE-RECEIPT-REFUSAL@v3
 /// Contract: reconcile_redirect refuses persisting a non-conformant CommittedOutput from observe_settlement and returns exact ObservationReceipt error.
 /// Arrange: lapsed in-flight lease in real IdempotencyStorePortSubstitute and ScriptedRedirectPort returning CommittedOutput with wrong operation FinalizeRedirect for a BackupAndApply plan.
 /// Act: execute reconcile_redirect.
@@ -142,7 +142,7 @@ fn reconcile_refuses_non_conformant_observed_committed_output() -> Result<(), St
     Ok(())
 } // reconcile_refuses_non_conformant_observed_committed_output
 
-/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-OBSERVED-COMMITTED-OUTPUT-SETTLED@v3, BRANCH-RECONCILE-OBSERVED-COMMITTED-SETTLE-ERROR@v3
+/// Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-OBSERVED-COMMITTED-OUTPUT-SETTLED@v3, BRANCH-RECONCILE-OBSERVED-COMMITTED-SETTLE-ERROR@v3
 /// Contract: reconcile_redirect settles a conformant observed CommittedOutput under the reclaimed FencingToken returning CommittedHostOutput, and surfaces store failure intact with whole-error equality and opaque source downcasting if SettleStageOutcome fails.
 /// Arrange: (1) real IdempotencyStorePortSubstitute with lapsed PresenceConfirmed lease and conformant CommittedOutput; (2) scripted store returning ReclaimedInFlight then SyntheticStoreMemberError on SettleStageOutcome.
 /// Act: execute reconcile_redirect for happy settlement, follow-up replay, and the store-error settlement path.
@@ -246,7 +246,7 @@ fn reconcile_settles_observed_committed_output_and_surfaces_settle_errors() -> R
     Ok(())
 } // reconcile_settles_observed_committed_output_and_surfaces_settle_errors
 
-/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-OBSERVED-STATE-SETTLED@v3, BRANCH-RECONCILE-OBSERVED-STATE-SETTLE-ERROR@v3
+/// Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-OBSERVED-STATE-SETTLED@v3, BRANCH-RECONCILE-OBSERVED-STATE-SETTLE-ERROR@v3
 /// Contract: reconcile_redirect commits ObservedServiceState facts to the store, releases any NoEffectObserved SingleUseWrapper by move, surfaces SettleStageOutcome IdempotencyStore errors intact with opaque member source, and fails closed with CustodySlotMismatch when StageOutcomeSettled returns empty released_unconsumed_inputs on NoEffectObserved.
 /// Arrange: (1) real IdempotencyStorePortSubstitute with lapsed PresenceConfirmed lease and observe_settlement returning ObservedServiceState(NoEffectObserved); (2) scripted store returning ReclaimedInFlight then SyntheticStoreMemberError on SettleStageOutcome; (3) scripted store returning ReclaimedInFlight then StageOutcomeSettled with empty released_unconsumed_inputs when 1 wrapper is expected.
 /// Act: execute reconcile_redirect on happy path and follow-up retry, then on the store-error path and the empty-release custody mismatch path.

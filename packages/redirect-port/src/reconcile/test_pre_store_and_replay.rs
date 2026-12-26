@@ -52,7 +52,7 @@ use super::test_harness::{
     make_presence_nonce, make_valid_key_aligned_output, poll_ready, settle_output_in_store,
 };
 
-/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-UNSELECTED-REDIRECT-MEMBER@v3
+/// Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-UNSELECTED-REDIRECT-MEMBER@v3
 /// Contract: reconcile_redirect refuses unregistered redirect members ahead of acceptance, store calls, or port calls.
 /// Arrange: RedirectReconcileDeps with empty redirect_members and a ScriptedStorePort verifying zero store calls.
 /// Act: execute reconcile_redirect.
@@ -83,7 +83,7 @@ fn reconcile_refuses_unselected_redirect_member_before_store() -> Result<(), Str
     Ok(())
 } // reconcile_refuses_unselected_redirect_member_before_store
 
-/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-ZERO-START-TIMESTAMP@v3
+/// Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-ZERO-START-TIMESTAMP@v3
 /// Contract: reconcile_redirect refuses zero reconcile_started_at_unix_millis ahead of acceptance, store lease reclamation, or host observation.
 /// Arrange: valid deps and params paired with reconcile_started_at_unix_millis == 0_u64.
 /// Act: execute reconcile_redirect.
@@ -111,7 +111,7 @@ fn reconcile_refuses_zero_start_timestamp_before_store() -> Result<(), String> {
     Ok(())
 } // reconcile_refuses_zero_start_timestamp_before_store
 
-/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-PRE-DISPATCH-ACCEPTANCE-REFUSAL@v3
+/// Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-PRE-DISPATCH-ACCEPTANCE-REFUSAL@v3
 /// Contract: reconcile_redirect runs accept_redirect prior to call_idempotency_store and surfaces RedirectCompositionRefusal intact without advancing FencingToken.
 /// Arrange: RedirectReconcileParams with compensation_wired == false violating compensable finality wiring.
 /// Act: execute reconcile_redirect.
@@ -151,7 +151,7 @@ fn reconcile_surfaces_pre_dispatch_acceptance_refusal_before_store() -> Result<(
     Ok(())
 } // reconcile_surfaces_pre_dispatch_acceptance_refusal_before_store
 
-/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-PRIOR-SNAPSHOT-FORM-MISMATCH@v3
+/// Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-PRIOR-SNAPSHOT-FORM-MISMATCH@v3
 /// Contract: reconcile_redirect refuses disagreement between input_slot_forms.prior_snapshot and payload.prior_snapshot ahead of receipt validation and call_idempotency_store.
 /// Arrange: valid BackupAndApply params/input_slot_forms (prior_snapshot: None) paired with payload.prior_snapshot: Some(snapshot).
 /// Act: execute reconcile_redirect.
@@ -189,7 +189,7 @@ fn reconcile_refuses_prior_snapshot_form_mismatch_before_store() -> Result<(), S
     Ok(())
 } // reconcile_refuses_prior_snapshot_form_mismatch_before_store
 
-/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-PRE-DISPATCH-OBSERVE-PAYLOAD-REFUSAL@v3
+/// Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-PRE-DISPATCH-OBSERVE-PAYLOAD-REFUSAL@v3
 /// Contract: reconcile_redirect validates authorizing_principal, scoped_binding, and prior_snapshot receipts by shared reference ahead of call_idempotency_store without synthesizing placeholder tokens or fingerprints.
 /// Arrange: two payloads passing accept_redirect and prior_snapshot form alignment: one carrying a ProtocolBytes64 PrincipalId against an EvmBytes20 scope_target form, and one carrying a User scoped_binding against a Project scope_target form.
 /// Act: execute reconcile_redirect on both payloads.
@@ -266,7 +266,7 @@ fn reconcile_refuses_invalid_observe_payload_receipts_before_store() -> Result<(
     Ok(())
 } // reconcile_refuses_invalid_observe_payload_receipts_before_store
 
-/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-RESUME-STORE-ERROR-PROPAGATED@v3
+/// Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-RESUME-STORE-ERROR-PROPAGATED@v3
 /// Contract: reconcile_redirect propagates ResumeStageByKey IdempotencyStoreError (preserving opaque member sources intact) without invoking IRedirectPort.
 /// Arrange: ScriptedStorePort returning an opaque SyntheticStoreMemberError on ResumeStageByKey.
 /// Act: execute reconcile_redirect.
@@ -322,7 +322,7 @@ fn reconcile_propagates_resume_store_error_with_opaque_source() -> Result<(), St
     Ok(())
 } // reconcile_propagates_resume_store_error_with_opaque_source
 
-/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-SETTLED-REPLAY-SLOT-DECODE-ERROR@v3
+/// Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-SETTLED-REPLAY-SLOT-DECODE-ERROR@v3
 /// Contract: reconcile_redirect fails closed with SettledSlotDecode when ResumeStageByKey replays an OutputProducts record carrying corrupted or unsupported-version slot bytes without invoking IRedirectPort.
 /// Arrange: ScriptedStorePort returning StageResumeDecision::SettledReplay with a 1-slot PublicMultiUse record carrying unsupported version tag 9_u8.
 /// Act: execute reconcile_redirect.
@@ -415,7 +415,7 @@ fn reconcile_refuses_corrupt_settled_replay_slot_bytes() -> Result<(), String> {
     Ok(())
 } // reconcile_refuses_corrupt_settled_replay_slot_bytes
 
-/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-SETTLED-REPLAY-OUTPUT-VALID@v3
+/// Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-SETTLED-REPLAY-OUTPUT-VALID@v3
 /// Contract: reconcile_redirect replays a valid settled OutputProducts record from IdempotencyStorePortSubstitute without invoking IRedirectPort.
 /// Arrange: real IdempotencyStorePortSubstitute pre-seeded with a settled canonical V1 RedirectOutput for the stage key and a ScriptedRedirectPort verifying zero host calls.
 /// Act: execute reconcile_redirect.
@@ -455,7 +455,7 @@ fn reconcile_replays_valid_settled_output_without_host_calls() -> Result<(), Str
     Ok(())
 } // reconcile_replays_valid_settled_output_without_host_calls
 
-/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-RECLAIMED-CUSTODY-SLOT-MISMATCH@v3
+/// Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-RECLAIMED-CUSTODY-SLOT-MISMATCH@v3
 /// Contract: reconcile_redirect fails closed with CustodySlotMismatch when in_flight_custody_slots disagrees in length or slot form with expected_custodied_slots without calling IRedirectPort.
 /// Arrange: PresenceConfirmed payload expecting 1 custody slot paired with a ScriptedStorePort returning ReclaimedInFlight with 0 in_flight_custody_slots.
 /// Act: execute reconcile_redirect.

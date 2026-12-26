@@ -75,7 +75,7 @@ impl IRedirectPortContractSubjectFactory for FailingDriftSubjectFactory {
     }
 }
 
-/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-PORT-CONTRACT-INVALID-CONFIG
+/// Covers: SI-07@v3, IC-06@v4, XA-03@v4, BRANCH-PORT-CONTRACT-INVALID-CONFIG
 /// Contract: run_redirect_port_contract refuses sample_count == 0 and initial_unix_millis == 0 immediately ahead of preparing any subject, and conforms to RunRedirectPortContractFn.
 /// Arrange: RedirectPortContractRunnerDeps over FailingSubjectFactory and invalid params with sample_count == 0 and initial_unix_millis == 0.
 /// Act: invoke run_redirect_port_contract via RunRedirectPortContractFn on both invalid configs and invoke mock_run_redirect_port_contract.
@@ -127,7 +127,7 @@ fn port_contract_runner_refuses_invalid_config_and_matches_function_pointer_sign
     assert_eq!(mock_report.verified_check_count, 10);
 } // port_contract_runner_refuses_invalid_config_and_matches_function_pointer_signature
 
-/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-PORT-CONTRACT-BASELINE-CALL-CONTRACTS, BRANCH-PORT-CONTRACT-LIFECYCLE-AND-PASSTHROUGH, BRANCH-PORT-CONTRACT-DRIFT-FAIL-CLOSED-AND-FORCE-RESTORE, BRANCH-PORT-CONTRACT-REPLAY-MISMATCH-RECONCILE-AND-ISOLATION
+/// Covers: SI-07@v3, IC-06@v4, XA-03@v4, BRANCH-PORT-CONTRACT-BASELINE-CALL-CONTRACTS, BRANCH-PORT-CONTRACT-LIFECYCLE-AND-PASSTHROUGH, BRANCH-PORT-CONTRACT-DRIFT-FAIL-CLOSED-AND-FORCE-RESTORE, BRANCH-PORT-CONTRACT-REPLAY-MISMATCH-RECONCILE-AND-ISOLATION
 /// Contract: run_redirect_port_contract executes all ten RedirectPortContractCheck checks and replayed regression cases against RedirectPortSubstituteSubjectFactory and returns verified_check_count == 10.
 /// Arrange: RedirectPortSubstituteSubjectFactory, sample_count == 1, and regression cases targeting BaselineProducerAndConsumer, PriorPresentPassthroughPreservation, FailClosedDriftRefusal, and LapsedLeaseReconciliation.
 /// Act: invoke run_redirect_port_contract and poll to completion.
@@ -190,7 +190,7 @@ fn port_contract_runner_verifies_all_ten_checks_and_regression_cases_on_substitu
     assert!(report.verified_case_count >= 10_u32);
 } // port_contract_runner_verifies_all_ten_checks_and_regression_cases_on_substitute
 
-/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-PORT-CONTRACT-BASELINE-CALL-CONTRACTS, BRANCH-PORT-CONTRACT-DRIFT-FAIL-CLOSED-AND-FORCE-RESTORE
+/// Covers: SI-07@v3, IC-06@v4, XA-03@v4, BRANCH-PORT-CONTRACT-BASELINE-CALL-CONTRACTS, BRANCH-PORT-CONTRACT-DRIFT-FAIL-CLOSED-AND-FORCE-RESTORE
 /// Contract: run_redirect_port_contract surfaces SubjectPreparation and DriverControl violations intact when a factory or driver fails.
 /// Arrange: FailingSubjectFactory and FailingDriftSubjectFactory wrapped in RedirectPortContractRunnerDeps.
 /// Act: invoke run_redirect_port_contract on both broken factories.

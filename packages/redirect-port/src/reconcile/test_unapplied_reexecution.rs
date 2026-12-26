@@ -42,7 +42,7 @@ use super::test_harness::{
     make_reclaimed_response_presence, make_valid_key_aligned_output, poll_ready,
 };
 
-/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-UNAPPLIED-INVOKE-VALUE-REFUSAL-SETTLED@v3
+/// Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-UNAPPLIED-INVOKE-VALUE-REFUSAL-SETTLED@v3
 /// Contract: when observe_settlement returns UnappliedOnHost and invoke returns ValueRefusal, reconcile_redirect settles data-only NoEffectObserved, attaches any store-released SingleUseWrapper by move onto RedirectError preserving its opaque MemberSource or LiveRefusalDetail, and subsequent retries observe ReplayedFailure with zero single-use remaining.
 /// Arrange: two real IdempotencyStorePortSubstitute instances with lapsed PresenceConfirmed leases: one where invoke returns ValueRefusal with SyntheticHostMemberError and one with LiveRefusalDetail::KeyPayloadMismatch.
 /// Act: execute reconcile_redirect on both and re-run reconcile_redirect on the first store to verify idempotent replay.
@@ -220,7 +220,7 @@ fn reconcile_settles_unapplied_value_refusal_and_attaches_released_single_use() 
     Ok(())
 } // reconcile_settles_unapplied_value_refusal_and_attaches_released_single_use
 
-/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-UNAPPLIED-INVOKE-VALUE-REFUSAL-SETTLE-FAILED@v3
+/// Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-UNAPPLIED-INVOKE-VALUE-REFUSAL-SETTLE-FAILED@v3
 /// Contract: when invoke returns ValueRefusal and subsequent NoEffectObserved SettleStageOutcome fails, reconcile_redirect returns exact RefusalSettlement preserving BOTH the adapter ValueRefusal (and its opaque source) AND the secondary store error (and its opaque source).
 /// Arrange: ScriptedStorePort returning ReclaimedInFlight followed by SyntheticStoreMemberError on SettleStageOutcome, paired with ScriptedRedirectPort returning UnappliedOnHost then ValueRefusal(SyntheticHostMemberError).
 /// Act: execute reconcile_redirect.
@@ -303,7 +303,7 @@ fn reconcile_preserves_both_errors_when_refusal_settlement_fails() -> Result<(),
     Ok(())
 } // reconcile_preserves_both_errors_when_refusal_settlement_fails
 
-/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-UNAPPLIED-INVOKE-NON-VALUE-ERROR-PROPAGATED@v3
+/// Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-UNAPPLIED-INVOKE-NON-VALUE-ERROR-PROPAGATED@v3
 /// Contract: when observe_settlement returns UnappliedOnHost and invoke returns PreEffectFailure, SettledPostEffectFailure, or AmbiguousInFlightFailure, reconcile_redirect writes zero outcome record to the store and propagates RedirectError unchanged.
 /// Arrange: three ScriptedStorePort instances returning ReclaimedInFlight (verifying call_count == 1 so SettleStageOutcome is never called) paired with invoke returning PreEffectFailure, SettledPostEffectFailure, and AmbiguousInFlightFailure.
 /// Act: execute reconcile_redirect on all three dispositions.
@@ -409,7 +409,7 @@ fn reconcile_propagates_non_value_invoke_errors_without_settling_store() -> Resu
     Ok(())
 } // reconcile_propagates_non_value_invoke_errors_without_settling_store
 
-/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-UNAPPLIED-INVOKE-OUTPUT-RECEIPT-REFUSAL@v3
+/// Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-UNAPPLIED-INVOKE-OUTPUT-RECEIPT-REFUSAL@v3
 /// Contract: when invoke returns a non-conformant RedirectOutput after UnappliedOnHost, reconcile_redirect refuses settling the store and returns exact EmittedOutputReceipt.
 /// Arrange: ScriptedStorePort returning ReclaimedInFlight paired with ScriptedRedirectPort returning UnappliedOnHost then an output with mismatched operation FinalizeRedirect.
 /// Act: execute reconcile_redirect.
@@ -451,7 +451,7 @@ fn reconcile_refuses_non_conformant_reexecuted_output_without_settling_store() -
     Ok(())
 } // reconcile_refuses_non_conformant_reexecuted_output_without_settling_store
 
-/// Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-UNAPPLIED-INVOKE-OUTPUT-SETTLED@v3, BRANCH-RECONCILE-UNAPPLIED-INVOKE-SETTLE-ERROR@v3
+/// Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-UNAPPLIED-INVOKE-OUTPUT-SETTLED@v3, BRANCH-RECONCILE-UNAPPLIED-INVOKE-SETTLE-ERROR@v3
 /// Contract: when observe_settlement returns UnappliedOnHost and invoke returns a conformant RedirectOutput, reconcile_redirect commits V1 OutputProducts to the store under the reclaimed FencingToken and returns Ok(ReExecutedHostOutput), and surfaces SettleStageOutcome IdempotencyStore errors intact.
 /// Arrange: (1) real IdempotencyStorePortSubstitute with lapsed PresenceConfirmed lease, UnappliedOnHost observation, and conformant invoke output; (2) scripted store returning ReclaimedInFlight then mismatched StageLeaseRenewed on SettleStageOutcome rejected by call_idempotency_store.
 /// Act: execute reconcile_redirect on both setups and re-run reconcile_redirect on the real store to confirm settled replay.

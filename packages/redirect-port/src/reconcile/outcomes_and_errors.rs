@@ -45,12 +45,10 @@ impl RedirectSettledObservedState {
     #[must_use]
     pub const fn replay_disposition(&self) -> RedirectReplayDisposition {
         match self.settled_outcome.observation().fact_kind() {
-            ObservedSettlementFactKind::NoEffectObserved
-            | ObservedSettlementFactKind::CounterpartyStateOccupied
-            | ObservedSettlementFactKind::DeadlineElapsedUnfulfilled => {
-                RedirectReplayDisposition::ValueRefusal
-            }
-            ObservedSettlementFactKind::RevertedOnServiceState => {
+            ObservedSettlementFactKind::NoEffectObserved => RedirectReplayDisposition::ValueRefusal,
+            ObservedSettlementFactKind::CounterpartyStateOccupied
+            | ObservedSettlementFactKind::DeadlineElapsedUnfulfilled
+            | ObservedSettlementFactKind::RevertedOnServiceState => {
                 RedirectReplayDisposition::SettledPostEffectFailure
             }
         }

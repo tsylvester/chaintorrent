@@ -54,7 +54,7 @@ pub type RedirectSubstituteDomainReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-TAG, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-TAG, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-TAG
+/// // Covers: SI-07@v3, IC-06@v4, XA-03@v4, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-TAG, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-TAG, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-TAG
 /// // Contract: RedirectSubstituteState::ALL orders all 8 states in strictly ascending Ord and nonzero tag order, round-trips names and tags, and refuses unknown names and tag 0_u8.
 /// // Arrange: reversed RedirectSubstituteState::ALL plus unknown name "npm_mock" and reserved tag 0_u8.
 /// // Act: collect into BTreeSet, round-trip from_name and from_tag on ConfigDriftDetected, and test invalid boundary values.

@@ -59,7 +59,7 @@ pub struct RedirectRefusalSettlementFailure {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-ERROR-INSPECT-SOURCE-AND-RECOVERY, BRANCH-RECONCILE-DEBUG-DISPLAY-SECRET-FREE-AND-EQUALITY
+/// // Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-ERROR-INSPECT-SOURCE-AND-RECOVERY, BRANCH-RECONCILE-DEBUG-DISPLAY-SECRET-FREE-AND-EQUALITY
 /// // Contract: RedirectReconcileError classifies RedirectPort errors, downcasts opaque member sources through find_source_in_chain, formats secret-free Debug/Display, keeps size_of < 128 bytes, and splits unconsumed SingleUseWrapper intact via take_unconsumed_single_use.
 /// // Arrange: a RedirectReconcileError::RedirectPort carrying a pre-effect opaque member error and a 16-byte PresenceConfirmationNonce SingleUseWrapper with ASCII sentinel bytes.
 /// // Act: inspect kind(), size_of, find_source_in_chain, Debug/Display, unconsumed_single_use_form, and take_unconsumed_single_use.

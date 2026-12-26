@@ -31,7 +31,7 @@ pub type RedirectReconcileDomainReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-IDENTIFIER-SPELLING-AND-TAG, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-TAG, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-TAG, BRANCH-SETTLED-OUTPUT-FROM-VALIDATED
+/// // Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-IDENTIFIER-SPELLING-AND-TAG, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-TAG, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-TAG, BRANCH-SETTLED-OUTPUT-FROM-VALIDATED
 /// // Contract: RedirectOutcomeSlotVersion round-trips canonical spelling "v1" and tag 1_u8, refuses unknown spellings and tag 0_u8, and derives a single-slot PublicMultiUse IdempotencyOutcomeRecordForm at slot 0.
 /// // Arrange: RedirectOutcomeSlotVersion::V1 alongside unrecognized spelling "v9" and reserved tag 0_u8.
 /// // Act: inspect name(), tag(), from_name(), from_tag(), and expected_outcome_record_form().

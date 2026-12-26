@@ -128,7 +128,7 @@ async fn execute_reconcile(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v3, SI-07@v3, IC-06@v3, BRANCH-RECONCILE-UNSELECTED-REDIRECT-MEMBER@v3
+/// // Covers: XA-03@v4, SI-07@v3, IC-06@v4, BRANCH-RECONCILE-UNSELECTED-REDIRECT-MEMBER@v3
 /// // Contract: reconcile_redirect conforms to ReconcileRedirectFn and refuses an unregistered RedirectIdentifier ahead of idempotency-store calls.
 /// // Arrange: empty RedirectReconcileDeps, default RedirectReconcileParams targeting RedirectIdentifier::Npm, and a valid RedirectReconcilePayload.
 /// // Act: invoke reconcile_redirect through ReconcileRedirectFn and poll the returned Send future to completion.

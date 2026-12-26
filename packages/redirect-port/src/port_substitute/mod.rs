@@ -8,8 +8,6 @@
 //! - `IC-06@v4`
 //! - `XA-03@v4`
 //!
-//! Coupled: `crate::reconcile`
-//!
 //! Architectural surface and owned types (with zero shared word prefix or suffix across every closed enum's variants and zero per-function return wrapper on port methods):
 //! - Derivation and domain-separation constants:
 //!   - `SUBSTITUTE_REDIRECT_DIGEST_KEY_BYTES` (`32_usize`): fixed `256`-bit `SecretFormDescriptor::DerivedKeyMaterial` (`MemoryOnly` custody from [`boundary_wrappers::secret_wrapper`]) key width required by `RedirectPortSubstitute` and `RedirectPortSubstituteSubjectFactory` to compute `RedirectInput::compute_input_fingerprint` digests and deterministic simulated configuration `MerkleRoot` commitments without ambient OS entropy.
@@ -283,6 +281,8 @@ mod test_invoke_fresh_crash;
 mod test_invoke_fresh_store_and_crash;
 #[cfg(test)]
 mod test_invoke_resume_and_observe;
+#[cfg(test)]
+mod test_invoke_resume_reclaimed;
 #[cfg(test)]
 mod test_observe;
 #[cfg(test)]

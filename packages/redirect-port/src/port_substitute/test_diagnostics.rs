@@ -35,7 +35,7 @@ use crate::reconcile::{RedirectReconcileError, RedirectSettledSlotDecodeError};
 
 use super::*;
 
-/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-SUBSTITUTE-DEBUG-DISPLAY-SOURCE-AND-EQUALITY
+/// Covers: SI-07@v3, IC-06@v4, XA-03@v4, BRANCH-SUBSTITUTE-DEBUG-DISPLAY-SOURCE-AND-EQUALITY
 /// Contract: Secret-bearing substitute, params, factory, prepared subject, and runner deps format form-descriptor-only Debug without leaking sentinel bytes, and all error enums render secret-free Display with exact Error::source chains and deterministic PartialEq.
 /// Arrange: digest and wrapping keys containing ASCII sentinel bytes, substitute/factory/subject/runner structs, and every wrapping and local error variant across Admission, Setup, Control, Member, and Violation errors.
 /// Act: format Debug and Display, inspect std::error::Error::source on every variant, and evaluate PartialEq.

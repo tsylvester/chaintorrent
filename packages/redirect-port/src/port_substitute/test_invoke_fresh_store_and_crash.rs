@@ -4,17 +4,11 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use boundary_wrappers::idempotency_primitives::{
-    ExecutionIdempotencyScopeKind, FencingToken, ObservedServiceSettlement,
-    ObservedServiceSettlementConstructorParams, ObservedSettlementFactKind,
-    SettlementOutcomeEnvelope, SettlementOutcomeEnvelopeConstructorParams,
-    SettlementOutcomeNarrowing, SettlementOutcomePayload, SettlementOutcomeRecordVersion,
+    ExecutionIdempotencyScopeKind, FencingToken, ObservedSettlementFactKind,
 };
 use idempotency_store_port::call::{IdempotencyStoreCallDeps, IdempotencyStoreRegisteredMember};
 use idempotency_store_port::declaration::{
-    IdempotencyOutcomeRecord, IdempotencyOutcomeRecordConstructorParams,
     IdempotencyStoreIdentifier, IdempotencyStoreOperationKind, IdempotencyStoreOutputForm,
-    InputFingerprintRecord, InputFingerprintSlot, InputFingerprintSlotConstructorParams,
-    InputFingerprintSlotForm, SingleSlotInputFingerprintParams,
     build_idempotency_store_declaration,
 };
 use idempotency_store_port::error::{
@@ -24,9 +18,9 @@ use idempotency_store_port::error::{
     PreCustodyRefusalErrorParams,
 };
 use idempotency_store_port::port::{
-    AcquireStageLeaseRequest, IIdempotencyStorePort, IdempotencyStoreCallFuture,
-    IdempotencyStoreInput, IdempotencyStoreOutput, IdempotencyStorePayload,
-    IdempotencyStorePortParams, SettleStageOutcomeRequest, StageLeaseRenewedResponse,
+    IIdempotencyStorePort, IdempotencyStoreCallFuture, IdempotencyStoreInput,
+    IdempotencyStoreOutput, IdempotencyStorePayload, IdempotencyStorePortParams,
+    StageLeaseRenewedResponse,
 };
 use idempotency_store_port::port_substitute::{
     IdempotencyStorePortSubstituteConstructorParamsOverrides,
@@ -47,6 +41,7 @@ use crate::port::{IRedirectPort, RedirectPortParams};
 
 use super::test::{
     make_execution_key, make_presence_nonce, make_user_fresh_payload, make_user_plan, poll_ready,
+    seed_observed_failure_in_store,
 };
 use super::*;
 
@@ -97,11 +92,11 @@ impl IIdempotencyStorePort for UnexpectedArmStorePort {
     }
 }
 
-/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-INVOKE-FRESH-STORE-ACQUIRE-REFUSED-OR-REPLAYED@v3
-/// Contract: AcquireStageLease handles SettledReplay, KeyPayloadMismatch (with single-use recovery), LiveLeaseConflict (with single-use recovery), ReplayedFailure, pre-custody/post-custody store errors, and unexpected store output arms accurately.
-/// Arrange: substitutes wired to healthy, live-leased, offline, and unexpected-arm store ports, plus a pre-settled ReplayedFailure record.
-/// Act: invoke Fresh requests triggering settled replay, mismatch, live-lease conflict, store pre-custody error, replayed failure, and unexpected arm.
-/// Assert: replay returns identical RedirectOutput; mismatch, live-lease conflict, and pre-custody store error equal exact outer errors and recover SingleUseWrapper; replayed failure and unexpected arm return exact dispositions with None single-use.
+/// Covers: SI-07@v3, IC-06@v4, XA-03@v4, BRANCH-INVOKE-FRESH-STORE-ACQUIRE-REFUSED-OR-REPLAYED@v4
+/// Contract: AcquireStageLease handles SettledReplay, KeyPayloadMismatch (with single-use recovery), LiveLeaseConflict (with single-use recovery), ReplayedFailure (both SettledPostEffectFailure for CounterpartyStateOccupied and ValueRefusal for NoEffectObserved), pre-custody/post-custody store errors, and unexpected store output arms accurately.
+/// Arrange: substitutes wired to healthy, live-leased, offline, and unexpected-arm store ports, plus pre-settled CounterpartyStateOccupied and NoEffectObserved ReplayedFailure records.
+/// Act: invoke Fresh requests triggering settled replay, mismatch, live-lease conflict, store pre-custody error, both replayed failure dispositions, and unexpected arm.
+/// Assert: replay returns identical RedirectOutput; mismatch, live-lease conflict, and pre-custody store error equal exact outer errors and recover SingleUseWrapper; CounterpartyStateOccupied yields SettledPostEffectFailure and NoEffectObserved yields ValueRefusal with None single-use; unexpected arm returns AmbiguousInFlightFailure with None single-use.
 #[test]
 fn invoke_fresh_maps_store_acquire_replay_mismatch_replayed_failure_and_store_errors() {
     // Arrange
@@ -276,7 +271,6 @@ fn invoke_fresh_maps_store_acquire_replay_mismatch_replayed_failure_and_store_er
         build_transition_substitute_state_payload(TransitionSubstituteStatePayloadOverrides),
     );
     let replayed_key = make_execution_key(ExecutionIdempotencyScopeKind::SagaCompensation, 0x43);
-    let stage_key = replayed_key.into_stage_idempotency_key();
     let restore_plan = make_user_plan(
         RedirectOperationKind::CompensateRestore,
         RedirectBackupPolicy::ForceRestoreFromSnapshotOnDrift,
@@ -299,10 +293,8 @@ fn invoke_fresh_maps_store_acquire_replay_mismatch_replayed_failure_and_store_er
         replayed_key,
         RedirectBackupPolicy::ForceRestoreFromSnapshotOnDrift,
         RedirectConsentInput::SagaGoverned,
-        Some(force_snap),
+        Some(force_snap.clone()),
     );
-    let store_plan =
-        build_redirect_port_substitute_constructor_params(Default::default()).store_plan_params;
     let fp = match &probe_payload.envelope {
         crate::declaration::RedirectInvocationEnvelope::Fresh(input) => input
             .compute_input_fingerprint(crate::declaration::RedirectInputFingerprintParams {
@@ -312,96 +304,12 @@ fn invoke_fresh_maps_store_acquire_replay_mismatch_replayed_failure_and_store_er
             .expect("fingerprint should compute"),
         crate::declaration::RedirectInvocationEnvelope::ResumeByKey => unreachable!(),
     };
-    let slot = InputFingerprintSlot::try_new(InputFingerprintSlotConstructorParams {
-        slot_index: 0,
-        slot_form: InputFingerprintSlotForm::PublicProductEncoding {
-            declared_max_encoded_bytes: 512,
-        },
-        slot_digest: fp.keyed_digest(),
-    })
-    .expect("slot valid");
-    let fp_rec = InputFingerprintRecord::from_single_slot(SingleSlotInputFingerprintParams {
-        composite_fingerprint: fp,
-        slot,
-    });
-    let obs = ObservedServiceSettlement::try_new(ObservedServiceSettlementConstructorParams {
-        fact_kind: ObservedSettlementFactKind::CounterpartyStateOccupied,
-        observed_at_unix_millis: 1_700_000_000_000,
-        observed_fact_bytes: Vec::new(),
-    })
-    .expect("observed valid");
-    let outcome_form =
-        crate::reconcile::RedirectOutcomeSlotVersion::V1.expected_outcome_record_form();
-    let _ = poll_ready(store_sub.invoke(
-        IdempotencyStorePortParams {
-            plan_params: store_plan.clone(),
-        },
-        IdempotencyStorePayload {
-            input_form:
-                idempotency_store_port::declaration::IdempotencyStoreInputForm::AcquireStageLease {
-                    scope_kind: stage_key.scope_kind(),
-                    fingerprint_slots: vec![slot.slot_form()],
-                    custody_slots: Vec::new(),
-                    deduplication_form: None,
-                    expected_outcome_form: outcome_form.clone(),
-                },
-            input: IdempotencyStoreInput::AcquireStageLease(Box::new(AcquireStageLeaseRequest {
-                stage_key,
-                input_fingerprint: fp_rec,
-                single_use_custody_inputs: Vec::new(),
-                deduplication_identity: None,
-                expected_outcome_form: outcome_form,
-            })),
-        },
-    ))
-    .expect("acquire for observed setup must succeed");
-    let obs_env = SettlementOutcomeEnvelope::try_new(SettlementOutcomeEnvelopeConstructorParams {
-        record_version: SettlementOutcomeRecordVersion::V1,
-        fencing_token: FencingToken::initial(),
-        settled_at_unix_millis: 1_700_000_000_000,
-        payload: SettlementOutcomePayload::ObservedSettlement(obs),
-    })
-    .expect("obs envelope valid");
-    let expected_replayed_outcome = match obs_env.clone().into_narrowing() {
-        SettlementOutcomeNarrowing::ObservedSettlement(narrowed) => narrowed,
-        SettlementOutcomeNarrowing::OutputProducts(_) => unreachable!(),
-    };
-    let obs_rec = IdempotencyOutcomeRecord::try_new(IdempotencyOutcomeRecordConstructorParams {
-        namespace: store_plan.namespace().clone(),
-        stage_key,
-        input_fingerprint: fp,
-        deduplication_identity: None,
-        envelope: obs_env,
-        output_slot_declarations: Vec::new(),
-    })
-    .expect("obs record valid");
-    let obs_outcome_form =
-        idempotency_store_port::declaration::IdempotencyOutcomeRecordForm::from_observed_settlement_form(
-            idempotency_store_port::declaration::ObservedSettlementOutcomeFormParams {
-                minimum_record_version: SettlementOutcomeRecordVersion::V1,
-                allowed_fact_kind: Some(ObservedSettlementFactKind::CounterpartyStateOccupied),
-            },
-        );
-    let _ = poll_ready(store_sub.invoke(
-        IdempotencyStorePortParams {
-            plan_params: store_plan,
-        },
-        IdempotencyStorePayload {
-            input_form:
-                idempotency_store_port::declaration::IdempotencyStoreInputForm::SettleStageOutcome {
-                    scope_kind: stage_key.scope_kind(),
-                    record_version: SettlementOutcomeRecordVersion::V1,
-                    outcome_form: obs_outcome_form,
-                    observed_fact_kind: Some(ObservedSettlementFactKind::CounterpartyStateOccupied),
-                },
-            input: IdempotencyStoreInput::SettleStageOutcome(Box::new(SettleStageOutcomeRequest {
-                fencing_token: FencingToken::initial(),
-                outcome_record: obs_rec,
-                single_use_output_custody: Vec::new(),
-            })),
-        },
-    ))
-    .expect("settle observed failure must succeed");
+    let expected_replayed_outcome = seed_observed_failure_in_store(
+        &store_sub,
+        replayed_key,
+        fp,
+        ObservedSettlementFactKind::CounterpartyStateOccupied,
+    );
     let replayed_err = poll_ready(sub_offline_store.invoke(
         RedirectPortParams {
             plan_params: restore_plan,
@@ -410,6 +318,37 @@ fn invoke_fresh_maps_store_acquire_replay_mismatch_replayed_failure_and_store_er
         probe_payload,
     ))
     .expect_err("replayed observed failure must return ReplayedFailure");
+
+    let no_effect_key = make_execution_key(ExecutionIdempotencyScopeKind::SagaCompensation, 0x47);
+    let no_effect_payload = make_user_fresh_payload(
+        no_effect_key,
+        RedirectBackupPolicy::ForceRestoreFromSnapshotOnDrift,
+        RedirectConsentInput::SagaGoverned,
+        Some(force_snap),
+    );
+    let no_effect_fp = match &no_effect_payload.envelope {
+        crate::declaration::RedirectInvocationEnvelope::Fresh(input) => input
+            .compute_input_fingerprint(crate::declaration::RedirectInputFingerprintParams {
+                digest_key: &[0x4D_u8; 32],
+                context: b"chaintorrent.redirect-substitute.input-fingerprint.v1",
+            })
+            .expect("fingerprint should compute"),
+        crate::declaration::RedirectInvocationEnvelope::ResumeByKey => unreachable!(),
+    };
+    let expected_no_effect_outcome = seed_observed_failure_in_store(
+        &store_sub,
+        no_effect_key,
+        no_effect_fp,
+        ObservedSettlementFactKind::NoEffectObserved,
+    );
+    let no_effect_replayed_err = poll_ready(sub_offline_store.invoke(
+        RedirectPortParams {
+            plan_params: restore_plan,
+            reclaimed_lease_token: None,
+        },
+        no_effect_payload,
+    ))
+    .expect_err("NoEffectObserved settled failure must return ValueRefusal ReplayedFailure");
 
     let bad_store_deps = IdempotencyStoreCallDeps {
         members: BTreeMap::from([(
@@ -522,6 +461,15 @@ fn invoke_fresh_maps_store_acquire_replay_mismatch_replayed_failure_and_store_er
         })
     );
     assert!(!replayed_err.has_unconsumed_single_use());
+
+    assert_eq!(
+        no_effect_replayed_err,
+        RedirectError::from_replayed_failure(RedirectReplayedFailureParams {
+            disposition: RedirectReplayDisposition::ValueRefusal,
+            outcome: expected_no_effect_outcome,
+        })
+    );
+    assert!(!no_effect_replayed_err.has_unconsumed_single_use());
 
     let expected_arm_store_err = || {
         IdempotencyStoreError::from_post_custody_emitted_output_refusal(

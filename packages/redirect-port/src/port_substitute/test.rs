@@ -7,12 +7,28 @@ use std::task::{Context, Poll, Waker};
 
 use boundary_wrappers::idempotency_primitives::{
     ExecutionIdempotencyScopeKind, ExecutionStageIdempotencyKey,
-    ExecutionStageIdempotencyKeyConstructorParamsOverrides, build_execution_stage_idempotency_key,
+    ExecutionStageIdempotencyKeyConstructorParamsOverrides, FencingToken, InputFingerprint,
+    ObservedServiceSettlement, ObservedServiceSettlementConstructorParams,
+    ObservedSettlementFactKind, ObservedSettlementOutcome, SettlementOutcomeEnvelope,
+    SettlementOutcomeEnvelopeConstructorParams, SettlementOutcomeNarrowing,
+    SettlementOutcomePayload, SettlementOutcomeRecordVersion,
+    build_execution_stage_idempotency_key,
 };
 use boundary_wrappers::single_use_wrapper::{
     PublicSingleUseMaterialKind, SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper,
     SingleUseWrapperConstructorParamsOverrides, build_public_single_use_wrapper,
 };
+use idempotency_store_port::declaration::{
+    IdempotencyOutcomeRecord, IdempotencyOutcomeRecordConstructorParams,
+    IdempotencyOutcomeRecordForm, IdempotencyStoreInputForm, InputFingerprintRecord,
+    InputFingerprintSlot, InputFingerprintSlotConstructorParams, InputFingerprintSlotForm,
+    ObservedSettlementOutcomeFormParams, SingleSlotInputFingerprintParams,
+};
+use idempotency_store_port::port::{
+    AcquireStageLeaseRequest, IIdempotencyStorePort, IdempotencyStoreInput,
+    IdempotencyStorePayload, IdempotencyStorePortParams, SettleStageOutcomeRequest,
+};
+use idempotency_store_port::port_substitute::IdempotencyStorePortSubstitute;
 use protocol_products::merkle_commitment::{
     CommitmentSchemeId, MERKLE_ROOT_BYTE_LENGTH, MerkleRoot, MerkleRootConstructorParams,
     MerkleRootProduct, MerkleRootProductConstructorParams, MerkleRootView,
@@ -148,7 +164,106 @@ pub(super) fn make_prior_present_baseline(
     (root, baseline)
 }
 
-/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-TAG, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-TAG, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-TAG
+pub(super) fn seed_observed_failure_in_store(
+    store_sub: &IdempotencyStorePortSubstitute,
+    key: ExecutionStageIdempotencyKey,
+    fingerprint: InputFingerprint,
+    fact_kind: ObservedSettlementFactKind,
+) -> ObservedSettlementOutcome {
+    let stage_key = key.into_stage_idempotency_key();
+    let store_plan =
+        build_redirect_port_substitute_constructor_params(Default::default()).store_plan_params;
+    let slot = InputFingerprintSlot::try_new(InputFingerprintSlotConstructorParams {
+        slot_index: 0,
+        slot_form: InputFingerprintSlotForm::PublicProductEncoding {
+            declared_max_encoded_bytes: 512,
+        },
+        slot_digest: fingerprint.keyed_digest(),
+    })
+    .expect("slot valid");
+    let fp_rec = InputFingerprintRecord::from_single_slot(SingleSlotInputFingerprintParams {
+        composite_fingerprint: fingerprint,
+        slot,
+    });
+    let outcome_form =
+        crate::reconcile::RedirectOutcomeSlotVersion::V1.expected_outcome_record_form();
+    let _ = poll_ready(store_sub.invoke(
+        IdempotencyStorePortParams {
+            plan_params: store_plan.clone(),
+        },
+        IdempotencyStorePayload {
+            input_form: IdempotencyStoreInputForm::AcquireStageLease {
+                scope_kind: stage_key.scope_kind(),
+                fingerprint_slots: vec![slot.slot_form()],
+                custody_slots: Vec::new(),
+                deduplication_form: None,
+                expected_outcome_form: outcome_form.clone(),
+            },
+            input: IdempotencyStoreInput::AcquireStageLease(Box::new(AcquireStageLeaseRequest {
+                stage_key,
+                input_fingerprint: fp_rec,
+                single_use_custody_inputs: Vec::new(),
+                deduplication_identity: None,
+                expected_outcome_form: outcome_form,
+            })),
+        },
+    ))
+    .expect("acquire for observed setup must succeed");
+    let obs = ObservedServiceSettlement::try_new(ObservedServiceSettlementConstructorParams {
+        fact_kind,
+        observed_at_unix_millis: 1_700_000_000_000,
+        observed_fact_bytes: Vec::new(),
+    })
+    .expect("observed valid");
+    let obs_env = SettlementOutcomeEnvelope::try_new(SettlementOutcomeEnvelopeConstructorParams {
+        record_version: SettlementOutcomeRecordVersion::V1,
+        fencing_token: FencingToken::initial(),
+        settled_at_unix_millis: 1_700_000_000_000,
+        payload: SettlementOutcomePayload::ObservedSettlement(obs),
+    })
+    .expect("obs envelope valid");
+    let expected_outcome = match obs_env.clone().into_narrowing() {
+        SettlementOutcomeNarrowing::ObservedSettlement(narrowed) => narrowed,
+        SettlementOutcomeNarrowing::OutputProducts(_) => unreachable!(),
+    };
+    let obs_rec = IdempotencyOutcomeRecord::try_new(IdempotencyOutcomeRecordConstructorParams {
+        namespace: store_plan.namespace().clone(),
+        stage_key,
+        input_fingerprint: fingerprint,
+        deduplication_identity: None,
+        envelope: obs_env,
+        output_slot_declarations: Vec::new(),
+    })
+    .expect("obs record valid");
+    let obs_outcome_form = IdempotencyOutcomeRecordForm::from_observed_settlement_form(
+        ObservedSettlementOutcomeFormParams {
+            minimum_record_version: SettlementOutcomeRecordVersion::V1,
+            allowed_fact_kind: Some(fact_kind),
+        },
+    );
+    let _ = poll_ready(store_sub.invoke(
+        IdempotencyStorePortParams {
+            plan_params: store_plan,
+        },
+        IdempotencyStorePayload {
+            input_form: IdempotencyStoreInputForm::SettleStageOutcome {
+                scope_kind: stage_key.scope_kind(),
+                record_version: SettlementOutcomeRecordVersion::V1,
+                outcome_form: obs_outcome_form,
+                observed_fact_kind: Some(fact_kind),
+            },
+            input: IdempotencyStoreInput::SettleStageOutcome(Box::new(SettleStageOutcomeRequest {
+                fencing_token: FencingToken::initial(),
+                outcome_record: obs_rec,
+                single_use_output_custody: Vec::new(),
+            })),
+        },
+    ))
+    .expect("settle observed failure must succeed");
+    expected_outcome
+}
+
+/// Covers: SI-07@v3, IC-06@v4, XA-03@v4, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-AND-TAG, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-TAG, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-TAG
 /// Contract: All closed unit identifiers maintain strictly ascending ALL and nonzero u8 tag order, round-trip names and tags via from_name/TryFrom<&str> and from_tag/TryFrom<u8>, refuse unknown names and zero/out-of-range tags, and runner params/reports order deterministically.
 /// Arrange: RedirectSubstituteDomain::ALL, RedirectSubstituteState::ALL, RedirectPortContractCheck::ALL, invalid names/tags, and distinct runner param and report structs.
 /// Act: verify BTreeSet ordering, TryFrom<&str>, TryFrom<u8>, from_name, from_tag, and lexicographical Ord on RedirectPortContractRunnerParams and RedirectPortContractReport.

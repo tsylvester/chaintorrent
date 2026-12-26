@@ -26,8 +26,7 @@ use idempotency_store_port::port::{
 };
 use idempotency_store_port::port_substitute::{
     IdempotencyStorePortSubstitute, IdempotencyStorePortSubstituteConstructorParamsOverrides,
-    IdempotencyStoreSubstituteMemberError, IdempotencyStoreSubstituteState,
-    build_idempotency_store_port_substitute,
+    IdempotencyStoreSubstituteMemberError, build_idempotency_store_port_substitute,
 };
 
 use crate::declaration::{
@@ -39,12 +38,12 @@ use crate::error::{
     RedirectPreEffectDisposition, RedirectPreEffectMemberErrorParams, RedirectReplayDisposition,
     RedirectReplayedFailureParams,
 };
-use crate::port::{IRedirectPort, RedirectPortParams, RedirectSettlementObservation};
+use crate::port::{IRedirectPort, RedirectPortParams};
 
 use super::test::{
     make_execution_key, make_presence_nonce, make_user_fresh_payload, make_user_plan, poll_ready,
+    seed_observed_failure_in_store,
 };
-use super::test_observe::build_user_observe;
 use super::*;
 
 struct FailSettleStorePort(IdempotencyStorePortSubstitute);
@@ -73,11 +72,11 @@ impl IIdempotencyStorePort for FailSettleStorePort {
     }
 }
 
-/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-INVOKE-RESUME-UNFENCED-STORE-MEDIATED@v3
-/// Contract: Unfenced ResumeByKey refuses unrecorded keys with UnrecordedResumeKey, replays settled outputs after PostSettlementNotificationLost, reclaims/settles lapsed in-flight CrashBeforeHostMutation and ExternalDriftDuringInFlight executions, and propagates SettleStageOutcome store failures as AmbiguousInFlightFailure.
-/// Arrange: substitutes with unrecorded key, PostSettlementNotificationLost settled key, lapsed CrashBeforeHostMutation key, and lapsed ExternalDriftDuringInFlight keys (healthy and fail-settle stores).
+/// Covers: SI-07@v3, IC-06@v4, XA-03@v4, BRANCH-INVOKE-RESUME-UNFENCED-STORE-MEDIATED@v4
+/// Contract: Unfenced ResumeByKey refuses unrecorded keys with UnrecordedResumeKey, replays settled outputs after PostSettlementNotificationLost, reclaims/settles lapsed in-flight CrashBeforeHostMutation and ExternalDriftDuringInFlight executions, maps pre-settled NoEffectObserved failures to ValueRefusal ReplayedFailure, and propagates SettleStageOutcome store failures as AmbiguousInFlightFailure.
+/// Arrange: substitutes with unrecorded key, PostSettlementNotificationLost settled key, lapsed CrashBeforeHostMutation key, lapsed ExternalDriftDuringInFlight keys (healthy and fail-settle stores), and a pre-settled NoEffectObserved store record.
 /// Act: invoke ResumeByKey (reclaimed_lease_token: None) in Healthy state after advancing virtual time past lease_duration_millis where lapsed.
-/// Assert: unrecorded key yields ValueRefusal(UnrecordedResumeKey), settled key replays identically, lapsed CrashBeforeHostMutation settles cleanly, healthy ExternalDriftDuringInFlight settles to ReplayedFailure, and failing SettleStageOutcome returns AmbiguousInFlightFailure with StoreOperationFailed.
+/// Assert: unrecorded key yields ValueRefusal(UnrecordedResumeKey), settled key replays identically, lapsed CrashBeforeHostMutation settles cleanly, healthy ExternalDriftDuringInFlight settles to SettledPostEffectFailure ReplayedFailure, NoEffectObserved replays ValueRefusal ReplayedFailure with None single-use, and failing SettleStageOutcome returns AmbiguousInFlightFailure with StoreOperationFailed.
 #[test]
 fn invoke_resume_unfenced_store_mediated_handles_unrecorded_replay_and_reclaim() {
     // Arrange
@@ -302,6 +301,62 @@ fn invoke_resume_unfenced_store_mediated_handles_unrecorded_replay_and_reclaim()
         "failed SettleStageOutcome on ObservedServiceState must return AmbiguousInFlightFailure",
     );
 
+    // Pre-settled NoEffectObserved record -> unfenced ResumeByKey maps to ValueRefusal ReplayedFailure
+    let no_effect_store = build_idempotency_store_port_substitute(Default::default());
+    let no_effect_member = build_idempotency_store_registered_member(
+        Arc::new(no_effect_store.clone()),
+        Default::default(),
+    );
+    let sub_no_effect =
+        build_redirect_port_substitute(RedirectPortSubstituteConstructorParamsOverrides {
+            idempotency_store: Some(build_idempotency_store_call_deps(
+                IdempotencyStoreCallDepsOverrides {
+                    members: Some(BTreeMap::from([(
+                        no_effect_member.declaration.identifier(),
+                        no_effect_member,
+                    )])),
+                },
+            )),
+            backing_store_substitute: Some(Some(no_effect_store.clone())),
+            ..Default::default()
+        });
+    let no_effect_key = make_execution_key(ExecutionIdempotencyScopeKind::StageExecution, 0x66);
+    let no_effect_fp = match &make_user_fresh_payload(
+        no_effect_key,
+        RedirectBackupPolicy::FailClosedOnConfigDrift,
+        RedirectConsentInput::PresenceConfirmed {
+            presence_nonce: make_presence_nonce(0x66, 32),
+        },
+        None,
+    )
+    .envelope
+    {
+        RedirectInvocationEnvelope::Fresh(input) => input
+            .compute_input_fingerprint(crate::declaration::RedirectInputFingerprintParams {
+                digest_key: &[0x4D_u8; 32],
+                context: b"chaintorrent.redirect-substitute.input-fingerprint.v1",
+            })
+            .expect("fingerprint should compute"),
+        RedirectInvocationEnvelope::ResumeByKey => unreachable!(),
+    };
+    let expected_no_effect_outcome = seed_observed_failure_in_store(
+        &no_effect_store,
+        no_effect_key,
+        no_effect_fp,
+        ObservedSettlementFactKind::NoEffectObserved,
+    );
+    let no_effect_err = poll_ready(sub_no_effect.invoke(
+        RedirectPortParams {
+            plan_params: plan,
+            reclaimed_lease_token: None,
+        },
+        RedirectExecutionPayload {
+            idempotency_key: no_effect_key,
+            envelope: RedirectInvocationEnvelope::ResumeByKey,
+        },
+    ))
+    .expect_err("NoEffectObserved settled failure on ResumeByKey must return ValueRefusal");
+
     // Assert
     assert_eq!(
         unrec_err,
@@ -352,6 +407,15 @@ fn invoke_resume_unfenced_store_mediated_handles_unrecorded_replay_and_reclaim()
     );
     assert!(!obs_healthy_err.has_unconsumed_single_use());
 
+    assert_eq!(
+        no_effect_err,
+        RedirectError::from_replayed_failure(RedirectReplayedFailureParams {
+            disposition: RedirectReplayDisposition::ValueRefusal,
+            outcome: expected_no_effect_outcome,
+        })
+    );
+    assert!(!no_effect_err.has_unconsumed_single_use());
+
     let expected_store_err =
         IdempotencyStoreError::from_post_custody_member(PostCustodyMemberErrorParams {
             disposition: IdempotencyStorePostCustodyDisposition::AmbiguousInFlight,
@@ -399,150 +463,3 @@ fn invoke_resume_unfenced_store_mediated_handles_unrecorded_replay_and_reclaim()
     );
     assert!(!obs_settle_err.has_unconsumed_single_use());
 } // invoke_resume_unfenced_store_mediated_handles_unrecorded_replay_and_reclaim
-
-/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-INVOKE-RESUME-RECLAIMED-LEASE-CONTEXT-OR-TOKEN-REFUSED@v3, BRANCH-INVOKE-RESUME-RECLAIMED-LEASE-FENCED-EXECUTION@v3
-/// Contract: Fenced ResumeByKey refuses missing execution contexts and superseded fencing tokens with PreEffectFailure without mutating host configs, and executes cached UnappliedOnHost reclaimed contexts strictly under the reclaimed token without calling idempotency-store-port.
-/// Arrange: healthy RedirectPortSubstitute over an idempotency store in PreCustodyUnavailable, queried via observe_settlement (caching an UnappliedOnHost context under token 3), plus an uncached key and a stale token 2.
-/// Act: invoke fenced ResumeByKey on missing context, valid token 3, and superseded token 2.
-/// Assert: missing context yields UnknownReclaimedExecutionContext leaving host configs empty, observe_settlement returns UnappliedOnHost caching 1 reclaimed context, valid token 3 succeeds against the unavailable store and commits host state, and stale token 2 yields SupersededReclaimedLeaseToken against active token 3 leaving host configs unchanged.
-#[test]
-fn invoke_resume_reclaimed_lease_enforces_context_and_monotonic_fencing_without_store_calls() {
-    // Arrange
-    let store_sub = build_idempotency_store_port_substitute(
-        IdempotencyStorePortSubstituteConstructorParamsOverrides {
-            initial_state: Some(IdempotencyStoreSubstituteState::PreCustodyUnavailable),
-            ..Default::default()
-        },
-    );
-    let store_member =
-        build_idempotency_store_registered_member(Arc::new(store_sub.clone()), Default::default());
-    let sub = build_redirect_port_substitute(RedirectPortSubstituteConstructorParamsOverrides {
-        idempotency_store: Some(build_idempotency_store_call_deps(
-            IdempotencyStoreCallDepsOverrides {
-                members: Some(BTreeMap::from([(
-                    store_member.declaration.identifier(),
-                    store_member,
-                )])),
-            },
-        )),
-        backing_store_substitute: Some(Some(store_sub)),
-        ..Default::default()
-    });
-    let plan = make_user_plan(
-        RedirectOperationKind::BackupAndApply,
-        RedirectBackupPolicy::FailClosedOnConfigDrift,
-    );
-    let tok_2 = build_fencing_token(FencingTokenConstructorParamsOverrides { sequence: Some(2) });
-    let tok_3 = build_fencing_token(FencingTokenConstructorParamsOverrides { sequence: Some(3) });
-    let missing_key = make_execution_key(ExecutionIdempotencyScopeKind::StageExecution, 0x71);
-    let cached_key = make_execution_key(ExecutionIdempotencyScopeKind::StageExecution, 0x72);
-    let (obs_params, obs_payload) = build_user_observe(cached_key, tok_3);
-
-    // Act
-    let unknown_err = poll_ready(sub.invoke(
-        RedirectPortParams {
-            plan_params: plan,
-            reclaimed_lease_token: Some(tok_3),
-        },
-        RedirectExecutionPayload {
-            idempotency_key: missing_key,
-            envelope: RedirectInvocationEnvelope::ResumeByKey,
-        },
-    ))
-    .expect_err("missing reclaimed context must refuse");
-    let unknown_snap = sub.inspect_snapshot(
-        build_inspect_redirect_substitute_snapshot_params(Default::default()),
-        build_inspect_redirect_substitute_snapshot_payload(Default::default()),
-    );
-    let obs = poll_ready(sub.observe_settlement(obs_params, obs_payload))
-        .expect("observe_settlement must return UnappliedOnHost");
-    let cached_count = sub
-        .inspect_snapshot(
-            build_inspect_redirect_substitute_snapshot_params(Default::default()),
-            build_inspect_redirect_substitute_snapshot_payload(Default::default()),
-        )
-        .reclaimed_context_count;
-    let out = poll_ready(sub.invoke(
-        RedirectPortParams {
-            plan_params: plan,
-            reclaimed_lease_token: Some(tok_3),
-        },
-        RedirectExecutionPayload {
-            idempotency_key: cached_key,
-            envelope: RedirectInvocationEnvelope::ResumeByKey,
-        },
-    ))
-    .expect("fenced ResumeByKey with cached reclaimed context must succeed");
-    let committed_snap = sub.inspect_snapshot(
-        build_inspect_redirect_substitute_snapshot_params(Default::default()),
-        build_inspect_redirect_substitute_snapshot_payload(Default::default()),
-    );
-    let stale_err = poll_ready(sub.invoke(
-        RedirectPortParams {
-            plan_params: plan,
-            reclaimed_lease_token: Some(tok_2),
-        },
-        RedirectExecutionPayload {
-            idempotency_key: cached_key,
-            envelope: RedirectInvocationEnvelope::ResumeByKey,
-        },
-    ))
-    .expect_err("superseded fencing token must refuse");
-    let stale_snap = sub.inspect_snapshot(
-        build_inspect_redirect_substitute_snapshot_params(Default::default()),
-        build_inspect_redirect_substitute_snapshot_payload(Default::default()),
-    );
-
-    // Assert
-    assert_eq!(
-        unknown_err,
-        RedirectError::from_pre_effect_member(RedirectPreEffectMemberErrorParams {
-            disposition: RedirectPreEffectDisposition::PreEffectFailure,
-            member_source: Box::new(
-                RedirectSubstituteMemberError::UnknownReclaimedExecutionContext {
-                    operation: RedirectOperationKind::BackupAndApply,
-                    fencing_token: tok_3,
-                },
-            ),
-            unconsumed_single_use: None,
-        })
-    );
-    assert_eq!(
-        unknown_err.downcast_member_source::<RedirectSubstituteMemberError>(),
-        Some(
-            &RedirectSubstituteMemberError::UnknownReclaimedExecutionContext {
-                operation: RedirectOperationKind::BackupAndApply,
-                fencing_token: tok_3,
-            }
-        )
-    );
-    assert!(unknown_snap.host_configs.is_empty());
-    assert_eq!(obs, RedirectSettlementObservation::UnappliedOnHost);
-    assert_eq!(cached_count, 1);
-    assert_eq!(out.backup_snapshot.originating_key(), cached_key);
-    assert_eq!(committed_snap.host_configs.len(), 1);
-    assert!(committed_snap.host_configs[0].present);
-    assert_eq!(
-        stale_err,
-        RedirectError::from_pre_effect_member(RedirectPreEffectMemberErrorParams {
-            disposition: RedirectPreEffectDisposition::PreEffectFailure,
-            member_source: Box::new(
-                RedirectSubstituteMemberError::SupersededReclaimedLeaseToken {
-                    presented_token: tok_2,
-                    active_token: tok_3,
-                },
-            ),
-            unconsumed_single_use: None,
-        })
-    );
-    assert_eq!(
-        stale_err.downcast_member_source::<RedirectSubstituteMemberError>(),
-        Some(
-            &RedirectSubstituteMemberError::SupersededReclaimedLeaseToken {
-                presented_token: tok_2,
-                active_token: tok_3,
-            }
-        )
-    );
-    assert_eq!(stale_snap.host_configs, committed_snap.host_configs);
-} // invoke_resume_reclaimed_lease_enforces_context_and_monotonic_fencing_without_store_calls

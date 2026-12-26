@@ -27,7 +27,7 @@ use crate::reconcile::ValidatedRedirectBindingParts;
 use super::test::{make_present_root, make_prior_present_baseline};
 use super::*;
 
-/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-SUBSTITUTE-TRY-NEW-ZERO-TIMESTAMP, BRANCH-SUBSTITUTE-TRY-NEW-INVALID-DIGEST-KEY, BRANCH-SUBSTITUTE-TRY-NEW-UNREGISTERED-STORE-MEMBER, BRANCH-SUBSTITUTE-TRY-NEW-AND-FROM-FACTORY-VALID
+/// Covers: SI-07@v3, IC-06@v4, XA-03@v4, BRANCH-SUBSTITUTE-TRY-NEW-ZERO-TIMESTAMP, BRANCH-SUBSTITUTE-TRY-NEW-INVALID-DIGEST-KEY, BRANCH-SUBSTITUTE-TRY-NEW-UNREGISTERED-STORE-MEMBER, BRANCH-SUBSTITUTE-TRY-NEW-AND-FROM-FACTORY-VALID
 /// Contract: RedirectPortSubstitute::try_new refuses zero timestamp, wrong digest key form, all-zero digest key, and unregistered store member, while admitting valid params and from_subject_factory.
 /// Arrange: invalid constructor params for each setup failure mode plus valid params and a validated RedirectPortSubstituteSubjectFactory.
 /// Act: call RedirectPortSubstitute::try_new on each case and RedirectPortSubstitute::from_subject_factory on the validated factory.
@@ -145,7 +145,7 @@ fn substitute_try_new_validates_setup_invariants_and_from_factory_initializes_cl
     assert_eq!(factory_snap.current_unix_millis, 1_700_000_000_999);
 } // substitute_try_new_validates_setup_invariants_and_from_factory_initializes_cleanly
 
-/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-SUBSTITUTE-TRANSITION-STATE, BRANCH-SUBSTITUTE-ADVANCE-CLOCK-OVERFLOW-OR-STORE-ERROR, BRANCH-SUBSTITUTE-ADVANCE-CLOCK-VALID
+/// Covers: SI-07@v3, IC-06@v4, XA-03@v4, BRANCH-SUBSTITUTE-TRANSITION-STATE, BRANCH-SUBSTITUTE-ADVANCE-CLOCK-OVERFLOW-OR-STORE-ERROR, BRANCH-SUBSTITUTE-ADVANCE-CLOCK-VALID
 /// Contract: transition_service_state swaps state atomically, advance_virtual_clock advances substitute and attached store clocks atomically, and refuses local or store u64 overflow without mutating timestamps.
 /// Arrange: a RedirectPortSubstitute backed by a shared IdempotencyStorePortSubstitute, plus a second substitute whose store clock is near u64::MAX.
 /// Act: transition state, advance valid delta, attempt local overflow, and trigger attached store clock overflow.
@@ -247,7 +247,7 @@ fn substitute_state_transition_and_virtual_clock_advance_enforce_atomicity() {
     assert_eq!(snap_after.current_unix_millis, 1_700_000_002_500);
 } // substitute_state_transition_and_virtual_clock_advance_enforce_atomicity
 
-/// Covers: SI-07@v3, IC-06@v3, XA-03@v3, BRANCH-SUBSTITUTE-SEED-HOST-CONFIG-REFUSED, BRANCH-SUBSTITUTE-SEED-HOST-CONFIG-VALID, BRANCH-SUBSTITUTE-SIMULATE-DRIFT-REFUSED, BRANCH-SUBSTITUTE-SIMULATE-DRIFT-VALID, BRANCH-SUBSTITUTE-INSPECT-SNAPSHOT
+/// Covers: SI-07@v3, IC-06@v4, XA-03@v4, BRANCH-SUBSTITUTE-SEED-HOST-CONFIG-REFUSED, BRANCH-SUBSTITUTE-SEED-HOST-CONFIG-VALID, BRANCH-SUBSTITUTE-SIMULATE-DRIFT-REFUSED, BRANCH-SUBSTITUTE-SIMULATE-DRIFT-VALID, BRANCH-SUBSTITUTE-INSPECT-SNAPSHOT
 /// Contract: seed_host_config and simulate_config_drift refuse scope mismatches and invalid receipts without mutating host_configs, store PriorAbsent/PriorPresent baselines accurately, derive distinct Blake3Bao1k and CtMerkle512 drifted roots, and filter snapshots by scope in deterministic Ord order.
 /// Arrange: a healthy RedirectPortSubstitute, User and Project scoped bindings, PriorPresent baseline with passthrough count 7, and Blake3Bao1k drifted root form.
 /// Act: invoke invalid seed/drift calls, valid seed calls for User and Project, valid drift simulation under Blake3Bao1k, and filtered/unfiltered inspect_snapshot.
