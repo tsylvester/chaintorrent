@@ -54,7 +54,7 @@ fn assert_native_evm_refusal(
     );
 }
 
-/// Covers: LC-05, LC-10, RO-02, BS28, BRANCH-INVOKE-PLAN-OR-MEMBER-INVALID, BRANCH-INVOKE-UNBOUND-PAYMENT-ASSET, BRANCH-INVOKE-OPERATION-MISMATCH
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-INVOKE-PLAN-OR-MEMBER-INVALID, BRANCH-INVOKE-UNBOUND-PAYMENT-ASSET, BRANCH-INVOKE-OPERATION-MISMATCH
 /// Contract: IPaymentPort::invoke fails closed on invalid or out-of-declaration plan parameters (PreEffectFailure), unbound CAIP-19 payment assets (ValueRefusal with opaque UnboundPaymentAsset), and operation-envelope mismatches (ValueRefusal ReceiptFormRefusal), returning Fresh single-use inputs intact by move.
 /// Arrange: healthy Native PaymentPortSubstitute with plan variations (sponsored funding, wrong member_id, over-cap expiry/deadline, unbound asset, and mismatched operation envelope).
 /// Act: invoke IPaymentPort::invoke across each invalid variation.
@@ -181,7 +181,7 @@ fn invoke_refuses_invalid_plan_unbound_asset_and_operation_mismatch_with_recover
     );
 } // invoke_refuses_invalid_plan_unbound_asset_and_operation_mismatch_with_recovery
 
-/// Covers: XA-03, LC-05, LC-10, RO-02, BRANCH-INVOKE-OUTER-EDGE-SERVICE-STATE
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, RO-02@v2, BRANCH-INVOKE-OUTER-EDGE-SERVICE-STATE@v2
 /// Contract: outer-edge service states (BackendOffline, PolicyRefused, InFlightTimedOut, FreezeCutoverActive on Eip155 CreateLock/Release) return their exact disposition and opaque PaymentSubstituteMemberError, preserving unconsumed inputs on BackendOffline/PolicyRefused/FreezeCutoverActive and returning None on InFlightTimedOut.
 /// Arrange: PaymentPortSubstitute transitioned sequentially through BackendOffline, PolicyRefused, InFlightTimedOut, and FreezeCutoverActive.
 /// Act: invoke CreateLock under each outer-edge state.
@@ -284,7 +284,7 @@ fn invoke_enforces_outer_edge_service_state_refusals_and_timeout_recovery() {
     assert_eq!(snap.tracked_account_count, 0);
 } // invoke_enforces_outer_edge_service_state_refusals_and_timeout_recovery
 
-/// Covers: XA-03, BRANCH-INVOKE-IDEMPOTENCY-CONFLICT-OR-SUPERSEDED-TOKEN
+/// Covers: XA-03@v2, BRANCH-INVOKE-IDEMPOTENCY-CONFLICT-OR-SUPERSEDED-TOKEN
 /// Contract: re-presenting an existing ExecutionStageIdempotencyKey with a conflicting InputFingerprint yields ValueRefusal KeyPayloadMismatch, and presenting a superseded FencingToken yields PreEffectFailure SupersededFencingToken, both returning Fresh unconsumed inputs intact by move.
 /// Arrange: healthy PaymentPortSubstitute with one settled lock execution under key K, fingerprint F1, and fencing token 2.
 /// Act: invoke again under key K with conflicting fingerprint F2 (token 2) and with matching fingerprint F1 and superseded token 1.
@@ -351,7 +351,7 @@ fn invoke_refuses_idempotency_fingerprint_conflict_and_superseded_fencing_token(
     );
 } // invoke_refuses_idempotency_fingerprint_conflict_and_superseded_fencing_token
 
-/// Covers: LC-05, LC-10, RO-02, BS28, BRANCH-INVOKE-FRESH-FORM-OR-RECEIPT-REFUSED
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-INVOKE-FRESH-FORM-OR-RECEIPT-REFUSED
 /// Contract: Fresh inputs failing tier minimum, sponsored lock funding, lock expiry cap, wrong intent action, zero refund timestamp, or delivery-statement alignment are refused with ValueRefusal and move-only UnconsumedPaymentInputs recovery.
 /// Arrange: substitute configured below Soft tier for tier refusal, plus healthy substitute with sponsored lock, over-cap lock expiry, wrong intent action, zero refund timestamp, and cross-chain/cross-entitlement delivery statement.
 /// Act: invoke each invalid Fresh request.

@@ -234,7 +234,7 @@ async fn run_unaccepted_form_checks(
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-05, LC-10, RO-02, BS28, BRANCH-CONSUMER-CONTRACT-INVALID-DECLARATION-OR-CHAIN
+/// // Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-CONSUMER-CONTRACT-INVALID-DECLARATION-OR-CHAIN
 /// // Contract: run_payment_consumer_contract fails immediately with MissingChainIdForNamespace when chain_ids_by_namespace omits a namespace declared in supported_chain_namespaces.
 /// // Arrange: a minimal IPaymentPort stub and PaymentConsumerContractParams whose chain_ids_by_namespace omits ChainPq.
 /// // Act: invoke run_payment_consumer_contract and poll the returned Send future to Ready.

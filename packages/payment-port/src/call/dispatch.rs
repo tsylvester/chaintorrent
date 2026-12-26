@@ -1,9 +1,5 @@
 //! Sole `payment-port` family call entrypoint [`call_payment`] for [`super`].
 
-use std::future::Future;
-use std::pin::Pin;
-use std::task::{Context, Poll};
-
 use crate::declaration::{
     PaymentCallEnvelope, PaymentCallPayload, PaymentDeclarationError, PaymentFreshInput,
     PaymentOperationKind,
@@ -12,31 +8,17 @@ use crate::error::{PaymentDisposition, PaymentReceiptSlot, PaymentRefusalDetail}
 use crate::port::PaymentPortParams;
 
 use super::dispatch_checks::{
-    emit_error_event, emit_success_event, fail_and_emit, find_fresh_slot_mismatch,
-    find_output_conformance_mismatch, fresh_matches_plan_alignment,
+    fail_with_refusal, find_fresh_slot_mismatch, find_output_conformance_mismatch,
+    fresh_matches_plan_alignment,
 };
-use super::interface::{PaymentCallDeps, PaymentCallFuture, PaymentCallParams, PaymentCallReturn};
+use super::interface::{PaymentCallDeps, PaymentCallFuture, PaymentCallParams};
 
-struct InstrumentedCallFuture<'a> {
-    span: tracing::Span,
-    inner: PaymentCallFuture<'a>,
-}
-
-impl Future for InstrumentedCallFuture<'_> {
-    type Output = PaymentCallReturn;
-
-    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
-        let span = self.span.clone();
-        span.in_scope(|| self.inner.as_mut().poll(cx))
-    }
-}
-
-/// Sole `payment-port` family call entrypoint dispatching `Fresh` and `ResumeByKey` payment settlement envelopes through [`PaymentCallDeps`] with direct `tracing` instrumentation, pre-dispatch boundary validation, post-dispatch receipt conformance checks, and single-use input recovery (`LC-05`, `LC-10`, `RO-02`, `BS28`).
+/// Sole `payment-port` family call entrypoint dispatching `Fresh` and `ResumeByKey` payment settlement envelopes through [`PaymentCallDeps`] with pre-dispatch boundary validation, post-dispatch receipt conformance checks, and single-use input recovery (`LC-05`, `LC-10`, `RO-02`, `BS28`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-05, LC-10, RO-02, BS28, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// // Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
 /// // Contract: call_payment fails closed with PreEffectFailure UnselectedIdentifier when the selected member is absent from PaymentCallDeps, returning the unconsumed Fresh SignedIntentProduct intact by move.
 /// // Arrange: empty PaymentCallDeps, valid Native CreateLock PaymentCallParams, and a valid Fresh Lock PaymentCallPayload.
 /// // Act: invoke call_payment and poll its returned Send future to Ready.
@@ -195,32 +177,12 @@ pub fn call_payment<'a>(
     params: PaymentCallParams,
     payload: PaymentCallPayload,
 ) -> PaymentCallFuture<'a> {
-    let execution_scope = payload
-        .context
-        .idempotency_key
-        .execution_scope_kind()
-        .name();
-    let issued_at_unix_millis = payload.context.idempotency_key.issued_at_unix_millis();
-    let fencing_token = payload.context.fencing_token.sequence();
-    let member_id_name = params.identifier.name();
-    let operation_kind_name = params.plan_params.operation_kind.name();
-    let call_deadline_millis = params.plan_params.call_deadline_millis;
-    let span = tracing::info_span!(
-        "payment_port.call_payment",
-        execution_scope = execution_scope,
-        issued_at_unix_millis = issued_at_unix_millis,
-        fencing_token = fencing_token,
-        member_id = member_id_name,
-        operation_kind = operation_kind_name,
-        call_deadline_millis = call_deadline_millis,
-    );
-
-    let inner: PaymentCallFuture<'a> = Box::pin(async move {
+    Box::pin(async move {
         let envelope_operation = payload.envelope.operation_kind();
         let lock_id = payload.envelope.lock_id();
 
         if params.plan_params.member_id != params.identifier {
-            return fail_and_emit(
+            return fail_with_refusal(
                 PaymentDisposition::PreEffectFailure,
                 params.identifier,
                 envelope_operation,
@@ -236,7 +198,7 @@ pub fn call_payment<'a>(
         }
 
         if let Err(error) = params.plan_params.validate() {
-            return fail_and_emit(
+            return fail_with_refusal(
                 PaymentDisposition::PreEffectFailure,
                 params.identifier,
                 envelope_operation,
@@ -247,7 +209,7 @@ pub fn call_payment<'a>(
         }
 
         let Some(port) = deps.members.get(&params.identifier) else {
-            return fail_and_emit(
+            return fail_with_refusal(
                 PaymentDisposition::PreEffectFailure,
                 params.identifier,
                 envelope_operation,
@@ -264,7 +226,7 @@ pub fn call_payment<'a>(
                 PaymentCallEnvelope::Fresh(_) => PaymentReceiptSlot::InputForm,
                 PaymentCallEnvelope::ResumeByKey(_) => PaymentReceiptSlot::OutputForm,
             };
-            return fail_and_emit(
+            return fail_with_refusal(
                 PaymentDisposition::ValueRefusal,
                 params.identifier,
                 envelope_operation,
@@ -274,143 +236,128 @@ pub fn call_payment<'a>(
             );
         }
 
-        let (expected_output_form, expected_lock_id, envelope_kind, dispatch_envelope) =
-            match payload.envelope {
-                PaymentCallEnvelope::Fresh(fresh) => {
-                    let input_form = fresh.input_form();
-                    if let Err(error) = input_form.validate_form() {
-                        return fail_and_emit(
-                            PaymentDisposition::ValueRefusal,
-                            params.identifier,
-                            params.plan_params.operation_kind,
-                            lock_id,
-                            PaymentRefusalDetail::Declaration(error),
-                            Some(fresh.into_unconsumed_inputs()),
-                        );
-                    }
-                    if !fresh_matches_plan_alignment(&fresh, &params) {
-                        return fail_and_emit(
-                            PaymentDisposition::ValueRefusal,
-                            params.identifier,
-                            params.plan_params.operation_kind,
-                            lock_id,
-                            PaymentRefusalDetail::ReceiptFormRefusal {
-                                expected_slot: PaymentReceiptSlot::InputForm,
-                            },
-                            Some(fresh.into_unconsumed_inputs()),
-                        );
-                    }
-                    if let PaymentFreshInput::Lock(ref req) = *fresh {
-                        if !req.funding_mode.is_admitted_for_nonzero_payment() {
-                            let funding_mode = req.funding_mode;
-                            return fail_and_emit(
-                                PaymentDisposition::ValueRefusal,
-                                params.identifier,
-                                PaymentOperationKind::CreateLock,
-                                lock_id,
-                                PaymentRefusalDetail::Declaration(
-                                    PaymentDeclarationError::SponsoredPaidAcquisitionRefused {
-                                        funding_mode,
-                                    },
-                                ),
-                                Some(fresh.into_unconsumed_inputs()),
-                            );
-                        }
-                        let duration_seconds = req.expiry_window.duration_seconds();
-                        let max_seconds = params.plan_params.max_lock_expiry_window_seconds;
-                        if duration_seconds > max_seconds {
-                            return fail_and_emit(
-                                PaymentDisposition::ValueRefusal,
-                                params.identifier,
-                                PaymentOperationKind::CreateLock,
-                                lock_id,
-                                PaymentRefusalDetail::Declaration(
-                                    PaymentDeclarationError::ExpiryWindowExceedsMaximum {
-                                        duration_seconds,
-                                        max_seconds,
-                                    },
-                                ),
-                                Some(fresh.into_unconsumed_inputs()),
-                            );
-                        }
-                    }
-                    if let Some(expected_slot) = find_fresh_slot_mismatch(&fresh, &params) {
-                        return fail_and_emit(
-                            PaymentDisposition::ValueRefusal,
-                            params.identifier,
-                            params.plan_params.operation_kind,
-                            lock_id,
-                            PaymentRefusalDetail::ReceiptFormRefusal { expected_slot },
-                            Some(fresh.into_unconsumed_inputs()),
-                        );
-                    }
-                    let expected_output =
-                        input_form.expected_output_form(params.plan_params.outcome_record_version);
-                    (
-                        expected_output,
+        let (expected_output_form, expected_lock_id, dispatch_envelope) = match payload.envelope {
+            PaymentCallEnvelope::Fresh(fresh) => {
+                let input_form = fresh.input_form();
+                if let Err(error) = input_form.validate_form() {
+                    return fail_with_refusal(
+                        PaymentDisposition::ValueRefusal,
+                        params.identifier,
+                        params.plan_params.operation_kind,
                         lock_id,
-                        "fresh",
-                        PaymentCallEnvelope::Fresh(fresh),
-                    )
+                        PaymentRefusalDetail::Declaration(error),
+                        Some(fresh.into_unconsumed_inputs()),
+                    );
                 }
-                PaymentCallEnvelope::ResumeByKey(resume) => {
-                    if let Err(error) = resume.expected_output_form.validate_form() {
-                        return fail_and_emit(
-                            PaymentDisposition::PreEffectFailure,
+                if !fresh_matches_plan_alignment(&fresh, &params) {
+                    return fail_with_refusal(
+                        PaymentDisposition::ValueRefusal,
+                        params.identifier,
+                        params.plan_params.operation_kind,
+                        lock_id,
+                        PaymentRefusalDetail::ReceiptFormRefusal {
+                            expected_slot: PaymentReceiptSlot::InputForm,
+                        },
+                        Some(fresh.into_unconsumed_inputs()),
+                    );
+                }
+                if let PaymentFreshInput::Lock(ref req) = *fresh {
+                    if !req.funding_mode.is_admitted_for_nonzero_payment() {
+                        let funding_mode = req.funding_mode;
+                        return fail_with_refusal(
+                            PaymentDisposition::ValueRefusal,
                             params.identifier,
-                            resume.operation_kind,
-                            resume.lock_id,
-                            PaymentRefusalDetail::Declaration(error),
-                            None,
+                            PaymentOperationKind::CreateLock,
+                            lock_id,
+                            PaymentRefusalDetail::Declaration(
+                                PaymentDeclarationError::SponsoredPaidAcquisitionRefused {
+                                    funding_mode,
+                                },
+                            ),
+                            Some(fresh.into_unconsumed_inputs()),
                         );
                     }
-                    if resume.expected_output_form.operation_kind() != resume.operation_kind
-                        || resume.expected_output_form.payment_identifier() != params.identifier
-                        || resume.expected_output_form.chain_namespace()
-                            != params.plan_params.chain_id.namespace()
-                        || resume.expected_output_form.outcome_record_version()
-                            != params.plan_params.outcome_record_version
-                    {
-                        return fail_and_emit(
-                            PaymentDisposition::PreEffectFailure,
+                    let duration_seconds = req.expiry_window.duration_seconds();
+                    let max_seconds = params.plan_params.max_lock_expiry_window_seconds;
+                    if duration_seconds > max_seconds {
+                        return fail_with_refusal(
+                            PaymentDisposition::ValueRefusal,
                             params.identifier,
-                            resume.operation_kind,
-                            resume.lock_id,
-                            PaymentRefusalDetail::ReceiptFormRefusal {
-                                expected_slot: PaymentReceiptSlot::OutputForm,
-                            },
-                            None,
+                            PaymentOperationKind::CreateLock,
+                            lock_id,
+                            PaymentRefusalDetail::Declaration(
+                                PaymentDeclarationError::ExpiryWindowExceedsMaximum {
+                                    duration_seconds,
+                                    max_seconds,
+                                },
+                            ),
+                            Some(fresh.into_unconsumed_inputs()),
                         );
                     }
-                    (
-                        resume.expected_output_form,
+                }
+                if let Some(expected_slot) = find_fresh_slot_mismatch(&fresh, &params) {
+                    return fail_with_refusal(
+                        PaymentDisposition::ValueRefusal,
+                        params.identifier,
+                        params.plan_params.operation_kind,
+                        lock_id,
+                        PaymentRefusalDetail::ReceiptFormRefusal { expected_slot },
+                        Some(fresh.into_unconsumed_inputs()),
+                    );
+                }
+                let expected_output =
+                    input_form.expected_output_form(params.plan_params.outcome_record_version);
+                (expected_output, lock_id, PaymentCallEnvelope::Fresh(fresh))
+            }
+            PaymentCallEnvelope::ResumeByKey(resume) => {
+                if let Err(error) = resume.expected_output_form.validate_form() {
+                    return fail_with_refusal(
+                        PaymentDisposition::PreEffectFailure,
+                        params.identifier,
+                        resume.operation_kind,
                         resume.lock_id,
-                        "resume_by_key",
-                        PaymentCallEnvelope::ResumeByKey(resume),
-                    )
+                        PaymentRefusalDetail::Declaration(error),
+                        None,
+                    );
                 }
-            };
+                if resume.expected_output_form.operation_kind() != resume.operation_kind
+                    || resume.expected_output_form.payment_identifier() != params.identifier
+                    || resume.expected_output_form.chain_namespace()
+                        != params.plan_params.chain_id.namespace()
+                    || resume.expected_output_form.outcome_record_version()
+                        != params.plan_params.outcome_record_version
+                {
+                    return fail_with_refusal(
+                        PaymentDisposition::PreEffectFailure,
+                        params.identifier,
+                        resume.operation_kind,
+                        resume.lock_id,
+                        PaymentRefusalDetail::ReceiptFormRefusal {
+                            expected_slot: PaymentReceiptSlot::OutputForm,
+                        },
+                        None,
+                    );
+                }
+                (
+                    resume.expected_output_form,
+                    resume.lock_id,
+                    PaymentCallEnvelope::ResumeByKey(resume),
+                )
+            }
+        };
 
         let dispatch_payload = PaymentCallPayload {
             context: payload.context,
             envelope: dispatch_envelope,
         };
-        let port_result = port
+        let output = port
             .invoke(
                 PaymentPortParams {
                     plan_params: params.plan_params.clone(),
                 },
                 dispatch_payload,
             )
-            .await;
-
-        let output = match port_result {
-            Ok(output) => output,
-            Err(error) => {
-                emit_error_event(&error);
-                return Err(error);
-            }
-        };
+            .await?;
 
         if let Some(expected_slot) = find_output_conformance_mismatch(
             &output,
@@ -418,7 +365,7 @@ pub fn call_payment<'a>(
             expected_lock_id,
             &params,
         ) {
-            return fail_and_emit(
+            return fail_with_refusal(
                 PaymentDisposition::SettledPostEffectFailure,
                 params.identifier,
                 params.plan_params.operation_kind,
@@ -428,14 +375,6 @@ pub fn call_payment<'a>(
             );
         }
 
-        emit_success_event(
-            params.identifier,
-            params.plan_params.operation_kind,
-            envelope_kind,
-            &output,
-        );
         Ok(output)
-    });
-
-    Box::pin(InstrumentedCallFuture { span, inner })
+    })
 }

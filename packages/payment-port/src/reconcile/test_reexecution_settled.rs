@@ -67,7 +67,7 @@ const fn eip155_refund_form(trigger: ExpiryRefundTrigger) -> PaymentInputFormDes
     }
 }
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-REEXECUTION-SETTLED
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-REEXECUTION-SETTLED@v2
 /// Contract: when the valid external snapshot shows the target effect has not yet occurred under ReconcileByKey (CreateLock on Absent, ReleaseOnDelivery on unlapsed ProvisionalLocked, RefundOnExpiry DeadlineLapsed on lapsed ProvisionalLocked, RefundOnExpiry FreezeCutover on unlapsed Eip155 ProvisionalLocked, and ContractAsset CreateLock on ChainPq), reconcile_payment_lease re-executes via ResumeByKey, settles OutputProducts, and sets resumed_from_existing_external_state = false.
 /// Arrange: lapsed leases across CreateLock (Native Eip155 + ContractAsset ChainPq), ReleaseOnDelivery (unlapsed), RefundOnExpiry (lapsed DeadlineLapsed), and RefundOnExpiry (unlapsed Eip155 FreezeCutover).
 /// Act: invoke reconcile_payment_lease across all five cases.

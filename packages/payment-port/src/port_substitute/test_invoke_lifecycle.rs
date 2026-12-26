@@ -22,7 +22,7 @@ use super::{
     TransitionPaymentServiceStatePayload, build_payment_port_substitute,
 };
 
-/// Covers: LC-05, LC-10, RO-02, XA-03, BS28, BRANCH-INVOKE-CREATE-LOCK-REFUSED-OR-INSUFFICIENT-BALANCE, BRANCH-INVOKE-CREATE-LOCK-SETTLED, BRANCH-INSPECT-LOCK-ABSENT, BRANCH-INSPECT-LOCK-PRESENT, BRANCH-INSPECT-LOCK-INVALID-OR-UNAVAILABLE
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, XA-03@v2, BS28@v2, BRANCH-INVOKE-CREATE-LOCK-REFUSED-OR-INSUFFICIENT-BALANCE, BRANCH-INVOKE-CREATE-LOCK-SETTLED, BRANCH-INSPECT-LOCK-ABSENT, BRANCH-INSPECT-LOCK-PRESENT, BRANCH-INSPECT-LOCK-INVALID-OR-UNAVAILABLE
 /// Contract: CreateLock refuses insufficient buyer balance and duplicate lock IDs with ValueRefusal and move recovery, settles valid locks debiting buyer balance (or returning SettledPostEffectFailure on NotificationDropped), and inspect_lock_status reports Absent, Present, and Invalid/Unavailable accurately.
 /// Arrange: healthy substitute with buyer balance 2_500, target locks L1 and L2.
 /// Act: inspect Absent L1, attempt unfunded CreateLock (5_000), settle valid CreateLock L1 (2_000), attempt duplicate L1, inspect Present L1, test NotificationDropped on L2, and test inspect_lock_status under zero timestamp and BackendOffline.

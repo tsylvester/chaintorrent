@@ -1,4 +1,4 @@
-//! Error constructors, digest/envelope builders, fresh receipt decoding and alignment checks, and direct workspace `tracing` helpers for [`super::PaymentPortSubstitute`].
+//! Error constructors, digest/envelope builders, and fresh receipt decoding and alignment checks for [`super::PaymentPortSubstitute`].
 
 use boundary_wrappers::idempotency_primitives::{
     FencingToken, OutputSlotCustodyMode, SettledOutputSlot, SettledOutputSlotConstructorParams,
@@ -168,27 +168,6 @@ pub(super) fn build_outcome_envelope(
         payload: SettlementOutcomePayload::OutputProducts { slots: vec![slot] },
     })
     .map_err(PaymentSubstituteMemberError::OutcomeEnvelopeConstructionFailed)
-}
-
-pub(super) fn emit_call_deadline_setting_event(call_deadline_millis: u64, reason: &'static str) {
-    tracing::warn!(
-        setting = "payment_plan_params.call_deadline_millis",
-        call_deadline_millis,
-        reason,
-        "payment_port_substitute_setting_event"
-    );
-}
-
-pub(super) fn emit_max_expiry_window_setting_event(
-    max_lock_expiry_window_seconds: u64,
-    reason: &'static str,
-) {
-    tracing::warn!(
-        setting = "payment_plan_params.max_lock_expiry_window_seconds",
-        max_lock_expiry_window_seconds,
-        reason,
-        "payment_port_substitute_setting_event"
-    );
 }
 
 pub(super) struct DecodedFreshReplayMetadata {

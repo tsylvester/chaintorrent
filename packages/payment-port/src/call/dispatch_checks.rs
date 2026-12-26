@@ -1,4 +1,4 @@
-//! Metadata-only [`PaymentCallDeps`] diagnostics, `tracing` event helpers, and pre-/post-dispatch boundary conformance checks for [`super::dispatch`].
+//! Metadata-only [`PaymentCallDeps`] diagnostics and pre-/post-dispatch boundary conformance checks for [`super::dispatch`].
 
 use std::fmt::{Debug, Formatter};
 
@@ -9,7 +9,7 @@ use crate::declaration::{
 };
 use crate::error::{
     PaymentDisposition, PaymentError, PaymentReceiptSlot, PaymentRefusalDetail,
-    PaymentRefusalDetailKind, PaymentRefusalErrorParams,
+    PaymentRefusalErrorParams,
 };
 
 use super::interface::{PaymentCallDeps, PaymentCallParams, PaymentCallReturn};
@@ -35,47 +35,7 @@ pub(super) fn build_refusal_error(params: PaymentRefusalErrorParams) -> PaymentE
     }
 }
 
-pub(super) fn emit_error_event(error: &PaymentError) {
-    let member_id = error.member_id().map(PaymentIdentifier::name);
-    let operation_kind = error.operation_kind().map(PaymentOperationKind::name);
-    let disposition = error.disposition().name();
-    let refusal_detail_kind = error
-        .refusal_detail_kind()
-        .map(PaymentRefusalDetailKind::name);
-    let has_member_source = error.has_member_source();
-    let recovery_action = error.recovery_action().name();
-    tracing::warn!(
-        member_id = member_id,
-        operation_kind = operation_kind,
-        disposition = disposition,
-        refusal_detail_kind = refusal_detail_kind,
-        has_member_source = has_member_source,
-        recovery_action = recovery_action,
-        "payment_port.call_payment.error"
-    );
-}
-
-pub(super) fn emit_success_event(
-    member_id: PaymentIdentifier,
-    operation_kind: PaymentOperationKind,
-    envelope_kind: &'static str,
-    output: &PaymentSettlementOutput,
-) {
-    let output_form = output.output_form();
-    let lifecycle_state = output.lifecycle_state().name();
-    let outcome_record_version = output.outcome_envelope().record_version().name();
-    tracing::info!(
-        member_id = member_id.name(),
-        operation_kind = operation_kind.name(),
-        envelope_kind = envelope_kind,
-        output_form = ?output_form,
-        lifecycle_state = lifecycle_state,
-        outcome_record_version = outcome_record_version,
-        "payment_port.call_payment.success"
-    );
-}
-
-pub(super) fn fail_and_emit(
+pub(super) fn fail_with_refusal(
     disposition: PaymentDisposition,
     member_id: PaymentIdentifier,
     operation_kind: PaymentOperationKind,
@@ -83,16 +43,14 @@ pub(super) fn fail_and_emit(
     detail: PaymentRefusalDetail,
     unconsumed_inputs: Option<UnconsumedPaymentInputs>,
 ) -> PaymentCallReturn {
-    let error = build_refusal_error(PaymentRefusalErrorParams {
+    Err(build_refusal_error(PaymentRefusalErrorParams {
         disposition,
         member_id: Some(member_id),
         operation_kind: Some(operation_kind),
         lock_id: Some(lock_id),
         detail,
         unconsumed_inputs,
-    });
-    emit_error_event(&error);
-    Err(error)
+    }))
 }
 
 pub(super) fn fresh_matches_plan_alignment(

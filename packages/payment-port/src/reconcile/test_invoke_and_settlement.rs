@@ -76,7 +76,7 @@ const fn eip155_refund_form(trigger: ExpiryRefundTrigger) -> PaymentInputFormDes
     }
 }
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-INVOKE-PAYMENT-ERROR-PROPAGATED
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-INVOKE-PAYMENT-ERROR-PROPAGATED@v2
 /// Contract: when IPaymentPort::invoke(ResumeByKey) fails with PreEffectFailure, AmbiguousInFlightFailure, or SettledPostEffectFailure lacking PaymentRefusalDetail::ReplayedFailure, reconcile_payment_lease leaves the store lease unsettled and propagates PaymentError unchanged with its opaque member source intact.
 /// Arrange: three lapsed CreateLock leases where invoke fails with PreEffectFailure, AmbiguousInFlightFailure, and member-source SettledPostEffectFailure carrying TestOpaqueMemberError.
 /// Act: invoke reconcile_payment_lease across all three dispositions and inspect the substitute snapshot.
@@ -158,7 +158,7 @@ fn reconcile_propagates_transient_ambiguous_and_non_replayed_invoke_errors() {
     }
 } // reconcile_propagates_transient_ambiguous_and_non_replayed_invoke_errors
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-NON-CONFORMANT-SETTLEMENT-OUTPUT
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-NON-CONFORMANT-SETTLEMENT-OUTPUT
 /// Contract: reconcile_payment_lease refuses non-conformant PaymentSettlementOutput from IPaymentPort::invoke(ResumeByKey) fail-closed ahead of SettleStageOutcome (wrong output_form, wrong lock_id, wrong fencing_token, pre-issue settled_at_unix_millis, ObservedSettlement envelope arm, or mismatched OutputProducts slot form).
 /// Arrange: six lapsed CreateLock leases with corrupted PaymentSettlementOutput values failing each conformance check.
 /// Act: invoke reconcile_payment_lease on all six cases and inspect substitute state.
@@ -341,7 +341,7 @@ fn reconcile_refuses_non_conformant_settlement_outputs_ahead_of_store_settle() {
     }
 } // reconcile_refuses_non_conformant_settlement_outputs_ahead_of_store_settle
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-EXISTING-EXTERNAL-STATE-SETTLED
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-EXISTING-EXTERNAL-STATE-SETTLED@v2
 /// Contract: when the valid matching external snapshot already reached the operation's target state across CreateLock (ProvisionalLocked), ReleaseOnDelivery (ReleasedToSeller), or RefundOnExpiry (RefundedToBuyer), reconcile_payment_lease invokes ResumeByKey, settles OutputProducts in idempotency-store-port, and sets resumed_from_existing_external_state = true.
 /// Arrange: lapsed CreateLock, ReleaseOnDelivery, and RefundOnExpiry leases in real IdempotencyStorePortSubstitute paired with already-applied external snapshots and conformant receipts.
 /// Act: invoke reconcile_payment_lease across all three operations and inspect store state.

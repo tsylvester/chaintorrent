@@ -160,7 +160,7 @@ pub struct PaymentSubstituteSubjectFactoryConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-05, LC-10, RO-02, XA-03, BS28, BRANCH-FACTORY-SETUP-VALID, BRANCH-FACTORY-PREPARE-SUBJECT-READY, BRANCH-PORT-CONTRACT-PASSED
+/// // Covers: LC-05@v2, LC-10@v2, RO-02@v2, XA-03@v2, BS28@v2, BRANCH-FACTORY-SETUP-VALID, BRANCH-FACTORY-PREPARE-SUBJECT-READY, BRANCH-PORT-CONTRACT-PASSED
 /// // Contract: PaymentSubstituteSubjectFactory prepares isolated PaymentPortSubstitute subjects and passes all eight PaymentPortContractCheck invariants in run_payment_port_contract.
 /// // Arrange: default PaymentSubstituteSubjectFactory, PaymentPortContractRunnerDeps, and PaymentPortContractRunnerParams.
 /// // Act: construct the factory via try_new, execute run_payment_port_contract, and poll the Send future to Ready.

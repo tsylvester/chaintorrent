@@ -51,7 +51,7 @@ fn validate_runner_params(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, LC-10, BRANCH-PORT-CONTRACT-INVALID-RUNNER-PARAMS
+/// // Covers: XA-03@v2, LC-10@v2, BRANCH-PORT-CONTRACT-INVALID-RUNNER-PARAMS
 /// // Contract: run_payment_port_contract fails closed ahead of subject preparation with ZeroInitialTimestampConfigured when initial_unix_seconds is 0.
 /// // Arrange: default PaymentSubstituteSubjectFactory and PaymentPortContractRunnerParams with initial_unix_seconds == 0.
 /// // Act: invoke run_payment_port_contract and poll the returned Send future to Ready.

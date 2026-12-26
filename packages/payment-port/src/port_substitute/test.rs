@@ -354,7 +354,7 @@ pub(super) fn test_refund_payload(
     }
 }
 
-/// Covers: LC-05, LC-10, RO-02, XA-03, BS28, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, XA-03@v2, BS28@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: PaymentSubstituteDomain, PaymentSubstituteServiceState, and PaymentPortContractCheck maintain strictly ascending ALL/Ord/wire_code order, total snake-case spellings, TryFrom<&str>/TryFrom<u8> round-trips, and fail-closed unknown-name and 0/out-of-range wire-code refusals alongside deterministic PaymentAccountAssetKey ordering.
 /// Arrange: ALL slices of all three closed identifiers, reversed sets, distinct PaymentAccountAssetKey values, unknown names, and 0/out-of-range wire codes.
 /// Act: compare BTreeSet ordering with ALL, check wire codes and spellings, round-trip every variant through try_from_name/TryFrom<&str> and try_from_wire_code/TryFrom<u8>, and probe invalid inputs.

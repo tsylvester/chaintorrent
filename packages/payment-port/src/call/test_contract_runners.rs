@@ -35,7 +35,7 @@ fn build_harness_for_fault(fault: HarnessFault) -> Arc<dyn IPaymentPort> {
     Arc::new(HarnessPaymentPort::new(decl, min_amount, max_amount, fault))
 }
 
-/// Covers: LC-05, LC-10, RO-02, BS28, BRANCH-PRODUCER-CONTRACT-INVALID-DECLARATION-OR-CHAIN, BRANCH-CONSUMER-CONTRACT-INVALID-DECLARATION-OR-CHAIN
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-PRODUCER-CONTRACT-INVALID-DECLARATION-OR-CHAIN, BRANCH-CONSUMER-CONTRACT-INVALID-DECLARATION-OR-CHAIN
 /// Contract: run_payment_producer_contract and run_payment_consumer_contract fail before case execution on invalid declaration, missing or mismatched chain_ids_by_namespace entry, or inverted amount bounds via admit_payment_composition.
 /// Arrange: invalid declaration (performs_irreversible_effect = false), missing ChainPq chain entry, mismatched ChainPq map entry holding Eip155 chain ID, and inverted min > max amounts.
 /// Act: invoke both run_payment_producer_contract and run_payment_consumer_contract across all four invalid inputs.
@@ -161,7 +161,7 @@ fn contract_runners_refuse_invalid_declaration_missing_chain_and_composition_ref
     assert_eq!(cons_inverted, Ok(Err(expected_comp)));
 } // contract_runners_refuse_invalid_declaration_missing_chain_and_composition_refusal
 
-/// Covers: LC-05, LC-10, RO-02, BS28, BRANCH-PRODUCER-CONTRACT-UNEXPECTED-FAILURE
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-PRODUCER-CONTRACT-UNEXPECTED-FAILURE
 /// Contract: run_payment_producer_contract reports UnexpectedFailure on port failures during Fresh or ResumeByKey cases and reports ResumeByKeyReturnedUnconsumedInputs when a ResumeByKey error attaches unconsumed inputs.
 /// Arrange: three faulty HarnessPaymentPort instances injecting FailFreshUnexpectedly, FailResumeUnexpectedly, and FailResumeWithUnconsumedInputs.
 /// Act: invoke run_payment_producer_contract on each faulty port.
@@ -218,7 +218,7 @@ fn producer_contract_reports_unexpected_failures_and_bogus_resume_unconsumed_inp
     ));
 } // producer_contract_reports_unexpected_failures_and_bogus_resume_unconsumed_inputs
 
-/// Covers: LC-05, LC-10, BS28, BRANCH-PRODUCER-CONTRACT-NON-CONFORMING-OUTPUT
+/// Covers: LC-05@v2, LC-10@v2, BS28@v2, BRANCH-PRODUCER-CONTRACT-NON-CONFORMING-OUTPUT
 /// Contract: run_payment_producer_contract reports NonConformingOutput naming the canonical offending PaymentReceiptSlot for call_payment refusals and runner-detected receipt disagreements, reporting dedicated slots ahead of shared OutputForm.
 /// Arrange: faulty HarnessPaymentPort instances corrupting payment_asset_id (via call_payment), buyer_principal, seller_principal, entitlement_id, intervals, commit receipt kind, amount, expiry_window, refund_trigger, and both buyer_principal + amount.
 /// Act: invoke run_payment_producer_contract on each faulty port.
@@ -291,7 +291,7 @@ fn producer_contract_detects_non_conforming_outputs_in_canonical_slot_order() {
     }
 } // producer_contract_detects_non_conforming_outputs_in_canonical_slot_order
 
-/// Covers: LC-05, LC-10, RO-02, BS28, BRANCH-PRODUCER-CONTRACT-PASSED
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-PRODUCER-CONTRACT-PASSED
 /// Contract: run_payment_producer_contract admits every (accepted_input_form, admitted_payment_asset, supported_outcome_record_version), seeds provisional locks ahead of ReleaseOnDelivery and RefundOnExpiry, verifies Fresh and ResumeByKey receipts, and returns PaymentProducerContractReport.
 /// Arrange: valid strict HarnessPaymentPort matching the default Native declaration across LockCreation, DeliveryRelease, and ExpiryRefund.
 /// Act: invoke run_payment_producer_contract and poll to Ready.
@@ -320,7 +320,7 @@ fn producer_contract_passes_strict_member_and_reports_all_forms() {
     }
 } // producer_contract_passes_strict_member_and_reports_all_forms
 
-/// Covers: LC-05, LC-10, RO-02, BS28, BRANCH-CONSUMER-CONTRACT-REFUSAL-OR-RECOVERY-VIOLATION
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-CONSUMER-CONTRACT-REFUSAL-OR-RECOVERY-VIOLATION
 /// Contract: run_payment_consumer_contract pinpoints UnexpectedFailure on accepted at-bound failure, UnexpectedAcceptance on every bypassed check kind, WrongRefusalDisposition when malformed input fails without ValueRefusal, and MissingUnconsumedInputRecovery when Fresh refusals drop unconsumed inputs.
 /// Arrange: faulty HarnessPaymentPort instances targeting each consumer-contract failure class.
 /// Act: invoke run_payment_consumer_contract on each faulty port.
@@ -415,7 +415,7 @@ fn consumer_contract_pinpoints_acceptance_disposition_and_recovery_violations() 
     ));
 } // consumer_contract_pinpoints_acceptance_disposition_and_recovery_violations
 
-/// Covers: LC-05, LC-10, RO-02, BS28, BRANCH-CONSUMER-CONTRACT-PASSED
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-CONSUMER-CONTRACT-PASSED
 /// Contract: run_payment_consumer_contract passes a strict member across at-bound accepted forms, all unaccepted closed descriptors, all declared bounds, and malformed accepted-form ValueRefusal + single-use recovery checks, returning positive report counts.
 /// Arrange: valid strict HarnessPaymentPort matching the default Native declaration across Eip155 and ChainPq namespaces.
 /// Act: invoke run_payment_consumer_contract and poll to Ready.

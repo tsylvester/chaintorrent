@@ -336,7 +336,7 @@ fn build_contract_asset_multi_chain_declaration() -> PaymentMemberDeclaration {
     })
 }
 
-/// Covers: XA-03, LC-10, BRANCH-PORT-CONTRACT-INVALID-RUNNER-PARAMS
+/// Covers: XA-03@v2, LC-10@v2, BRANCH-PORT-CONTRACT-INVALID-RUNNER-PARAMS
 /// Contract: run_payment_port_contract fails closed ahead of subject preparation on zero initial_unix_seconds, wrong-form idempotency_wrapping_key, or all-zero idempotency_wrapping_key.
 /// Arrange: valid PaymentSubstituteSubjectFactory paired with runner params having initial_unix_seconds == 0, HolderSeed wrapping key, and all-zero 32-byte wrapping key.
 /// Act: invoke run_payment_port_contract across all three invalid param sets.
@@ -412,7 +412,7 @@ fn run_payment_port_contract_refuses_invalid_runner_params() {
     );
 } // run_payment_port_contract_refuses_invalid_runner_params
 
-/// Covers: LC-05, LC-10, RO-02, XA-03, BS28, BRANCH-PORT-CONTRACT-SUBJECT-OR-DRIVER-FAILURE, BRANCH-PORT-CONTRACT-BASELINE-FAILED, BRANCH-PORT-CONTRACT-BEHAVIORAL-OR-RECONCILE-VIOLATION
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, XA-03@v2, BS28@v2, BRANCH-PORT-CONTRACT-SUBJECT-OR-DRIVER-FAILURE, BRANCH-PORT-CONTRACT-BASELINE-FAILED, BRANCH-PORT-CONTRACT-BEHAVIORAL-OR-RECONCILE-VIOLATION
 /// Contract: run_payment_port_contract halts with SubjectPreparation, DriverFailure, BaselineContract, or BalanceInvariantMismatch when subject preparation, driver controls, baseline runners, or behavioral invariants fail.
 /// Arrange: four fault-injecting factories targeting subject preparation, driver balance configuration, baseline contract failure, and balance query mismatch.
 /// Act: invoke run_payment_port_contract against each fault-injecting factory.
@@ -504,7 +504,7 @@ fn run_payment_port_contract_surfaces_preparation_driver_baseline_and_behavioral
     ));
 } // run_payment_port_contract_surfaces_preparation_driver_baseline_and_behavioral_violations
 
-/// Covers: LC-05, LC-10, RO-02, XA-03, BS28, BRANCH-PORT-CONTRACT-PASSED
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, XA-03@v2, BS28@v2, BRANCH-PORT-CONTRACT-PASSED
 /// Contract: run_payment_port_contract passes all eight PaymentPortContractCheck invariants over both Native (Base Eip155) and ContractAsset (Eip155 + ChainPq) PaymentSubstituteSubjectFactory instances, and mock_run_payment_port_contract coerces to RunPaymentPortContractFn.
 /// Arrange: default Native factory, multi-chain ContractAsset factory, and RunPaymentPortContractFn pointers for both real runner and function mock.
 /// Act: execute run_payment_port_contract over both factories and invoke mock_run_payment_port_contract via RunPaymentPortContractFn.

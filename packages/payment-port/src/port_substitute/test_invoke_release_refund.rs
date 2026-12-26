@@ -26,7 +26,7 @@ use super::{
     build_payment_port_substitute,
 };
 
-/// Covers: LC-05, LC-10, RO-02, XA-03, BS28, BRANCH-INVOKE-RELEASE-ON-DELIVERY-REFUSED, BRANCH-INVOKE-RELEASE-ON-DELIVERY-SETTLED, BRANCH-INVOKE-REFUND-ON-EXPIRY-REFUSED, BRANCH-INVOKE-REFUND-ON-EXPIRY-SETTLED
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, XA-03@v2, BS28@v2, BRANCH-INVOKE-RELEASE-ON-DELIVERY-REFUSED@v2, BRANCH-INVOKE-RELEASE-ON-DELIVERY-SETTLED, BRANCH-INVOKE-REFUND-ON-EXPIRY-REFUSED, BRANCH-INVOKE-REFUND-ON-EXPIRY-SETTLED@v2
 /// Contract: ReleaseOnDelivery refuses absent, mismatched, expired, terminal, or seller-overflow releases and credits seller on valid delivery; RefundOnExpiry refuses absent, premature DeadlineLapsed, terminal, or buyer-overflow refunds and restores buyer balance on lapsed DeadlineLapsed or Eip155 FreezeCutover.
 /// Arrange: healthy substitute with provisional locks L1 (released), L2 (lapsed & refunded), L3 (FreezeCutover refunded under FreezeCutoverActive), and L4 (overflow balance test).
 /// Act: test refusal cases and settlement cases across ReleaseOnDelivery and RefundOnExpiry, including virtual clock advancement.

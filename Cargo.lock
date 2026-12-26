@@ -2878,7 +2878,6 @@ dependencies = [
  "proptest",
  "protocol-products",
  "subtle",
- "tracing",
 ]
 
 [[package]]

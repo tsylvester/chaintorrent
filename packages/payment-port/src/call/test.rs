@@ -55,7 +55,7 @@ fn build_harness_port(member_id: PaymentIdentifier) -> Arc<dyn IPaymentPort> {
     ))
 }
 
-/// Covers: LC-05, LC-10, RO-02, BS28, BRANCH-CALL-DEPS-DEBUG-METADATA-ONLY
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-CALL-DEPS-DEBUG-METADATA-ONLY
 /// Contract: PaymentCallDeps formats via metadata-only Debug listing selected PaymentIdentifier::name keys in deterministic BTreeMap order without exposing port internals or secret material.
 /// Arrange: an empty PaymentCallDeps and a populated PaymentCallDeps holding both ContractAsset and Native handles.
 /// Act: format both PaymentCallDeps instances using Debug.
@@ -92,7 +92,7 @@ fn payment_call_deps_debug_renders_ordered_member_names_only() {
     assert!(!populated_debug.contains("HarnessPaymentPort"));
 } // payment_call_deps_debug_renders_ordered_member_names_only
 
-/// Covers: LC-05, LC-10, RO-02, BS28, BRANCH-CONTRACT-CHECK-KIND-ORDER-AND-PROJECTIONS
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-CONTRACT-CHECK-KIND-ORDER-AND-PROJECTIONS
 /// Contract: PaymentConsumerContractCheckKind::ALL is ordered in strictly ascending derived Ord and nonzero wire_code order (1..=7) with distinct canonical lowercase snake-case spellings matching BTreeSet order.
 /// Arrange: PaymentConsumerContractCheckKind::ALL across all seven closed variants.
 /// Act: collect wire_code, name, adjacent ordering comparisons, and BTreeSet iteration order.
@@ -135,7 +135,7 @@ fn contract_check_kind_order_names_and_wire_codes_are_canonical() {
     assert_eq!(ordered_from_set.as_slice(), &all);
 } // contract_check_kind_order_names_and_wire_codes_are_canonical
 
-/// Covers: LC-05, LC-10, RO-02, BS28, BRANCH-CONTRACT-PARAMS-DEBUG-METADATA-ONLY
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-CONTRACT-PARAMS-DEBUG-METADATA-ONLY
 /// Contract: PaymentProducerContractParams and PaymentConsumerContractParams render metadata-only Debug showing declaration, bounds, chain_ids_by_namespace, and sample_seed without inspecting member handles.
 /// Arrange: built PaymentProducerContractParams and PaymentConsumerContractParams wrapping a HarnessPaymentPort with explicit sample_seed 42.
 /// Act: format both params structs with Debug.
@@ -178,7 +178,7 @@ fn contract_params_debug_renders_metadata_without_member_internals() {
     }
 } // contract_params_debug_renders_metadata_without_member_internals
 
-/// Covers: LC-05, LC-10, RO-02, BS28, BRANCH-CONTRACT-VIOLATION-DISPLAY-AND-SOURCE
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-CONTRACT-VIOLATION-DISPLAY-AND-SOURCE
 /// Contract: PaymentContractViolation formats every closed variant into secret-free diagnostics and delegates Error::source solely on Declaration and Composition.
 /// Arrange: one instance of each of the nine PaymentContractViolation variants.
 /// Act: render Display and inspect Error::source on every variant.
@@ -291,7 +291,7 @@ fn contract_violation_display_and_source_cover_all_variants() {
     }
 } // contract_violation_display_and_source_cover_all_variants
 
-/// Covers: LC-05, LC-10, RO-02, BS28
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2
 /// Contract: call_payment, mock_call_payment, run_payment_producer_contract, and run_payment_consumer_contract conform to their named function-pointer aliases, and test-support builders construct valid defaults and accept overrides.
 /// Arrange: function pointers bound to PaymentCallFn, RunPaymentProducerContractFn, and RunPaymentConsumerContractFn, plus built deps, params, payload, and reports.
 /// Act: invoke mock_call_payment and poll its returned Send future to Ready.

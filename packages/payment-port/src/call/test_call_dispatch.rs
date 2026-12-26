@@ -55,7 +55,7 @@ fn build_deps_with_fault(
     (deps, port)
 }
 
-/// Covers: LC-05, LC-10, RO-02, BS28, BRANCH-CALL-PORT-ERROR-PROPAGATED
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-CALL-PORT-ERROR-PROPAGATED@v2
 /// Contract: call_payment propagates adapter-raised PaymentError unchanged across all four dispositions, preserving opaque member sources for typed downcasting and preserving moved UnconsumedPaymentInputs on recoverable dispositions.
 /// Arrange: four HarnessPaymentPort instances raising StubPaymentMemberError under ValueRefusal, PreEffectFailure, SettledPostEffectFailure, and AmbiguousInFlightFailure.
 /// Act: invoke call_payment on each port with a valid Fresh CreateLock payload.
@@ -122,7 +122,7 @@ fn call_payment_propagates_port_errors_with_opaque_source_and_recovery_intact() 
     }
 } // call_payment_propagates_port_errors_with_opaque_source_and_recovery_intact
 
-/// Covers: LC-05, LC-10, RO-02, BS28, BRANCH-CALL-OUTPUT-CONFORMANCE-REFUSED
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-CALL-OUTPUT-CONFORMANCE-REFUSED@v2
 /// Contract: call_payment refuses non-conforming settled receipts with SettledPostEffectFailure ReceiptFormRefusal naming OutputForm, PaymentAsset, or OutcomeEnvelope in canonical precedence order and attaches None unconsumed inputs.
 /// Arrange: faulty HarnessPaymentPort instances corrupting output variant, lock_id, settled_tier, payment_asset_id, and both lock_id + payment_asset_id simultaneously.
 /// Act: invoke call_payment on each faulty port with a valid Fresh CreateLock payload.
@@ -180,7 +180,7 @@ fn call_payment_refuses_non_conforming_settled_outputs_in_canonical_slot_order()
     }
 } // call_payment_refuses_non_conforming_settled_outputs_in_canonical_slot_order
 
-/// Covers: LC-05, LC-10, RO-02, BS28, BRANCH-CALL-FRESH-SUCCESS, BRANCH-CALL-RESUME-SUCCESS
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-CALL-FRESH-SUCCESS@v2, BRANCH-CALL-RESUME-SUCCESS@v2
 /// Contract: call_payment succeeds on valid Fresh Lock, Release, and Refund calls and on key-only ResumeByKey calls, returning conforming PaymentSettlementOutput receipts preserving lifecycle_state, lock_id, payment_asset_id, and V1 outcome_envelope.
 /// Arrange: valid Native PaymentCallDeps and Fresh + ResumeByKey payloads across CreateLock, ReleaseOnDelivery, and RefundOnExpiry.
 /// Act: execute each Fresh call followed by its corresponding ResumeByKey replay via call_payment.

@@ -6,18 +6,16 @@ use idempotency_store_port::call::{
     IdempotencyCallExecutionContext, IdempotencyStoreCallPayload, call_idempotency_store,
 };
 use idempotency_store_port::declaration::SingleUseCustodySlotForm;
-use idempotency_store_port::error::IdempotencyStoreRefusalDetail;
 use idempotency_store_port::port::{
     IdempotencyStoreInput, IdempotencyStorePayload, ResumeStageByKeyRequest, StageResumeDecision,
 };
-use tracing::{Instrument, info_span};
 
 use crate::declaration::{
     ExpiryRefundTrigger, PaymentCrashRepetitionPolicy, PaymentInputFormDescriptor,
     PaymentLockLifecycleState, PaymentLockStatusQuery, PaymentLockStatusSnapshot,
     PaymentOperationKind,
 };
-use crate::error::{PaymentDisposition, PaymentReceiptSlot};
+use crate::error::PaymentReceiptSlot;
 use crate::port::PaymentPortParams;
 
 use super::interface::{
@@ -30,10 +28,8 @@ use super::settlement::{
     settle_observed_failure, synthesize_data_only_observation,
 };
 use super::validation::{
-    ValidatedLockSnapshot, ValidatedPreDispatch, emit_call_deadline_event,
-    emit_error_outcome_event, emit_lease_duration_event, emit_max_expiry_window_event,
-    emit_success_outcome_event, evaluate_plan_attributes_and_tier, expect_stage_resumed_or_replay,
-    validate_lock_snapshot, validate_pre_dispatch,
+    ValidatedLockSnapshot, ValidatedPreDispatch, evaluate_plan_attributes_and_tier,
+    expect_stage_resumed_or_replay, validate_lock_snapshot, validate_pre_dispatch,
 };
 
 async fn settle_synthesized_observed_failure(
@@ -75,11 +71,6 @@ async fn execute_reconcile_payment_lease(
     } = validate_pre_dispatch(deps, &params, &payload)?;
 
     let stage_key = payload.execution_key.into_stage_idempotency_key();
-    let lease_duration_millis = params
-        .idempotency_store_params
-        .plan_params
-        .timing_policy()
-        .lease_duration_millis();
     let resume_slots = IdempotencyStoreOperationSlotForms::ResumeStageByKey {
         scope_kind: stage_key.scope_kind(),
         custodied_input_slots: vec![SingleUseCustodySlotForm::SignedIntent(
@@ -103,34 +94,16 @@ async fn execute_reconcile_payment_lease(
             })),
         },
     };
-    let resume_output = match call_idempotency_store(
+    let resume_output = call_idempotency_store(
         &deps.idempotency_store,
         params.idempotency_store_params.clone(),
         resume_payload,
     )
     .await
-    {
-        Ok(out) => out,
-        Err(store_error) => {
-            if let Some(IdempotencyStoreRefusalDetail::LeaseLapsed(ctx)) =
-                store_error.refusal_detail()
-            {
-                emit_lease_duration_event(
-                    lease_duration_millis,
-                    "resume_stage_lease_lapsed",
-                    ctx.lapsed_fencing_token().sequence(),
-                    None,
-                );
-            }
-            return Err(PaymentReconcileError::IdempotencyStore(Box::new(
-                store_error,
-            )));
-        }
-    };
+    .map_err(|store_error| PaymentReconcileError::IdempotencyStore(Box::new(store_error)))?;
     let resumed_resp = expect_stage_resumed_or_replay(resume_output)?;
     let resumed_stage = match resumed_resp.decision {
         StageResumeDecision::SettledReplay(settled_replay) => {
-            emit_success_outcome_event("already_settled_replay", "output_products", 0_u64);
             return Ok(PaymentReconcileOutcome::AlreadySettledReplay(Box::new(
                 PaymentReconcileReplayOutcome {
                     lock_id: payload.lock_id,
@@ -145,24 +118,17 @@ async fn execute_reconcile_payment_lease(
         StageResumeDecision::ReclaimedInFlight(resumed) => resumed,
     };
 
-    emit_lease_duration_event(
-        lease_duration_millis,
-        "reclaimed_lapsed_lease",
-        resumed_stage.previous_lapsed_token.sequence(),
-        Some(resumed_stage.active_fencing_token.sequence()),
-    );
     let reclaimed = ReclaimedLeaseContext {
         stage_key,
         active_fencing_token: resumed_stage.active_fencing_token,
         previous_lapsed_token: resumed_stage.previous_lapsed_token,
-        granted_at_unix_millis: resumed_stage.granted_at_unix_millis,
         lease_expires_at_unix_millis: resumed_stage.lease_expires_at_unix_millis,
         recorded_fingerprint: resumed_stage.recorded_fingerprint.composite_fingerprint(),
         recorded_deduplication: resumed_stage.recorded_deduplication,
     };
     drop(resumed_stage.in_flight_custody_slots);
 
-    let snapshot = match member
+    let snapshot = member
         .port
         .inspect_lock_status(
             PaymentPortParams {
@@ -174,22 +140,7 @@ async fn execute_reconcile_payment_lease(
             },
         )
         .await
-    {
-        Ok(snap) => snap,
-        Err(payment_error) => {
-            if matches!(
-                payment_error.disposition(),
-                PaymentDisposition::PreEffectFailure | PaymentDisposition::AmbiguousInFlightFailure
-            ) {
-                emit_call_deadline_event(
-                    params.payment_plan_params.call_deadline_millis,
-                    payment_error.disposition().name(),
-                    "inspect_lock_status_failed",
-                );
-            }
-            return Err(PaymentReconcileError::PaymentPort(Box::new(payment_error)));
-        }
-    };
+        .map_err(|payment_error| PaymentReconcileError::PaymentPort(Box::new(payment_error)))?;
 
     let validated_snapshot = validate_lock_snapshot(&snapshot, &params, payload.lock_id)?;
     let operation_kind = params.payment_plan_params.operation_kind;
@@ -238,7 +189,6 @@ async fn execute_reconcile_payment_lease(
                 reclaimed,
                 snapshot,
                 resumed_from_existing_external_state: false,
-                lapsed_refund_duration_seconds: None,
             })
             .await
         }
@@ -255,7 +205,6 @@ async fn execute_reconcile_payment_lease(
                 reclaimed,
                 snapshot,
                 resumed_from_existing_external_state: true,
-                lapsed_refund_duration_seconds: None,
             })
             .await
         }
@@ -286,13 +235,6 @@ async fn execute_reconcile_payment_lease(
                     .is_lapsed_at(snapshot.observed_at_unix_seconds)
             });
             if is_lapsed {
-                if let Some(present) = present_lock.as_ref() {
-                    emit_max_expiry_window_event(
-                        params.payment_plan_params.max_lock_expiry_window_seconds,
-                        present.expiry_window.duration_seconds(),
-                        "release_on_delivery_deadline_lapsed",
-                    );
-                }
                 return settle_synthesized_observed_failure(
                     deps,
                     &params,
@@ -324,7 +266,6 @@ async fn execute_reconcile_payment_lease(
                 reclaimed,
                 snapshot,
                 resumed_from_existing_external_state: false,
-                lapsed_refund_duration_seconds: None,
             })
             .await
         }
@@ -368,14 +309,6 @@ async fn execute_reconcile_payment_lease(
                 )
                 .await;
             }
-            let lapsed_refund_duration_seconds =
-                if refund_trigger == ExpiryRefundTrigger::DeadlineLapsed {
-                    present_lock
-                        .as_ref()
-                        .map(|p| p.expiry_window.duration_seconds())
-                } else {
-                    None
-                };
             invoke_and_settle_payment(InvokeAndSettleParams {
                 deps,
                 member,
@@ -386,7 +319,6 @@ async fn execute_reconcile_payment_lease(
                 reclaimed,
                 snapshot,
                 resumed_from_existing_external_state: false,
-                lapsed_refund_duration_seconds,
             })
             .await
         }
@@ -398,7 +330,7 @@ async fn execute_reconcile_payment_lease(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-UNSELECTED-MEMBER
+/// // Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-UNSELECTED-MEMBER@v2
 /// // Contract: reconcile_payment_lease coerces to ReconcilePaymentLeaseFn and fails closed with UnselectedMember ahead of store or port calls when the planned PaymentIdentifier is unregistered.
 /// // Arrange: empty payment_members map in PaymentReconcileDeps paired with valid Native CreateLock PaymentReconcileParams and PaymentReconcilePayload.
 /// // Act: invoke reconcile_payment_lease through ReconcilePaymentLeaseFn and poll the returned Send future once.
@@ -568,27 +500,5 @@ pub fn reconcile_payment_lease<'a>(
     params: PaymentReconcileParams,
     payload: PaymentReconcilePayload,
 ) -> PaymentReconcileFuture<'a> {
-    let span = info_span!(
-        "payment_reconcile",
-        run_key_scope = payload.run_key.scope_kind().name(),
-        run_key_issued_at_unix_millis = payload.run_key.issued_at_unix_millis(),
-        stage_scope = payload.execution_key.scope_kind().name(),
-        stage_namespace = params
-            .idempotency_store_params
-            .plan_params
-            .namespace()
-            .as_str(),
-        operation_kind = params.payment_plan_params.operation_kind.name(),
-        member_identifier = params.payment_plan_params.member_id.name(),
-    );
-    Box::pin(
-        async move {
-            let result = execute_reconcile_payment_lease(deps, params, payload).await;
-            if let Err(ref err) = result {
-                emit_error_outcome_event(err, 0_u64);
-            }
-            result
-        }
-        .instrument(span),
-    )
+    Box::pin(execute_reconcile_payment_lease(deps, params, payload))
 }

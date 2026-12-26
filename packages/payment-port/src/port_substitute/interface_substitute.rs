@@ -112,7 +112,7 @@ pub struct PaymentPortSubstituteConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-05, LC-10, RO-02, XA-03, BS28, BRANCH-SETUP-SUBSTITUTE-CREATED, BRANCH-CONTROL-TRANSITION-SERVICE-STATE, BRANCH-CONTROL-CLOCK-ADVANCED, BRANCH-CONTROL-INSPECT-SNAPSHOT
+/// // Covers: LC-05@v2, LC-10@v2, RO-02@v2, XA-03@v2, BS28@v2, BRANCH-SETUP-SUBSTITUTE-CREATED, BRANCH-CONTROL-TRANSITION-SERVICE-STATE, BRANCH-CONTROL-CLOCK-ADVANCED, BRANCH-CONTROL-INSPECT-SNAPSHOT
 /// // Contract: PaymentPortSubstitute initializes via try_new, transitions service state, advances its virtual clock without wall-clock sleeps, and returns a secret-free snapshot.
 /// // Arrange: valid PaymentPortSubstituteConstructorParams at virtual timestamp 1_700_000_000.
 /// // Act: construct PaymentPortSubstitute, transition to BackendOffline, advance virtual clock by 120 seconds, and inspect its snapshot.

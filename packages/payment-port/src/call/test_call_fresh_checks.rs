@@ -47,7 +47,7 @@ fn distinct_native_asset() -> PaymentAssetId {
     })
 }
 
-/// Covers: LC-05, LC-10, RO-02, BS28, BRANCH-CALL-FRESH-INPUT-FORM-INVALID
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-CALL-FRESH-INPUT-FORM-INVALID@v2
 /// Contract: call_payment refuses a Fresh envelope whose input_form.validate_form() fails, returning ValueRefusal Declaration(err) with intact UnconsumedPaymentInputs.
 /// Arrange: Native CreateLock payload carrying an invalid LockCreation descriptor pairing Native with Caip19ContractAsset.
 /// Act: invoke call_payment and inspect error and unconsumed input recovery.
@@ -106,7 +106,7 @@ fn call_payment_refuses_invalid_fresh_input_form() {
     }
 } // call_payment_refuses_invalid_fresh_input_form
 
-/// Covers: LC-05, LC-10, RO-02, BS28, BRANCH-CALL-FRESH-PLAN-ALIGNMENT-REFUSED
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-CALL-FRESH-PLAN-ALIGNMENT-REFUSED@v2
 /// Contract: call_payment refuses valid Fresh input_forms misaligned with variant, member_id, chain_namespace, minimum_settlement_tier, or Refund refund_trigger, returning ValueRefusal ReceiptFormRefusal(InputForm) and recovering unconsumed inputs.
 /// Arrange: five misaligned Fresh payloads covering variant disagreement, wrong member_id, wrong chain_namespace, weaker settlement tier, and wrong Refund trigger.
 /// Act: invoke call_payment on all five cases.
@@ -253,7 +253,7 @@ fn call_payment_refuses_fresh_plan_alignment_mismatches() {
     assert_eq!(port.invoke_call_count(), 0);
 } // call_payment_refuses_fresh_plan_alignment_mismatches
 
-/// Covers: RO-02, LC-10, BRANCH-CALL-FRESH-FUNDING-OR-EXPIRY-REFUSED
+/// Covers: RO-02@v2, LC-10@v2, BRANCH-CALL-FRESH-FUNDING-OR-EXPIRY-REFUSED@v2
 /// Contract: call_payment refuses Lock requests with SponsoredSubsidy funding or expiry_window exceeding plan_params.max_lock_expiry_window_seconds, returning ValueRefusal Declaration(..) and recovering buyer_signed_intent by move.
 /// Arrange: valid BuyerSelfFunded plan with max_lock_expiry_window_seconds 3600 paired with a SponsoredSubsidy Lock request and a 7200-second Lock request.
 /// Act: invoke call_payment on both Lock payloads.
@@ -344,7 +344,7 @@ fn call_payment_refuses_fresh_lock_sponsored_funding_and_over_ceiling_expiry() {
     }
 } // call_payment_refuses_fresh_lock_sponsored_funding_and_over_ceiling_expiry
 
-/// Covers: LC-05, LC-10, BS28, BRANCH-CALL-FRESH-SLOT-FORM-MISMATCH
+/// Covers: LC-05@v2, LC-10@v2, BS28@v2, BRANCH-CALL-FRESH-SLOT-FORM-MISMATCH@v2
 /// Contract: call_payment refuses every mismatched Fresh boundary slot (PaymentAsset, BuyerPrincipal, SellerPrincipal, Entitlement, DeliveryStatement, DeliveryProof, SignedIntent) in canonical PaymentReceiptSlot precedence order and recovers the unconsumed intent.
 /// Arrange: single-slot mismatches for all seven slots plus a multi-slot mismatch combining BuyerPrincipal and SignedIntent on ReleaseOnDelivery.
 /// Act: invoke call_payment across every mismatch case.

@@ -20,8 +20,7 @@ use super::interface_substitute::PaymentSubstituteState;
 use super::setup_and_control::snapshot_from_lock;
 use super::substitute_fresh::execute_fresh_locked;
 use super::substitute_helpers::{
-    emit_call_deadline_setting_event, extract_admitted_asset_key, make_member_error,
-    make_refusal_error,
+    extract_admitted_asset_key, make_member_error, make_refusal_error,
 };
 use super::substitute_resume::handle_resume_by_key;
 
@@ -122,7 +121,6 @@ impl PaymentPortSubstitute {
             PaymentSubstituteServiceState::Healthy
             | PaymentSubstituteServiceState::NotificationDropped => {}
             PaymentSubstituteServiceState::BackendOffline => {
-                emit_call_deadline_setting_event(plan.call_deadline_millis, "backend_offline");
                 return Err(make_member_error(
                     PaymentDisposition::PreEffectFailure,
                     Some(member_id),
@@ -147,7 +145,6 @@ impl PaymentPortSubstitute {
                 ));
             }
             PaymentSubstituteServiceState::InFlightTimedOut => {
-                emit_call_deadline_setting_event(plan.call_deadline_millis, "in_flight_timed_out");
                 return Err(make_member_error(
                     PaymentDisposition::AmbiguousInFlightFailure,
                     Some(member_id),
@@ -263,10 +260,6 @@ impl PaymentPortSubstitute {
         }
         match guard.active_state {
             PaymentSubstituteServiceState::BackendOffline => {
-                emit_call_deadline_setting_event(
-                    plan.call_deadline_millis,
-                    "inspect_backend_offline",
-                );
                 return Err(make_member_error(
                     PaymentDisposition::PreEffectFailure,
                     Some(member_id),
@@ -279,10 +272,6 @@ impl PaymentPortSubstitute {
                 ));
             }
             PaymentSubstituteServiceState::InFlightTimedOut => {
-                emit_call_deadline_setting_event(
-                    plan.call_deadline_millis,
-                    "inspect_in_flight_timed_out",
-                );
                 return Err(make_member_error(
                     PaymentDisposition::AmbiguousInFlightFailure,
                     Some(member_id),
@@ -326,39 +315,7 @@ impl IPaymentPort for PaymentPortSubstitute {
     ) -> PaymentPortInvokeFuture<'a> {
         let result = {
             let mut guard = self.lock_state();
-            let span = tracing::info_span!(
-                "payment_port_substitute_invoke",
-                member_id = self.declaration.member_id.name(),
-                operation_kind = params.plan_params.operation_kind.name(),
-                service_state = guard.active_state.name(),
-                call_deadline_millis = params.plan_params.call_deadline_millis,
-                execution_scope = payload
-                    .context
-                    .idempotency_key
-                    .execution_scope_kind()
-                    .name(),
-                fencing_token = payload.context.fencing_token.sequence(),
-            );
-            let _entered = span.enter();
-            let outcome = self.execute_invoke_locked(&mut guard, params, payload);
-            match &outcome {
-                Ok(out) => {
-                    tracing::info!(
-                        outcome = "settled",
-                        lifecycle_state = out.lifecycle_state().name(),
-                        "payment_port_substitute_invoke_outcome"
-                    );
-                }
-                Err(err) => {
-                    tracing::warn!(
-                        outcome = "refused",
-                        disposition = err.disposition().name(),
-                        has_member_source = err.has_member_source(),
-                        "payment_port_substitute_invoke_outcome"
-                    );
-                }
-            }
-            outcome
+            self.execute_invoke_locked(&mut guard, params, payload)
         };
         Box::pin(std::future::ready(result))
     }
@@ -370,34 +327,7 @@ impl IPaymentPort for PaymentPortSubstitute {
     ) -> PaymentPortLockStatusFuture<'a> {
         let result = {
             let guard = self.lock_state();
-            let span = tracing::info_span!(
-                "payment_port_substitute_inspect_lock_status",
-                member_id = self.declaration.member_id.name(),
-                operation_kind = params.plan_params.operation_kind.name(),
-                service_state = guard.active_state.name(),
-                call_deadline_millis = params.plan_params.call_deadline_millis,
-                execution_scope = "lock_status_query",
-                fencing_token = 0_u64,
-            );
-            let _entered = span.enter();
-            let outcome = self.execute_inspect_locked(&guard, params, payload);
-            match &outcome {
-                Ok(snap) => {
-                    tracing::info!(
-                        outcome = "observed",
-                        lifecycle_state = snap.lifecycle_state.name(),
-                        "payment_port_substitute_inspect_outcome"
-                    );
-                }
-                Err(err) => {
-                    tracing::warn!(
-                        outcome = "error",
-                        disposition = err.disposition().name(),
-                        "payment_port_substitute_inspect_outcome"
-                    );
-                }
-            }
-            outcome
+            self.execute_inspect_locked(&guard, params, payload)
         };
         Box::pin(std::future::ready(result))
     }

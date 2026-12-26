@@ -20,7 +20,7 @@ use crate::port::IPaymentPort;
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-05, LC-10, RO-02, BS28, BRANCH-CONTRACT-CHECK-KIND-ORDER-AND-PROJECTIONS
+/// // Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-CONTRACT-CHECK-KIND-ORDER-AND-PROJECTIONS
 /// // Contract: PaymentConsumerContractCheckKind::ALL orders all seven variants in strictly ascending Ord and wire_code order (1..=7) with distinct snake-case spellings.
 /// // Arrange: PaymentConsumerContractCheckKind::ALL.
 /// // Act: project wire_code and name across ALL and collect ALL into a BTreeSet.
@@ -77,7 +77,7 @@ pub enum PaymentConsumerContractCheckKind {
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-05, LC-10, RO-02, BS28, BRANCH-CONTRACT-VIOLATION-DISPLAY-AND-SOURCE
+/// // Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-CONTRACT-VIOLATION-DISPLAY-AND-SOURCE
 /// // Contract: PaymentContractViolation formats secret-free diagnostics and delegates Error::source solely on Declaration and Composition.
 /// // Arrange: a Declaration violation wrapping ZeroPaymentAmount and a MissingChainIdForNamespace violation for ChainPq.
 /// // Act: inspect Error::source downcasting and Display strings on both violations.

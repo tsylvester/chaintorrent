@@ -49,7 +49,7 @@ fn malformed_evm_principal() -> protocol_products::deployment_identity::Principa
         .current()
 }
 
-/// Covers: LC-05, LC-10, RO-02, XA-03, BS28, BRANCH-SETUP-INVALID-DECLARATION, BRANCH-SETUP-ZERO-TIMESTAMP, BRANCH-SETUP-INVALID-DIGEST-KEY, BRANCH-SETUP-INVALID-INITIAL-BALANCE, BRANCH-SETUP-SUBSTITUTE-CREATED
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, XA-03@v2, BS28@v2, BRANCH-SETUP-INVALID-DECLARATION, BRANCH-SETUP-ZERO-TIMESTAMP, BRANCH-SETUP-INVALID-DIGEST-KEY, BRANCH-SETUP-INVALID-INITIAL-BALANCE, BRANCH-SETUP-SUBSTITUTE-CREATED
 /// Contract: PaymentPortSubstitute::try_new refuses invalid declarations, zero initial timestamp, wrong-form or all-zero digest keys, unadmitted initial balance assets, and malformed initial principals, and constructs cleanly on valid inputs.
 /// Arrange: six PaymentPortSubstituteConstructorParams variations covering each setup failure plus valid initial balances.
 /// Act: invoke PaymentPortSubstitute::try_new across all variations and inspect the valid substitute's snapshot.
@@ -197,7 +197,7 @@ fn substitute_try_new_enforces_setup_invariants_and_creates_valid_instance() {
     );
 } // substitute_try_new_enforces_setup_invariants_and_creates_valid_instance
 
-/// Covers: LC-05, LC-10, RO-02, BS28, BRANCH-FACTORY-SETUP-INVALID, BRANCH-FACTORY-SETUP-VALID
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-FACTORY-SETUP-INVALID, BRANCH-FACTORY-SETUP-VALID
 /// Contract: PaymentSubstituteSubjectFactory::try_new refuses invalid declarations, bad digest keys, inverted amount bounds, missing namespaces, and mismatched chain namespaces, and admits valid configurations.
 /// Arrange: invalid variations covering each factory setup refusal plus a valid default configuration.
 /// Act: invoke PaymentSubstituteSubjectFactory::try_new across all variations.
@@ -305,7 +305,7 @@ fn subject_factory_try_new_enforces_all_validation_rules() {
     assert!(ok_factory.is_ok());
 } // subject_factory_try_new_enforces_all_validation_rules
 
-/// Covers: LC-10, RO-02, BS28, BRANCH-FACTORY-PREPARE-ZERO-TIMESTAMP, BRANCH-FACTORY-PREPARE-SUBJECT-READY, BRANCH-DRIVER-ADVANCE-CLOCK, BRANCH-DRIVER-CONFIGURE-AND-QUERY-BALANCE
+/// Covers: LC-10@v2, RO-02@v2, BS28@v2, BRANCH-FACTORY-PREPARE-ZERO-TIMESTAMP, BRANCH-FACTORY-PREPARE-SUBJECT-READY, BRANCH-DRIVER-ADVANCE-CLOCK, BRANCH-DRIVER-CONFIGURE-AND-QUERY-BALANCE
 /// Contract: PaymentSubstituteSubjectFactory refuses zero initial timestamps with PreEffectFailure ZeroExpiryTimestamp, prepares isolated Healthy subjects on valid timestamps, and its driver delegates clock advances (mapping overflow to PreEffectFailure) and balance configure/query calls.
 /// Arrange: validated PaymentSubstituteSubjectFactory and valid/invalid driver parameters.
 /// Act: call prepare_port_contract_subject with timestamp 0 and valid timestamp, then exercise advance_settlement_clock (valid + overflow), configure_buyer_balance (valid + unadmitted), and query_account_balance.

@@ -19,7 +19,7 @@ use super::interface::{
 use super::interface_substitute::{PaymentSubstituteState, StoredLockRecord};
 use super::substitute_helpers::{
     DecodedFreshReplayMetadata, build_outcome_envelope, derive_settlement_digest,
-    emit_max_expiry_window_setting_event, make_member_error, make_refusal_error,
+    make_member_error, make_refusal_error,
 };
 
 fn check_lock_constraints(
@@ -121,10 +121,6 @@ pub(super) fn execute_fresh_release(
         .current_unix_seconds
         .max(context.observed_at_unix_seconds);
     if existing_lock.expiry_window.is_lapsed_at(observed_now) {
-        emit_max_expiry_window_setting_event(
-            plan.max_lock_expiry_window_seconds,
-            "release_lock_expired",
-        );
         return Err(make_member_error(
             PaymentDisposition::ValueRefusal,
             Some(member_id),
@@ -409,12 +405,6 @@ pub(super) fn execute_fresh_refund(
     let _ = guard
         .spent_intent_replay_keys
         .insert(replay_meta.intent_replay_key);
-    if req.refund_trigger == ExpiryRefundTrigger::DeadlineLapsed {
-        emit_max_expiry_window_setting_event(
-            plan.max_lock_expiry_window_seconds,
-            "refund_deadline_lapsed",
-        );
-    }
     if let Some(lock_mut) = guard.locks.get_mut(&lock_id) {
         lock_mut.lifecycle_state = PaymentLockLifecycleState::RefundedToBuyer;
         lock_mut.settled_tier = observed_tier;

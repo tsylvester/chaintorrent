@@ -43,7 +43,7 @@ use super::{
     build_payment_reconcile_params, build_payment_reconcile_payload, reconcile_payment_lease,
 };
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-INSPECT-LOCK-ERROR
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-INSPECT-LOCK-ERROR@v2
 /// Contract: when IPaymentPort::inspect_lock_status returns Err(payment_error), reconcile_payment_lease leaves the reclaimed lease unsettled in idempotency-store-port and propagates payment_error with its opaque member source intact.
 /// Arrange: lapsed CreateLock lease in real IdempotencyStorePortSubstitute paired with ScriptedPaymentPort failing inspect_lock_status with PreEffectFailure and AmbiguousInFlightFailure carrying TestOpaqueMemberError.
 /// Act: invoke reconcile_payment_lease for both failure dispositions and inspect substitute snapshot.
@@ -119,7 +119,7 @@ fn reconcile_propagates_inspect_lock_status_errors_leaving_lease_unsettled() {
     }
 } // reconcile_propagates_inspect_lock_status_errors_leaving_lease_unsettled
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-MALFORMED-LOCK-SNAPSHOT
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-MALFORMED-LOCK-SNAPSHOT
 /// Contract: reconcile_payment_lease refuses structurally malformed or non-CAIP-19 adapter PaymentLockStatusSnapshots fail-closed with the exact first-matching rejected_slot (OutputForm or PaymentAsset) without invoking IPaymentPort::invoke or settling the store record.
 /// Arrange: lapsed CreateLock leases paired with seven malformed snapshots (lock_id mismatch, zero observed_at_unix_seconds, Absent with Some(asset), Absent with Some(amount), ProvisionalLocked with None asset, ProvisionalLocked with Digest asset failing CAIP-19 decode_receipt, and ProvisionalLocked with None settled_tier).
 /// Act: invoke reconcile_payment_lease across all seven snapshots.
@@ -233,7 +233,7 @@ fn reconcile_refuses_malformed_and_non_caip19_lock_snapshots() {
     }
 } // reconcile_refuses_malformed_and_non_caip19_lock_snapshots
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-ESCALATE-CONTRADICTORY-ATTRIBUTES
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-ESCALATE-CONTRADICTORY-ATTRIBUTES@v2
 /// Contract: reconcile_payment_lease returns EscalationRequired(LockAttributesContradictPlan) and leaves the store lease unsettled when observed external lock attributes disagree with plan CAIP-19 asset, [min, max] amount bounds, declared_amount, or max_lock_expiry_window_seconds.
 /// Arrange: lapsed CreateLock leases paired with five valid snapshots contradicting (1) payment_asset_id, (2) amount < min, (3) amount > max, (4) amount != Some(declared_amount), and (5) expiry duration > max_lock_expiry_window_seconds.
 /// Act: invoke reconcile_payment_lease on all five cases.
@@ -355,7 +355,7 @@ fn reconcile_escalates_on_contradictory_external_lock_attributes() {
     }
 } // reconcile_escalates_on_contradictory_external_lock_attributes
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-ESCALATE-TIER-BELOW-MINIMUM
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-ESCALATE-TIER-BELOW-MINIMUM
 /// Contract: reconcile_payment_lease returns EscalationRequired(SettlementTierBelowMinimum) when observed lock attributes match the plan but settled_tier fails satisfies_minimum(minimum_settlement_tier).
 /// Arrange: Hard-tier CreateLock plan and declaration paired with a Soft-tier ProvisionalLocked external snapshot.
 /// Act: invoke reconcile_payment_lease.
@@ -421,7 +421,7 @@ fn reconcile_escalates_when_observed_settlement_tier_is_below_plan_minimum() {
     assert_eq!(payment_port.invoke_calls(), 0);
 } // reconcile_escalates_when_observed_settlement_tier_is_below_plan_minimum
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-ESCALATE-ADVANCED-PAST-LOCK
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-ESCALATE-ADVANCED-PAST-LOCK
 /// Contract: CreateLock reconciliation returns EscalationRequired(ExternalStateAdvancedPastLock) when external lock state is already terminal (ReleasedToSeller or RefundedToBuyer).
 /// Arrange: lapsed CreateLock leases paired with valid ReleasedToSeller and RefundedToBuyer snapshots.
 /// Act: invoke reconcile_payment_lease on both terminal states.
@@ -466,7 +466,7 @@ fn reconcile_escalates_create_lock_when_external_state_is_already_terminal() {
     }
 } // reconcile_escalates_create_lock_when_external_state_is_already_terminal
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-ESCALATE-PRECONDITION-LOCK-ABSENT
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-ESCALATE-PRECONDITION-LOCK-ABSENT
 /// Contract: ReleaseOnDelivery and RefundOnExpiry return EscalationRequired(PreconditionLockAbsent) when the external snapshot reports PaymentLockLifecycleState::Absent.
 /// Arrange: lapsed ReleaseOnDelivery and RefundOnExpiry leases paired with valid Absent snapshots.
 /// Act: invoke reconcile_payment_lease on both operations.

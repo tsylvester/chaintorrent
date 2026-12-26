@@ -1,4 +1,4 @@
-//! Pre-dispatch validation, exhaustive store output-arm extraction, lock-snapshot and settlement-output conformance verification, released-custody extraction, and direct workspace `tracing` event helpers for [`super::dispatch`].
+//! Pre-dispatch validation, exhaustive store output-arm extraction, lock-snapshot and settlement-output conformance verification, and released-custody extraction for [`super::dispatch`].
 
 use boundary_wrappers::idempotency_primitives::{
     FencingToken, InputFingerprint, MIN_ISSUED_AT_UNIX_MILLIS, ObservedSettlementFactKind,
@@ -16,7 +16,6 @@ use protocol_products::deployment_identity::{
     PaymentAssetId, PaymentAssetIdReceiptParams, SettlementTierIdentifier,
 };
 use protocol_products::intent_and_voucher_forms::SignedIntentFormDescriptor;
-use tracing::{info, warn};
 
 use crate::acceptance::{
     PaymentAcceptanceDeps, PaymentAcceptanceParams, PaymentAcceptancePayload, PaymentAcceptedForms,
@@ -294,13 +293,6 @@ pub(super) fn evaluate_plan_attributes_and_tier(
 ) -> Option<PaymentReconcileEscalationReason> {
     let expiry_exceeds_cap = present.expiry_window.duration_seconds()
         > params.payment_plan_params.max_lock_expiry_window_seconds;
-    if expiry_exceeds_cap {
-        emit_max_expiry_window_event(
-            params.payment_plan_params.max_lock_expiry_window_seconds,
-            present.expiry_window.duration_seconds(),
-            "expiry_window_exceeds_plan_cap",
-        );
-    }
     let asset_mismatch = present.payment_asset_id != params.payment_plan_params.payment_asset_id;
     let below_min = present
         .amount
@@ -422,123 +414,4 @@ pub(super) fn extract_released_unconsumed_inputs(
         })
     });
     Ok(recovered)
-}
-
-pub(super) fn emit_lease_duration_event(
-    lease_duration_millis: u64,
-    event_kind: &'static str,
-    previous_token_sequence: u64,
-    active_token_sequence: Option<u64>,
-) {
-    info!(
-        setting = "idempotency_store.timing_policy.lease_duration_millis",
-        lease_duration_millis,
-        event_kind,
-        previous_token_sequence,
-        active_token_sequence,
-        "payment_reconcile_lease_setting_event"
-    );
-}
-
-pub(super) fn emit_max_expiry_window_event(
-    max_lock_expiry_window_seconds: u64,
-    observed_duration_seconds: u64,
-    event_kind: &'static str,
-) {
-    warn!(
-        setting = "payment_plan_params.max_lock_expiry_window_seconds",
-        max_lock_expiry_window_seconds,
-        observed_duration_seconds,
-        event_kind,
-        "payment_reconcile_expiry_window_setting_event"
-    );
-}
-
-pub(super) fn emit_call_deadline_event(
-    call_deadline_millis: u64,
-    disposition: &'static str,
-    event_kind: &'static str,
-) {
-    warn!(
-        setting = "payment_plan_params.call_deadline_millis",
-        call_deadline_millis,
-        disposition,
-        event_kind,
-        "payment_reconcile_call_deadline_setting_event"
-    );
-}
-
-pub(super) fn emit_success_outcome_event(
-    outcome_kind: &'static str,
-    detail: &'static str,
-    duration_millis: u64,
-) {
-    info!(
-        outcome = outcome_kind,
-        detail, duration_millis, "payment_reconcile_outcome"
-    );
-}
-
-const fn error_label(err: &PaymentReconcileError) -> (&'static str, &'static str) {
-    match err {
-        PaymentReconcileError::PaymentPort(inner) => (
-            inner.disposition().name(),
-            match inner.refusal_detail_kind() {
-                Some(kind) => kind.name(),
-                None => "member_source",
-            },
-        ),
-        PaymentReconcileError::IdempotencyStore(inner) => (
-            inner.disposition().name(),
-            match inner.refusal_kind() {
-                Some(kind) => kind.name(),
-                None => "member_source",
-            },
-        ),
-        PaymentReconcileError::CompositionRefusal(_) => ("value_refusal", "composition_refusal"),
-        PaymentReconcileError::Declaration(_) => ("value_refusal", "declaration"),
-        PaymentReconcileError::IdempotencyPrimitive(_) => {
-            ("value_refusal", "idempotency_primitive")
-        }
-        PaymentReconcileError::IdempotencyDeclaration(_) => {
-            ("value_refusal", "idempotency_declaration")
-        }
-        PaymentReconcileError::UnknownEscalationReasonName { .. } => {
-            ("value_refusal", "unknown_escalation_reason_name")
-        }
-        PaymentReconcileError::UnknownEscalationReasonWireCode { .. } => {
-            ("value_refusal", "unknown_escalation_reason_wire_code")
-        }
-        PaymentReconcileError::UnselectedMember { .. } => {
-            ("pre_effect_failure", "unselected_member")
-        }
-        PaymentReconcileError::InvalidReconcileTimestamp { .. } => {
-            ("value_refusal", "invalid_reconcile_timestamp")
-        }
-        PaymentReconcileError::InvalidExpectedOutcomeForm { .. } => {
-            ("value_refusal", "invalid_expected_outcome_form")
-        }
-        PaymentReconcileError::StoreOutputArmMismatch { .. } => {
-            ("ambiguous_in_flight_failure", "store_output_arm_mismatch")
-        }
-        PaymentReconcileError::MalformedLockSnapshot { .. } => {
-            ("ambiguous_in_flight_failure", "malformed_lock_snapshot")
-        }
-        PaymentReconcileError::NonConformantSettlementOutput { .. } => (
-            "ambiguous_in_flight_failure",
-            "non_conformant_settlement_output",
-        ),
-        PaymentReconcileError::NonConformantReleasedCustody { .. } => (
-            "ambiguous_in_flight_failure",
-            "non_conformant_released_custody",
-        ),
-    }
-}
-
-pub(super) fn emit_error_outcome_event(err: &PaymentReconcileError, duration_millis: u64) {
-    let (disposition, refusal_detail) = error_label(err);
-    warn!(
-        outcome = "error",
-        disposition, refusal_detail, duration_millis, "payment_reconcile_outcome"
-    );
 }

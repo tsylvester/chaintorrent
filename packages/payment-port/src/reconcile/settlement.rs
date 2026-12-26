@@ -34,16 +34,14 @@ use super::interface::{
     PaymentReconcileReturn, PaymentReconcileSettledOutput,
 };
 use super::validation::{
-    SettlementRecordValidationParams, emit_call_deadline_event, emit_max_expiry_window_event,
-    emit_success_outcome_event, expect_stage_outcome_settled, extract_released_unconsumed_inputs,
-    validate_settlement_output_and_build_record,
+    SettlementRecordValidationParams, expect_stage_outcome_settled,
+    extract_released_unconsumed_inputs, validate_settlement_output_and_build_record,
 };
 
 pub(super) struct ReclaimedLeaseContext {
     pub(super) stage_key: StageIdempotencyKey,
     pub(super) active_fencing_token: FencingToken,
     pub(super) previous_lapsed_token: FencingToken,
-    pub(super) granted_at_unix_millis: u64,
     pub(super) lease_expires_at_unix_millis: u64,
     pub(super) recorded_fingerprint: InputFingerprint,
     pub(super) recorded_deduplication: Option<ServiceDeduplicationIdentity>,
@@ -59,7 +57,6 @@ pub(super) struct InvokeAndSettleParams<'a> {
     pub(super) reclaimed: ReclaimedLeaseContext,
     pub(super) snapshot: PaymentLockStatusSnapshot,
     pub(super) resumed_from_existing_external_state: bool,
-    pub(super) lapsed_refund_duration_seconds: Option<u64>,
 }
 
 pub(super) fn synthesize_data_only_observation(
@@ -159,14 +156,6 @@ pub(super) async fn settle_observed_failure(
         payload.input_form.signed_intent_form(),
         settled.released_unconsumed_inputs,
     )?;
-    let duration_millis = settled
-        .settled_at_unix_millis
-        .saturating_sub(payload.reconciled_at_unix_millis);
-    emit_success_outcome_event(
-        "settled_observed_failure",
-        fact_kind.name(),
-        duration_millis,
-    );
     Ok(PaymentReconcileOutcome::SettledObservedFailure(Box::new(
         PaymentReconcileObservedFailure {
             lock_id: payload.lock_id,
@@ -251,11 +240,6 @@ pub(super) async fn invoke_and_settle_payment(
                 return Err(PaymentReconcileError::PaymentPort(Box::new(payment_error)));
             }
             PaymentDisposition::PreEffectFailure | PaymentDisposition::AmbiguousInFlightFailure => {
-                emit_call_deadline_event(
-                    ctx.params.payment_plan_params.call_deadline_millis,
-                    payment_error.disposition().name(),
-                    "invoke_resume_by_key_failed",
-                );
                 return Err(PaymentReconcileError::PaymentPort(Box::new(payment_error)));
             }
         },
@@ -306,24 +290,6 @@ pub(super) async fn invoke_and_settle_payment(
     .map_err(|err| PaymentReconcileError::IdempotencyStore(Box::new(err)))?;
     let settled = expect_stage_outcome_settled(store_output)?;
 
-    if let Some(observed_duration) = ctx.lapsed_refund_duration_seconds {
-        emit_max_expiry_window_event(
-            ctx.params
-                .payment_plan_params
-                .max_lock_expiry_window_seconds,
-            observed_duration,
-            "refund_on_lapsed_deadline_reexecuted",
-        );
-    }
-    let duration_millis = settled
-        .settled_at_unix_millis
-        .saturating_sub(ctx.payload.reconciled_at_unix_millis);
-    let outcome_detail = if ctx.resumed_from_existing_external_state {
-        "existing_external_state_settled"
-    } else {
-        "reexecution_settled"
-    };
-    emit_success_outcome_event("reconciled_output", outcome_detail, duration_millis);
     Ok(PaymentReconcileOutcome::ReconciledOutput(Box::new(
         PaymentReconcileSettledOutput {
             settlement_output,
@@ -344,10 +310,6 @@ pub(super) fn build_escalation(
     observed_snapshot: PaymentLockStatusSnapshot,
     reclaimed: &ReclaimedLeaseContext,
 ) -> PaymentReconcileOutcome {
-    let duration_millis = reclaimed
-        .granted_at_unix_millis
-        .saturating_sub(payload.reconciled_at_unix_millis);
-    emit_success_outcome_event("escalation_required", reason.name(), duration_millis);
     PaymentReconcileOutcome::EscalationRequired(Box::new(PaymentReconcileEscalation {
         lock_id: payload.lock_id,
         operation_kind,

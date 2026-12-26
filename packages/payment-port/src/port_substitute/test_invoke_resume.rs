@@ -31,7 +31,7 @@ use super::{
     build_payment_port_substitute, build_seed_resumable_payment_params,
 };
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-INVOKE-RESUME-BY-KEY-REFUSED-OR-REPLAYED-FAILURE, BRANCH-INVOKE-RESUME-BY-KEY-SETTLED
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-INVOKE-RESUME-BY-KEY-REFUSED-OR-REPLAYED-FAILURE, BRANCH-INVOKE-RESUME-BY-KEY-SETTLED
 /// Contract: ResumeByKey re-stamps already-applied external lock state with authoritative FencingToken, refuses mismatched expected_output_form with PreEffectFailure ReceiptFormRefusal, executes valid seeded resumable operations atomically without single-use inputs, surfaces data-only ReplayedFailure for pre-recorded failures, and fails closed with UnknownLockForResume when absent, always returning unconsumed_inputs == None.
 /// Arrange: healthy substitute with one already-settled lock L1, one seeded resumable lock L2, one seeded ReplayedFailure lock L3, and one unknown lock L4.
 /// Act: invoke ResumeByKey across all four locks (including a mismatched expected_output_form probe on L1) with advanced FencingToken values.

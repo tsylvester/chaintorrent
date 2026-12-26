@@ -71,7 +71,7 @@ const fn eip155_refund_form(trigger: ExpiryRefundTrigger) -> PaymentInputFormDes
     }
 }
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-NON-CONFORMANT-RELEASED-CUSTODY
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-NON-CONFORMANT-RELEASED-CUSTODY
 /// Contract: reconcile_payment_lease refuses non-conformant released_unconsumed_inputs on ObservedServiceSettlement (non-empty on non-NoEffectObserved, non-signed_intents partition, >1 signed_intents, or wrong SignedIntentFormDescriptor) while preserving every single-use wrapper intact inside NonConformantReleasedCustody.
 /// Arrange: four OverrideStorePort responses returning StageOutcomeSettled with (1) a released signed intent on DeadlineElapsedUnfulfilled, (2) a raw_wrappers partition on NoEffectObserved, (3) two signed_intents on NoEffectObserved, and (4) a PqNativeMlDsa87 signed intent for an EvmEip712 stage.
 /// Act: invoke reconcile_payment_lease on all four cases.

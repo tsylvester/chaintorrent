@@ -95,7 +95,7 @@ pub(super) fn expected_refusal(
     }
 }
 
-/// Covers: LC-10, BS28, BRANCH-CALL-MEMBER-ID-MISMATCH
+/// Covers: LC-10@v2, BS28@v2, BRANCH-CALL-MEMBER-ID-MISMATCH@v2
 /// Contract: call_payment refuses plan_params.member_id != params.identifier before port lookup, emitting PreEffectFailure Declaration(MemberIdentifierMismatch) with intact UnconsumedPaymentInputs on Fresh and None on ResumeByKey.
 /// Arrange: PaymentCallParams with identifier ContractAsset and plan_params targeting Native, plus one Fresh payload and one ResumeByKey payload.
 /// Act: invoke call_payment on both payloads and poll each returned future to Ready.
@@ -167,7 +167,7 @@ fn call_payment_refuses_member_id_mismatch_before_dispatch() {
     }
 } // call_payment_refuses_member_id_mismatch_before_dispatch
 
-/// Covers: LC-05, LC-10, RO-02, BS28, BRANCH-CALL-INVALID-PLAN-PARAMS
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-CALL-INVALID-PLAN-PARAMS@v2
 /// Contract: call_payment refuses invalid PaymentPlanParams (SponsoredSubsidy, raw Digest asset, Included tier, out-of-bounds expiry/deadline) with PreEffectFailure Declaration(err) and single-use recovery on Fresh and None on ResumeByKey.
 /// Arrange: five invalid PaymentPlanParams cases aligned to Native alongside Fresh and ResumeByKey payloads.
 /// Act: invoke call_payment across every invalid plan case.
@@ -285,7 +285,7 @@ fn call_payment_refuses_invalid_plan_params_before_dispatch() {
     assert_eq!(port.invoke_call_count(), 0);
 } // call_payment_refuses_invalid_plan_params_before_dispatch
 
-/// Covers: LC-10, BS28, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// Covers: LC-10@v2, BS28@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
 /// Contract: call_payment fails closed with PreEffectFailure UnselectedIdentifier when params.identifier is absent from deps.members, without touching any other registered member, recovering Fresh inputs by move.
 /// Arrange: PaymentCallDeps registering only Native, with params selecting ContractAsset across Fresh and ResumeByKey payloads.
 /// Act: invoke call_payment on both payloads.
@@ -348,7 +348,7 @@ fn call_payment_refuses_unselected_identifier_without_touching_other_members() {
     }
 } // call_payment_refuses_unselected_identifier_without_touching_other_members
 
-/// Covers: LC-05, LC-10, BRANCH-CALL-ENVELOPE-OPERATION-MISMATCH
+/// Covers: LC-05@v2, LC-10@v2, BRANCH-CALL-ENVELOPE-OPERATION-MISMATCH@v2
 /// Contract: call_payment refuses Fresh or ResumeByKey envelopes whose operation_kind disagrees with plan_params.operation_kind, returning ValueRefusal ReceiptFormRefusal(InputForm on Fresh, OutputForm on ResumeByKey).
 /// Arrange: Native PaymentCallParams targeting ReleaseOnDelivery paired with a CreateLock Fresh payload and a CreateLock ResumeByKey payload.
 /// Act: invoke call_payment on both payloads.
@@ -418,7 +418,7 @@ fn call_payment_refuses_envelope_operation_mismatch() {
     }
 } // call_payment_refuses_envelope_operation_mismatch
 
-/// Covers: LC-05, LC-10, BS28, BRANCH-CALL-RESUME-OUTPUT-FORM-INVALID, BRANCH-CALL-RESUME-OUTPUT-FORM-MISMATCH
+/// Covers: LC-05@v2, LC-10@v2, BS28@v2, BRANCH-CALL-RESUME-OUTPUT-FORM-INVALID@v2, BRANCH-CALL-RESUME-OUTPUT-FORM-MISMATCH@v2
 /// Contract: call_payment refuses invalid ResumeByKey expected_output_form with PreEffectFailure Declaration(err) and refuses valid but plan-misaligned expected_output_form with PreEffectFailure ReceiptFormRefusal(OutputForm), carrying None unconsumed inputs.
 /// Arrange: an invalid LockedFunds output form with ReleasedToSeller state plus misaligned valid output forms (wrong operation, wrong member, wrong chain namespace).
 /// Act: invoke call_payment across all ResumeByKey payloads.

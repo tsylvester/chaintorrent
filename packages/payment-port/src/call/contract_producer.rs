@@ -183,7 +183,7 @@ async fn execute_and_verify(
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-05, LC-10, RO-02, BS28, BRANCH-PRODUCER-CONTRACT-INVALID-DECLARATION-OR-CHAIN
+/// // Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-PRODUCER-CONTRACT-INVALID-DECLARATION-OR-CHAIN
 /// // Contract: run_payment_producer_contract fails immediately with Declaration(NonIrreversiblePaymentMemberRefused) when handed an invalid PaymentMemberDeclaration.
 /// // Arrange: a minimal IPaymentPort stub and PaymentProducerContractParams carrying performs_irreversible_effect = false.
 /// // Act: invoke run_payment_producer_contract and poll the returned Send future to Ready.

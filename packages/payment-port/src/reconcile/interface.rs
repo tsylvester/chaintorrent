@@ -55,7 +55,7 @@ pub type ReconcilePaymentLeaseFn = for<'a> fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, LC-05, LC-10, BS28, BRANCH-CLOSED-SET-ORDER, BRANCH-ESCALATION-REASON-SPELLING, BRANCH-ESCALATION-REASON-WIRE-CODE, BRANCH-ESCALATION-REASON-ADMIT-KNOWN-NAME, BRANCH-ESCALATION-REASON-REFUSE-UNKNOWN-NAME, BRANCH-ESCALATION-REASON-ADMIT-KNOWN-WIRE-CODE, BRANCH-ESCALATION-REASON-REFUSE-UNKNOWN-WIRE-CODE
+/// // Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-ESCALATION-REASON-SPELLING, BRANCH-ESCALATION-REASON-WIRE-CODE, BRANCH-ESCALATION-REASON-ADMIT-KNOWN-NAME, BRANCH-ESCALATION-REASON-REFUSE-UNKNOWN-NAME, BRANCH-ESCALATION-REASON-ADMIT-KNOWN-WIRE-CODE, BRANCH-ESCALATION-REASON-REFUSE-UNKNOWN-WIRE-CODE
 /// // Contract: PaymentReconcileEscalationReason orders four closed variants with wire codes 1..=4, admits canonical snake-case names and nonzero wire codes, and refuses unknown names and 0/out-of-range wire codes.
 /// // Arrange: all four PaymentReconcileEscalationReason variants in ALL, plus invalid name "unknown" and wire codes 0 and 5.
 /// // Act: inspect ALL order against BTreeSet, read name() and wire_code(), round-trip try_from_name/try_from_wire_code, and probe invalid inputs.
@@ -125,7 +125,7 @@ pub enum PaymentReconcileEscalationReason {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BS28, BRANCH-FORMAT-SECRET-FREE-AND-ERROR-SOURCE
+/// // Covers: XA-03@v2, BS28@v2, BRANCH-FORMAT-SECRET-FREE-AND-ERROR-SOURCE
 /// // Contract: PaymentReconcileRegisteredMember formats declaration metadata alone via Debug without requiring Debug on dyn IPaymentPort or leaking private adapter state.
 /// // Arrange: a non-Debug IPaymentPort implementer holding a private sentinel string wrapped with a Native PaymentMemberDeclaration.
 /// // Act: format PaymentReconcileRegisteredMember via std::fmt::Debug.
@@ -327,7 +327,7 @@ pub struct PaymentReconcileParams {
 pub struct PaymentReconcilePayload {
     /// Narrowed non-`SagaRun` execution stage idempotency key (`ExecutionStageIdempotencyKey`).
     pub execution_key: ExecutionStageIdempotencyKey,
-    /// Enclosing run-level [`StageIdempotencyKey`] for span attribution and `IdempotencyCallExecutionContext`.
+    /// Enclosing run-level [`StageIdempotencyKey`] for `IdempotencyCallExecutionContext`.
     pub run_key: StageIdempotencyKey,
     /// Validated non-zero `bytes64` payment lock identifier.
     pub lock_id: PaymentLockId,
@@ -431,7 +431,7 @@ pub enum PaymentReconcileOutcome {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, LC-05, LC-10, BS28, BRANCH-FORMAT-SECRET-FREE-AND-ERROR-SOURCE
+/// // Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-FORMAT-SECRET-FREE-AND-ERROR-SOURCE
 /// // Contract: PaymentReconcileError delegates Error::source to carried callee errors while returning None on owned variants, and formats secret-free Display diagnostics.
 /// // Arrange: one PaymentPort error carrying a custom opaque member error and one owned UnselectedMember error.
 /// // Act: inspect Error::source downcasting, Display text, and outer equality on both errors.

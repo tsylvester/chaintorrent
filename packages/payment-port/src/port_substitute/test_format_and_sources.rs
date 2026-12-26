@@ -50,7 +50,7 @@ fn build_sample_payment_error() -> PaymentError {
     .expect("valid PaymentError")
 }
 
-/// Covers: LC-05, LC-10, RO-02, XA-03, BS28, BRANCH-FORMAT-SECRET-FREE-AND-ERROR-SOURCE
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, XA-03@v2, BS28@v2, BRANCH-FORMAT-SECRET-FREE-AND-ERROR-SOURCE
 /// Contract: Debug and Display across substitute, harness, runner, and error types never leak raw secret bytes and delegate Error::source solely on wrapped callee-error variants.
 /// Arrange: secret sentinel bytes inside digest_key/idempotency_wrapping_key, substitute, factory, subject, runner deps/params, and representative wrapped vs leaf variants of all four error enums.
 /// Act: format every type with Debug/Display and inspect Error::source() on wrapped and leaf error variants.

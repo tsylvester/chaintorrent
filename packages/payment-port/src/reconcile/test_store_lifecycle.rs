@@ -42,7 +42,7 @@ use super::{
     build_payment_reconcile_payload, reconcile_payment_lease,
 };
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-STORE-RESUME-ERROR
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-STORE-RESUME-ERROR@v2
 /// Contract: reconcile_payment_lease propagates IdempotencyStoreError from ResumeStageByKey verbatim (including LiveLeaseConflict on an active lease, LeaseLapsed refusal, and opaque member errors) without calling IPaymentPort.
 /// Arrange: (1) an active non-lapsed lease in IdempotencyStorePortSubstitute, (2) a LeaseLapsed refusal, and (3) an opaque store member error injected on ResumeStageByKey.
 /// Act: invoke reconcile_payment_lease against each store state.
@@ -210,7 +210,7 @@ fn reconcile_propagates_store_resume_errors_and_opaque_sources() {
     assert_eq!(payment_port.invoke_calls(), 0);
 } // reconcile_propagates_store_resume_errors_and_opaque_sources
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-STORE-RESUME-UNEXPECTED-OUTPUT, BRANCH-RECONCILE-STORE-SETTLE-UNEXPECTED-OUTPUT
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-STORE-RESUME-UNEXPECTED-OUTPUT, BRANCH-RECONCILE-STORE-SETTLE-UNEXPECTED-OUTPUT
 /// Contract: exhaustive IdempotencyStoreOutput matchers refuse every non-matching variant fail-closed with StoreOutputArmMismatch on both ResumeStageByKey and SettleStageOutcome, and live call_idempotency_store rejects mismatched adapter outputs ahead of IPaymentPort.
 /// Arrange: all seven non-matching IdempotencyStoreOutput variants for ResumeStageByKey and SettleStageOutcome, plus an OverrideStorePort returning ExpiredRecordsPurged on ResumeStageByKey.
 /// Act: invoke expect_stage_resumed_or_replay and expect_stage_outcome_settled on every mismatched variant and run reconcile_payment_lease over OverrideStorePort.
@@ -368,7 +368,7 @@ fn store_output_arm_matchers_refuse_every_unexpected_variant_fail_closed() {
     assert_eq!(payment_port.invoke_calls(), 0);
 } // store_output_arm_matchers_refuse_every_unexpected_variant_fail_closed
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-ALREADY-SETTLED-REPLAY
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-ALREADY-SETTLED-REPLAY
 /// Contract: when ResumeStageByKey returns SettledReplay, reconcile_payment_lease returns AlreadySettledReplay directly with the stored OutputProducts record and zero IPaymentPort calls.
 /// Arrange: an already-settled stage record in real IdempotencyStorePortSubstitute paired with a ScriptedPaymentPort having zero scripted outcomes.
 /// Act: invoke reconcile_payment_lease.
@@ -405,7 +405,7 @@ fn reconcile_returns_already_settled_replay_without_invoking_payment_port() {
     assert_eq!(payment_port.invoke_calls(), 0);
 } // reconcile_returns_already_settled_replay_without_invoking_payment_port
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-STORE-SETTLE-ERROR
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-STORE-SETTLE-ERROR
 /// Contract: reconcile_payment_lease propagates IdempotencyStoreError verbatim with its opaque member source intact when SettleStageOutcome fails on either OutputProducts or ObservedServiceSettlement.
 /// Arrange: a lapsed CreateLock lease in real IdempotencyStorePortSubstitute wrapped by OverrideStorePort failing SettleStageOutcome with an opaque store member error, paired with a conformant ProvisionalLocked snapshot and lock receipt.
 /// Act: invoke reconcile_payment_lease.

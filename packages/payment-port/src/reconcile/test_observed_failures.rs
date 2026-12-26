@@ -67,7 +67,7 @@ const fn eip155_refund_form(trigger: ExpiryRefundTrigger) -> PaymentInputFormDes
     }
 }
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-OBSERVED-DEADLINE-ELAPSED
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-OBSERVED-DEADLINE-ELAPSED@v2
 /// Contract: ReleaseOnDelivery observing a lapsed ProvisionalLocked snapshot settles DeadlineElapsedUnfulfilled without invoking IPaymentPort::invoke and returns recovered_inputs: None.
 /// Arrange: lapsed ReleaseOnDelivery lease in real IdempotencyStorePortSubstitute paired with ProvisionalLocked snapshot at observed_at_unix_seconds == expiry_window.expires_at_unix_seconds().
 /// Act: invoke reconcile_payment_lease.
@@ -129,7 +129,7 @@ fn reconcile_settles_deadline_elapsed_on_lapsed_delivery_release() {
     assert_eq!(payment_port.invoke_calls(), 0);
 } // reconcile_settles_deadline_elapsed_on_lapsed_delivery_release
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-OBSERVED-COUNTERPARTY-OCCUPIED
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-OBSERVED-COUNTERPARTY-OCCUPIED
 /// Contract: (ReleaseOnDelivery, RefundedToBuyer) and (RefundOnExpiry, ReleasedToSeller) settle CounterpartyStateOccupied in idempotency-store-port with recovered_inputs: None and zero IPaymentPort::invoke calls.
 /// Arrange: lapsed ReleaseOnDelivery (observing RefundedToBuyer) and RefundOnExpiry (observing ReleasedToSeller) stages in real IdempotencyStorePortSubstitute.
 /// Act: invoke reconcile_payment_lease on both conflicting terminal states.
@@ -194,7 +194,7 @@ fn reconcile_settles_counterparty_occupied_on_conflicting_terminal_states() {
     }
 } // reconcile_settles_counterparty_occupied_on_conflicting_terminal_states
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-OBSERVED-NO-EFFECT-PREMATURE-OR-REPLAY-ONLY
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-OBSERVED-NO-EFFECT-PREMATURE-OR-REPLAY-ONLY
 /// Contract: premature DeadlineLapsed RefundOnExpiry ahead of expiry and IdempotentReplayOnly on unapplied operations settle NoEffectObserved and move the custodied SignedIntentProduct out once inside UnconsumedPaymentInputs.
 /// Arrange: (1) premature RefundOnExpiry DeadlineLapsed on unlapsed ProvisionalLocked, and (2) IdempotentReplayOnly CreateLock on Absent, both backed by real IdempotencyStorePortSubstitute holding one custodied EvmEip712 SignedIntentProduct.
 /// Act: invoke reconcile_payment_lease on both cases.
@@ -287,7 +287,7 @@ fn reconcile_settles_no_effect_and_recovers_single_use_intent_for_premature_or_r
     assert_eq!(lock_port.invoke_calls(), 0);
 } // reconcile_settles_no_effect_and_recovers_single_use_intent_for_premature_or_replay_only
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-INVOKE-VALUE-REFUSAL-NO-EFFECT
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-INVOKE-VALUE-REFUSAL-NO-EFFECT
 /// Contract: when IPaymentPort::invoke(ResumeByKey) returns ValueRefusal, reconcile_payment_lease settles data-only NoEffectObserved carrying zero error text or codes and recovers the custodied SignedIntentProduct once by move.
 /// Arrange: lapsed CreateLock lease on Absent snapshot with ScriptedPaymentPort returning ValueRefusal carrying a secret-tagged opaque error message.
 /// Act: invoke reconcile_payment_lease.
@@ -352,7 +352,7 @@ fn reconcile_settles_no_effect_on_invoke_value_refusal_without_storing_error_tex
     assert_eq!(payment_port.last_fingerprint(), Some(fixture.fingerprint));
 } // reconcile_settles_no_effect_on_invoke_value_refusal_without_storing_error_text
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-INVOKE-REPLAYED-FAILURE-SETTLED
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-INVOKE-REPLAYED-FAILURE-SETTLED
 /// Contract: when IPaymentPort::invoke(ResumeByKey) returns SettledPostEffectFailure with PaymentRefusalDetail::ReplayedFailure, reconcile_payment_lease settles outcome.observation() at reconciled_at.max(observed_at), recovering the single-use intent only on NoEffectObserved.
 /// Arrange: two lapsed CreateLock leases where invoke returns SettledPostEffectFailure ReplayedFailure with (1) NoEffectObserved observed later than reconciled_at and (2) RevertedOnServiceState observed earlier.
 /// Act: invoke reconcile_payment_lease on both cases.

@@ -15,7 +15,7 @@ use super::test::{
 };
 use super::{PaymentSubstituteMemberError, build_payment_port_substitute};
 
-/// Covers: LC-05, BRANCH-INVOKE-FRESH-REPLAY-REFUSED
+/// Covers: LC-05@v2, BRANCH-INVOKE-FRESH-REPLAY-REFUSED
 /// Contract: re-using a spent (chain_id, acting_identity, intent_nonce) with different signature bytes yields ValueRefusal IntentNonceReplayed, and re-using a spent (chain_id, entitlement, old_interval, new_interval) yields ValueRefusal DeliveryIntervalReplayed, both returning UnconsumedPaymentInputs intact by move.
 /// Arrange: healthy substitute with one settled lock (nonce 100) and one released lock (nonce 101, interval 0->0) plus a second provisional lock on the same entitlement.
 /// Act: attempt CreateLock reusing nonce 100 with distinct signature bytes, and attempt ReleaseOnDelivery on the second lock reusing interval (0, 0) with fresh nonce 103.

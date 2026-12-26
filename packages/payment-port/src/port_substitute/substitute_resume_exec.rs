@@ -19,9 +19,7 @@ use super::interface::{
 use super::interface_substitute::{
     PaymentSubstituteState, StoredLockRecord, StoredResumableTemplate,
 };
-use super::substitute_helpers::{
-    build_outcome_envelope, derive_settlement_digest, emit_max_expiry_window_setting_event,
-};
+use super::substitute_helpers::{build_outcome_envelope, derive_settlement_digest};
 
 fn synthetic_resumed_commit_receipt() -> SingleUseCommitReceipt {
     SingleUseCommitReceipt {
@@ -169,10 +167,6 @@ pub(super) fn execute_seeded_template(
                 ));
             }
             if existing_lock.expiry_window.is_lapsed_at(effective_now) {
-                emit_max_expiry_window_setting_event(
-                    plan.max_lock_expiry_window_seconds,
-                    "resume_release_lock_expired",
-                );
                 return Err((
                     PaymentDisposition::ValueRefusal,
                     PaymentSubstituteMemberError::LockExpired {
@@ -320,12 +314,6 @@ pub(super) fn execute_seeded_template(
             .map_err(|e| (PaymentDisposition::PreEffectFailure, e))?;
 
             let _ = guard.balances.insert(buyer_key, buyer_next);
-            if trigger == ExpiryRefundTrigger::DeadlineLapsed {
-                emit_max_expiry_window_setting_event(
-                    plan.max_lock_expiry_window_seconds,
-                    "resume_refund_deadline_lapsed",
-                );
-            }
             if let Some(lock_mut) = guard.locks.get_mut(&template.lock_id) {
                 lock_mut.lifecycle_state = PaymentLockLifecycleState::RefundedToBuyer;
                 lock_mut.settled_tier = observed_tier;

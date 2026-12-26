@@ -37,7 +37,7 @@ pub const MIN_SUBSTITUTE_UNIX_SECONDS: u64 = 1;
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-05, LC-10, RO-02, XA-03, BS28, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// // Covers: LC-05@v2, LC-10@v2, RO-02@v2, XA-03@v2, BS28@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// // Contract: PaymentSubstituteDomain orders three closed variants with wire codes 1..=3, admits canonical spellings and nonzero wire codes, and refuses unknown names and 0_u8.
 /// // Arrange: PaymentSubstituteDomain::ALL plus invalid name "unknown" and wire code 0_u8.
 /// // Act: read ALL spellings/wire codes, compare BTreeSet order, admit known name and code, and probe invalid inputs.

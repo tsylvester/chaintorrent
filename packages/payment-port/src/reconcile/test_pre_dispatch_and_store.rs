@@ -30,7 +30,7 @@ use super::{
     reconcile_payment_lease,
 };
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-UNSELECTED-MEMBER
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-UNSELECTED-MEMBER@v2
 /// Contract: reconcile_payment_lease refuses both unregistered and miskeyed PaymentIdentifier entries ahead of acceptance, store resume, or payment-port calls.
 /// Arrange: empty deps payment_members map and a map keyed by Native holding a ContractAsset declaration.
 /// Act: invoke reconcile_payment_lease via ReconcilePaymentLeaseFn on both deps tables.
@@ -74,7 +74,7 @@ fn reconcile_refuses_missing_and_miskeyed_payment_member() {
     assert_eq!(payment_port.invoke_calls(), 0);
 } // reconcile_refuses_missing_and_miskeyed_payment_member
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-INVALID-TIMESTAMPS
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-INVALID-TIMESTAMPS@v2
 /// Contract: reconcile_payment_lease refuses zero observed_at_unix_seconds, zero reconciled_at_unix_millis, and causally inverted reconciled_at_unix_millis < execution_key.issued_at_unix_millis() ahead of store or port calls.
 /// Arrange: registered Native member with three invalid timestamp payloads (observed=0, reconciled=0, and reconciled=issued-1).
 /// Act: invoke reconcile_payment_lease on each invalid payload.
@@ -129,7 +129,7 @@ fn reconcile_refuses_zero_and_causally_inverted_timestamps() {
     assert_eq!(payment_port.inspect_calls(), 0);
 } // reconcile_refuses_zero_and_causally_inverted_timestamps
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-INVALID-EXPECTED-OUTCOME-FORM
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-INVALID-EXPECTED-OUTCOME-FORM
 /// Contract: reconcile_payment_lease refuses non-OutputProducts and single-use-output expected_outcome_form ahead of acceptance or store calls.
 /// Arrange: valid Native deps/payload paired with an ObservedSettlement expected_outcome_form and a PublicSingleUseClaimOnce expected_outcome_form.
 /// Act: invoke reconcile_payment_lease on both invalid outcome forms.
@@ -190,7 +190,7 @@ fn reconcile_refuses_non_output_products_and_single_use_expected_outcome_forms()
     assert_eq!(payment_port.inspect_calls(), 0);
 } // reconcile_refuses_non_output_products_and_single_use_expected_outcome_forms
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-RECONCILE-ACCEPTANCE-REFUSED
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-RECONCILE-ACCEPTANCE-REFUSED
 /// Contract: reconcile_payment_lease invokes admit_payment_composition ahead of store or port calls and propagates PaymentCompositionRefusal unchanged.
 /// Arrange: valid Native deps/payload with inverted min_payment_amount > max_payment_amount.
 /// Act: invoke reconcile_payment_lease.

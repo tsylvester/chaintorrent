@@ -52,7 +52,7 @@ fn malformed_evm_principal() -> protocol_products::deployment_identity::Principa
         .current()
 }
 
-/// Covers: LC-05, LC-10, RO-02, XA-03, BS28, BRANCH-CONTROL-TRANSITION-SERVICE-STATE, BRANCH-CONTROL-CLOCK-OVERFLOW, BRANCH-CONTROL-CLOCK-ADVANCED, BRANCH-CONTROL-BALANCE-REFUSED, BRANCH-CONTROL-BALANCE-UPDATED, BRANCH-CONTROL-SETTLEMENT-TIER-UPDATED, BRANCH-CONTROL-SETTLEMENT-TIER-LOCK-MISSING, BRANCH-CONTROL-SEED-RESUMABLE-INVALID, BRANCH-CONTROL-SEED-RESUMABLE-STORED, BRANCH-CONTROL-INSPECT-SNAPSHOT
+/// Covers: LC-05@v2, LC-10@v2, RO-02@v2, XA-03@v2, BS28@v2, BRANCH-CONTROL-TRANSITION-SERVICE-STATE, BRANCH-CONTROL-CLOCK-OVERFLOW, BRANCH-CONTROL-CLOCK-ADVANCED, BRANCH-CONTROL-BALANCE-REFUSED, BRANCH-CONTROL-BALANCE-UPDATED, BRANCH-CONTROL-SETTLEMENT-TIER-UPDATED, BRANCH-CONTROL-SETTLEMENT-TIER-LOCK-MISSING, BRANCH-CONTROL-SEED-RESUMABLE-INVALID, BRANCH-CONTROL-SEED-RESUMABLE-STORED, BRANCH-CONTROL-INSPECT-SNAPSHOT
 /// Contract: all six control and inspection methods on PaymentPortSubstitute enforce checked clock arithmetic, asset/principal admission, lock tier updates, resumable template validation, and secret-free snapshot projections.
 /// Arrange: healthy PaymentPortSubstitute with one created lock, invalid/valid balance keys, clock overflow delta, missing/present tier lock targets, and invalid/valid resumable seed templates.
 /// Act: invoke transition_service_state, advance_virtual_clock, set_account_balance, set_observed_settlement_tier, seed_resumable_lock_operation, and inspect_substitute_snapshot.

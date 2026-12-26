@@ -41,7 +41,7 @@ use super::{
     build_payment_reconcile_settled_output, mock_reconcile_payment_lease,
 };
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-CLOSED-SET-ORDER, BRANCH-ESCALATION-REASON-SPELLING, BRANCH-ESCALATION-REASON-WIRE-CODE
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-ESCALATION-REASON-SPELLING, BRANCH-ESCALATION-REASON-WIRE-CODE
 /// Contract: PaymentReconcileEscalationReason::ALL lists all four closed variants in strictly ascending derived Ord and nonzero wire_code order with distinct snake-case spellings.
 /// Arrange: reversed PaymentReconcileEscalationReason::ALL array.
 /// Act: insert into a BTreeSet, inspect adjacent Ord pairs, and map name() and wire_code() across ALL.
@@ -77,7 +77,7 @@ fn escalation_reason_orders_spellings_and_wire_codes_canonically() {
     );
 } // escalation_reason_orders_spellings_and_wire_codes_canonically
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-ESCALATION-REASON-ADMIT-KNOWN-NAME, BRANCH-ESCALATION-REASON-REFUSE-UNKNOWN-NAME, BRANCH-ESCALATION-REASON-ADMIT-KNOWN-WIRE-CODE, BRANCH-ESCALATION-REASON-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-ESCALATION-REASON-ADMIT-KNOWN-NAME, BRANCH-ESCALATION-REASON-REFUSE-UNKNOWN-NAME, BRANCH-ESCALATION-REASON-ADMIT-KNOWN-WIRE-CODE, BRANCH-ESCALATION-REASON-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> admit every declared PaymentReconcileEscalationReason variant and fail closed on unknown spellings, 0_u8, and out-of-range wire codes.
 /// Arrange: all four canonical variants plus unknown name "LOCK_ATTRIBUTES_CONTRADICT_PLAN" and wire codes 0_u8, 5_u8, and 255_u8.
 /// Act: invoke try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> on valid and invalid inputs.
@@ -119,7 +119,7 @@ fn escalation_reason_boundary_admission_admits_known_and_refuses_unknown() {
     }
 } // escalation_reason_boundary_admission_admits_known_and_refuses_unknown
 
-/// Covers: XA-03, LC-05, LC-10, BS28, BRANCH-FORMAT-SECRET-FREE-AND-ERROR-SOURCE
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2, BRANCH-FORMAT-SECRET-FREE-AND-ERROR-SOURCE
 /// Contract: PaymentReconcileRegisteredMember omits opaque port state in Debug, PaymentReconcileObservedFailure and PaymentReconcileOutcome compare move-only single-use fields via constant-time equality with form-descriptor-only Debug, and PaymentReconcileError delegates Error::source across all six callee-error arms while returning None on all nine owned arms.
 /// Arrange: a ScriptedPaymentPort with private sentinel, two PaymentReconcileObservedFailure values holding EvmEip712 vs PqNativeMlDsa87 UnconsumedPaymentInputs, and all fifteen PaymentReconcileError variants including opaque member sources.
 /// Act: format Debug/Display strings, compare outcomes and errors via PartialEq, and inspect Error::source and opaque downcasts.
@@ -300,7 +300,7 @@ fn formatting_equality_and_error_source_preserve_secret_free_diagnostics() {
     );
 } // formatting_equality_and_error_source_preserve_secret_free_diagnostics
 
-/// Covers: XA-03, LC-05, LC-10, BS28
+/// Covers: XA-03@v2, LC-05@v2, LC-10@v2, BS28@v2
 /// Contract: test-support builders construct valid default instances for every owned struct and mock_reconcile_payment_lease coerces to ReconcilePaymentLeaseFn resolving to ReconciledOutput defaults.
 /// Arrange: zero-override calls to every build_payment_reconcile_* builder and a ReconcilePaymentLeaseFn function pointer to mock_reconcile_payment_lease.
 /// Act: invoke mock_reconcile_payment_lease through ReconcilePaymentLeaseFn and poll the returned Send future to completion.

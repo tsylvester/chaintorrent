@@ -13,7 +13,7 @@ use crate::port::{IPaymentPort, PaymentPortInvokeFuture, PaymentPortInvokeReturn
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-05, LC-10, RO-02, BS28, BRANCH-CALL-DEPS-DEBUG-METADATA-ONLY
+/// // Covers: LC-05@v2, LC-10@v2, RO-02@v2, BS28@v2, BRANCH-CALL-DEPS-DEBUG-METADATA-ONLY
 /// // Contract: PaymentCallDeps formats only the ordered PaymentIdentifier::name keys via Debug without exposing port internals or secret material.
 /// // Arrange: an empty PaymentCallDeps table and a PaymentCallDeps table keyed by Native.
 /// // Act: format both PaymentCallDeps values with Debug.
