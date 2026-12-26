@@ -48,7 +48,7 @@ use super::operations::{AdapterExecContext, execute_seal};
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07@v3, IW-05@v3, XA-10@v3, BRANCH-ADAPTER-TRY-NEW-AND-DECLARATION-VALID, BRANCH-ADAPTER-DEBUG-SECRET-FREE, BRANCH-INVOKE-SEAL-SUCCESS@v2, BRANCH-INVOKE-OPEN-SUCCESS@v2, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS@v2
+/// // Covers: CR-07@v4, IW-05@v3, XA-10@v3, BRANCH-ADAPTER-TRY-NEW-AND-DECLARATION-VALID, BRANCH-ADAPTER-DEBUG-SECRET-FREE, BRANCH-INVOKE-SEAL-SUCCESS@v2, BRANCH-INVOKE-OPEN-SUCCESS@v2, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS@v2
 /// // Contract: Aes256GcmAtRestCipherAdapter constructs via try_new over validated inner entropy and clock declarations, seals and opens a HolderSeed secret in constant time, idempotently erases its managed key slot, and omits secret material from Debug.
 /// // Arrange: an Aes256GcmAtRestCipherAdapter built with operational EntropyPortSubstitute and ClockPortSubstitute handles, a HolderKeyringRootEvm context, and a 32-byte HolderSeed secret.
 /// // Act: seal the secret, open the sealed ciphertext, erase the ciphertext twice, and inspect Debug output.

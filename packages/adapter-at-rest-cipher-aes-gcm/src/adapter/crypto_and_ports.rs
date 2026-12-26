@@ -1,5 +1,9 @@
 //! Private RustCrypto `aes-gcm` off-thread execution, AAD commitment digesting, inner `entropy-port`/`clock-port` calls, and secret-free workspace `tracing` event helpers for [`super`] (`CR-07`, `IW-05`).
 
+use std::future::Future;
+use std::pin::Pin;
+use std::task::{Context, Poll};
+
 use aes_gcm::aead::{Aead, Payload};
 use aes_gcm::{Aes256Gcm, KeyInit, Nonce};
 use at_rest_cipher_port::declaration::{
@@ -207,6 +211,38 @@ pub(super) async fn draw_managed_key_secret(
     .map_err(Aes256GcmAtRestErrorCause::SecretCustody)
 }
 
+/// Private abort-on-drop `JoinHandle` guard ensuring off-thread `spawn_blocking` work is aborted if the enclosing timed future or caller future is dropped (`CR-07`).
+struct AbortOnDropJoinHandle<T> {
+    handle: tokio::task::JoinHandle<T>,
+}
+
+impl<T> AbortOnDropJoinHandle<T> {
+    const fn new(handle: tokio::task::JoinHandle<T>) -> Self {
+        Self { handle }
+    }
+}
+
+impl<T> Future for AbortOnDropJoinHandle<T> {
+    type Output = Result<T, tokio::task::JoinError>;
+
+    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+        Pin::new(&mut self.handle).poll(cx)
+    }
+}
+
+impl<T> Drop for AbortOnDropJoinHandle<T> {
+    fn drop(&mut self) {
+        self.handle.abort();
+    }
+}
+
+#[cfg(test)]
+pub(super) fn wrap_abort_on_drop_join_handle_for_test<T>(
+    handle: tokio::task::JoinHandle<T>,
+) -> impl Future<Output = Result<T, tokio::task::JoinError>> {
+    AbortOnDropJoinHandle::new(handle)
+}
+
 pub(super) async fn encrypt_aes_256_gcm_blocking(
     key_bytes: Zeroizing<[u8; AT_REST_AES_256_KEY_BYTES]>,
     nonce: [u8; AES_256_GCM_NONCE_BYTES],
@@ -215,7 +251,7 @@ pub(super) async fn encrypt_aes_256_gcm_blocking(
     context_form: AtRestContextFormDescriptor,
 ) -> InternalBlockingEncryptReturn {
     let plaintext_byte_length = plaintext.len();
-    let join_res = tokio::task::spawn_blocking(move || {
+    let join_res = AbortOnDropJoinHandle::new(tokio::task::spawn_blocking(move || {
         let cipher = Aes256Gcm::new_from_slice(key_bytes.as_slice()).map_err(|_| {
             Aes256GcmAtRestErrorCause::UnexpectedEntropyDrawLength {
                 expected_bytes: AT_REST_AES_256_KEY_BYTES,
@@ -235,7 +271,7 @@ pub(super) async fn encrypt_aes_256_gcm_blocking(
                 context_form,
                 plaintext_byte_length,
             })
-    })
+    }))
     .await;
     match join_res {
         Ok(crypto_res) => crypto_res,
@@ -251,7 +287,7 @@ pub(super) async fn decrypt_aes_256_gcm_blocking(
     context_form: AtRestContextFormDescriptor,
 ) -> InternalBlockingDecryptReturn {
     let ciphertext_and_tag_byte_length = ciphertext_and_tag.len();
-    let join_res = tokio::task::spawn_blocking(move || {
+    let join_res = AbortOnDropJoinHandle::new(tokio::task::spawn_blocking(move || {
         let cipher = Aes256Gcm::new_from_slice(key_bytes.as_slice()).map_err(|_| {
             Aes256GcmAtRestErrorCause::UnexpectedEntropyDrawLength {
                 expected_bytes: AT_REST_AES_256_KEY_BYTES,
@@ -272,7 +308,7 @@ pub(super) async fn decrypt_aes_256_gcm_blocking(
                 context_form,
                 ciphertext_and_tag_byte_length,
             })
-    })
+    }))
     .await;
     match join_res {
         Ok(crypto_res) => crypto_res,

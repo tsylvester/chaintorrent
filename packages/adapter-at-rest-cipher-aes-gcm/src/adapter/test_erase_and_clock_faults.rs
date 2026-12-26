@@ -2,13 +2,17 @@
 
 use std::collections::BTreeSet;
 use std::error::Error;
+use std::future::Future;
+use std::pin::pin;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::task::Poll;
 
 use at_rest_cipher_port::declaration::{
     AT_REST_AES_256_KEY_BYTES, AtRestCipherOperation, AtRestContextFormDescriptor,
     AtRestCustodyPurpose, AtRestCustodySubject, AtRestErasureReason,
     AtRestErasureReceiptReceiptParams, AtRestPlaintextFormDescriptor, AtRestRecoverableInput,
-    DeviceCustodyRole,
+    DeviceCustodyRole, StageCustodyPlaintextParams,
 };
 use at_rest_cipher_port::error::AtRestPreEffectDisposition;
 use at_rest_cipher_port::port::{AtRestCipherOutput, IAtRestCipherPort};
@@ -27,20 +31,22 @@ use entropy_port::port_substitute::{
 
 use crate::error::{Aes256GcmAtRestError, Aes256GcmAtRestErrorCause};
 
+use super::crypto_and_ports::wrap_abort_on_drop_join_handle_for_test;
 use super::test_fixtures::{
     TEST_START_UNIX_MILLIS, assert_stripped_member_error, build_adapter_with_substitutes,
     default_entropy_declaration, default_monotonic_clock_declaration, erase_params_for,
-    make_erase_payload, make_full_scope_declaration, make_open_payload,
-    make_pairwise_reader_context, make_pairwise_session_key, make_root_keyring_context,
-    make_seal_payload, make_secret_subject, open_params_for, pairwise_seal_params,
-    root_keyring_seal_params, run_current_thread_async,
+    in_flight_seal_params, make_erase_payload, make_full_scope_declaration,
+    make_in_flight_lease_context, make_open_payload, make_pairwise_reader_context,
+    make_pairwise_session_key, make_root_keyring_context, make_seal_payload, make_secret_subject,
+    make_single_use_subject, open_params_for, pairwise_seal_params, root_keyring_seal_params,
+    run_current_thread_async,
 };
 use super::{
     Aes256GcmAtRestCipherAdapterConstructorParamsOverrides,
     build_aes_256_gcm_at_rest_cipher_adapter,
 };
 
-/// Covers: CR-07@v3, XA-10@v3, BRANCH-INVOKE-OPEN-CLOCK-TASK-OR-DEADLINE-FAILURE@v2, BRANCH-INVOKE-ERASE-CLOCK-OR-DEADLINE-FAILURE@v2
+/// Covers: CR-07@v4, XA-10@v3, BRANCH-INVOKE-OPEN-CLOCK-TASK-OR-DEADLINE-FAILURE@v3, BRANCH-INVOKE-ERASE-CLOCK-OR-DEADLINE-FAILURE@v2
 /// Contract: Open and Erase preserve inner ClockError causes under PreEffectFailure without consuming custody state or erasing key slots when the clock faults, and recover pairwise_session_key on Open.
 /// Arrange: an adapter wired with a controllable ClockPortSubstitute and a sealed PairwiseReaderSync ciphertext plus a sealed HolderKeyring ciphertext.
 /// Act: latch ClockSubstituteFault::SourceUnavailable, invoke Open (pairwise) and Erase (keyring), then restore Operational and verify the keyring ciphertext still Opens cleanly.
@@ -225,7 +231,7 @@ fn open_and_erase_preserve_clock_faults_without_mutating_custody_state() {
     ));
 } // open_and_erase_preserve_clock_faults_without_mutating_custody_state
 
-/// Covers: CR-07@v3, IW-05@v3, XA-10@v3, BRANCH-INVOKE-ERASE-VALIDATION-OR-BINDING-REFUSAL@v2, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS@v2
+/// Covers: CR-07@v4, IW-05@v3, XA-10@v3, BRANCH-INVOKE-ERASE-VALIDATION-OR-BINDING-REFUSAL@v2, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS@v2
 /// Contract: Erase fails closed on binding mismatch or untracked ciphertext without disturbing active slots, and on valid tracked ciphertexts idempotently zeroizes the target key slot while keeping sibling keyring entries openable.
 /// Arrange: an adapter holding two sealed HolderKeyringRootEvm ciphertexts (A and B) plus a second untracked adapter.
 /// Act: invoke Erase on A with wrong AAD context (binding refusal), Erase on A on the untracked adapter (untracked refusal), then Erase A twice on the owning adapter and invoke Open on A and B.
@@ -402,3 +408,163 @@ fn erase_refuses_invalid_binding_and_idempotently_zeroizes_target_preserving_sib
         vec![0xBB_u8; AT_REST_AES_256_KEY_BYTES].as_slice()
     );
 } // erase_refuses_invalid_binding_and_idempotently_zeroizes_target_preserving_siblings
+
+struct SetBoolOnDrop(Arc<AtomicBool>);
+
+impl Drop for SetBoolOnDrop {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::SeqCst);
+    }
+}
+
+/// Covers: CR-07@v4, BRANCH-INVOKE-SEAL-INNER-PORT-CRYPTO-OR-DEADLINE-FAILURE@v3, BRANCH-INVOKE-OPEN-CLOCK-TASK-OR-DEADLINE-FAILURE@v3
+/// Contract: dropping AbortOnDropJoinHandle aborts its wrapped JoinHandle immediately, and dropping in-flight Seal or single-use Open futures suspended on spawn_blocking aborts their blocking crypto tasks and leaves zero partial custody state without waiting on real time.
+/// Arrange: a current-thread Tokio runtime bounded to max_blocking_threads(1), a pending task holding a drop-flag for AbortOnDropJoinHandle, an empty adapter for Seal drop-cancel, and an adapter holding one sealed single-use InFlightLease ciphertext for Open drop-cancel.
+/// Act: (1) poll and drop AbortOnDropJoinHandle and yield once; (2) occupy the sole blocking thread via an in-memory channel, poll an in-flight Seal future once (Pending) and drop it; (3) poll an in-flight single-use Open future once (Pending) and drop it; (4) release and await the blocker, then Open the single-use ciphertext cleanly.
+/// Assert: the wrapped task's drop-flag flips true on guard drop, both in-flight Seal and Open futures poll Pending before drop, the Seal adapter retains 0 active key slots and 0 tracked custody records, and the subsequent single-use Open succeeds with the exact original plaintext bytes.
+#[test]
+fn seal_and_open_future_drop_abort_blocking_tasks_without_mutating_custody_state() {
+    // Arrange
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .max_blocking_threads(1)
+        .build()
+        .expect("single-blocking-thread current-thread runtime builds");
+    let decl = make_full_scope_declaration(
+        8,
+        5_000,
+        BTreeSet::from([
+            AtRestCipherOperation::Seal,
+            AtRestCipherOperation::Open,
+            AtRestCipherOperation::Erase,
+        ]),
+    );
+    let seal_adapter = build_aes_256_gcm_at_rest_cipher_adapter(
+        Aes256GcmAtRestCipherAdapterConstructorParamsOverrides {
+            declaration: Some(decl.clone()),
+            ..Aes256GcmAtRestCipherAdapterConstructorParamsOverrides::default()
+        },
+    );
+    let open_adapter = build_aes_256_gcm_at_rest_cipher_adapter(
+        Aes256GcmAtRestCipherAdapterConstructorParamsOverrides {
+            declaration: Some(decl),
+            ..Aes256GcmAtRestCipherAdapterConstructorParamsOverrides::default()
+        },
+    );
+    let su_secret_form = SecretFormDescriptor::WrappingKey {
+        declared_byte_length: AT_REST_AES_256_KEY_BYTES,
+    };
+    let su_bytes = vec![0x5A_u8; AT_REST_AES_256_KEY_BYTES];
+    let su_ctx = make_in_flight_lease_context(0);
+    let su_subject = make_single_use_subject(su_secret_form, su_bytes.clone());
+    let su_seal_params = in_flight_seal_params(su_subject.form_descriptor());
+
+    let sealed_su = match rt
+        .block_on(open_adapter.invoke(
+            su_seal_params.clone(),
+            make_seal_payload(TEST_START_UNIX_MILLIS, su_subject, su_ctx.clone(), None),
+        ))
+        .expect("single-use Seal succeeds before Open drop-cancel test")
+    {
+        AtRestCipherOutput::SealedCiphertext(s) => s,
+        AtRestCipherOutput::OpenedPlaintext(_) | AtRestCipherOutput::ErasureConfirmed(_) => {
+            panic!("expected SealedCiphertext")
+        }
+    };
+    let su_ct_form = sealed_su.ciphertext.form_descriptor();
+    let su_open_params = open_params_for(AtRestCustodyPurpose::InFlightLease, None, su_ct_form);
+
+    // Act
+    let (guard_aborted, seal_pending, open_pending, seal_debug, opened_after_drop) =
+        rt.block_on(async {
+            let aborted_flag = Arc::new(AtomicBool::new(false));
+            let drop_guard = SetBoolOnDrop(Arc::clone(&aborted_flag));
+            let pending_handle = tokio::task::spawn(async move {
+                let _keep = drop_guard;
+                std::future::pending::<()>().await;
+            });
+            {
+                let mut guarded = pin!(wrap_abort_on_drop_join_handle_for_test(pending_handle));
+                let first = std::future::poll_fn(|cx| Poll::Ready(guarded.as_mut().poll(cx))).await;
+                assert!(first.is_pending());
+            }
+            tokio::task::yield_now().await;
+            let guard_aborted = aborted_flag.load(Ordering::SeqCst);
+
+            let (started_tx, started_rx) = std::sync::mpsc::channel::<()>();
+            let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
+            let blocker = tokio::task::spawn_blocking(move || {
+                let _ = started_tx.send(());
+                let _ = release_rx.recv();
+            });
+            started_rx
+                .recv()
+                .expect("blocker entered the sole blocking thread");
+
+            let seal_pending = {
+                let mut seal_fut = seal_adapter.invoke(
+                    su_seal_params,
+                    make_seal_payload(
+                        TEST_START_UNIX_MILLIS,
+                        make_single_use_subject(su_secret_form, su_bytes.clone()),
+                        su_ctx.clone(),
+                        None,
+                    ),
+                );
+                let first =
+                    std::future::poll_fn(|cx| Poll::Ready(seal_fut.as_mut().poll(cx))).await;
+                let is_pending = first.is_pending();
+                drop(seal_fut);
+                is_pending
+            };
+
+            let open_pending = {
+                let mut open_fut = open_adapter.invoke(
+                    su_open_params.clone(),
+                    make_open_payload(sealed_su.ciphertext.clone(), su_ctx.clone(), None),
+                );
+                let first =
+                    std::future::poll_fn(|cx| Poll::Ready(open_fut.as_mut().poll(cx))).await;
+                let is_pending = first.is_pending();
+                drop(open_fut);
+                is_pending
+            };
+
+            drop(release_tx);
+            blocker.await.expect("blocking thread released cleanly");
+
+            let seal_debug = format!("{seal_adapter:?}");
+            let opened_after_drop = open_adapter
+                .invoke(
+                    su_open_params,
+                    make_open_payload(sealed_su.ciphertext, su_ctx, None),
+                )
+                .await
+                .expect("single-use ciphertext must remain unclaimed after dropped Open");
+            (
+                guard_aborted,
+                seal_pending,
+                open_pending,
+                seal_debug,
+                opened_after_drop,
+            )
+        });
+
+    // Assert
+    assert!(guard_aborted);
+    assert!(seal_pending);
+    assert!(open_pending);
+    assert!(seal_debug.contains("active_managed_key_slots: 0"));
+    assert!(seal_debug.contains("tracked_custody_records: 0"));
+    let AtRestCipherOutput::OpenedPlaintext(opened) = opened_after_drop else {
+        panic!("expected OpenedPlaintext");
+    };
+    let staged = opened
+        .subject
+        .stage_custody_plaintext(StageCustodyPlaintextParams {
+            expected_plaintext_form: su_ct_form.plaintext_form(),
+            context_form: su_ct_form.context_form(),
+        })
+        .expect("opened single-use subject stages cleanly");
+    assert_eq!(staged.expose_secret_bytes(), su_bytes.as_slice());
+} // seal_and_open_future_drop_abort_blocking_tasks_without_mutating_custody_state

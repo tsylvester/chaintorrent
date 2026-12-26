@@ -150,7 +150,7 @@ impl IClockPort for RegressingMonotonicClockPort {
     }
 }
 
-/// Covers: CR-07@v3, XA-10@v3, BRANCH-INVOKE-SEAL-INNER-PORT-CRYPTO-OR-DEADLINE-FAILURE@v2
+/// Covers: CR-07@v4, XA-10@v3, BRANCH-INVOKE-SEAL-INNER-PORT-CRYPTO-OR-DEADLINE-FAILURE@v3
 /// Contract: Seal preserves inner EntropyError and ClockError chains unchanged, rejects all-zero/mismatched entropy, refuses monotonic clock regression, and enforces call_deadline_millis — all with PreEffectFailure and intact recoverable input.
 /// Arrange: six adapters wired with (1) AlwaysUnavailable EntropyPortSubstitute, (2) FaultLatch(SourceUnavailable) ClockPortSubstitute, (3) AllZeroEntropyPort, (4) MismatchedWidthEntropyPort, (5) RegressingMonotonicClockPort, and (6) ClockPortSubstitute auto-stepping 50ms over a 10ms call_deadline_millis.
 /// Act: invoke Seal on each adapter with a single-use InFlightLease subject.
@@ -402,7 +402,7 @@ fn seal_preserves_inner_faults_and_enforces_entropy_clock_and_deadline_guards() 
     );
 } // seal_preserves_inner_faults_and_enforces_entropy_clock_and_deadline_guards
 
-/// Covers: CR-07@v3, BRANCH-INVOKE-SEAL-COMMIT-REFUSAL
+/// Covers: CR-07@v4, BRANCH-INVOKE-SEAL-COMMIT-REFUSAL
 /// Contract: when commit_after_seal returns Err(commit_error), Seal reassembles AtRestRecoverableInput with any pairwise_session_key, wraps PortDeclaration under ValueRefusal, and leaves zero ledger state mutated.
 /// Arrange: an AtRestSealInput holding a MemoryOnly DecryptedCredential subject paired with a pairwise session key.
 /// Act: invoke commit_sealed_subject_for_test.
@@ -440,7 +440,7 @@ fn seal_commit_refusal_preserves_recoverable_input_without_mutating_ledger() {
     );
 } // seal_commit_refusal_preserves_recoverable_input_without_mutating_ledger
 
-/// Covers: CR-07@v3, IW-05@v3, XA-10@v3, BRANCH-INVOKE-SEAL-SUCCESS@v2
+/// Covers: CR-07@v4, IW-05@v3, XA-10@v3, BRANCH-INVOKE-SEAL-SUCCESS@v2
 /// Contract: Seal succeeds across HolderManagedSlot (emitting SingleUseCommitReceipt for single-use subjects and None for multi-use subjects) and PairwiseReaderSync-only scopes with max_managed_key_slots == 0 without allocating any managed key slot.
 /// Arrange: a full-scope adapter for single-use InFlightLease plus a PairwiseReaderSync-only adapter with max_managed_key_slots == 0 and a clock auto-stepping 3ms per sample.
 /// Act: invoke Seal on both adapters and inspect ciphertext receipt, commit receipt, completed_at_unix_millis, and Debug active_managed_key_slots.

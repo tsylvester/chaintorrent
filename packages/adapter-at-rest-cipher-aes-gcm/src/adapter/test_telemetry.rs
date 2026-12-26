@@ -39,7 +39,7 @@ use super::{
 
 const ADAPTER_TELEMETRY_TARGET: &str = "adapter_at_rest_cipher_aes_gcm::adapter";
 
-/// Covers: CR-07@v3, IW-05@v3, XA-10@v3, BRANCH-INVOKE-SEAL-SUCCESS@v2, BRANCH-INVOKE-OPEN-SUCCESS@v2, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS@v2
+/// Covers: CR-07@v4, IW-05@v3, XA-10@v3, BRANCH-INVOKE-SEAL-SUCCESS@v2, BRANCH-INVOKE-OPEN-SUCCESS@v2, BRANCH-INVOKE-ERASE-IDEMPOTENT-SUCCESS@v2
 /// Contract: Seal, Open, and Erase execute inside AES_256_GCM_ADAPTER_SPAN_NAME carrying secret-free (run_key, stage_id, member_id, operation) fields and emit secret-free INFO completion events omitting duration_millis while omitting all raw secret sentinel bytes.
 /// Arrange: a valid adapter with a 2ms-stepping ClockPortSubstitute, sentinel secret bytes "TELEMETRY_SECRET_SENTINEL_987654", and telemetry_capture::capture::arm targeting adapter_at_rest_cipher_aes_gcm::adapter.
 /// Act: arm capture on the calling thread, execute Seal, Open, and Erase on a current-thread Tokio runtime, and finish capture.
@@ -214,7 +214,7 @@ fn telemetry_captures_secret_free_spans_and_completion_events_for_seal_open_and_
     }
 } // telemetry_captures_secret_free_spans_and_completion_events_for_seal_open_and_erase
 
-/// Covers: CR-07@v3, XA-10@v3, BRANCH-INVOKE-ZERO-START-TIMESTAMP-REFUSAL@v2, BRANCH-INVOKE-SEAL-CAPACITY-EXHAUSTED, BRANCH-INVOKE-SEAL-INNER-PORT-CRYPTO-OR-DEADLINE-FAILURE@v2
+/// Covers: CR-07@v4, XA-10@v3, BRANCH-INVOKE-ZERO-START-TIMESTAMP-REFUSAL@v2, BRANCH-INVOKE-SEAL-CAPACITY-EXHAUSTED, BRANCH-INVOKE-SEAL-INNER-PORT-CRYPTO-OR-DEADLINE-FAILURE@v3
 /// Contract: error outcomes emit WARN events carrying disposition and refusal_detail while omitting duration_millis, capacity exhaustion emits a setting-named "max_managed_key_slots" WARN event, and deadline expiry emits a setting-named "call_deadline_millis" WARN event.
 /// Arrange: (1) a 1-slot adapter pre-filled with one sealed keyring secret, and (2) a 10ms-deadline adapter wired to a 25ms auto-stepping ClockPortSubstitute.
 /// Act: arm telemetry_capture::capture::arm, trigger zero-timestamp refusal, managed key-slot capacity exhaustion, and call_deadline_millis expiry on a current-thread runtime, and finish capture.
