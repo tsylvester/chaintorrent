@@ -208,7 +208,7 @@ pub(super) fn make_public_single_use_input(public_bytes: Vec<u8>) -> HashingSing
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: CR-02, CR-11, BRANCH-CONSTRUCT-BLAKE3-BAO-HASHING
+/// Covers: CR-02@v2, CR-11, BRANCH-CONSTRUCT-BLAKE3-BAO-HASHING@v2
 /// Contract: construct_blake3_bao_hashing assembles a Send + Sync + 'static HashingCallMember for Blake3Bao/Blake3Bao1k/Classical128 enforcing Option C1 exclusions, and matches ConstructBlake3BaoHashingFn.
 /// Arrange: admitted Blake3BaoSettings from {} and fieldless deps/params.
 /// Act: invoke construct_blake3_bao_hashing, clone, format metadata-only Debug, and check ConstructBlake3BaoHashingFn binding.
@@ -264,7 +264,7 @@ fn construct_blake3_bao_hashing_assembles_option_c1_member_and_traits() {
     assert!(debug_text.contains("Blake3Bao"));
 } // construct_blake3_bao_hashing_assembles_option_c1_member_and_traits
 
-/// Covers: CR-02, BRANCH-CONSTRUCT-BLAKE3-BAO-HASHING
+/// Covers: CR-02@v2, BRANCH-CONSTRUCT-BLAKE3-BAO-HASHING@v2
 /// Contract: test-support builders and mock_construct_blake3_bao_hashing satisfy ConstructBlake3BaoHashingFn and support override replacement.
 /// Arrange: default and override inputs for every test-support builder and mock_construct_blake3_bao_hashing.
 /// Act: invoke every builder and mock_construct_blake3_bao_hashing.
@@ -303,7 +303,7 @@ fn test_support_builders_and_mock_conform_to_constructor_surface() {
     );
 } // test_support_builders_and_mock_conform_to_constructor_surface
 
-/// Covers: CR-02, BRANCH-INVOKE-RESUME-BY-KEY-REFUSED
+/// Covers: CR-02@v2, BRANCH-INVOKE-RESUME-BY-KEY-REFUSED@v2
 /// Contract: IHashingPort::invoke refuses HashingInvocationEnvelope::ResumeByKey ahead of decode or crypto work with ValueRefusal and Blake3BaoErrorKind::HashingDeclaration(ViewDoesNotMatchForm).
 /// Arrange: constructed Blake3Bao HashingCallMember and ResumeByKey payloads across operations.
 /// Act: invoke member.port.invoke with HashingInvocationEnvelope::ResumeByKey.

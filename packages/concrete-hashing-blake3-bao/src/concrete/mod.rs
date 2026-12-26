@@ -111,7 +111,6 @@ mod keyed_engine;
 mod merkle_ops;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -128,8 +127,6 @@ mod test_digest;
 mod test_keyed_slices;
 #[cfg(test)]
 mod test_merkle_and_slices;
-#[cfg(test)]
-mod test_telemetry;
 
 use std::sync::Arc;
 
@@ -148,7 +145,6 @@ use hashing_port::port::{
 };
 
 use crate::declaration::{
-    BLAKE3_BAO_COMMITMENT_SCHEME_ID, BLAKE3_BAO_IDENTIFIER, BLAKE3_BAO_SECURITY_TIER,
     Blake3BaoDeclarationDeps, Blake3BaoDeclarationParams, Blake3BaoDeclarationPayload,
     blake3_bao_declaration,
 };
@@ -157,7 +153,6 @@ use crate::error::{Blake3BaoError, Blake3BaoErrorConstructorParams, Blake3BaoErr
 use self::acceptance_mapping::{AcceptanceRefusalClassification, classify_acceptance_refusal};
 use self::dispatch::dispatch_accepted_operation;
 use self::interface::Blake3BaoHashingConcrete;
-use self::telemetry::{InvokeTimer, build_invoke_span, emit_err_event, emit_ok_event};
 
 pub use self::interface::{
     ConstructBlake3BaoHashingDeps, ConstructBlake3BaoHashingErrorReturn,
@@ -180,7 +175,7 @@ pub use self::mock::{
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, CR-11, E93, BRANCH-CONSTRUCT-BLAKE3-BAO-HASHING, BRANCH-INVOKE-COMMIT-MERKLE-SUCCESS, BRANCH-INVOKE-EXTRACT-VERIFIED-SLICE-SUCCESS, BRANCH-INVOKE-VERIFY-SLICE-PROOF-SUCCESS, BRANCH-INVOKE-DIGEST-BYTES64-SUCCESS, BRANCH-INVOKE-EXPAND-XOF-SUCCESS
+/// // Covers: CR-02@v2, CR-11, E93, BRANCH-CONSTRUCT-BLAKE3-BAO-HASHING@v2, BRANCH-INVOKE-COMMIT-MERKLE-SUCCESS@v2, BRANCH-INVOKE-EXTRACT-VERIFIED-SLICE-SUCCESS@v2, BRANCH-INVOKE-VERIFY-SLICE-PROOF-SUCCESS@v2, BRANCH-INVOKE-DIGEST-BYTES64-SUCCESS@v2, BRANCH-INVOKE-EXPAND-XOF-SUCCESS@v2
 /// // Contract: construct_blake3_bao_hashing constructs a Blake3Bao HashingCallMember executing verified-streaming Ciphertext Bao commitments, slice proofs, and BLAKE3 DigestBytes64/ExpandXof over &dyn IHashingPort.
 /// // Arrange: admitted Blake3BaoSettings from {}, StageIdempotencyKey, a 2_048-byte ciphertext payload, and empty uncustomized digest input.
 /// // Act: construct the member, commit ciphertext with outboard, extract and verify a slice proof, and compute DigestBytes64 and ExpandXof.
@@ -410,14 +405,6 @@ pub fn construct_blake3_bao_hashing(
     let ConstructBlake3BaoHashingDeps {} = *deps;
     let ConstructBlake3BaoHashingParams {} = params;
 
-    let span = tracing::debug_span!(
-        "construct_blake3_bao_hashing",
-        member = BLAKE3_BAO_IDENTIFIER.name(),
-        commitment_scheme = BLAKE3_BAO_COMMITMENT_SCHEME_ID.name(),
-        security_tier = BLAKE3_BAO_SECURITY_TIER.name(),
-    );
-    let _entered = span.enter();
-
     let declaration = blake3_bao_declaration(
         &Blake3BaoDeclarationDeps {},
         Blake3BaoDeclarationParams {},
@@ -432,14 +419,6 @@ pub fn construct_blake3_bao_hashing(
     });
     let member = HashingCallMember { declaration, port };
 
-    tracing::debug!(
-        member = BLAKE3_BAO_IDENTIFIER.name(),
-        commitment_scheme = BLAKE3_BAO_COMMITMENT_SCHEME_ID.name(),
-        security_tier = BLAKE3_BAO_SECURITY_TIER.name(),
-        outcome = "constructed",
-        "constructed BLAKE3/Bao hashing member"
-    );
-
     Ok(ConstructBlake3BaoHashingSuccessReturn { member })
 }
 
@@ -447,26 +426,6 @@ const _: ConstructBlake3BaoHashingFn = construct_blake3_bao_hashing;
 
 impl IHashingPort for Blake3BaoHashingConcrete {
     fn invoke(&self, params: HashingPortParams, payload: HashingPortPayload) -> HashingPortReturn {
-        let timer = InvokeTimer::start();
-        let span = build_invoke_span(&params, &payload);
-        let _entered = span.enter();
-
-        let outcome = self.invoke_inner(params, payload);
-        let duration_micros = timer.elapsed_micros();
-        match &outcome {
-            Ok(output) => emit_ok_event(duration_micros, output),
-            Err(error) => emit_err_event(duration_micros, error),
-        }
-        outcome
-    }
-}
-
-impl Blake3BaoHashingConcrete {
-    fn invoke_inner(
-        &self,
-        params: HashingPortParams,
-        payload: HashingPortPayload,
-    ) -> HashingPortReturn {
         let operation = params.operation_kind();
         if !payload.kind().admits_in_process_hashing() {
             return Err(Blake3BaoError::new(Blake3BaoErrorConstructorParams {

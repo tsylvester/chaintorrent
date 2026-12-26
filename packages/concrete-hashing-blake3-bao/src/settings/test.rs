@@ -105,7 +105,7 @@ fn assert_malformed_document_refused(
     }
 }
 
-/// Covers: CR-02, BRANCH-JSON-KIND-NAME
+/// Covers: CR-02@v2, BRANCH-JSON-KIND-NAME
 /// Contract: Blake3BaoSettingsJsonKind::ALL exposes all five non-object JSON kinds in strictly ascending Ord order and name() maps each variant to its distinct canonical lowercase spelling alongside the declared bound constants.
 /// Arrange: Blake3BaoSettingsJsonKind::ALL and a reversed array of all five variants.
 /// Act: project name() across ALL, compare adjacent variants via Ord and PartialOrd, and collect the reversed variants into a BTreeSet.
@@ -148,7 +148,7 @@ fn json_kind_all_and_name_expose_canonical_distinct_spellings_in_strict_ord_orde
     assert_eq!(MAX_SETTINGS_FUZZ_INPUT_BYTES, 4_096);
 } // json_kind_all_and_name_expose_canonical_distinct_spellings_in_strict_ord_order
 
-/// Covers: CR-02, BRANCH-SETTINGS-MEMBER-IDENTIFIER
+/// Covers: CR-02@v2, BRANCH-SETTINGS-MEMBER-IDENTIFIER
 /// Contract: Blake3BaoSettings::member_identifier returns HashingIdentifier::Blake3Bao with deterministic total ordering, and builders and mock_admit_blake3_bao_settings produce valid settings tokens.
 /// Arrange: two built Blake3BaoSettings tokens, a built AdmitBlake3BaoSettingsSuccessReturn, and mock_admit_blake3_bao_settings bound to AdmitBlake3BaoSettingsFn.
 /// Act: read member_identifier(), compare the two tokens under Ord, deduplicate them in a BTreeSet, and invoke mock_admit_blake3_bao_settings.
@@ -182,7 +182,7 @@ fn admitted_settings_reports_blake3_bao_member_identifier_and_deterministic_ord(
     assert_eq!(mock_outcome, Ok(expected_return));
 } // admitted_settings_reports_blake3_bao_member_identifier_and_deterministic_ord
 
-/// Covers: CR-02, BRANCH-SETTINGS-ERROR-MEMBER-IDENTIFIER
+/// Covers: CR-02@v2, BRANCH-SETTINGS-ERROR-MEMBER-IDENTIFIER
 /// Contract: Blake3BaoSettingsError::member_identifier extracts HashingIdentifier::Blake3Bao from both NonObjectDocument and UnexpectedSettingsKeys, satisfies Send + Sync + 'static + Error with source() == None, and renders distinct secret-free Display text.
 /// Arrange: one NonObjectDocument error and one UnexpectedSettingsKeys error carrying HashingIdentifier::Blake3Bao.
 /// Act: read member_identifier(), check Error::source(), and render Display text for both variants.
@@ -220,7 +220,7 @@ fn settings_error_reports_blake3_bao_member_identifier_and_renders_secret_free_d
     assert_ne!(non_object_display, unexpected_display);
 } // settings_error_reports_blake3_bao_member_identifier_and_renders_secret_free_display
 
-/// Covers: CR-02, BRANCH-ADMIT-EMPTY-OBJECT
+/// Covers: CR-02@v2, BRANCH-ADMIT-EMPTY-OBJECT@v2
 /// Contract: admit_blake3_bao_settings admits an empty JSON object {} and returns Ok(AdmitBlake3BaoSettingsSuccessReturn { settings }) fixed to HashingIdentifier::Blake3Bao.
 /// Arrange: built deps, params, valid empty JSON object {} from build_valid_blake3_bao_settings_document(), and admit_blake3_bao_settings bound to AdmitBlake3BaoSettingsFn.
 /// Act: invoke admit_blake3_bao_settings(&deps, params, payload).
@@ -249,7 +249,7 @@ fn admit_settings_accepts_empty_json_object_and_returns_blake3_bao_settings() {
     );
 } // admit_settings_accepts_empty_json_object_and_returns_blake3_bao_settings
 
-/// Covers: CR-02, BRANCH-REFUSE-NON-OBJECT-DOCUMENT
+/// Covers: CR-02@v2, BRANCH-REFUSE-NON-OBJECT-DOCUMENT@v2
 /// Contract: admit_blake3_bao_settings refuses Null, Bool, Number, String, and Array JSON documents with NonObjectDocument carrying HashingIdentifier::Blake3Bao and actual_kind while discarding raw document values.
 /// Arrange: built deps, params, and table of all five non-object JSON payloads including sentinel secret text inside String and Array payloads.
 /// Act: invoke admit_blake3_bao_settings(&deps, params, payload) on each non-object document.
@@ -322,7 +322,7 @@ fn admit_settings_refuses_all_five_non_object_json_kinds_without_retaining_value
     }
 } // admit_settings_refuses_all_five_non_object_json_kinds_without_retaining_values
 
-/// Covers: CR-02, BRANCH-REFUSE-UNEXPECTED-SETTINGS-KEYS
+/// Covers: CR-02@v2, BRANCH-REFUSE-UNEXPECTED-SETTINGS-KEYS@v2
 /// Contract: admit_blake3_bao_settings refuses JSON objects with 1..=MAX_UNEXPECTED_KEY_NAMES_REPORTED keys whose UTF-8 byte lengths are <= MAX_UNEXPECTED_KEY_NAME_BYTES, returning all sorted keys, exact total_unexpected_key_count, and discarding all associated JSON values.
 /// Arrange: built deps, params, a multi-key object with empty/ASCII/multi-byte keys and nested secret values, and an exact-boundary 16-key object containing a 128-byte key with secret values.
 /// Act: invoke admit_blake3_bao_settings on both objects.
@@ -397,7 +397,7 @@ fn admit_settings_refuses_in_bounds_unexpected_keys_in_sorted_order_and_drops_va
     assert!(!format!("{boundary_err:?}").contains(secret_value));
 } // admit_settings_refuses_in_bounds_unexpected_keys_in_sorted_order_and_drops_values
 
-/// Covers: CR-02, BRANCH-REFUSE-BOUNDED-UNEXPECTED-KEYS
+/// Covers: CR-02@v2, BRANCH-REFUSE-BOUNDED-UNEXPECTED-KEYS@v2
 /// Contract: admit_blake3_bao_settings caps reported_unexpected_keys to the MAX_UNEXPECTED_KEY_NAMES_REPORTED lexicographically smallest keys independently of insertion order while reporting exact total_unexpected_key_count and dropping secret values.
 /// Arrange: built deps, params, and two 24-key JSON objects populated in ascending and descending key order carrying sentinel secret values.
 /// Act: invoke admit_blake3_bao_settings on both the ascending and descending 24-key objects.
@@ -447,7 +447,7 @@ fn admit_settings_bounds_key_count_to_lexicographically_smallest_sixteen_invaria
     assert!(!format!("{err:?}").contains(secret_value));
 } // admit_settings_bounds_key_count_to_lexicographically_smallest_sixteen_invariant_to_order
 
-/// Covers: CR-02, BRANCH-REFUSE-BOUNDED-UNEXPECTED-KEYS
+/// Covers: CR-02@v2, BRANCH-REFUSE-BOUNDED-UNEXPECTED-KEYS@v2
 /// Contract: admit_blake3_bao_settings truncates each retained key exceeding MAX_UNEXPECTED_KEY_NAME_BYTES to the longest valid UTF-8 character boundary at or below MAX_UNEXPECTED_KEY_NAME_BYTES, deduplicating prefix-colliding truncated keys in BTreeSet while preserving exact total_unexpected_key_count.
 /// Arrange: built deps, params, and table covering 129-byte ASCII, 2-byte/3-byte/4-byte UTF-8 characters straddling byte 128, and two distinct 129-byte keys sharing the same 128-byte prefix.
 /// Act: invoke admit_blake3_bao_settings on each overlong-key JSON object.
@@ -515,7 +515,7 @@ fn admit_settings_truncates_overlong_keys_on_valid_utf8_char_boundaries() {
     }
 } // admit_settings_truncates_overlong_keys_on_valid_utf8_char_boundaries
 
-/// Covers: CR-02, BRANCH-REFUSE-NON-OBJECT-DOCUMENT, BRANCH-REFUSE-UNEXPECTED-SETTINGS-KEYS, BRANCH-REFUSE-BOUNDED-UNEXPECTED-KEYS
+/// Covers: CR-02@v2, BRANCH-REFUSE-NON-OBJECT-DOCUMENT@v2, BRANCH-REFUSE-UNEXPECTED-SETTINGS-KEYS@v2, BRANCH-REFUSE-BOUNDED-UNEXPECTED-KEYS@v2
 /// Contract: persisted reduced regression fixtures and every sample from arb_malformed_blake3_bao_settings_document are refused by admit_blake3_bao_settings with exact bounded NonObjectDocument or UnexpectedSettingsKeys errors, replaying SourceParallel proptest regressions ahead of new seeded cases.
 /// Arrange: built deps, params, ten persisted reduced regression JSON documents spanning all non-object kinds, empty/multi-byte/overlong keys, and wide 20-key objects, plus a deterministic ChaCha-seeded TestRunner configured with FileFailurePersistence::SourceParallel("proptest-regressions").
 /// Act: replay every persisted regression fixture first, then run 64 seeded shrinking proptest cases from arb_malformed_blake3_bao_settings_document().

@@ -62,7 +62,7 @@ fn invoke_audit_expect_field_refusal(
     );
 }
 
-/// Covers: CR-02, E93, BRANCH-INVOKE-ANSWER-CUSTODY-CHALLENGE-SUCCESS, BRANCH-INVOKE-ANSWER-CUSTODY-CHALLENGE-REFUSAL, BRANCH-INVOKE-AUDIT-CUSTODY-RESPONSE-SUCCESS, BRANCH-INVOKE-AUDIT-CUSTODY-RESPONSE-REFUSAL
+/// Covers: CR-02@v2, E93, BRANCH-INVOKE-ANSWER-CUSTODY-CHALLENGE-SUCCESS@v2, BRANCH-INVOKE-ANSWER-CUSTODY-CHALLENGE-REFUSAL@v2, BRANCH-INVOKE-AUDIT-CUSTODY-RESPONSE-SUCCESS@v2, BRANCH-INVOKE-AUDIT-CUSTODY-RESPONSE-REFUSAL@v2
 /// Contract: AnswerCustodyChallenge (with and without outboard) and AuditCustodyResponse succeed on valid unkeyed and keyed challenges and classify every custody mismatch field (Nonce, TargetRoot, TotalByteLength, ChallengedLeafIndex, LeafProof) cleanly.
 /// Arrange: 3_500-byte Ciphertext payload (4 leaves) committed with outboard, plus a second payload for mismatched root/length and tampered audit packets.
 /// Act: answer challenge with Some(outboard) and None, audit valid response, then test every mismatch field refusal.
@@ -413,7 +413,7 @@ fn custody_challenge_answer_and_audit_success_and_per_field_refusals() {
     );
 } // custody_challenge_answer_and_audit_success_and_per_field_refusals
 
-/// Covers: CR-02, BRANCH-INVOKE-ANSWER-CUSTODY-CHALLENGE-SUCCESS, BRANCH-INVOKE-AUDIT-CUSTODY-RESPONSE-SUCCESS, BRANCH-INVOKE-AUDIT-CUSTODY-RESPONSE-REFUSAL
+/// Covers: CR-02@v2, BRANCH-INVOKE-ANSWER-CUSTODY-CHALLENGE-SUCCESS@v2, BRANCH-INVOKE-AUDIT-CUSTODY-RESPONSE-SUCCESS@v2, BRANCH-INVOKE-AUDIT-CUSTODY-RESPONSE-REFUSAL@v2
 /// Contract: PlaintextKeyed custody challenges succeed under the matching 32-byte verification secret and refuse an incorrect verification secret with CustodyChallengeMismatch(LeafProof).
 /// Arrange: Blake3Bao HashingCallMember, keyed plaintext payload, matching verification secret, and wrong verification secret.
 /// Act: commit, answer, and audit with matching secret, then audit with the wrong secret.

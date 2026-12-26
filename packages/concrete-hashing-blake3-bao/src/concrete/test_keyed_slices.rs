@@ -22,7 +22,7 @@ use super::test::{
 };
 use super::test_merkle_and_slices::{make_range, verified_bytes_slice};
 
-/// Covers: CR-02, BRANCH-INVOKE-COMMIT-MERKLE-SUCCESS, BRANCH-INVOKE-EXTRACT-VERIFIED-SLICE-SUCCESS, BRANCH-INVOKE-EXTRACT-VERIFIED-SLICE-REFUSAL, BRANCH-INVOKE-VERIFY-SLICE-PROOF-SUCCESS, BRANCH-INVOKE-VERIFY-SLICE-PROOF-REFUSAL
+/// Covers: CR-02@v2, BRANCH-INVOKE-COMMIT-MERKLE-SUCCESS@v2, BRANCH-INVOKE-EXTRACT-VERIFIED-SLICE-SUCCESS@v2, BRANCH-INVOKE-EXTRACT-VERIFIED-SLICE-REFUSAL@v2, BRANCH-INVOKE-VERIFY-SLICE-PROOF-SUCCESS@v2, BRANCH-INVOKE-VERIFY-SLICE-PROOF-REFUSAL@v2
 /// Contract: PlaintextKeyed Merkle commit, slice extract, and slice verify bind the 32-byte verification secret across all leaves/parents, and refusals classify OutboardLengthMismatch, SliceRangeOutOfBounds, VerifiedSliceRootMismatch, and VerifiedSliceLengthMismatch cleanly.
 /// Arrange: 2_500-byte plaintext payload, two distinct 32-byte verification secrets, and corrupted slice/outboard/range variants.
 /// Act: commit and round-trip with matching secret, then test OOB range, mismatched object length, wrong secret, tampered slice bytes, and over-limit slice length.

@@ -11,7 +11,7 @@ use hashing_port::call::{
 
 use super::test::build_test_member;
 
-/// Covers: CR-02, CR-11, BRANCH-CONSTRUCT-BLAKE3-BAO-HASHING, BRANCH-INVOKE-COMMIT-MERKLE-SUCCESS, BRANCH-INVOKE-EXTRACT-VERIFIED-SLICE-SUCCESS, BRANCH-INVOKE-VERIFY-SLICE-PROOF-SUCCESS, BRANCH-INVOKE-ANSWER-CUSTODY-CHALLENGE-SUCCESS, BRANCH-INVOKE-AUDIT-CUSTODY-RESPONSE-SUCCESS, BRANCH-INVOKE-DIGEST-BYTES64-SUCCESS, BRANCH-INVOKE-EXPAND-XOF-SUCCESS
+/// Covers: CR-02@v2, CR-11, BRANCH-CONSTRUCT-BLAKE3-BAO-HASHING@v2, BRANCH-INVOKE-COMMIT-MERKLE-SUCCESS@v2, BRANCH-INVOKE-EXTRACT-VERIFIED-SLICE-SUCCESS@v2, BRANCH-INVOKE-VERIFY-SLICE-PROOF-SUCCESS@v2, BRANCH-INVOKE-ANSWER-CUSTODY-CHALLENGE-SUCCESS@v2, BRANCH-INVOKE-AUDIT-CUSTODY-RESPONSE-SUCCESS@v2, BRANCH-INVOKE-DIGEST-BYTES64-SUCCESS@v2, BRANCH-INVOKE-EXPAND-XOF-SUCCESS@v2
 /// Contract: constructed Blake3Bao HashingCallMember passes run_hashing_producer_contract across every accepted Merkle, slice, custody-challenge, digest, and XOF operation.
 /// Arrange: HashingCallMember from construct_blake3_bao_hashing and deterministic ChaCha seed.
 /// Act: run run_hashing_producer_contract with generated_cases_per_operation == 2.
@@ -40,7 +40,7 @@ fn concrete_passes_hashing_port_producer_contract_runner() {
     assert!(result.cases_verified >= 10);
 } // concrete_passes_hashing_port_producer_contract_runner
 
-/// Covers: CR-02, CR-11, BRANCH-INVOKE-RESUME-BY-KEY-REFUSED, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-MEMBER-REFUSAL, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-FORM-REFUSAL, BRANCH-INVOKE-DECODE-RECEIPT-REFUSAL, BRANCH-INVOKE-EXTRACT-VERIFIED-SLICE-REFUSAL, BRANCH-INVOKE-VERIFY-SLICE-PROOF-REFUSAL, BRANCH-INVOKE-ANSWER-CUSTODY-CHALLENGE-REFUSAL, BRANCH-INVOKE-AUDIT-CUSTODY-RESPONSE-REFUSAL
+/// Covers: CR-02@v2, CR-11, BRANCH-INVOKE-RESUME-BY-KEY-REFUSED@v2, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-MEMBER-REFUSAL@v2, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-FORM-REFUSAL@v2, BRANCH-INVOKE-DECODE-RECEIPT-REFUSAL@v2, BRANCH-INVOKE-EXTRACT-VERIFIED-SLICE-REFUSAL@v2, BRANCH-INVOKE-VERIFY-SLICE-PROOF-REFUSAL@v2, BRANCH-INVOKE-ANSWER-CUSTODY-CHALLENGE-REFUSAL@v2, BRANCH-INVOKE-AUDIT-CUSTODY-RESPONSE-REFUSAL@v2
 /// Contract: constructed Blake3Bao HashingCallMember passes run_hashing_consumer_contract across accepted forms, unaccepted descriptors, declared bounds, malformed/corrupted receipts, ResumeByKey, and single-use recovery.
 /// Arrange: HashingCallMember from construct_blake3_bao_hashing and deterministic ChaCha seed.
 /// Act: run run_hashing_consumer_contract with generated_cases_per_check == 2.

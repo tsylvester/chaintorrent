@@ -34,7 +34,7 @@ fn uncustomized_tag() -> HashingDomainTag {
     .expect("valid uncustomized tag")
 }
 
-/// Covers: CR-02, CR-11, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-MEMBER-REFUSAL
+/// Covers: CR-02@v2, CR-11, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-MEMBER-REFUSAL@v2
 /// Contract: pre-decode acceptance refusals in the member-originated subset lift into Blake3BaoError (UnsupportedSecurityTier, OptionC1Exclusion, ConfidentialSourcePublicOutput, VerificationSecretPresenceMismatch, OutputByteLengthOutOfRange) and preserve unconsumed SingleUseWrapper custody by move.
 /// Arrange: Blake3Bao HashingCallMember and Fresh inputs triggering each member-originated acceptance refusal, including single-use inputs.
 /// Act: invoke member.port.invoke on each refused input, downcast &Blake3BaoError, and recover single-use wrappers.
@@ -366,7 +366,7 @@ fn pre_decode_member_refusals_classify_option_c1_tier_confidentiality_secret_and
     );
 } // pre_decode_member_refusals_classify_option_c1_tier_confidentiality_secret_and_bounds
 
-/// Covers: CR-02, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-FORM-REFUSAL
+/// Covers: CR-02@v2, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-FORM-REFUSAL@v2
 /// Contract: structural HashingCompositionRefusal variants outside the member-originated subset project onto HashingErrorOrigin::PreEffectRefusal (ReceiptFormRefusal) on InputSlot or StageInputEnvelope and recover unconsumed SingleUseWrapper inputs by move.
 /// Arrange: Blake3Bao HashingCallMember, a ByteInputRoleMismatch CommitMerkle input, and an OperationKindMismatch single-use input.
 /// Act: invoke member.port.invoke on both structurally invalid inputs.

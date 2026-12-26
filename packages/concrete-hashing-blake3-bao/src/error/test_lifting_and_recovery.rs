@@ -32,7 +32,7 @@ use super::{
     build_blake3_bao_single_use_encode_error_params,
 };
 
-/// Covers: CR-02, BRANCH-NEW-MEMBER-ERROR, BRANCH-INSPECT-MEMBER-ERROR-METADATA
+/// Covers: CR-02@v2, BRANCH-NEW-MEMBER-ERROR, BRANCH-INSPECT-MEMBER-ERROR-METADATA
 /// Contract: Blake3BaoError::new and From<Blake3BaoErrorConstructorParams> move metadata, kind, and SingleUseWrapper inputs into private custody and expose exact non-consuming accessors for both ValueRefusal and PreEffectFailure.
 /// Arrange: two secret-backed SingleUseWrapper instances and constructor params built directly via builders for ValueRefusal and PreEffectFailure.
 /// Act: construct via Blake3BaoError::new and Blake3BaoError::from, then inspect member_identifier, operation, disposition, hashing_disposition, kind, and unconsumed_single_use_inputs.
@@ -117,7 +117,7 @@ fn new_and_from_construct_and_inspect_member_error_metadata_without_consuming() 
     );
 } // new_and_from_construct_and_inspect_member_error_metadata_without_consuming
 
-/// Covers: CR-02, BRANCH-FROM-SINGLE-USE-COMMIT-ERROR
+/// Covers: CR-02@v2, BRANCH-FROM-SINGLE-USE-COMMIT-ERROR
 /// Contract: Blake3BaoError::from_single_use_commit_error lifts commit_error.reason into Blake3BaoErrorKind::SingleUseWrapper and moves commit_error.into_unconsumed() into a single-element unconsumed_single_use_inputs vector.
 /// Arrange: Blake3BaoSingleUseCommitErrorParams built via direct builders carrying a specific SingleUseWrapperError reason and secret-backed SingleUseWrapper, plus an independently built expected Blake3BaoError.
 /// Act: call Blake3BaoError::from_single_use_commit_error, inspect whole-error equality and Error::source(), extract the recovered wrapper, and commit it.
@@ -202,7 +202,7 @@ fn from_single_use_commit_error_preserves_reason_and_moves_unconsumed_wrapper()
     Ok(())
 } // from_single_use_commit_error_preserves_reason_and_moves_unconsumed_wrapper
 
-/// Covers: CR-02, BRANCH-FROM-SINGLE-USE-ENCODE-ERROR
+/// Covers: CR-02@v2, BRANCH-FROM-SINGLE-USE-ENCODE-ERROR
 /// Contract: Blake3BaoError::from_single_use_encode_error clones encode_error.reason() into Blake3BaoErrorKind::HashingDeclaration and moves encode_error.into_unconsumed_input() into a single-element unconsumed_single_use_inputs vector.
 /// Arrange: Blake3BaoSingleUseEncodeErrorParams built via direct builders carrying EmptyCanonicalEncoding and a secret-backed SingleUseWrapper, plus an independently built expected Blake3BaoError.
 /// Act: call Blake3BaoError::from_single_use_encode_error, inspect whole-error equality and Error::source(), extract the recovered wrapper, and commit it.
@@ -289,7 +289,7 @@ fn from_single_use_encode_error_preserves_reason_and_moves_unconsumed_wrapper()
     Ok(())
 } // from_single_use_encode_error_preserves_reason_and_moves_unconsumed_wrapper
 
-/// Covers: CR-02, BRANCH-CONSUME-INTO-SINGLE-USE-INPUTS-AND-PARTS
+/// Covers: CR-02@v2, BRANCH-CONSUME-INTO-SINGLE-USE-INPUTS-AND-PARTS
 /// Contract: into_unconsumed_single_use_inputs and into_parts consume Blake3BaoError by value and move every SingleUseWrapper intact without cloning or committing.
 /// Arrange: two Blake3BaoError values built directly via builders carrying both a secret-backed and a public-backed SingleUseWrapper.
 /// Act: consume the first with into_unconsumed_single_use_inputs and the second with into_parts, then commit every recovered wrapper from both results.
@@ -369,7 +369,7 @@ fn into_unconsumed_single_use_inputs_and_into_parts_move_wrappers_intact()
     Ok(())
 } // into_unconsumed_single_use_inputs_and_into_parts_move_wrappers_intact
 
-/// Covers: CR-02, BRANCH-LIFT-INTO-HASHING-ERROR-WITH-SINGLE-USE-TRANSFER
+/// Covers: CR-02@v2, BRANCH-LIFT-INTO-HASHING-ERROR-WITH-SINGLE-USE-TRANSFER
 /// Contract: into_hashing_error and HashingError::from move unconsumed_single_use_inputs into HashingErrorOrigin::PreEffectMember and box a detached Blake3BaoError with empty single-use custody so both downcast_member_source and single-use recovery succeed.
 /// Arrange: two Blake3BaoError instances (ValueRefusal with upstream SecretWrapperError and PreEffectFailure with member-originated refusal) carrying secret-backed SingleUseWrapper inputs, plus independently built expected HashingError and detached Blake3BaoError values.
 /// Act: lift the first via into_hashing_error() and the second via HashingError::from(), inspect disposition, member_identifier, whole outer equality, downcast_member_source, nested Error::source, and extract single-use inputs.
@@ -556,7 +556,7 @@ fn lift_into_hashing_error_transfers_single_use_custody_and_preserves_detached_d
     Ok(())
 } // lift_into_hashing_error_transfers_single_use_custody_and_preserves_detached_downcast
 
-/// Covers: CR-02, BRANCH-DROP-UNRECOVERED-SCRUBS-SINGLE-USE-INPUTS
+/// Covers: CR-02@v2, BRANCH-DROP-UNRECOVERED-SCRUBS-SINGLE-USE-INPUTS
 /// Contract: dropping Blake3BaoError or Blake3BaoErrorParts holding unconsumed SingleUseWrapper values invokes SingleUseWrapper::drop cleanly across every element.
 /// Arrange: a Blake3BaoError and a Blake3BaoErrorParts built via direct builders each owning both a secret-backed and a public-backed SingleUseWrapper.
 /// Act: confirm non-empty custody counts and explicitly drop both values without extraction or transfer.

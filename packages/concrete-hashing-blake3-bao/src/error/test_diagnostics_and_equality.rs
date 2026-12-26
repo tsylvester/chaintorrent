@@ -46,7 +46,7 @@ fn assert_no_sentinel_leak(rendered: &str, label: &str) {
     );
 }
 
-/// Covers: CR-02, BRANCH-DIAGNOSTICS-DEBUG-AND-DISPLAY-SECRET-FREE
+/// Covers: CR-02@v2, BRANCH-DIAGNOSTICS-DEBUG-AND-DISPLAY-SECRET-FREE@v2
 /// Contract: Debug and Display across all 17 Blake3BaoErrorKind variants, Blake3BaoError, Blake3BaoErrorParts, and all three constructor parameter structs emit canonical identifiers, numeric bounds, and form-descriptor summaries while never emitting secret or single-use payload bytes.
 /// Arrange: all 17 Blake3BaoErrorKind variants, plus Blake3BaoError, Blake3BaoErrorParts, Blake3BaoErrorConstructorParams, Blake3BaoSingleUseCommitErrorParams, and Blake3BaoSingleUseEncodeErrorParams loaded with ASCII sentinel SingleUseWrapper payloads via direct builders.
 /// Act: format every item via Display (where implemented) and Debug.
@@ -233,7 +233,7 @@ fn diagnostics_debug_and_display_emit_canonical_metadata_and_never_leak_payload_
     assert_no_sentinel_leak(&encode_debug, "Blake3BaoSingleUseEncodeErrorParams::Debug");
 } // diagnostics_debug_and_display_emit_canonical_metadata_and_never_leak_payload_bytes
 
-/// Covers: CR-02, BRANCH-EQ-MATCH
+/// Covers: CR-02@v2, BRANCH-EQ-MATCH
 /// Contract: PartialEq and Eq on Blake3BaoError and Blake3BaoErrorParts return true when operation, disposition, kind, and unconsumed_single_use_inputs all match.
 /// Arrange: identical pairs of Blake3BaoError and Blake3BaoErrorParts carrying matching metadata, kind, and identical SingleUseWrapper payloads built directly via builders.
 /// Act: compare each pair in both directions for equality.
@@ -332,7 +332,7 @@ fn equality_matches_identical_member_errors_and_parts() {
     assert!(parts_eq_reverse);
 } // equality_matches_identical_member_errors_and_parts
 
-/// Covers: CR-02, BRANCH-EQ-FIELD-OR-SINGLE-USE-MISMATCH
+/// Covers: CR-02@v2, BRANCH-EQ-FIELD-OR-SINGLE-USE-MISMATCH
 /// Contract: PartialEq on Blake3BaoError and Blake3BaoErrorParts returns false whenever operation, disposition, kind, or unconsumed_single_use_inputs (length, form descriptor, or secret bytes under test/test-support) differs.
 /// Arrange: baseline Blake3BaoError and Blake3BaoErrorParts values paired with six single-axis variants each differing only in operation, disposition, kind, single-use vector length, single-use form descriptor, or single-use secret bytes with identical form descriptor.
 /// Act: compare each baseline against every one of its six single-axis mismatch variants.

@@ -61,7 +61,7 @@ fn assert_strictly_ascending<T: Ord + std::fmt::Debug>(items: &[T], label: &str)
     }
 }
 
-/// Covers: CR-02, CR-11
+/// Covers: CR-02@v2, CR-11
 /// Contract: static BLAKE3/Bao identity, Option C1 capability arrays, and seven capacity ceilings match Blake3Bao/Blake3Bao1k/Classical128 invariants, strict Ord ordering, Option C1 exclusions, and wrapper bounds.
 /// Arrange: the exported BLAKE3_BAO_* identity constants, six capability arrays, and seven capacity ceiling constants.
 /// Act: inspect scheme geometry, check strict ascending Ord across every capability array, collect sets for Option C1 exclusion checks, and compare every capacity ceiling against exact byte values and family/wrapper bounds.
@@ -216,7 +216,7 @@ fn static_constants_enforce_option_c1_strict_ord_ordering_and_family_capacity_bo
     );
 } // static_constants_enforce_option_c1_strict_ord_ordering_and_family_capacity_bounds
 
-/// Covers: CR-02, CR-11, BRANCH-DECLARE-BLAKE3-BAO-MEMBER
+/// Covers: CR-02@v2, CR-11, BRANCH-DECLARE-BLAKE3-BAO-MEMBER@v2
 /// Contract: given any pre-fold admitted Blake3BaoSettings token, blake3_bao_declaration returns Ok(Blake3BaoDeclarationSuccessReturn { declaration }) with Blake3Bao identity, Blake3Bao1k scheme, Classical128 tier, Option C1 capability sets, exact family ceilings, empty inner_selections, and deterministic pure in-process profile.
 /// Arrange: built deps, params, admitted payload, and blake3_bao_declaration bound to Blake3BaoDeclarationFn.
 /// Act: invoke blake3_bao_declaration twice over identical admitted inputs.
@@ -328,7 +328,7 @@ fn blake3_bao_declaration_returns_validated_classical128_option_c1_member_declar
     );
 } // blake3_bao_declaration_returns_validated_classical128_option_c1_member_declaration
 
-/// Covers: CR-02, CR-11, BRANCH-DECLARE-BLAKE3-BAO-MEMBER
+/// Covers: CR-02@v2, CR-11, BRANCH-DECLARE-BLAKE3-BAO-MEMBER@v2
 /// Contract: test-support builders construct valid defaults, honor explicit overrides, and mock_blake3_bao_declaration conforms to Blake3BaoDeclarationFn returning the canonical Blake3Bao declaration.
 /// Arrange: admitted Blake3BaoSettings override, a distinct narrower valid HashingMemberDeclaration override, built deps/params/payload, and mock_blake3_bao_declaration bound to Blake3BaoDeclarationFn.
 /// Act: invoke default and overridden builders plus mock_blake3_bao_declaration and blake3_bao_declaration.

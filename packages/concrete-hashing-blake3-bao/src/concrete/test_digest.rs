@@ -41,7 +41,7 @@ const BLAKE3_EMPTY_32_HEX: &str =
 /// Official BLAKE3-256 known-answer prefix for `b"abc"`.
 const BLAKE3_ABC_32_HEX: &str = "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85";
 
-/// Covers: CR-02, CR-11, BRANCH-INVOKE-DIGEST-BYTES64-SUCCESS, BRANCH-INVOKE-EXPAND-XOF-SUCCESS
+/// Covers: CR-02@v2, CR-11, BRANCH-INVOKE-DIGEST-BYTES64-SUCCESS@v2, BRANCH-INVOKE-EXPAND-XOF-SUCCESS@v2
 /// Contract: DigestBytes64 and ExpandXof match official BLAKE3 known-answer and XOF vectors bit-for-bit on Uncustomized, support injective non-UTF-8 DomainSeparated tags with prefix framing, and support SecretMaterial and both public and secret SingleUseMaterial sources.
 /// Arrange: Blake3Bao HashingCallMember, empty/"abc" inputs, non-UTF-8 domain tag, public prefix, SecretMaterial, and public/secret SingleUseMaterial inputs.
 /// Act: execute DigestBytes64 and ExpandXof across Uncustomized and DomainSeparated modes and all source kinds.
@@ -370,7 +370,7 @@ fn digest_bytes64_and_expand_xof_known_answer_domain_separated_and_single_use() 
     );
 } // digest_bytes64_and_expand_xof_known_answer_domain_separated_and_single_use
 
-/// Covers: CR-02, BRANCH-INVOKE-DECODE-RECEIPT-REFUSAL
+/// Covers: CR-02@v2, BRANCH-INVOKE-DECODE-RECEIPT-REFUSAL@v2
 /// Contract: ZeroizingKey32::try_from_slice refuses any keyed verification secret width differing from 32 bytes with KeyedVerificationSecretWidthMismatch.
 /// Arrange: 16-byte slice instead of 32 bytes.
 /// Act: invoke ZeroizingKey32::try_from_slice on the 16-byte slice.

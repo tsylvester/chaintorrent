@@ -29,7 +29,7 @@ const _: () = assert!(MAX_SETTINGS_FUZZ_INPUT_BYTES > MAX_UNEXPECTED_KEY_NAME_BY
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, BRANCH-JSON-KIND-NAME
+/// // Covers: CR-02@v2, BRANCH-JSON-KIND-NAME
 /// // Contract: Blake3BaoSettingsJsonKind::ALL enumerates all five non-object JSON kinds in strictly ascending Ord order and name() maps each variant to its canonical lowercase spelling.
 /// // Arrange: Blake3BaoSettingsJsonKind::ALL.
 /// // Act: project name() across every variant in ALL and check adjacent Ord ordering.
@@ -67,7 +67,7 @@ pub enum Blake3BaoSettingsJsonKind {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, BRANCH-ADMIT-EMPTY-OBJECT, BRANCH-SETTINGS-MEMBER-IDENTIFIER
+/// // Covers: CR-02@v2, BRANCH-ADMIT-EMPTY-OBJECT@v2, BRANCH-SETTINGS-MEMBER-IDENTIFIER
 /// // Contract: admit_blake3_bao_settings admits an empty JSON object {} and returns a Blake3BaoSettings token whose member_identifier() is HashingIdentifier::Blake3Bao.
 /// // Arrange: fieldless AdmitBlake3BaoSettingsDeps, AdmitBlake3BaoSettingsParams, and empty JSON object {}.
 /// // Act: call admit_blake3_bao_settings(&deps, params, payload) and read member_identifier().
@@ -102,7 +102,7 @@ pub struct Blake3BaoSettings {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, BRANCH-REFUSE-NON-OBJECT-DOCUMENT, BRANCH-REFUSE-UNEXPECTED-SETTINGS-KEYS, BRANCH-REFUSE-BOUNDED-UNEXPECTED-KEYS, BRANCH-SETTINGS-ERROR-MEMBER-IDENTIFIER
+/// // Covers: CR-02@v2, BRANCH-REFUSE-NON-OBJECT-DOCUMENT@v2, BRANCH-REFUSE-UNEXPECTED-SETTINGS-KEYS@v2, BRANCH-REFUSE-BOUNDED-UNEXPECTED-KEYS@v2, BRANCH-SETTINGS-ERROR-MEMBER-IDENTIFIER
 /// // Contract: admit_blake3_bao_settings refuses non-object documents and unexpected keys (bounded by count and UTF-8 byte length) with Blake3BaoSettingsError carrying HashingIdentifier::Blake3Bao without leaking JSON values.
 /// // Arrange: fieldless deps/params, a JSON array with a secret element, a single-key object with a secret value, and an overlong-key object.
 /// // Act: invoke admit_blake3_bao_settings on each invalid document and inspect member_identifier() and Display output.

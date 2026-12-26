@@ -85,7 +85,7 @@ fn assert_closed_enum_order_and_wire_codes<T>(
     assert_eq!(ordered_set.as_slice(), all);
 }
 
-/// Covers: CR-02, BRANCH-CLOSED-SET-ORDER, BRANCH-CLOSED-SET-SPELLING-AND-WIRE-CODE
+/// Covers: CR-02@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-CLOSED-SET-SPELLING-AND-WIRE-CODE
 /// Contract: Blake3BaoExclusionReason, Blake3BaoCustodyMismatchField, Blake3BaoEngineStage, and Blake3BaoEngineFailureCategory expose strictly ascending ALL slices, BTreeSet parity, canonical snake-case names, and nonzero ascending wire codes reserving 0_u8.
 /// Arrange: the four closed classification enums' ALL slices and expected (name, wire_code) tables.
 /// Act: compare adjacent Ord pairs, insert into BTreeSet, and project name() and wire_code() for every variant.
@@ -152,7 +152,7 @@ fn closed_classification_enums_enforce_strict_order_canonical_names_and_nonzero_
     );
 } // closed_classification_enums_enforce_strict_order_canonical_names_and_nonzero_wire_codes
 
-/// Covers: CR-02, BRANCH-IO-KIND-INVALID-DATA, BRANCH-IO-KIND-UNEXPECTED-EOF, BRANCH-IO-KIND-INVALID-INPUT, BRANCH-IO-KIND-OTHER-INTERNAL-STREAM
+/// Covers: CR-02@v2, BRANCH-IO-KIND-INVALID-DATA, BRANCH-IO-KIND-UNEXPECTED-EOF, BRANCH-IO-KIND-INVALID-INPUT, BRANCH-IO-KIND-OTHER-INTERNAL-STREAM
 /// Contract: Blake3BaoEngineFailureCategory::from_io_error_kind classifies InvalidData, UnexpectedEof, InvalidInput, and all other std::io::ErrorKind values into owned secret-free categories without retaining std::io::Error.
 /// Arrange: InvalidData, UnexpectedEof, InvalidInput, and five distinct fallback std::io::ErrorKind variants.
 /// Act: invoke Blake3BaoEngineFailureCategory::from_io_error_kind on every ErrorKind.
@@ -313,7 +313,7 @@ pub(super) fn all_error_kind_samples() -> [(Blake3BaoErrorKind, &'static str); 1
     ]
 }
 
-/// Covers: CR-02, BRANCH-ERROR-KIND-SPELLING
+/// Covers: CR-02@v2, BRANCH-ERROR-KIND-SPELLING
 /// Contract: Blake3BaoErrorKind::kind_name maps every one of the 17 closed variants to its distinct canonical snake-case diagnostic identifier.
 /// Arrange: all 17 Blake3BaoErrorKind variants paired with their expected canonical names.
 /// Act: evaluate kind_name() across all 17 variants and insert them into a BTreeSet.
@@ -341,7 +341,7 @@ fn error_kind_spelling_maps_all_seventeen_variants_to_distinct_canonical_names()
     }
 } // error_kind_spelling_maps_all_seventeen_variants_to_distinct_canonical_names
 
-/// Covers: CR-02, BRANCH-ERROR-SOURCE-DEPENDENCY
+/// Covers: CR-02@v2, BRANCH-ERROR-SOURCE-DEPENDENCY
 /// Contract: std::error::Error::source on Blake3BaoError surfaces HashingDeclarationError (preserving nested MerkleCommitmentError), SecretWrapperError, and SingleUseWrapperError unchanged.
 /// Arrange: three Blake3BaoError instances carrying HashingDeclaration(MerkleCommitment), SecretWrapper, and SingleUseWrapper error kinds.
 /// Act: invoke std::error::Error::source() and downcast_ref on each returned source (and nested source for HashingDeclaration).
@@ -394,7 +394,7 @@ fn error_source_surfaces_all_three_upstream_dependency_errors_unchanged() {
     );
 } // error_source_surfaces_all_three_upstream_dependency_errors_unchanged
 
-/// Covers: CR-02, BRANCH-ERROR-SOURCE-MEMBER-ORIGINATED-NONE
+/// Covers: CR-02@v2, BRANCH-ERROR-SOURCE-MEMBER-ORIGINATED-NONE
 /// Contract: std::error::Error::source on Blake3BaoError returns None for all 14 member-originated refusal variants.
 /// Arrange: all 14 member-originated Blake3BaoErrorKind variants wrapped in Blake3BaoError.
 /// Act: inspect std::error::Error::source() on each error.
@@ -426,7 +426,7 @@ fn error_source_returns_none_for_all_fourteen_member_originated_variants() {
     assert!(sources_are_none.into_iter().all(|is_none| is_none));
 } // error_source_returns_none_for_all_fourteen_member_originated_variants
 
-/// Covers: CR-02, BRANCH-NEW-MEMBER-ERROR
+/// Covers: CR-02@v2, BRANCH-NEW-MEMBER-ERROR
 /// Contract: test-support builders construct valid default and overridden params, errors, and parts without leaking panics or violating invariants.
 /// Arrange: default and overridden inputs for all five builder entrypoints in mock.rs.
 /// Act: invoke every builder with Default::default() and with explicit overrides.

@@ -33,7 +33,7 @@ fn uncustomized_tag() -> HashingDomainTag {
     .expect("valid uncustomized tag")
 }
 
-/// Covers: CR-02, BRANCH-INVOKE-DECODE-RECEIPT-REFUSAL
+/// Covers: CR-02@v2, BRANCH-INVOKE-DECODE-RECEIPT-REFUSAL@v2
 /// Contract: corrupted boundary product encodings that pass accept_hashing_forms are refused at decode_receipt ahead of cryptographic work, preserving upstream HashingDeclarationError on Error::source and moving unconsumed SingleUseWrapper inputs intact.
 /// Arrange: corrupted HashingByteInputProduct and corrupted HashingSingleUseInputProduct.
 /// Act: invoke CommitMerkle and DigestBytes64 on the corrupted products.
@@ -161,7 +161,7 @@ fn decode_receipt_refusals_preserve_upstream_source_and_recover_single_use() {
     assert_eq!(recovered_su[0].form_descriptor(), expected_su_form);
 } // decode_receipt_refusals_preserve_upstream_source_and_recover_single_use
 
-/// Covers: CR-02, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-MEMBER-REFUSAL
+/// Covers: CR-02@v2, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-MEMBER-REFUSAL@v2
 /// Contract: over-ceiling input FormBoundOutOfRange maps to Blake3BaoErrorKind::InputCeilingExceeded.
 /// Arrange: Blake3Bao HashingCallMember and ExtractVerifiedSlice with max_slice_bytes above BLAKE3_BAO_MAX_VERIFIED_SLICE_BYTES.
 /// Act: invoke ExtractVerifiedSlice with over-ceiling max_slice_bytes.

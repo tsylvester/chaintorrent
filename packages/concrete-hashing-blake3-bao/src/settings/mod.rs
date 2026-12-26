@@ -186,12 +186,6 @@ fn truncate_key_utf8(key: &str, max_bytes: usize) -> String {
 }
 
 fn refuse_non_object(actual_kind: Blake3BaoSettingsJsonKind) -> AdmitBlake3BaoSettingsReturn {
-    tracing::warn!(
-        member = HashingIdentifier::Blake3Bao.name(),
-        outcome = "refused_non_object",
-        actual_kind = actual_kind.name(),
-        "refused non-object BLAKE3/Bao settings document"
-    );
     Err(Blake3BaoSettingsError::NonObjectDocument {
         member_identifier: HashingIdentifier::Blake3Bao,
         actual_kind,
@@ -205,7 +199,7 @@ fn refuse_non_object(actual_kind: Blake3BaoSettingsJsonKind) -> AdmitBlake3BaoSe
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, BRANCH-ADMIT-EMPTY-OBJECT, BRANCH-REFUSE-NON-OBJECT-DOCUMENT, BRANCH-REFUSE-UNEXPECTED-SETTINGS-KEYS, BRANCH-REFUSE-BOUNDED-UNEXPECTED-KEYS
+/// // Covers: CR-02@v2, BRANCH-ADMIT-EMPTY-OBJECT@v2, BRANCH-REFUSE-NON-OBJECT-DOCUMENT@v2, BRANCH-REFUSE-UNEXPECTED-SETTINGS-KEYS@v2, BRANCH-REFUSE-BOUNDED-UNEXPECTED-KEYS@v2
 /// // Contract: admit_blake3_bao_settings admits {}, refuses non-object documents with NonObjectDocument, refuses small extra-key objects with exact sorted keys, and caps wide objects to MAX_UNEXPECTED_KEY_NAMES_REPORTED smallest keys.
 /// // Arrange: fieldless deps/params, {}, null, a 1-key object, and a 20-key object exceeding MAX_UNEXPECTED_KEY_NAMES_REPORTED.
 /// // Act: invoke admit_blake3_bao_settings on all four payloads.
@@ -268,11 +262,6 @@ pub fn admit_blake3_bao_settings(
 ) -> AdmitBlake3BaoSettingsReturn {
     let AdmitBlake3BaoSettingsDeps {} = *deps;
     let AdmitBlake3BaoSettingsParams {} = params;
-    let span = tracing::debug_span!(
-        "admit_blake3_bao_settings",
-        member = HashingIdentifier::Blake3Bao.name()
-    );
-    let _entered = span.enter();
 
     match payload {
         serde_json::Value::Null => refuse_non_object(Blake3BaoSettingsJsonKind::Null),
@@ -288,11 +277,6 @@ pub fn admit_blake3_bao_settings(
         }
         serde_json::Value::Object(map) => {
             if map.is_empty() {
-                tracing::debug!(
-                    member = HashingIdentifier::Blake3Bao.name(),
-                    outcome = "admitted",
-                    "admitted empty BLAKE3/Bao settings document"
-                );
                 return Ok(AdmitBlake3BaoSettingsSuccessReturn {
                     settings: Blake3BaoSettings {
                         member_identifier: HashingIdentifier::Blake3Bao,
@@ -318,14 +302,6 @@ pub fn admit_blake3_bao_settings(
                 .map(|key| truncate_key_utf8(key, MAX_UNEXPECTED_KEY_NAME_BYTES))
                 .collect();
             drop(map);
-
-            tracing::warn!(
-                member = HashingIdentifier::Blake3Bao.name(),
-                outcome = "refused_unexpected_keys",
-                total_unexpected_key_count,
-                reported_unexpected_key_count = reported_unexpected_keys.len(),
-                "refused BLAKE3/Bao settings document with unexpected keys"
-            );
 
             Err(Blake3BaoSettingsError::UnexpectedSettingsKeys {
                 member_identifier: HashingIdentifier::Blake3Bao,

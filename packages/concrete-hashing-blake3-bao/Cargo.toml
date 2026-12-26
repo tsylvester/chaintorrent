@@ -26,7 +26,6 @@ proptest = { workspace = true, optional = true }
 protocol-products = { path = "../protocol-products" }
 serde_json.workspace = true
 subtle.workspace = true
-tracing.workspace = true
 zeroize = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
@@ -35,7 +34,6 @@ criterion.workspace = true
 hashing-port = { path = "../hashing-port", features = ["test-support"] }
 proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
-telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
 
 [[bench]]
 name = "concrete"

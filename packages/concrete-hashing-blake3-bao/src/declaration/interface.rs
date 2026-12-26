@@ -170,7 +170,7 @@ pub struct Blake3BaoDeclarationParams {}
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, CR-11, BRANCH-DECLARE-BLAKE3-BAO-MEMBER
+/// // Covers: CR-02@v2, CR-11, BRANCH-DECLARE-BLAKE3-BAO-MEMBER@v2
 /// // Contract: Blake3BaoDeclarationPayload carries a pre-fold admitted Blake3BaoSettings token into blake3_bao_declaration, returning a Classical128 Blake3Bao1k HashingMemberDeclaration enforcing Option C1 exclusions.
 /// // Arrange: admit empty JSON settings {} into Blake3BaoSettings and construct Blake3BaoDeclarationDeps, Blake3BaoDeclarationParams, and Blake3BaoDeclarationPayload.
 /// // Act: call blake3_bao_declaration(&deps, params, payload).

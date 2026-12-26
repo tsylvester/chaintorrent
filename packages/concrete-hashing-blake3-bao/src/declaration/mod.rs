@@ -82,7 +82,7 @@ pub use self::mock::{
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, CR-11, BRANCH-DECLARE-BLAKE3-BAO-MEMBER
+/// // Covers: CR-02@v2, CR-11, BRANCH-DECLARE-BLAKE3-BAO-MEMBER@v2
 /// // Contract: blake3_bao_declaration turns an admitted Blake3BaoSettings token into a validated HashingMemberDeclaration for Blake3Bao/Blake3Bao1k/Classical128 enforcing Option C1 exclusions and pure deterministic replay metadata.
 /// // Arrange: admit empty JSON settings {} into Blake3BaoSettings and assemble Blake3BaoDeclarationDeps, Blake3BaoDeclarationParams, and Blake3BaoDeclarationPayload.
 /// // Act: call blake3_bao_declaration(&deps, params, payload).
@@ -151,14 +151,6 @@ pub fn blake3_bao_declaration(
     let Blake3BaoDeclarationParams {} = params;
     let member_identifier = payload.settings.member_identifier();
 
-    let span = tracing::debug_span!(
-        "blake3_bao_declaration",
-        member = member_identifier.name(),
-        commitment_scheme = BLAKE3_BAO_COMMITMENT_SCHEME_ID.name(),
-        security_tier = BLAKE3_BAO_SECURITY_TIER.name()
-    );
-    let _entered = span.enter();
-
     let declaration =
         HashingMemberDeclaration::try_new(HashingMemberDeclarationConstructorParams {
             identifier: member_identifier,
@@ -178,14 +170,6 @@ pub fn blake3_bao_declaration(
             max_xof_output_bytes: BLAKE3_BAO_MAX_XOF_OUTPUT_BYTES,
             max_secret_xof_output_bytes: BLAKE3_BAO_MAX_SECRET_XOF_OUTPUT_BYTES,
         })?;
-
-    tracing::debug!(
-        member = member_identifier.name(),
-        commitment_scheme = BLAKE3_BAO_COMMITMENT_SCHEME_ID.name(),
-        security_tier = BLAKE3_BAO_SECURITY_TIER.name(),
-        outcome = "declared",
-        "assembled static BLAKE3/Bao hashing member declaration"
-    );
 
     Ok(Blake3BaoDeclarationSuccessReturn { declaration })
 }

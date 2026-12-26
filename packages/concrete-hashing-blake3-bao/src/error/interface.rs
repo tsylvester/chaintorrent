@@ -17,7 +17,7 @@ use hashing_port::error::HashingRecoverableDisposition;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, BRANCH-CLOSED-SET-ORDER, BRANCH-CLOSED-SET-SPELLING-AND-WIRE-CODE
+/// // Covers: CR-02@v2, BRANCH-CLOSED-SET-ORDER, BRANCH-CLOSED-SET-SPELLING-AND-WIRE-CODE
 /// // Contract: Blake3BaoExclusionReason exposes strictly ascending ALL, canonical snake-case names, and nonzero wire codes 1..=3.
 /// // Arrange: Blake3BaoExclusionReason::ALL.
 /// // Act: project (name, wire_code) across ALL and collect into a BTreeSet.
@@ -90,7 +90,7 @@ pub enum Blake3BaoEngineStage {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, BRANCH-IO-KIND-INVALID-DATA, BRANCH-IO-KIND-UNEXPECTED-EOF, BRANCH-IO-KIND-INVALID-INPUT, BRANCH-IO-KIND-OTHER-INTERNAL-STREAM
+/// // Covers: CR-02@v2, BRANCH-IO-KIND-INVALID-DATA, BRANCH-IO-KIND-UNEXPECTED-EOF, BRANCH-IO-KIND-INVALID-INPUT, BRANCH-IO-KIND-OTHER-INTERNAL-STREAM
 /// // Contract: Blake3BaoEngineFailureCategory::from_io_error_kind maps InvalidData, UnexpectedEof, InvalidInput, and all other std::io::ErrorKind values into closed secret-free categories.
 /// // Arrange: InvalidData, UnexpectedEof, InvalidInput, and BrokenPipe std::io::ErrorKind values.
 /// // Act: classify each ErrorKind with Blake3BaoEngineFailureCategory::from_io_error_kind.
@@ -140,7 +140,7 @@ pub enum Blake3BaoEngineFailureCategory {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, BRANCH-ERROR-KIND-SPELLING, BRANCH-DIAGNOSTICS-DEBUG-AND-DISPLAY-SECRET-FREE
+/// // Covers: CR-02@v2, BRANCH-ERROR-KIND-SPELLING, BRANCH-DIAGNOSTICS-DEBUG-AND-DISPLAY-SECRET-FREE@v2
 /// // Contract: Blake3BaoErrorKind exposes distinct canonical kind_name spellings and secret-free Display formatting.
 /// // Arrange: OptionC1Exclusion and BaoEngine variants.
 /// // Act: inspect kind_name and format via Display.
@@ -323,7 +323,7 @@ pub struct Blake3BaoErrorParts {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, BRANCH-NEW-MEMBER-ERROR, BRANCH-INSPECT-MEMBER-ERROR-METADATA, BRANCH-ERROR-SOURCE-MEMBER-ORIGINATED-NONE, BRANCH-LIFT-INTO-HASHING-ERROR-WITH-SINGLE-USE-TRANSFER, BRANCH-EQ-MATCH
+/// // Covers: CR-02@v2, BRANCH-NEW-MEMBER-ERROR, BRANCH-INSPECT-MEMBER-ERROR-METADATA, BRANCH-ERROR-SOURCE-MEMBER-ORIGINATED-NONE, BRANCH-LIFT-INTO-HASHING-ERROR-WITH-SINGLE-USE-TRANSFER, BRANCH-EQ-MATCH
 /// // Contract: Blake3BaoError preserves metadata, reports Blake3Bao member identity, lifts into HashingError transferring unconsumed SingleUseWrapper custody while keeping downcast_member_source intact, and compares whole-value equality.
 /// // Arrange: a 4-byte secret-backed SingleUseWrapper, expected detached Blake3BaoError, and Blake3BaoErrorConstructorParams carrying VerifiedSliceRootMismatch.
 /// // Act: construct Blake3BaoError::new, inspect metadata and Error::source(), lift via into_hashing_error, downcast &Blake3BaoError, extract SingleUseWrapper inputs by move, and commit the recovered wrapper.

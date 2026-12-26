@@ -59,7 +59,7 @@ pub(super) fn make_range(
     .expect("valid HashingSliceRangeProduct")
 }
 
-/// Covers: CR-02, CR-11, E93, BRANCH-INVOKE-COMMIT-MERKLE-SUCCESS, BRANCH-INVOKE-EXTRACT-VERIFIED-SLICE-SUCCESS, BRANCH-INVOKE-VERIFY-SLICE-PROOF-SUCCESS
+/// Covers: CR-02@v2, CR-11, E93, BRANCH-INVOKE-COMMIT-MERKLE-SUCCESS@v2, BRANCH-INVOKE-EXTRACT-VERIFIED-SLICE-SUCCESS@v2, BRANCH-INVOKE-VERIFY-SLICE-PROOF-SUCCESS@v2
 /// Contract: CommitMerkle produces official BLAKE3/Bao roots zero-right-padded to 64 bytes for 0-byte, "abc", and multi-leaf payloads, supports PlaintextAbsent, and round-trips ExtractVerifiedSlice and VerifySliceProof including 0-byte root-leaf and non-leaf-aligned slices.
 /// Arrange: Blake3Bao HashingCallMember and 0-byte, "abc", and 3_000-byte payloads across Ciphertext, Sidecar, and PlaintextAbsent.
 /// Act: commit each payload, extract leaf-aligned and non-leaf-aligned slices, and verify each slice proof against its committed root.
