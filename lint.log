@@ -1,2 +1,12 @@
-    Checking identity-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-26\packages\identity-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.18s
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\canonical-codec)
+    Checking entropy-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\entropy-port)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\protocol-products)
+    Checking hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\hashing-port)
+    Checking kdf-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\kdf-port)
+    Checking lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\lattice-capability)
+    Checking kem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\kem-port)
+    Checking concrete-kdf-kmac256 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\concrete-kdf-kmac256)
+    Checking concrete-hashing-ct-merkle v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\concrete-hashing-ct-merkle)
+    Checking concrete-kem-c12-mp-cat3 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-19\packages\concrete-kem-c12-mp-cat3)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 28.12s

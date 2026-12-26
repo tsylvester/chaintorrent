@@ -1,0 +1,48 @@
+[package]
+name = "concrete-kem-c12-mp-cat3"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "boundary-wrappers/test-support",
+    "entropy-port/test-support",
+    "hashing-port/test-support",
+    "kdf-port/test-support",
+    "kem-port/test-support",
+    "lattice-capability/test-support",
+    "protocol-products/test-support",
+    "dep:proptest",
+]
+
+[dependencies]
+boundary-wrappers = { path = "../boundary-wrappers" }
+entropy-port = { path = "../entropy-port" }
+hashing-port = { path = "../hashing-port" }
+kdf-port = { path = "../kdf-port" }
+kem-port = { path = "../kem-port" }
+lattice-capability = { path = "../lattice-capability" }
+proptest = { workspace = true, optional = true }
+protocol-products = { path = "../protocol-products" }
+serde_json.workspace = true
+subtle.workspace = true
+zeroize = { workspace = true, features = ["derive"] }
+
+[dev-dependencies]
+boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
+concrete-hashing-ct-merkle = { path = "../concrete-hashing-ct-merkle", features = ["test-support"] }
+concrete-kdf-kmac256 = { path = "../concrete-kdf-kmac256", features = ["test-support"] }
+criterion.workspace = true
+entropy-port = { path = "../entropy-port", features = ["test-support"] }
+hashing-port = { path = "../hashing-port", features = ["test-support"] }
+kdf-port = { path = "../kdf-port", features = ["test-support"] }
+kem-port = { path = "../kem-port", features = ["test-support"] }
+lattice-capability = { path = "../lattice-capability", features = ["test-support"] }
+proptest.workspace = true
+protocol-products = { path = "../protocol-products", features = ["test-support"] }

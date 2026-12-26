@@ -1216,6 +1216,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "concrete-kem-c12-mp-cat3"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "concrete-hashing-ct-merkle",
+ "concrete-kdf-kmac256",
+ "criterion",
+ "entropy-port",
+ "hashing-port",
+ "kdf-port",
+ "kem-port",
+ "lattice-capability",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "subtle",
+ "zeroize",
+]
+
+[[package]]
 name = "concrete-kem-c12-mp-cat5"
 version = "0.1.0"
 dependencies = [
