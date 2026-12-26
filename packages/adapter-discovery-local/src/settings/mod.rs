@@ -69,3 +69,411 @@
 //!   Dependency: none. Outcome: returns `Err(LocalDiscoverySettingsRefusal::BackoffCeilingBelowInitialDelay { initial_millis, ceiling_millis })`.
 //! - `BRANCH-ADMIT-SETTINGS-ADMITTED`: Condition: `payload` is a bounded JSON object with zero unknown keys, valid field types, admitted `schema_version` and `interface_scope`, in-bounds `max_candidates_per_query`, `call_deadline_millis`, `retry_initial_backoff_millis`, `retry_backoff_ceiling_millis`, and `max_retry_attempts`, and `retry_backoff_ceiling_millis >= retry_initial_backoff_millis` (applying declared defaults for any omitted optional fields). Decision: constructs `LocalDiscoverySettings` bound to `DiscoveryIdentifier::Local` with all private fields validated (`XA-01`, `SW-02@v3`, `XA-10@v3`).
 //!   Dependency: `LocalDiscoverySettingsSchemaVersion::try_from_name`, `LocalInterfaceScope::try_from_name`, `DiscoveryPerSourceCandidateLimit::from_non_zero_u8` / `DiscoveryPerSourceCandidateLimit::MAX` from [`discovery_port::declaration`]. Outcome: returns `Ok(LocalDiscoverySettings)`.
+
+mod error_fmt;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admit;
+#[cfg(test)]
+mod test_proptest;
+
+use std::io::{self, Write};
+use std::num::NonZeroU8;
+
+use discovery_port::declaration::{
+    DiscoveryIdentifier, DiscoveryPerSourceCandidateLimit, MAX_CANDIDATES_PER_SOURCE_LIMIT,
+    MIN_CANDIDATES_PER_SOURCE_LIMIT, NonZeroU8PerSourceCandidateLimitParams,
+};
+use serde_json::{Map, Value};
+
+pub use self::interface::{
+    AdmitLocalDiscoverySettingsDeps, AdmitLocalDiscoverySettingsFn,
+    AdmitLocalDiscoverySettingsParams, AdmitLocalDiscoverySettingsReturn,
+    DEFAULT_CALL_DEADLINE_MILLIS, DEFAULT_MAX_CANDIDATES_PER_QUERY, DEFAULT_MAX_RETRY_ATTEMPTS,
+    DEFAULT_RETRY_BACKOFF_CEILING_MILLIS, DEFAULT_RETRY_INITIAL_BACKOFF_MILLIS,
+    LocalDiscoverySettingField, LocalDiscoverySettings, LocalDiscoverySettingsRefusal,
+    LocalDiscoverySettingsSchemaVersion, LocalInterfaceScope, MAX_CALL_DEADLINE_MILLIS,
+    MAX_MAX_RETRY_ATTEMPTS, MAX_RETRY_BACKOFF_CEILING_MILLIS, MAX_RETRY_INITIAL_BACKOFF_MILLIS,
+    MAX_SETTINGS_DOCUMENT_BYTES, MAX_SETTINGS_DOCUMENT_KEYS, MAX_SETTINGS_STRING_BYTES,
+    MIN_CALL_DEADLINE_MILLIS, MIN_MAX_RETRY_ATTEMPTS, MIN_RETRY_BACKOFF_CEILING_MILLIS,
+    MIN_RETRY_INITIAL_BACKOFF_MILLIS,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    LocalDiscoverySettingsJsonStrategy, LocalDiscoverySettingsRegressionCase,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AdmitLocalDiscoverySettingsDepsOverrides, AdmitLocalDiscoverySettingsParamsOverrides,
+    LocalDiscoverySettingsJsonOverrides, LocalDiscoverySettingsOverrides,
+    LocalDiscoverySettingsRegressionCaseOverrides, arb_malformed_local_discovery_settings_json,
+    arb_valid_local_discovery_settings_json, build_admit_local_discovery_settings_deps,
+    build_admit_local_discovery_settings_params, build_local_discovery_settings,
+    build_local_discovery_settings_regression_case, build_valid_local_discovery_settings_json,
+    local_discovery_settings_regression_cases, mock_admit_local_discovery_settings,
+};
+
+const DEFAULT_CANDIDATE_LIMIT_U8: NonZeroU8 = match NonZeroU8::new(64) {
+    Some(value) => value,
+    None => NonZeroU8::MIN,
+};
+
+impl LocalDiscoverySettings {
+    /// Constructs the canonical admitted default local-discovery settings bound to [`DiscoveryIdentifier::Local`].
+    #[must_use]
+    pub const fn defaults() -> Self {
+        Self {
+            schema_version: LocalDiscoverySettingsSchemaVersion::V1,
+            interface_scope: LocalInterfaceScope::PrivateLanInterfaces,
+            max_candidates_per_query: DiscoveryPerSourceCandidateLimit::from_non_zero_u8(
+                NonZeroU8PerSourceCandidateLimitParams {
+                    limit: DEFAULT_CANDIDATE_LIMIT_U8,
+                },
+            ),
+            call_deadline_millis: DEFAULT_CALL_DEADLINE_MILLIS,
+            retry_initial_backoff_millis: DEFAULT_RETRY_INITIAL_BACKOFF_MILLIS,
+            retry_backoff_ceiling_millis: DEFAULT_RETRY_BACKOFF_CEILING_MILLIS,
+            max_retry_attempts: DEFAULT_MAX_RETRY_ATTEMPTS,
+        }
+    }
+
+    /// Returns the fixed [`DiscoveryIdentifier::Local`] member identifier for this adapter.
+    #[must_use]
+    pub const fn member_identifier(&self) -> DiscoveryIdentifier {
+        DiscoveryIdentifier::Local
+    }
+
+    /// Returns the admitted settings schema version.
+    #[must_use]
+    pub const fn schema_version(&self) -> LocalDiscoverySettingsSchemaVersion {
+        self.schema_version
+    }
+
+    /// Returns the admitted LAN interface scope.
+    #[must_use]
+    pub const fn interface_scope(&self) -> LocalInterfaceScope {
+        self.interface_scope
+    }
+
+    /// Returns the admitted per-query candidate peer limit (`1..=256`).
+    #[must_use]
+    pub const fn max_candidates_per_query(&self) -> DiscoveryPerSourceCandidateLimit {
+        self.max_candidates_per_query
+    }
+
+    /// Returns the admitted per-query call deadline in milliseconds.
+    #[must_use]
+    pub const fn call_deadline_millis(&self) -> u64 {
+        self.call_deadline_millis
+    }
+
+    /// Returns the admitted initial exponential retry backoff in milliseconds.
+    #[must_use]
+    pub const fn retry_initial_backoff_millis(&self) -> u64 {
+        self.retry_initial_backoff_millis
+    }
+
+    /// Returns the admitted exponential retry backoff ceiling in milliseconds.
+    #[must_use]
+    pub const fn retry_backoff_ceiling_millis(&self) -> u64 {
+        self.retry_backoff_ceiling_millis
+    }
+
+    /// Returns the admitted maximum retry attempt count (`0..=8`).
+    #[must_use]
+    pub const fn max_retry_attempts(&self) -> u8 {
+        self.max_retry_attempts
+    }
+}
+
+struct SerializedByteCounter {
+    bytes: usize,
+}
+
+impl Write for SerializedByteCounter {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.bytes = self.bytes.saturating_add(buf.len());
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+fn measure_serialized_json_bytes(payload: &Value) -> usize {
+    let mut counter = SerializedByteCounter { bytes: 0 };
+    if serde_json::to_writer(&mut counter, payload).is_ok() {
+        counter.bytes
+    } else {
+        usize::MAX
+    }
+}
+
+fn extract_bounded_string(
+    map: &Map<String, Value>,
+    field: LocalDiscoverySettingField,
+) -> Result<Option<&str>, LocalDiscoverySettingsRefusal> {
+    let Some(value) = map.get(field.name()) else {
+        return Ok(None);
+    };
+    match value {
+        Value::String(text) if text.len() <= MAX_SETTINGS_STRING_BYTES => Ok(Some(text.as_str())),
+        Value::String(_)
+        | Value::Null
+        | Value::Bool(_)
+        | Value::Number(_)
+        | Value::Array(_)
+        | Value::Object(_) => Err(LocalDiscoverySettingsRefusal::InvalidFieldType { field }),
+    }
+}
+
+fn extract_u64(
+    map: &Map<String, Value>,
+    field: LocalDiscoverySettingField,
+) -> Result<Option<u64>, LocalDiscoverySettingsRefusal> {
+    let Some(value) = map.get(field.name()) else {
+        return Ok(None);
+    };
+    match value {
+        Value::Number(number) => match number.as_u64() {
+            Some(parsed) => Ok(Some(parsed)),
+            None => Err(LocalDiscoverySettingsRefusal::InvalidFieldType { field }),
+        },
+        Value::Null | Value::Bool(_) | Value::String(_) | Value::Array(_) | Value::Object(_) => {
+            Err(LocalDiscoverySettingsRefusal::InvalidFieldType { field })
+        }
+    }
+}
+
+fn admit_candidate_limit(
+    actual: u64,
+) -> Result<DiscoveryPerSourceCandidateLimit, LocalDiscoverySettingsRefusal> {
+    let min_u64 = u64::try_from(MIN_CANDIDATES_PER_SOURCE_LIMIT).unwrap_or(1);
+    let max_u64 = u64::try_from(MAX_CANDIDATES_PER_SOURCE_LIMIT).unwrap_or(256);
+    if actual < min_u64 || actual > max_u64 {
+        return Err(
+            LocalDiscoverySettingsRefusal::MaxCandidatesPerQueryOutOfBounds {
+                actual,
+                min: MIN_CANDIDATES_PER_SOURCE_LIMIT,
+                max: MAX_CANDIDATES_PER_SOURCE_LIMIT,
+            },
+        );
+    }
+    if actual == max_u64 {
+        return Ok(DiscoveryPerSourceCandidateLimit::MAX);
+    }
+    match u8::try_from(actual).ok().and_then(NonZeroU8::new) {
+        Some(limit) => Ok(DiscoveryPerSourceCandidateLimit::from_non_zero_u8(
+            NonZeroU8PerSourceCandidateLimitParams { limit },
+        )),
+        None => Err(
+            LocalDiscoverySettingsRefusal::MaxCandidatesPerQueryOutOfBounds {
+                actual,
+                min: MIN_CANDIDATES_PER_SOURCE_LIMIT,
+                max: MAX_CANDIDATES_PER_SOURCE_LIMIT,
+            },
+        ),
+    }
+}
+
+/// Pure pre-fold settings admission narrowing an untrusted `serde_json::Value` document into [`LocalDiscoverySettings`] (`XA-01`, `SW-02@v3`, `XA-10@v3`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, SW-02@v3, XA-10@v3, BRANCH-ADMIT-SETTINGS-ADMITTED
+/// // Contract: admit_local_discovery_settings admits a bounded JSON settings object and applies declared defaults for omitted fields.
+/// // Arrange: fieldless deps/params and a JSON object overriding interface_scope and max_candidates_per_query.
+/// // Act: call admit_local_discovery_settings.
+/// // Assert: returns Ok(LocalDiscoverySettings) with the overridden values and declared defaults for omitted fields.
+/// use adapter_discovery_local::settings::{
+///     AdmitLocalDiscoverySettingsDeps, AdmitLocalDiscoverySettingsParams,
+///     DEFAULT_CALL_DEADLINE_MILLIS, LocalInterfaceScope, admit_local_discovery_settings,
+/// };
+/// use discovery_port::declaration::DiscoveryIdentifier;
+/// use serde_json::json;
+///
+/// // Arrange
+/// let deps = AdmitLocalDiscoverySettingsDeps {};
+/// let params = AdmitLocalDiscoverySettingsParams {};
+/// let payload = json!({
+///     "schema_version": "v1",
+///     "interface_scope": "loopback_only",
+///     "max_candidates_per_query": 256
+/// });
+///
+/// // Act
+/// let settings = admit_local_discovery_settings(&deps, params, payload)
+///     .expect("valid settings JSON must be admitted");
+///
+/// // Assert
+/// assert_eq!(settings.member_identifier(), DiscoveryIdentifier::Local);
+/// assert_eq!(settings.interface_scope(), LocalInterfaceScope::LoopbackOnly);
+/// assert_eq!(settings.max_candidates_per_query().get(), 256);
+/// assert_eq!(settings.call_deadline_millis(), DEFAULT_CALL_DEADLINE_MILLIS);
+/// ```
+pub fn admit_local_discovery_settings(
+    deps: &AdmitLocalDiscoverySettingsDeps,
+    params: AdmitLocalDiscoverySettingsParams,
+    payload: Value,
+) -> AdmitLocalDiscoverySettingsReturn {
+    let AdmitLocalDiscoverySettingsDeps {} = *deps;
+    let AdmitLocalDiscoverySettingsParams {} = params;
+
+    let actual_bytes = measure_serialized_json_bytes(&payload);
+    if actual_bytes > MAX_SETTINGS_DOCUMENT_BYTES {
+        return Err(LocalDiscoverySettingsRefusal::DocumentExceedsSizeLimit {
+            actual_bytes,
+            max_bytes: MAX_SETTINGS_DOCUMENT_BYTES,
+        });
+    }
+
+    let map = match payload {
+        Value::Object(map) => map,
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_) => {
+            return Err(LocalDiscoverySettingsRefusal::DocumentNotObject);
+        }
+    };
+
+    if map.len() > MAX_SETTINGS_DOCUMENT_KEYS {
+        return Err(LocalDiscoverySettingsRefusal::TooManyDocumentKeys {
+            actual_keys: map.len(),
+            max_keys: MAX_SETTINGS_DOCUMENT_KEYS,
+        });
+    }
+
+    for key in map.keys() {
+        let _ = LocalDiscoverySettingField::try_from_name(key)?;
+    }
+
+    let raw_schema_version =
+        extract_bounded_string(&map, LocalDiscoverySettingField::SchemaVersion)?;
+    let raw_interface_scope =
+        extract_bounded_string(&map, LocalDiscoverySettingField::InterfaceScope)?;
+    let raw_max_candidates = extract_u64(&map, LocalDiscoverySettingField::MaxCandidatesPerQuery)?;
+    let raw_call_deadline = extract_u64(&map, LocalDiscoverySettingField::CallDeadlineMillis)?;
+    let raw_initial_backoff =
+        extract_u64(&map, LocalDiscoverySettingField::RetryInitialBackoffMillis)?;
+    let raw_backoff_ceiling =
+        extract_u64(&map, LocalDiscoverySettingField::RetryBackoffCeilingMillis)?;
+    let raw_max_retry_attempts = extract_u64(&map, LocalDiscoverySettingField::MaxRetryAttempts)?;
+
+    let defaults = LocalDiscoverySettings::defaults();
+
+    let schema_version = match raw_schema_version {
+        Some(text) => LocalDiscoverySettingsSchemaVersion::try_from_name(text)?,
+        None => defaults.schema_version,
+    };
+
+    let interface_scope = match raw_interface_scope {
+        Some(text) => LocalInterfaceScope::try_from_name(text)?,
+        None => defaults.interface_scope,
+    };
+
+    let max_candidates_per_query = match raw_max_candidates {
+        Some(actual) => admit_candidate_limit(actual)?,
+        None => defaults.max_candidates_per_query,
+    };
+
+    let call_deadline_millis = match raw_call_deadline {
+        Some(actual_millis) => {
+            if !(MIN_CALL_DEADLINE_MILLIS..=MAX_CALL_DEADLINE_MILLIS).contains(&actual_millis) {
+                return Err(LocalDiscoverySettingsRefusal::CallDeadlineOutOfBounds {
+                    actual_millis,
+                    min_millis: MIN_CALL_DEADLINE_MILLIS,
+                    max_millis: MAX_CALL_DEADLINE_MILLIS,
+                });
+            }
+            actual_millis
+        }
+        None => defaults.call_deadline_millis,
+    };
+
+    let retry_initial_backoff_millis = match raw_initial_backoff {
+        Some(actual_millis) => {
+            if !(MIN_RETRY_INITIAL_BACKOFF_MILLIS..=MAX_RETRY_INITIAL_BACKOFF_MILLIS)
+                .contains(&actual_millis)
+            {
+                return Err(
+                    LocalDiscoverySettingsRefusal::RetryInitialBackoffOutOfBounds {
+                        actual_millis,
+                        min_millis: MIN_RETRY_INITIAL_BACKOFF_MILLIS,
+                        max_millis: MAX_RETRY_INITIAL_BACKOFF_MILLIS,
+                    },
+                );
+            }
+            actual_millis
+        }
+        None => defaults.retry_initial_backoff_millis,
+    };
+
+    let retry_backoff_ceiling_millis = match raw_backoff_ceiling {
+        Some(actual_millis) => {
+            if !(MIN_RETRY_BACKOFF_CEILING_MILLIS..=MAX_RETRY_BACKOFF_CEILING_MILLIS)
+                .contains(&actual_millis)
+            {
+                return Err(
+                    LocalDiscoverySettingsRefusal::RetryBackoffCeilingOutOfBounds {
+                        actual_millis,
+                        min_millis: MIN_RETRY_BACKOFF_CEILING_MILLIS,
+                        max_millis: MAX_RETRY_BACKOFF_CEILING_MILLIS,
+                    },
+                );
+            }
+            actual_millis
+        }
+        None => defaults.retry_backoff_ceiling_millis,
+    };
+
+    let max_retry_attempts = match raw_max_retry_attempts {
+        Some(actual) => {
+            let min_u64 = u64::from(MIN_MAX_RETRY_ATTEMPTS);
+            let max_u64 = u64::from(MAX_MAX_RETRY_ATTEMPTS);
+            if !(min_u64..=max_u64).contains(&actual) {
+                return Err(LocalDiscoverySettingsRefusal::MaxRetryAttemptsOutOfBounds {
+                    actual,
+                    min: MIN_MAX_RETRY_ATTEMPTS,
+                    max: MAX_MAX_RETRY_ATTEMPTS,
+                });
+            }
+            match u8::try_from(actual) {
+                Ok(attempts) => attempts,
+                Err(_) => {
+                    return Err(LocalDiscoverySettingsRefusal::MaxRetryAttemptsOutOfBounds {
+                        actual,
+                        min: MIN_MAX_RETRY_ATTEMPTS,
+                        max: MAX_MAX_RETRY_ATTEMPTS,
+                    });
+                }
+            }
+        }
+        None => defaults.max_retry_attempts,
+    };
+
+    if retry_backoff_ceiling_millis < retry_initial_backoff_millis {
+        return Err(
+            LocalDiscoverySettingsRefusal::BackoffCeilingBelowInitialDelay {
+                initial_millis: retry_initial_backoff_millis,
+                ceiling_millis: retry_backoff_ceiling_millis,
+            },
+        );
+    }
+
+    Ok(LocalDiscoverySettings {
+        schema_version,
+        interface_scope,
+        max_candidates_per_query,
+        call_deadline_millis,
+        retry_initial_backoff_millis,
+        retry_backoff_ceiling_millis,
+        max_retry_attempts,
+    })
+}
