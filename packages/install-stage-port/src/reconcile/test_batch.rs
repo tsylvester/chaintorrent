@@ -50,7 +50,7 @@ use super::test_harness::{
     poll_ready, sample_alternate_custody_form, seed_in_flight_stage,
 };
 
-/// Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-RECONCILE-LAPSED-BATCH-SCAN-FAILED@v3, BRANCH-RECONCILE-LAPSED-BATCH-UNEXPECTED-RESPONSE@v3, BRANCH-RECONCILE-LAPSED-BATCH-EMPTY@v3
+/// Covers: XA-03@v4, SI-15@v4, IC-07@v4, BRANCH-RECONCILE-LAPSED-BATCH-SCAN-FAILED@v3, BRANCH-RECONCILE-LAPSED-BATCH-UNEXPECTED-RESPONSE@v3, BRANCH-RECONCILE-LAPSED-BATCH-EMPTY@v3
 /// Contract: LapsedBatch propagates store scan errors intact (preserving opaque store member source downcasting), fails closed on mismatched store output variants, and completes cleanly on an empty batch with next_cursor=None.
 /// Arrange: scripted store ports returning (1) opaque SampleIdempotencyMemberError, (2) wrong StageLeaseRenewed variant, and (3) real IdempotencyStorePortSubstitute with zero lapsed records.
 /// Act: invoke reconcile_install_stage in LapsedBatch mode against each store.
@@ -186,7 +186,7 @@ fn lapsed_batch_handles_scan_failure_unexpected_variant_and_empty_page() {
     assert_eq!(stage_port.invocation_count(), 0_usize);
 } // lapsed_batch_handles_scan_failure_unexpected_variant_and_empty_page
 
-/// Covers: XA-03@v3, SI-14@v3, SI-15@v3, IC-07@v3, BRANCH-RECONCILE-LAPSED-BATCH-UNEXPECTED-SAGA-RECORD@v3, BRANCH-RECONCILE-LAPSED-BATCH-DISALLOWED-SCOPE@v3, BRANCH-RECONCILE-LAPSED-BATCH-CUSTODY-MISMATCH@v3
+/// Covers: XA-03@v4, SI-14@v3, SI-15@v4, IC-07@v4, BRANCH-RECONCILE-LAPSED-BATCH-UNEXPECTED-SAGA-RECORD@v3, BRANCH-RECONCILE-LAPSED-BATCH-DISALLOWED-SCOPE@v3, BRANCH-RECONCILE-LAPSED-BATCH-CUSTODY-MISMATCH@v3
 /// Contract: LapsedBatch classifies rogue SagaRun entries, disallowed execution scopes, and mismatched custody summaries as EscalationNeeded without invoking ResumeStageByKey or IInstallStagePort, and continues processing remaining entries in the same page.
 /// Arrange: a scripted ListLapsedRecords page containing four entries: (1) LapsedRecordEntry::SagaRun, (2) StageLease with SagaRun key, (3) StageLease with disallowed InnerFamilyCall scope, and (4) StageLease with mismatched custody slot summary.
 /// Act: invoke reconcile_install_stage in LapsedBatch mode.
@@ -354,7 +354,7 @@ fn lapsed_batch_escalates_corrupted_saga_disallowed_scope_and_custody_mismatch_w
     );
 } // lapsed_batch_escalates_corrupted_saga_disallowed_scope_and_custody_mismatch_without_blocking
 
-/// Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-RECONCILE-STAGE-OK-SETTLED-OUTPUT@v3
+/// Covers: XA-03@v4, SI-15@v4, IC-07@v4, BRANCH-RECONCILE-STAGE-OK-SETTLED-OUTPUT@v3
 /// Contract: LapsedBatch paginates deterministically across multiple lapsed records using next_cursor against IdempotencyStorePortSubstitute with virtual-clock advancement and reconciles every page.
 /// Arrange: two in-flight CleanInstall leases seeded into IdempotencyStorePortSubstitute with OnboardingSecret custody, virtual clock advanced past checkpoint_lease_ttl_millis, and batch_limit=1.
 /// Act: run page 1 (resume_after_key=None) and page 2 (resume_after_key=page1.next_cursor).

@@ -354,7 +354,7 @@ async fn execute_reconcile(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-RECONCILE-UNSELECTED-MEMBER@v3
+/// // Covers: XA-03@v4, SI-15@v4, IC-07@v4, BRANCH-RECONCILE-UNSELECTED-MEMBER@v3
 /// // Contract: reconcile_install_stage refuses unselected members ahead of store or port dispatch and returns a Send future.
 /// // Arrange: empty InstallStageReconcileDeps alongside valid params and a SingleKey payload.
 /// // Act: call reconcile_install_stage and poll the returned Send future to completion.

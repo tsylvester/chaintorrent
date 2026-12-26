@@ -65,7 +65,7 @@ pub enum InstallStageReconcileMode {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-RECONCILE-IDENTIFIER-NAMES@v2, BRANCH-DISPOSITION-SETTLED-PREDICATE, BRANCH-DISPOSITION-ESCALATION-PREDICATE
+/// // Covers: XA-03@v4, SI-15@v4, IC-07@v4, BRANCH-CLOSED-SET-ORDER, BRANCH-RECONCILE-IDENTIFIER-NAMES@v3, BRANCH-DISPOSITION-SETTLED-PREDICATE, BRANCH-DISPOSITION-ESCALATION-PREDICATE
 /// // Contract: InstallStageReconcileDisposition::ALL ranks variants in strictly ascending Ord order, exposes canonical snake-case names, classifies settled variants via is_settled, and flags EscalationNeeded alone via requires_operator_escalation.
 /// // Arrange: InstallStageReconcileDisposition::ReconciledOutput and InstallStageReconcileDisposition::EscalationNeeded.
 /// // Act: inspect name(), is_settled(), and requires_operator_escalation() on both variants and verify ALL length.
@@ -110,7 +110,7 @@ pub enum InstallStageReconcileDisposition {
     FencingSuperseded,
     /// No durable record existed for the targeted execution key (`"record_absent"`).
     RecordAbsent,
-    /// Stage reported a pre-effect or ambiguous in-flight failure; record remains unsettled for retry (`"retryable_failure"`).
+    /// Stage reported a pre-effect failure; record remains unsettled for retry (`"retryable_failure"`).
     RetryableFailure,
     /// Unresolvable divergence, conformance breach, or protocol error requiring operator escalation (`"escalation_needed"`).
     EscalationNeeded,
@@ -162,6 +162,8 @@ pub enum InstallStageEscalationKind {
     StageValueRefusal,
     /// Stage port returned an unresolvable `SettledPostEffectFailure` (`"stage_post_effect_failure"`).
     StagePostEffectFailure,
+    /// Stage port returned an unresolvable `AmbiguousInFlightFailure` (`"stage_ambiguous_in_flight_failure"`).
+    StageAmbiguousInFlightFailure,
     /// Store returned an unexpected protocol or opaque member error during per-entry reconciliation (`"store_protocol_error"`).
     StoreProtocolError,
 }
@@ -318,7 +320,7 @@ pub struct RecordAbsentEntry {
     pub stage_key: ExecutionStageIdempotencyKey,
 }
 
-/// Move-only per-record entry for a retryable pre-effect or ambiguous in-flight stage failure leaving custody unsettled (`XA-03`, `SI-15`, `IC-07`).
+/// Move-only per-record entry for a retryable pre-effect stage failure leaving custody unsettled (`XA-03`, `SI-15`, `IC-07`).
 #[derive(PartialEq, Eq)]
 pub struct RetryableFailureEntry {
     /// Narrowed execution key that remains unsettled for retry after lease lapse.
@@ -382,6 +384,11 @@ pub enum InstallStageEscalationReason {
     /// Stage port returned an unresolvable `SettledPostEffectFailure` preserving opaque member-source downcasting.
     StagePostEffectFailure {
         /// Unmodified [`InstallStageError`] with `SettledPostEffectFailure` disposition.
+        source: Box<InstallStageError>,
+    },
+    /// Stage port returned an unresolvable `AmbiguousInFlightFailure` preserving opaque member-source downcasting.
+    StageAmbiguousInFlightFailure {
+        /// Unmodified [`InstallStageError`] with `AmbiguousInFlightFailure` disposition.
         source: Box<InstallStageError>,
     },
     /// Store returned an unexpected protocol or member error during `ResumeStageByKey` or `SettleStageOutcome`.
@@ -451,7 +458,7 @@ pub struct InstallStageReconcileOutcome {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-RECONCILE-ERROR-ACCESSORS-AND-SOURCE, BRANCH-DIAGNOSTICS-SECRET-FREE
+/// // Covers: XA-03@v4, SI-15@v4, IC-07@v4, BRANCH-RECONCILE-ERROR-ACCESSORS-AND-SOURCE, BRANCH-DIAGNOSTICS-SECRET-FREE
 /// // Contract: InstallStageReconcileError exposes canonical snake-case kind_name, delegates std::error::Error::source on CompositionRefused, and formats secret-free Display text.
 /// // Arrange: CompositionRefused(CacheOnlyForbidsOnboardingSecret) and ZeroCallTimestamp errors.
 /// // Act: inspect kind_name(), composition_refusal(), Error::source(), and Display formatting.

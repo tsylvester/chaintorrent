@@ -1,4 +1,4 @@
-//! Unit tests covering `IInstallStagePort::invoke` error dispositions (live lease, retryable pre-effect/ambiguous, key-payload mismatch, value refusal, and post-effect failure with opaque member-source downcasting) and `Send` future compensation reconciliation for [`super`].
+//! Unit tests covering `IInstallStagePort::invoke` error dispositions (live lease, retryable pre-effect, ambiguous in-flight escalation, key-payload mismatch, value refusal, and post-effect failure with opaque member-source downcasting) and `Send` future compensation reconciliation for [`super`].
 
 #![allow(clippy::expect_used)]
 
@@ -98,11 +98,11 @@ fn run_stage_error_case(
     (outcome, store.observed_operations(), key, token2)
 }
 
-/// Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-RECONCILE-STAGE-ERR-LIVE-LEASE@v3, BRANCH-RECONCILE-STAGE-ERR-RETRYABLE@v3
-/// Contract: stage LiveLeaseConflict maps to LiveLeaseSkipped with None token/expiry, while PreEffectFailure and AmbiguousInFlightFailure leave custody unsettled and surface RetryableFailure preserving opaque member-source downcasting.
+/// Covers: XA-03@v4, SI-15@v4, IC-07@v4, BRANCH-RECONCILE-STAGE-ERR-LIVE-LEASE@v3, BRANCH-RECONCILE-STAGE-ERR-RETRYABLE@v4, BRANCH-RECONCILE-STAGE-ERR-AMBIGUOUS-IN-FLIGHT
+/// Contract: stage LiveLeaseConflict maps to LiveLeaseSkipped with None token/expiry, PreEffectFailure leaves custody unsettled and surfaces RetryableFailure, and AmbiguousInFlightFailure leaves custody unsettled and surfaces EscalationNeeded(StageAmbiguousInFlightFailure) — both preserving opaque member-source downcasting.
 /// Arrange: three scripted stage errors: LiveLeaseConflict, PreEffectFailure(TestInstallStageMemberError), and AmbiguousInFlightFailure(TestInstallStageMemberError).
 /// Act: run reconcile_install_stage on each stage error.
-/// Assert: LiveLeaseConflict yields LiveLeaseSkipped(None, None), both retryable errors yield RetryableFailure with exact downcastable TestInstallStageMemberError, and SettleStageOutcome is never invoked.
+/// Assert: LiveLeaseConflict yields LiveLeaseSkipped(None, None), PreEffectFailure yields RetryableFailure, AmbiguousInFlightFailure yields EscalationNeeded(StageAmbiguousInFlightFailure), both preserve exact downcastable TestInstallStageMemberError, and SettleStageOutcome is never invoked.
 #[test]
 fn stage_live_lease_and_retryable_errors_skip_settlement_and_preserve_member_source() {
     // Arrange
@@ -194,38 +194,40 @@ fn stage_live_lease_and_retryable_errors_skip_settlement_and_preserve_member_sou
             .cloned(),
         Some(pre_member)
     );
-    let expected_amb_err = InstallStageError::ambiguous_in_flight_member(
-        build_install_stage_post_effect_member_error_params(
-            InstallStagePostEffectMemberErrorParamsOverrides {
-                member_source: Some(Box::new(amb_member.clone())),
-                operation: Some(Some(InstallOperationKind::CleanInstall)),
-                checkpoint: Some(None),
-            },
-        ),
-    );
+    let expected_amb_reason = InstallStageEscalationReason::StageAmbiguousInFlightFailure {
+        source: Box::new(InstallStageError::ambiguous_in_flight_member(
+            build_install_stage_post_effect_member_error_params(
+                InstallStagePostEffectMemberErrorParamsOverrides {
+                    member_source: Some(Box::new(amb_member.clone())),
+                    operation: Some(Some(InstallOperationKind::CleanInstall)),
+                    checkpoint: Some(None),
+                },
+            ),
+        )),
+    };
     assert_eq!(
         amb_out.entries,
-        vec![InstallStageReconcileEntryOutcome::RetryableFailure(
-            Box::new(build_retryable_failure_entry(
-                RetryableFailureEntryOverrides {
-                    stage_key: Some(amb_key),
-                    previous_lapsed_token: Some(FencingToken::initial()),
-                    reclaimed_fencing_token: Some(amb_tok),
-                    stage_error: Some(expected_amb_err),
+        vec![InstallStageReconcileEntryOutcome::EscalationNeeded(
+            Box::new(build_escalation_needed_entry(
+                EscalationNeededEntryOverrides {
+                    stage_key: Some(amb_key.into_stage_idempotency_key()),
+                    reclaimed_fencing_token: Some(Some(amb_tok)),
+                    reason: Some(expected_amb_reason),
                 }
             ))
         )]
     );
     assert_eq!(
-        expect_retryable_failure(&amb_out.entries[0])
-            .stage_error
-            .downcast_member_source_ref::<TestInstallStageMemberError>()
+        expect_escalation(&amb_out.entries[0])
+            .reason
+            .install_stage_error()
+            .and_then(InstallStageError::downcast_member_source_ref::<TestInstallStageMemberError>)
             .cloned(),
         Some(amb_member)
     );
 } // stage_live_lease_and_retryable_errors_skip_settlement_and_preserve_member_source
 
-/// Covers: XA-03@v3, SI-08@v3, SI-14@v3, SI-17@v3, SI-18@v3, IC-07@v3, BRANCH-RECONCILE-STAGE-ERR-KEY-PAYLOAD-MISMATCH@v3, BRANCH-RECONCILE-STAGE-ERR-VALUE-REFUSAL@v3, BRANCH-RECONCILE-STAGE-ERR-POST-EFFECT-FAILURE@v3
+/// Covers: XA-03@v4, SI-08@v3, SI-14@v3, SI-17@v3, SI-18@v3, IC-07@v4, BRANCH-RECONCILE-STAGE-ERR-KEY-PAYLOAD-MISMATCH@v3, BRANCH-RECONCILE-STAGE-ERR-VALUE-REFUSAL@v3, BRANCH-RECONCILE-STAGE-ERR-POST-EFFECT-FAILURE@v3
 /// Contract: stage KeyPayloadMismatch escalates KeyPayloadMismatch, ValueRefusal escalates StageValueRefusal preserving opaque member downcasting, and SettledPostEffectFailure (both MemberSource and mismatched-token ReplayedFailure) escalates StagePostEffectFailure without settling.
 /// Arrange: four stage errors covering KeyPayloadMismatch, ValueRefusal(TestInstallStageMemberError), SettledPostEffectFailure(TestInstallStageMemberError), and ReplayedFailure carrying a stale fencing token (token 1 instead of reclaimed token 2).
 /// Act: run reconcile_install_stage on all four stage errors.
@@ -415,7 +417,7 @@ fn stage_key_mismatch_value_refusal_and_post_effect_errors_escalate_intact() {
     );
 } // stage_key_mismatch_value_refusal_and_post_effect_errors_escalate_intact
 
-/// Covers: XA-03@v3, SI-08@v3, SI-15@v3, SI-17@v3, SI-18@v3, IC-07@v3, BRANCH-RECONCILE-STAGE-OK-SETTLED-OUTPUT@v3
+/// Covers: XA-03@v4, SI-08@v3, SI-15@v4, SI-17@v3, SI-18@v3, IC-07@v4, BRANCH-RECONCILE-STAGE-OK-SETTLED-OUTPUT@v3
 /// Contract: reconcile_install_stage returns a Send future across .await and admits SagaCompensation keys on Compensable stages with zero custody slots.
 /// Arrange: IdempotencyStorePortSubstitute seeded with a lapsed SagaCompensation key (zero custody slots) under a Compensable CleanInstall plan.
 /// Act: assert the returned future implements Send, advance the virtual clock past checkpoint_lease_ttl_millis, and reconcile the SagaCompensation key.

@@ -75,8 +75,8 @@ impl IInstallStagePort for OpaqueSentinelStagePort {
     }
 }
 
-/// Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-RECONCILE-ERROR-ACCESSORS-AND-SOURCE, BRANCH-ESCALATION-REASON-ERROR-ACCESSORS
-/// Contract: InstallStageReconcileError exposes canonical kind_name, typed composition_refusal/idempotency_store_error accessors, and Error::source() delegation preserving opaque store member downcasting; InstallStageEscalationReason exposes install_stage_error and idempotency_store_error preserving opaque downcasting.
+/// Covers: XA-03@v4, SI-15@v4, IC-07@v4, BRANCH-RECONCILE-ERROR-ACCESSORS-AND-SOURCE, BRANCH-ESCALATION-REASON-ERROR-ACCESSORS@v2
+/// Contract: InstallStageReconcileError exposes canonical kind_name, typed composition_refusal/idempotency_store_error accessors, and Error::source() delegation preserving opaque store member downcasting; InstallStageEscalationReason exposes install_stage_error (on StageValueRefusal, StagePostEffectFailure, and StageAmbiguousInFlightFailure) and idempotency_store_error preserving opaque downcasting.
 /// Arrange: all ten InstallStageReconcileError variants (with opaque SampleIdempotencyMemberError in LapsedBatchScanFailed) and InstallStageEscalationReason variants with opaque TestInstallStageMemberError and SampleIdempotencyMemberError.
 /// Act: inspect kind_name(), composition_refusal(), idempotency_store_error(), Error::source(), install_stage_error(), and downcast_member_source(_ref).
 /// Assert: all ten kind_names are distinct snake-case spellings, source() returns Some solely on CompositionRefused and LapsedBatchScanFailed, and opaque member errors downcast cleanly to exact values.
@@ -93,6 +93,15 @@ fn reconcile_error_and_escalation_reason_accessors_preserve_opaque_sources() {
     );
     let stage_member_err = build_test_install_stage_member_error(Default::default());
     let stage_post_err = InstallStageError::settled_post_effect_member(
+        build_install_stage_post_effect_member_error_params(
+            InstallStagePostEffectMemberErrorParamsOverrides {
+                member_source: Some(Box::new(stage_member_err.clone())),
+                operation: Some(Some(InstallOperationKind::CleanInstall)),
+                checkpoint: Some(None),
+            },
+        ),
+    );
+    let stage_amb_err = InstallStageError::ambiguous_in_flight_member(
         build_install_stage_post_effect_member_error_params(
             InstallStagePostEffectMemberErrorParamsOverrides {
                 member_source: Some(Box::new(stage_member_err.clone())),
@@ -141,6 +150,9 @@ fn reconcile_error_and_escalation_reason_accessors_preserve_opaque_sources() {
     let stage_reason = InstallStageEscalationReason::StagePostEffectFailure {
         source: Box::new(stage_post_err),
     };
+    let amb_reason = InstallStageEscalationReason::StageAmbiguousInFlightFailure {
+        source: Box::new(stage_amb_err),
+    };
     let store_reason = InstallStageEscalationReason::StoreProtocolError {
         operation: IdempotencyStoreOperationKind::SettleStageOutcome,
         source: Box::new(IdempotencyStoreError::from_pre_custody_member(
@@ -167,6 +179,10 @@ fn reconcile_error_and_escalation_reason_accessors_preserve_opaque_sources() {
         .and_then(IdempotencyStoreError::downcast_member_source::<SampleIdempotencyMemberError>)
         .cloned();
     let stage_downcast = stage_reason
+        .install_stage_error()
+        .and_then(InstallStageError::downcast_member_source_ref::<TestInstallStageMemberError>)
+        .cloned();
+    let amb_downcast = amb_reason
         .install_stage_error()
         .and_then(InstallStageError::downcast_member_source_ref::<TestInstallStageMemberError>)
         .cloned();
@@ -202,15 +218,17 @@ fn reconcile_error_and_escalation_reason_accessors_preserve_opaque_sources() {
         Some(&InstallStageCompositionRefusal::CacheOnlyForbidsOnboardingSecret)
     );
     assert_eq!(scan_downcast, Some(store_member_err.clone()));
-    assert_eq!(stage_downcast, Some(stage_member_err));
+    assert_eq!(stage_downcast, Some(stage_member_err.clone()));
+    assert_eq!(amb_downcast, Some(stage_member_err));
     assert_eq!(reason_store_downcast, Some(store_member_err));
     assert!(stage_reason.idempotency_store_error().is_none());
+    assert!(amb_reason.idempotency_store_error().is_none());
     assert!(store_reason.install_stage_error().is_none());
     assert!(key_reason.install_stage_error().is_none());
     assert!(key_reason.idempotency_store_error().is_none());
 } // reconcile_error_and_escalation_reason_accessors_preserve_opaque_sources
 
-/// Covers: XA-03@v3, SI-14@v3, IC-07@v3, BRANCH-DIAGNOSTICS-SECRET-FREE
+/// Covers: XA-03@v4, SI-14@v3, IC-07@v4, BRANCH-DIAGNOSTICS-SECRET-FREE
 /// Contract: Debug and Display across reconcile deps, registered member, outcomes, entries, escalation reasons, and reconcile errors render only declarations, closed names, and form-descriptor summaries without leaking private port state or raw secret bytes.
 /// Arrange: an OpaqueSentinelStagePort carrying a private sentinel string and a ReconciledFailureEntry carrying a RecoveredSingleUseInputs wrapper holding raw ASCII secret sentinel bytes (0x5A='Z').
 /// Act: format registered member, deps, outcome, entry, escalation reason, and reconcile error via Debug and Display.
@@ -290,6 +308,19 @@ fn diagnostics_format_metadata_and_form_descriptors_without_secret_leakage() {
             check: InstallStageOutputConformanceFailure::NonPublicMultiUseOutputSlot,
         }
     );
+    let amb_reason_fmt = InstallStageEscalationReason::StageAmbiguousInFlightFailure {
+        source: Box::new(InstallStageError::ambiguous_in_flight_member(
+            build_install_stage_post_effect_member_error_params(
+                InstallStagePostEffectMemberErrorParamsOverrides {
+                    operation: Some(Some(InstallOperationKind::CleanInstall)),
+                    checkpoint: Some(None),
+                    ..Default::default()
+                },
+            ),
+        )),
+    };
+    let amb_reason_dbg = format!("{amb_reason_fmt:?}");
+    let amb_reason_disp = format!("{amb_reason_fmt}");
 
     // Assert
     assert!(member_dbg.contains("InstallStageReconcileRegisteredMember"));
@@ -304,9 +335,12 @@ fn diagnostics_format_metadata_and_form_descriptors_without_secret_leakage() {
     assert!(err_disp.contains("lease_ttl_mismatch"));
     assert!(reason_disp.contains("output_conformance_rejected"));
     assert!(reason_disp.contains("non_public_multi_use_output_slot"));
+    assert!(amb_reason_dbg.contains("StageAmbiguousInFlightFailure"));
+    assert!(amb_reason_dbg.contains("stage_ambiguous_in_flight_failure"));
+    assert!(amb_reason_disp.contains("stage_ambiguous_in_flight_failure"));
 } // diagnostics_format_metadata_and_form_descriptors_without_secret_leakage
 
-/// Covers: XA-03@v3, SI-15@v3, IC-07@v3, BRANCH-MOCK-RECONCILE-INSTALL-STAGE
+/// Covers: XA-03@v4, SI-15@v4, IC-07@v4, BRANCH-MOCK-RECONCILE-INSTALL-STAGE
 /// Contract: mock_reconcile_install_stage implements ReconcileInstallStageFn with zero extra arguments and returns a boxed ready Send future yielding Ok(InstallStageReconcileOutcome) aligned with params and payload.
 /// Arrange: default deps, custom params selecting SignedAtomicUpdate and custom namespace, and LapsedBatch payload.
 /// Act: invoke mock_reconcile_install_stage through ReconcileInstallStageFn and poll to completion.

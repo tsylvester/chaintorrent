@@ -109,6 +109,11 @@ impl Debug for InstallStageEscalationReason {
                 .field("kind", &self.kind().name())
                 .field("source", source)
                 .finish(),
+            Self::StageAmbiguousInFlightFailure { source } => f
+                .debug_struct("StageAmbiguousInFlightFailure")
+                .field("kind", &self.kind().name())
+                .field("source", source)
+                .finish(),
             Self::StoreProtocolError { operation, source } => f
                 .debug_struct("StoreProtocolError")
                 .field("kind", &self.kind().name())
@@ -177,6 +182,9 @@ impl Display for InstallStageEscalationReason {
                 write!(f, "{}: {source}", self.kind().name())
             }
             Self::StagePostEffectFailure { source } => {
+                write!(f, "{}: {source}", self.kind().name())
+            }
+            Self::StageAmbiguousInFlightFailure { source } => {
                 write!(f, "{}: {source}", self.kind().name())
             }
             Self::StoreProtocolError { operation, source } => {

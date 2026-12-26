@@ -413,13 +413,21 @@ pub(super) async fn handle_stage_error(
     }
 
     match stage_error.disposition() {
-        InstallStageDisposition::PreEffectFailure
-        | InstallStageDisposition::AmbiguousInFlightFailure => Ok(
+        InstallStageDisposition::PreEffectFailure => Ok(
             InstallStageReconcileEntryOutcome::RetryableFailure(Box::new(RetryableFailureEntry {
                 stage_key: execution_key,
                 previous_lapsed_token: resumed.previous_lapsed_token,
                 reclaimed_fencing_token: reclaimed_token,
                 stage_error,
+            })),
+        ),
+        InstallStageDisposition::AmbiguousInFlightFailure => Ok(
+            InstallStageReconcileEntryOutcome::EscalationNeeded(Box::new(EscalationNeededEntry {
+                stage_key,
+                reclaimed_fencing_token: Some(reclaimed_token),
+                reason: InstallStageEscalationReason::StageAmbiguousInFlightFailure {
+                    source: Box::new(stage_error),
+                },
             })),
         ),
         InstallStageDisposition::ValueRefusal => Ok(

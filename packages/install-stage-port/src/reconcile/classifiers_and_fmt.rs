@@ -127,7 +127,7 @@ impl InstallStageOutputConformanceFailure {
 
 impl InstallStageEscalationKind {
     /// Complete closed member set in strictly ascending derived `Ord` order.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::KeyPayloadMismatch,
         Self::UnexpectedSagaRunRecord,
         Self::ExecutionScopeDisallowed,
@@ -136,6 +136,7 @@ impl InstallStageEscalationKind {
         Self::OutputConformanceRejected,
         Self::StageValueRefusal,
         Self::StagePostEffectFailure,
+        Self::StageAmbiguousInFlightFailure,
         Self::StoreProtocolError,
     ];
 
@@ -151,6 +152,7 @@ impl InstallStageEscalationKind {
             Self::OutputConformanceRejected => "output_conformance_rejected",
             Self::StageValueRefusal => "stage_value_refusal",
             Self::StagePostEffectFailure => "stage_post_effect_failure",
+            Self::StageAmbiguousInFlightFailure => "stage_ambiguous_in_flight_failure",
             Self::StoreProtocolError => "store_protocol_error",
         }
     }
@@ -190,17 +192,20 @@ impl InstallStageEscalationReason {
             Self::StagePostEffectFailure { .. } => {
                 InstallStageEscalationKind::StagePostEffectFailure
             }
+            Self::StageAmbiguousInFlightFailure { .. } => {
+                InstallStageEscalationKind::StageAmbiguousInFlightFailure
+            }
             Self::StoreProtocolError { .. } => InstallStageEscalationKind::StoreProtocolError,
         }
     }
 
-    /// Borrows the inner [`InstallStageError`] on `StageValueRefusal` and `StagePostEffectFailure`, preserving opaque member-source downcasting.
+    /// Borrows the inner [`InstallStageError`] on `StageValueRefusal`, `StagePostEffectFailure`, and `StageAmbiguousInFlightFailure`, preserving opaque member-source downcasting.
     #[must_use]
     pub fn install_stage_error(&self) -> Option<&InstallStageError> {
         match self {
-            Self::StageValueRefusal { source } | Self::StagePostEffectFailure { source } => {
-                Some(source.as_ref())
-            }
+            Self::StageValueRefusal { source }
+            | Self::StagePostEffectFailure { source }
+            | Self::StageAmbiguousInFlightFailure { source } => Some(source.as_ref()),
             Self::KeyPayloadMismatch { .. }
             | Self::UnexpectedSagaRunRecord { .. }
             | Self::ExecutionScopeDisallowed { .. }
@@ -223,7 +228,8 @@ impl InstallStageEscalationReason {
             | Self::NonMonotonicFencingToken { .. }
             | Self::OutputConformanceRejected { .. }
             | Self::StageValueRefusal { .. }
-            | Self::StagePostEffectFailure { .. } => None,
+            | Self::StagePostEffectFailure { .. }
+            | Self::StageAmbiguousInFlightFailure { .. } => None,
         }
     }
 }

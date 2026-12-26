@@ -39,7 +39,7 @@ use super::test_harness::{
     make_reconcile_deps, make_resume_reclaimed_response, make_store_deps, poll_ready,
 };
 
-/// Covers: XA-03@v3, SI-14@v3, SI-15@v3, IC-07@v3, BRANCH-RECONCILE-RESUME-STORE-ERROR-OR-UNEXPECTED-VARIANT@v3, BRANCH-RECONCILE-RESUME-NON-MONOTONIC-TOKEN@v3, BRANCH-RECONCILE-RESUME-CUSTODY-MISMATCH@v3
+/// Covers: XA-03@v4, SI-14@v3, SI-15@v4, IC-07@v4, BRANCH-RECONCILE-RESUME-STORE-ERROR-OR-UNEXPECTED-VARIANT@v3, BRANCH-RECONCILE-RESUME-NON-MONOTONIC-TOKEN@v3, BRANCH-RECONCILE-RESUME-CUSTODY-MISMATCH@v3
 /// Contract: ResumeStageByKey fails closed on unexpected output variants, escalates opaque store errors preserving downcastable member source, and drops/escalates non-monotonic reclaimed tokens and mismatched custody slots without invoking IInstallStagePort.
 /// Arrange: four scripted stores returning (1) unexpected StageLeaseRenewed variant, (2) opaque SampleIdempotencyMemberError, (3) ReclaimedInFlight with active_fencing_token == previous_lapsed_token, and (4) ReclaimedInFlight with empty custody slots despite FullNetworked OnboardingSecret plan.
 /// Act: invoke reconcile_install_stage against each scripted store.
