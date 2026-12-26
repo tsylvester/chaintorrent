@@ -26,7 +26,7 @@ use super::mock::{
 use super::run_sidecar_stage_producer_contract;
 use super::test_harness::{FaultMode, default_registered_deps, poll_ready};
 
-/// Covers: CR-06, CR-11, BRANCH-PRODUCER-CONTRACT-PRECONDITION-OR-GENERATION-REFUSAL
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-PRODUCER-CONTRACT-PRECONDITION-OR-GENERATION-REFUSAL
 /// Contract: run_sidecar_stage_producer_contract refuses unregistered target_member, cases_per_operation == 0, and explicit cases rejected by accept_sidecar_stage_forms ahead of port dispatch.
 /// Arrange: (1) empty call_deps, (2) registered member with cases_per_operation == 0, and (3) registered member with an explicit case carrying a ResumeByKey/unaccepted form.
 /// Act: invoke run_sidecar_stage_producer_contract for each precondition violation.
@@ -97,7 +97,7 @@ fn producer_contract_refuses_precondition_and_acceptance_violations() {
     ));
 } // producer_contract_refuses_precondition_and_acceptance_violations
 
-/// Covers: CR-06, CR-11, BRANCH-PRODUCER-CONTRACT-CALL-OR-RECEIPT-CONFORMANCE-FAILURE
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-PRODUCER-CONTRACT-CALL-OR-RECEIPT-CONFORMANCE-FAILURE
 /// Contract: run_sidecar_stage_producer_contract detects call failures, emitted output-form mismatches, and owning receipt-decoder failures, preserving SidecarStageError and recording secret-free regression records.
 /// Arrange: (1) member returning PreEffectFailure on Wrap, (2) explicit case expecting a mismatched SidecarStageOutputForm, and (3) member emitting a corrupt WrappedPieceGroupKeyProduct receipt.
 /// Act: invoke run_sidecar_stage_producer_contract on all three fault configurations.
@@ -201,7 +201,7 @@ fn producer_contract_detects_call_form_and_receipt_decode_failures() {
     ));
 } // producer_contract_detects_call_form_and_receipt_decode_failures
 
-/// Covers: CR-06, CR-11, BRANCH-PRODUCER-CONTRACT-ALL-OPERATIONS-CONFORMANT
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-PRODUCER-CONTRACT-ALL-OPERATIONS-CONFORMANT
 /// Contract: run_sidecar_stage_producer_contract verifies all four accepted operations, explicit cases, owning receipt decoders, 4-phase gate completion, and MemoryOnly custody refusal on a conformant member.
 /// Arrange: conformant registered member, one explicit valid case, and cases_per_operation = 1 across all four accepted operations.
 /// Act: invoke run_sidecar_stage_producer_contract.

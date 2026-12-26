@@ -4,7 +4,6 @@ use std::fmt::{self, Debug, Display, Formatter};
 use std::sync::Arc;
 
 use boundary_wrappers::idempotency_primitives::StageIdempotencyKeyNarrowing;
-use tracing::Instrument;
 
 use crate::acceptance::{
     SidecarGeometryPlanPolicy, SidecarParameterSetLivenessPolicy, SidecarStageAcceptanceDeps,
@@ -26,7 +25,6 @@ use crate::port::{
 };
 
 use super::call_refusal_map::{build_output_form_mismatch_error, map_acceptance_refusal_to_slot};
-use super::call_telemetry::{SidecarCallTelemetryContext, TelemetryTimer};
 use super::interface::{
     SidecarStageCallDeps, SidecarStageCallFuture, SidecarStageCallParams, SidecarStageCallPayload,
     SidecarStageInvocationEnvelope, SidecarStageRegisteredMember,
@@ -398,12 +396,10 @@ async fn execute_call_sidecar_stage(
 
 /// Sole `sidecar-stage-port` family call entrypoint dispatching constructed `ISidecarStagePort` members keyed by [`crate::declaration::SidecarStageIdentifier`] without exposing concretes (`CR-06`, `CR-11`).
 ///
-/// Executes inside a direct workspace `tracing` `"sidecar_stage_port.call"` span carrying `run_key`, `stage_id`, and `member_id` and emits structured secret-free outcome events with monotonic `duration_micros`, `disposition`, and `refusal_detail`.
-///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-06, CR-11, BRANCH-CALL-UNSELECTED-OR-MISMATCHED-MEMBER
+/// // Covers: CR-06@v3, CR-11@v3, BRANCH-CALL-UNSELECTED-OR-MISMATCHED-MEMBER@v3
 /// // Contract: call_sidecar_stage refuses an unregistered SidecarStageIdentifier with ValueRefusal and UnselectedIdentifier before invoking any port.
 /// // Arrange: an empty SidecarStageCallDeps map, default WrapPieceGroupKey call parameters, and a ResumeByKey payload.
 /// // Act: poll call_sidecar_stage with a pure-std Waker::noop() context.
@@ -485,19 +481,11 @@ pub fn call_sidecar_stage<'a>(
     params: SidecarStageCallParams,
     payload: SidecarStageCallPayload,
 ) -> SidecarStageCallFuture<'a> {
-    let telemetry_ctx = SidecarCallTelemetryContext::from_call(&params, &payload);
-    let span = telemetry_ctx.build_span();
     let registered = deps.members.get(&params.identifier);
 
-    Box::pin(
-        async move {
-            let timer = TelemetryTimer::start();
-            let outcome = execute_call_sidecar_stage(registered, params, payload)
-                .await
-                .map_err(|err| *err);
-            telemetry_ctx.emit_outcome_event(timer.elapsed_micros(), &outcome);
-            outcome
-        }
-        .instrument(span),
-    )
+    Box::pin(async move {
+        execute_call_sidecar_stage(registered, params, payload)
+            .await
+            .map_err(|err| *err)
+    })
 }

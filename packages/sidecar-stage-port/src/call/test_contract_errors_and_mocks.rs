@@ -43,7 +43,7 @@ use super::mock::{
 };
 use super::test_harness::{FaultMode, ReferenceSidecarStagePort, poll_ready};
 
-/// Covers: CR-06, CR-11, BRANCH-CONTRACT-ERROR-DIAGNOSTICS-AND-SOURCE
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-CONTRACT-ERROR-DIAGNOSTICS-AND-SOURCE
 /// Contract: contract errors and move-only case/payload records render secret-free Debug/Display diagnostics, compare via PartialEq, and wire std::error::Error::source to intact callee errors while returning None on direct variants.
 /// Arrange: direct and source-wrapping SidecarStageProducerContractError and SidecarStageConsumerContractError variants alongside SidecarStageCallCase, SidecarNegativeCallCase, and contract payloads.
 /// Act: format Display/Debug, inspect Error::source(), and compare equal case/payload pairs.
@@ -181,7 +181,7 @@ fn contract_errors_and_cases_format_diagnostics_and_wire_error_source() {
     assert!(!format!("{cp1}").is_empty());
 } // contract_errors_and_cases_format_diagnostics_and_wire_error_source
 
-/// Covers: CR-06, CR-11, BRANCH-TEST-SUPPORT-BUILDERS-MOCKS-AND-PROPTEST-GENERATORS
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-TEST-SUPPORT-BUILDERS-MOCKS-AND-PROPTEST-GENERATORS
 /// Contract: all test-support builders populate valid defaults, build_sidecar_stage_call_deps defaults to empty BTreeMap, the three mock_* functions conform to their Fn aliases, and regression fixtures cover all 7 refusal categories.
 /// Arrange: default overrides across every builder, function pointers bound to CallSidecarStageFn / RunSidecarStageProducerContractFn / RunSidecarStageConsumerContractFn, and default declaration.
 /// Act: invoke every builder, invoke all three mock_* functions, and collect malformed_sidecar_call_regression_fixtures.
@@ -246,7 +246,7 @@ proptest! {
         .. ProptestConfig::default()
     })]
 
-    /// Covers: CR-06, CR-11, BRANCH-TEST-SUPPORT-BUILDERS-MOCKS-AND-PROPTEST-GENERATORS
+    /// Covers: CR-06@v3, CR-11@v3, BRANCH-TEST-SUPPORT-BUILDERS-MOCKS-AND-PROPTEST-GENERATORS
     /// Contract: seeded arb_sidecar_stage_call_params, arb_valid_sidecar_stage_call_case, and arb_malformed_or_refused_sidecar_call_case generate consistent relational call tuples.
     /// Arrange: default proptest strategies with SourceParallel("proptest-regressions") persistence.
     /// Act: draw params, valid call case, and negative call case from the strategies.

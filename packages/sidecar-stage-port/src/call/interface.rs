@@ -33,7 +33,7 @@ pub struct SidecarStageCallDeps {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-06, CR-11, BRANCH-CLOSED-SET-ORDER, BRANCH-CALL-PARAMS-AND-ENVELOPE-PROJECTIONS
+/// // Covers: CR-06@v3, CR-11@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-CALL-PARAMS-AND-ENVELOPE-PROJECTIONS
 /// // Contract: SidecarStageCallParams delegates operation_kind() to plan_params and orders deterministically under BTreeSet.
 /// // Arrange: a WrapPieceGroupKey SidecarStageCallParams and a ResumeByKey SidecarStageInvocationEnvelope.
 /// // Act: inspect params.operation_kind(), envelope.operation_kind(), and envelope.received_input_form().

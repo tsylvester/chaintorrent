@@ -155,7 +155,6 @@
 
 mod call_methods;
 mod call_refusal_map;
-mod call_telemetry;
 #[cfg(any(test, feature = "test-support"))]
 mod contract_consumer;
 #[cfg(any(test, feature = "test-support"))]
@@ -209,12 +208,6 @@ mod test_harness_validate;
 mod test_order_and_projections;
 #[cfg(test)]
 mod test_producer_contract;
-#[cfg(test)]
-mod test_telemetry;
-#[cfg(test)]
-mod test_telemetry_harness;
-#[cfg(test)]
-mod test_telemetry_refusals;
 
 pub use call_methods::call_sidecar_stage;
 #[cfg(any(test, feature = "test-support"))]

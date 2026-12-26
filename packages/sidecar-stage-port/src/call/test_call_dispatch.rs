@@ -34,7 +34,7 @@ use super::mock_fixtures_ops::{
 use super::mock_fixtures_validate::build_aligned_validate_input;
 use super::test_harness::{FaultMode, default_registered_deps, poll_ready};
 
-/// Covers: CR-06, CR-11, BRANCH-CALL-PORT-MEMBER-ERROR-PROPAGATED
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-CALL-PORT-MEMBER-ERROR-PROPAGATED@v3
 /// Contract: call_sidecar_stage propagates member port errors intact without wrapping or altering disposition, opaque member source downcasting, or unconsumed single-use recovery.
 /// Arrange: registered member configured to return a PreEffectFailure with SyntheticSidecarMemberError and a single-use WrapPieceGroupKey call.
 /// Act: invoke call_sidecar_stage, inspect disposition/downcast_member_source, and extract into_recovered_keys().
@@ -81,7 +81,7 @@ fn call_propagates_port_member_error_opaque_source_and_recovery_intact() {
     assert_eq!(recovered.piece_group_keys.len(), 1);
 } // call_propagates_port_member_error_opaque_source_and_recovery_intact
 
-/// Covers: CR-06, CR-11, BRANCH-CALL-EMITTED-OUTPUT-FORM-MISMATCH
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-CALL-EMITTED-OUTPUT-FORM-MISMATCH@v3
 /// Contract: call_sidecar_stage refuses any member output disagreeing with accepted_forms.output_form with PreEffectFailure and exact refusal detail across Wrap, Unwrap, Build, and Validate.
 /// Arrange: six fault-injected members emitting mismatched wrapped-key form, mismatched sidecar-entry form, mismatched unwrap key layout, mismatched unwrap custody mode, mismatched bundle form, and mismatched gate form.
 /// Act: invoke call_sidecar_stage for each misbehaving member.
@@ -297,7 +297,7 @@ fn call_refuses_emitted_output_form_mismatches_across_all_operations() {
     ));
 } // call_refuses_emitted_output_form_mismatches_across_all_operations
 
-/// Covers: CR-06, CR-11, BRANCH-CALL-DISPATCH-SUCCESS
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-CALL-DISPATCH-SUCCESS@v3
 /// Contract: call_sidecar_stage dispatches all four SidecarStageOperationKind operations cleanly to the registered member and returns matching verified SidecarStageOutput values.
 /// Arrange: a conformant registered member and aligned inputs for WrapPieceGroupKey, UnwrapPieceGroupKey, BuildHeaderSidecar, and ValidateManifestAndSidecar.
 /// Act: invoke call_sidecar_stage for each of the four operations.

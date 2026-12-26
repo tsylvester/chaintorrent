@@ -20,7 +20,7 @@ use super::mock::{
 use super::run_sidecar_stage_consumer_contract;
 use super::test_harness::{FaultMode, default_registered_deps, poll_ready};
 
-/// Covers: CR-06, CR-11, BRANCH-CONSUMER-CONTRACT-PRECONDITION-OR-GENERATION-REFUSAL
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-CONSUMER-CONTRACT-PRECONDITION-OR-GENERATION-REFUSAL
 /// Contract: run_sidecar_stage_consumer_contract refuses unregistered target_member and cases_per_category == 0 ahead of dispatch.
 /// Arrange: empty call_deps and a conformant member with cases_per_category == 0.
 /// Act: invoke run_sidecar_stage_consumer_contract for both precondition failures.
@@ -71,7 +71,7 @@ fn consumer_contract_refuses_unregistered_member_and_zero_cases() {
     );
 } // consumer_contract_refuses_unregistered_member_and_zero_cases
 
-/// Covers: CR-06, CR-11, BRANCH-CONSUMER-CONTRACT-VIOLATION-DETECTED
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-CONSUMER-CONTRACT-VIOLATION-DETECTED
 /// Contract: run_sidecar_stage_consumer_contract detects accepted/boundary case refusal, negative-case success, wrong failure disposition, wrong pre-decapsulation validation phase order, and dropped single-use recovery.
 /// Arrange: five fault-injected members (RefuseValidWrapCall, AcceptNegativeValidate, ReturnPreEffectFailureInsteadOfValueRefusal, ReturnWrongValidationPhase, DropSingleUseOnRefusal).
 /// Act: invoke run_sidecar_stage_consumer_contract against each fault-injected member.
@@ -160,7 +160,7 @@ fn consumer_contract_detects_all_five_violation_classes() {
     ));
 } // consumer_contract_detects_all_five_violation_classes
 
-/// Covers: CR-06, CR-11, BRANCH-CONSUMER-CONTRACT-ALL-CATEGORIES-VERIFIED
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-CONSUMER-CONTRACT-ALL-CATEGORIES-VERIFIED
 /// Contract: run_sidecar_stage_consumer_contract verifies all 7 SidecarConsumerContractCheck checks and all 7 SidecarConsumerRefusalCategory categories including exact-declared bounds, persisted regressions, phase order, malformed encodings, and single-use recovery on a conformant member.
 /// Arrange: conformant registered member with cases_per_category = 1.
 /// Act: invoke run_sidecar_stage_consumer_contract.

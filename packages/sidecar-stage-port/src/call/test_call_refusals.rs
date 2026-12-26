@@ -41,7 +41,7 @@ use super::test_harness::{
     FaultMode, default_registered_deps, poll_ready, registered_deps_with_decl,
 };
 
-/// Covers: CR-06, CR-11, BRANCH-CALL-UNSELECTED-OR-MISMATCHED-MEMBER
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-CALL-UNSELECTED-OR-MISMATCHED-MEMBER@v3
 /// Contract: call_sidecar_stage refuses unregistered SidecarStageIdentifier fail-closed with ValueRefusal + UnselectedIdentifier and returns all unconsumed single-use inputs by move without invoking any port.
 /// Arrange: empty SidecarStageCallDeps and a single-use WrapPieceGroupKey payload carrying both encapsulated_key and piece_group_key as SingleUseMoveOnly.
 /// Act: invoke call_sidecar_stage and recover keys via into_recovered_keys().
@@ -103,7 +103,7 @@ fn call_refuses_unselected_member_and_recovers_single_use_keys() {
     assert_eq!(recovered.piece_group_keys.len(), 1);
 } // call_refuses_unselected_member_and_recovers_single_use_keys
 
-/// Covers: CR-06, CR-11, BRANCH-CALL-IDEMPOTENCY-SCOPE-OR-RESUME-REFUSAL
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-CALL-IDEMPOTENCY-SCOPE-OR-RESUME-REFUSAL@v3
 /// Contract: call_sidecar_stage refuses SagaRun idempotency keys and ResumeByKey envelopes fail-closed with ValueRefusal + KeyPayloadMismatch while preserving any unconsumed single-use wrappers by move.
 /// Arrange: registered conformant member, a Fresh single-use WrapPieceGroupKey payload carrying a SagaRun key, and a ResumeByKey payload carrying an execution key.
 /// Act: invoke call_sidecar_stage for both payloads.
@@ -167,7 +167,7 @@ fn call_refuses_saga_run_key_and_resume_by_key_fail_closed() {
     assert!(resume_err.into_recovered_keys().is_empty());
 } // call_refuses_saga_run_key_and_resume_by_key_fail_closed
 
-/// Covers: CR-06, CR-11, BRANCH-CALL-OPERATION-OR-SLOT-FORM-REFUSAL
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-CALL-OPERATION-OR-SLOT-FORM-REFUSAL@v3
 /// Contract: call_sidecar_stage refuses operation-kind mismatches (attributing PlanParameters) and validate_slot_forms failures (attributing the offending slot) before touching the port while returning unconsumed single-use inputs by move.
 /// Arrange: registered member, a payload pairing UnwrapPieceGroupKey plan_params with a single-use WrapPieceGroupKey input, and a ValidateManifestAndSidecar input with empty sidecar_locators.
 /// Act: invoke call_sidecar_stage on both inputs.
@@ -247,7 +247,7 @@ fn call_refuses_operation_mismatch_and_invalid_slot_forms_ahead_of_dispatch() {
     );
 } // call_refuses_operation_mismatch_and_invalid_slot_forms_ahead_of_dispatch
 
-/// Covers: CR-06, CR-11, BRANCH-CALL-PRE-DISPATCH-ACCEPTANCE-REFUSAL
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-CALL-PRE-DISPATCH-ACCEPTANCE-REFUSAL@v3
 /// Contract: call_sidecar_stage maps accept_sidecar_stage_forms refusals onto their owning SidecarInputSlot (right_slot on InputSlotDescriptorDisagreement) via ReceiptFormRefusal and preserves unconsumed single-use wrappers without calling the port.
 /// Arrange: (1) a single-use WrapPieceGroupKey input whose CapsuleFormDescriptor disagrees with EncapsulatedKey (yielding InputSlotDescriptorDisagreement { Capsule, EncapsulatedKey }), and (2) a member declaration omitting CounterLayout::NinetySixIvThirtyTwo paired with a valid NinetySixIvThirtyTwo WrapPieceGroupKey call.
 /// Act: invoke call_sidecar_stage on both cases.

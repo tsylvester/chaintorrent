@@ -13,7 +13,7 @@ use super::{run_sidecar_stage_consumer_contract, run_sidecar_stage_producer_cont
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: CR-06, CR-11, BRANCH-CALL-DISPATCH-SUCCESS
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-CALL-DISPATCH-SUCCESS@v3
 /// Contract: every exported family-call and contract-runner type satisfies Send + Sync + 'static and the three entrypoints match their named Fn aliases.
 /// Arrange: function pointers bound to CallSidecarStageFn, RunSidecarStageProducerContractFn, and RunSidecarStageConsumerContractFn.
 /// Act: evaluate Send + Sync + 'static bounds and fn pointer bindings.

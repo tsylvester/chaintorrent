@@ -47,7 +47,7 @@ use super::mock_fixtures_ops::{
 };
 use super::test_harness::{FaultMode, ReferenceSidecarStagePort};
 
-/// Covers: CR-06, CR-11, BRANCH-CLOSED-SET-ORDER, BRANCH-CONTRACT-IDENTIFIER-SPELLING-AND-WIRE-CODE
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-CONTRACT-IDENTIFIER-SPELLING-AND-WIRE-CODE
 /// Contract: SidecarStageCallParams, contract check/category ALL slices, wire codes, names, and contract parameter/regression/report records order canonically under BTreeSet and reserve wire code 0.
 /// Arrange: differing SidecarStageCallParams, all three test-support closed identifier ALL slices, and differing parameter/regression/report record pairs.
 /// Act: compare adjacent ALL elements, insert into BTreeSets, inspect name() and wire_code() uniqueness, and sort record pairs.
@@ -187,7 +187,7 @@ fn closed_set_order_wire_codes_and_record_ordering_are_canonical() {
     assert!(cr_a < cr_b);
 } // closed_set_order_wire_codes_and_record_ordering_are_canonical
 
-/// Covers: CR-06, CR-11, BRANCH-CALL-PARAMS-AND-ENVELOPE-PROJECTIONS
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-CALL-PARAMS-AND-ENVELOPE-PROJECTIONS
 /// Contract: SidecarStageCallParams::operation_kind delegates to plan_params, Fresh envelopes and payloads project Some(operation_kind) and Some(received_input_form) without consuming custody, and ResumeByKey projects None.
 /// Arrange: a WrapPieceGroupKey CallParams, a Fresh payload carrying WrapPieceGroupKeyInput, and a ResumeByKey payload.
 /// Act: query operation_kind() and received_input_form() on params, envelopes, and payloads.
@@ -237,7 +237,7 @@ fn call_params_envelope_and_payload_projections_match_fresh_and_resume() {
     assert_eq!(resume_pay_form, None);
 } // call_params_envelope_and_payload_projections_match_fresh_and_resume
 
-/// Covers: CR-06, CR-11, BRANCH-ENVELOPE-AND-PAYLOAD-SINGLE-USE-RECOVERY
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-ENVELOPE-AND-PAYLOAD-SINGLE-USE-RECOVERY
 /// Contract: into_unconsumed_single_use_items extracts all move-only single-use wrappers from Fresh envelopes and payloads in deterministic caller slot-submission order and returns empty on ResumeByKey.
 /// Arrange: a multi-slot single-use WrapPieceGroupKey payload, a multi-group BuildHeaderSidecar payload with single-use deployment id + piece-group keys + capsule coins, and a ResumeByKey payload.
 /// Act: consume each payload via into_unconsumed_single_use_items().
@@ -324,7 +324,7 @@ fn envelope_and_payload_single_use_recovery_preserves_submission_order() {
     assert!(resume_recovered.is_empty());
 } // envelope_and_payload_single_use_recovery_preserves_submission_order
 
-/// Covers: CR-06, CR-11, BRANCH-REGISTERED-MEMBER-AND-PAYLOAD-SECRET-FREE-DIAGNOSTICS
+/// Covers: CR-06@v3, CR-11@v3, BRANCH-REGISTERED-MEMBER-AND-PAYLOAD-SECRET-FREE-DIAGNOSTICS
 /// Contract: RegisteredMember Debug emits declaration and "SharedSidecarStagePort", CallPayload Display emits idempotency scope_kind name and issued_at_unix_millis with envelope Display, all Debug/Display omit raw secret bytes, and test-config PartialEq delegates to constant-time input equality.
 /// Arrange: a SidecarStageRegisteredMember, SidecarStageCallDeps, two equal Fresh payloads carrying an ASCII secret marker in a SingleUsePieceGroupKeyProduct, a differing Fresh payload, and a ResumeByKey payload.
 /// Act: format Debug/Display across all four types and compare equal and unequal envelopes and payloads via PartialEq.
