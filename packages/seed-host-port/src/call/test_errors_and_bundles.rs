@@ -28,7 +28,6 @@ use crate::error::{
 use crate::port::{ISeedHostPort, SeedHostPortFuture, SeedHostPortParams, SeedHostPortPayload};
 
 use super::test::{RecordingSuccessPort, poll_ready};
-use super::test_tracing::{CapturingTracingSubscriber, with_captured_tracing};
 use super::{
     CallSeedHostFn, SeedHostCallDepsOverrides, SeedHostCallParams, SeedHostCallParamsOverrides,
     SeedHostCallPayloadOverrides, SeedHostMemberHandle, build_seed_host_call_deps,
@@ -61,11 +60,11 @@ impl ISeedHostPort for QueuedErrorPort {
     }
 }
 
-/// Covers: SW-03@v2, BRANCH-CALL-MEMBER-ERROR-SURFACED-UNCHANGED
-/// Contract: when a selected member resolves to Err(error) across ValueRefusal, PreEffectFailure, SettledPostEffectFailure, or AmbiguousInFlightFailure and MemberSource or RefusalDetail causes, call_seed_host surfaces error unchanged while preserving downcast_member_source and into_unconsumed_single_use_ticket and emitting secret-free failure events with duration_micros and slot identifiers.
+/// Covers: SW-03@v4, BRANCH-CALL-MEMBER-ERROR-SURFACED-UNCHANGED@v3
+/// Contract: when a selected member resolves to Err(error) across ValueRefusal, PreEffectFailure, SettledPostEffectFailure, or AmbiguousInFlightFailure and MemberSource or RefusalDetail causes, call_seed_host surfaces error unchanged while preserving downcast_member_source and into_unconsumed_single_use_ticket.
 /// Arrange: a 4-error QueuedErrorPort covering ValueRefusal RefusalDetail with ticket, PreEffectFailure MemberSource with SampleSeedHostMemberError and ticket, SettledPostEffectFailure RefusalDetail without ticket, and AmbiguousInFlightFailure MemberSource with SampleSeedHostMemberError.
-/// Act: invoke call_seed_host across Fresh and ResumeByKey envelopes inside a capturing tracing subscriber, assert whole-error equality, downcast MemberSource references, and extract unconsumed tickets.
-/// Assert: each returned SeedHostError equals its expected whole outer SeedHostError, downcast_member_source recovers the exact SampleSeedHostMemberError on MemberSource cases, pre-effect tickets recover intact by move, and tracing failure events carry duration_micros, dispositions, and slot identifiers while omitting raw ticket payload bytes.
+/// Act: invoke call_seed_host across Fresh and ResumeByKey envelopes, assert whole-error equality, downcast MemberSource references, and extract unconsumed tickets.
+/// Assert: each returned SeedHostError equals its expected whole outer SeedHostError, downcast_member_source recovers the exact SampleSeedHostMemberError on MemberSource cases, and pre-effect tickets recover intact by move.
 #[test]
 fn call_seed_host_surfaces_member_errors_unchanged_preserving_downcast_and_ticket_recovery() {
     // Arrange
@@ -234,44 +233,39 @@ fn call_seed_host_surfaces_member_errors_unchanged_preserving_downcast_and_ticke
         BTreeMap::from([(SeedHostIdentifier::Owned, handle)]),
         SeedHostCallDepsOverrides,
     );
-    let subscriber = CapturingTracingSubscriber::default();
-
     // Act
-    let (actual_vr, actual_pre, actual_settled, actual_ambig) =
-        with_captured_tracing(subscriber.clone(), || {
-            let mut f1 = call_seed_host(
-                &deps,
-                build_seed_host_call_params(SeedHostCallParamsOverrides::default()),
-                build_seed_host_call_payload(SeedHostCallPayloadOverrides::default()),
-            );
-            let mut f2 = call_seed_host(
-                &deps,
-                build_seed_host_call_params(SeedHostCallParamsOverrides::default()),
-                build_seed_host_call_payload(SeedHostCallPayloadOverrides::default()),
-            );
-            let mut f3 = call_seed_host(
-                &deps,
-                build_seed_host_call_params(SeedHostCallParamsOverrides::default()),
-                build_seed_host_call_payload(SeedHostCallPayloadOverrides {
-                    envelope: Some(SeedHostInvocationEnvelope::ResumeByKey),
-                    ..Default::default()
-                }),
-            );
-            let mut f4 = call_seed_host(
-                &deps,
-                build_seed_host_call_params(SeedHostCallParamsOverrides::default()),
-                build_seed_host_call_payload(SeedHostCallPayloadOverrides {
-                    envelope: Some(SeedHostInvocationEnvelope::ResumeByKey),
-                    ..Default::default()
-                }),
-            );
-            (
-                poll_ready(f1.as_mut()).expect_err("value refusal"),
-                poll_ready(f2.as_mut()).expect_err("pre-effect failure"),
-                poll_ready(f3.as_mut()).expect_err("settled post-effect failure"),
-                poll_ready(f4.as_mut()).expect_err("ambiguous in-flight failure"),
-            )
-        });
+    let mut f1 = call_seed_host(
+        &deps,
+        build_seed_host_call_params(SeedHostCallParamsOverrides::default()),
+        build_seed_host_call_payload(SeedHostCallPayloadOverrides::default()),
+    );
+    let mut f2 = call_seed_host(
+        &deps,
+        build_seed_host_call_params(SeedHostCallParamsOverrides::default()),
+        build_seed_host_call_payload(SeedHostCallPayloadOverrides::default()),
+    );
+    let mut f3 = call_seed_host(
+        &deps,
+        build_seed_host_call_params(SeedHostCallParamsOverrides::default()),
+        build_seed_host_call_payload(SeedHostCallPayloadOverrides {
+            envelope: Some(SeedHostInvocationEnvelope::ResumeByKey),
+            ..Default::default()
+        }),
+    );
+    let mut f4 = call_seed_host(
+        &deps,
+        build_seed_host_call_params(SeedHostCallParamsOverrides::default()),
+        build_seed_host_call_payload(SeedHostCallPayloadOverrides {
+            envelope: Some(SeedHostInvocationEnvelope::ResumeByKey),
+            ..Default::default()
+        }),
+    );
+    let (actual_vr, actual_pre, actual_settled, actual_ambig) = (
+        poll_ready(f1.as_mut()).expect_err("value refusal"),
+        poll_ready(f2.as_mut()).expect_err("pre-effect failure"),
+        poll_ready(f3.as_mut()).expect_err("settled post-effect failure"),
+        poll_ready(f4.as_mut()).expect_err("ambiguous in-flight failure"),
+    );
 
     // Assert
     assert_eq!(actual_vr, expected_value_refusal);
@@ -296,18 +290,9 @@ fn call_seed_host_surfaces_member_errors_unchanged_preserving_downcast_and_ticke
         Some(&member_ambig_sample)
     );
     assert_eq!(actual_ambig.into_unconsumed_single_use_ticket(), None);
-    let rendered_events = format!("{:?}", subscriber.events.lock().expect("event lock"));
-    assert!(rendered_events.contains("duration_micros"));
-    assert!(rendered_events.contains("value_refusal"));
-    assert!(rendered_events.contains("pre_effect_failure"));
-    assert!(rendered_events.contains("settled_post_effect_failure"));
-    assert!(rendered_events.contains("ambiguous_in_flight_failure"));
-    assert!(rendered_events.contains("emitted_root"));
-    assert!(rendered_events.contains("emitted_locator"));
-    assert!(!rendered_events.contains("TICKET_PAYLOAD_NEVER_LOGGED"));
 } // call_seed_host_surfaces_member_errors_unchanged_preserving_downcast_and_ticket_recovery
 
-/// Covers: SW-03@v2, BRANCH-CALL-BUNDLE-DIAGNOSTICS-ORDER-AND-TEST-EQUALITY
+/// Covers: SW-03@v4, BRANCH-CALL-BUNDLE-DIAGNOSTICS-ORDER-AND-TEST-EQUALITY
 /// Contract: SeedHostCallDeps Debug renders registered SeedHostIdentifier keys in ascending BTreeMap order, SeedHostCallParams orders deterministically by identifier then plan_params, SeedHostCallPayload formats secret-free Debug and evaluates test-configuration PartialEq, and mock_call_seed_host conforms to CallSeedHostFn.
 /// Arrange: SeedHostCallDeps with Owned and Rqbit handles, three SeedHostCallParams differing in identifier and operation, two matching and one differing SeedHostCallPayload carrying single-use tickets with sentinel ASCII bytes, and mock_call_seed_host bound to CallSeedHostFn.
 /// Act: format SeedHostCallDeps and SeedHostCallPayload via Debug, sort SeedHostCallParams in a BTreeSet, compare SeedHostCallPayload instances, and poll mock_call_seed_host.

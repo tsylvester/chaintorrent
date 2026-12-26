@@ -33,7 +33,7 @@ use super::interface::{
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-04, SW-05, BRANCH-PORT-CONTRACT-INVALID-RUNNER-PARAMS, BRANCH-PORT-CONTRACT-ALL-CHECKS-VERIFIED
+/// // Covers: SW-04@v3, SW-05@v3, BRANCH-PORT-CONTRACT-INVALID-RUNNER-PARAMS, BRANCH-PORT-CONTRACT-ALL-CHECKS-VERIFIED
 /// // Contract: run_seed_host_port_contract rejects zero initial_unix_millis and verifies all seven port-contract checks against a SeedHostSubstituteHarness.
 /// // Arrange: a default SeedHostSubstituteHarness wrapped in SeedHostPortContractRunnerDeps and valid 1-case runner parameters.
 /// // Act: invoke run_seed_host_port_contract once with initial_unix_millis 0 and once with valid parameters, polling each future.

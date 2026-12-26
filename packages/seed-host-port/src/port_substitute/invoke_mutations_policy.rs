@@ -212,12 +212,6 @@ pub(super) fn apply_evict_voluntary(
     };
 
     if targets.len() > MAX_EVICTED_ROOTS_PER_CALL {
-        tracing::info!(
-            setting = "declaration.max_evicted_roots_per_call",
-            max_evicted_roots_per_call = MAX_EVICTED_ROOTS_PER_CALL,
-            eligible_voluntary_count = targets.len(),
-            "bounding voluntary eviction batch to declaration ceiling"
-        );
         targets.truncate(MAX_EVICTED_ROOTS_PER_CALL);
     }
 

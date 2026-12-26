@@ -40,7 +40,7 @@ use super::mock::{
     build_substitute_reconcile_deps_payload,
 };
 
-/// Covers: SW-04, SW-05, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-DELEGATION
+/// Covers: SW-04@v3, SW-05@v3, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-DELEGATION
 /// Contract: Debug and Display omit raw secret bytes across substitute, harness, subject, deps, and error types, while Error::source delegates unchanged only on wrapping variants.
 /// Arrange: a WrappingKey SecretWrapper carrying sentinel secret bytes inside constructor params, harness, substitute, prepared subject, runner deps, and local plus upstream-wrapping error instances across all four owned error enums.
 /// Act: format Debug and Display outputs across every type and downcast Error::source references across local and upstream-wrapping variants.

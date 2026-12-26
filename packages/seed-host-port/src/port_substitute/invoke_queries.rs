@@ -454,7 +454,6 @@ pub(super) fn execute_inspect_archive(
 ) -> Result<SeedHostOutput, SeedHostError> {
     let scope = declaration.authority_scope();
     let mut holdings = Vec::new();
-    let mut truncated = false;
 
     for (&(role, root), entry) in &state.holdings {
         if !scope.admitted_object_roles().contains(&role)
@@ -506,7 +505,6 @@ pub(super) fn execute_inspect_archive(
             continue;
         }
         if holdings.len() >= MAX_ARCHIVE_HOLDING_RECORDS {
-            truncated = true;
             break;
         }
         if let Ok(record) =
@@ -514,14 +512,6 @@ pub(super) fn execute_inspect_archive(
         {
             holdings.push(record);
         }
-    }
-
-    if truncated {
-        tracing::info!(
-            setting = "declaration.max_archive_holding_records",
-            max_archive_holding_records = MAX_ARCHIVE_HOLDING_RECORDS,
-            "archive snapshot bounded to declaration ceiling"
-        );
     }
 
     let snapshot = build_capacity_snapshot(state, plan_params);

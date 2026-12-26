@@ -65,7 +65,7 @@ use super::mock::{
 use super::reconcile_seed_host;
 use super::test_harness::{ScriptedSeedHostPort, TestResult, deterministic_sample, poll_ready};
 
-/// Covers: XA-03, SW-03, BRANCH-RECONCILE-SEED-HOST-PORT-ERROR-PROPAGATED
+/// Covers: XA-03@v3, SW-03@v3, BRANCH-RECONCILE-SEED-HOST-PORT-ERROR-PROPAGATED@v3
 /// Contract: reconcile_seed_host invokes ISeedHostPort::invoke with Some(SeedHostLeaseContext) and ResumeByKey after reclaiming a lapsed lease and propagates SeedHostError unchanged alongside lease_context, preserving opaque member sources and any unconsumed SeedHostSingleUseTicket.
 /// Arrange: a real lapsed in-flight lease in IdempotencyStorePortSubstitute and a ScriptedSeedHostPort returning a PreEffectFailure SeedHostError wrapping SampleSeedHostMemberError and an unconsumed DeploymentAllocation SeedHostSingleUseTicket.
 /// Act: invoke reconcile_seed_host, compare whole outer SeedHostReconcileError, downcast SampleSeedHostMemberError, and extract the unconsumed ticket by value.
@@ -208,7 +208,7 @@ fn reconcile_propagates_seed_host_port_error_with_lease_context_and_ticket_recov
     Ok(())
 } // reconcile_propagates_seed_host_port_error_with_lease_context_and_ticket_recovery
 
-/// Covers: XA-03, SW-03, BRANCH-RECONCILE-POST-INVOKE-OUTPUT-CONFORMANCE-REFUSED
+/// Covers: XA-03@v3, SW-03@v3, BRANCH-RECONCILE-POST-INVOKE-OUTPUT-CONFORMANCE-REFUSED@v3
 /// Contract: reconcile_seed_host refuses non-conformant SeedHostOutput across all eight SeedHostReconcileOutputViolationKind variants under EmittedOutputViolation with UnresolvableEscalationRequired.
 /// Arrange: eight lapsed-lease scenarios via IdempotencyStorePortSubstitute paired with ScriptedSeedHostPort outputs triggering OperationMismatch, MissingExpectedOutputSlot, UnexpectedPopulatedOutputSlot, OutputFormDescriptorMismatch, ProvisionalCustodyStateMismatch, EffectiveHoldingKindMismatch, EvictedRootRoleOutsideScope, and ProductReceiptDecodeFailed.
 /// Act: invoke reconcile_seed_host for each violating output scenario.

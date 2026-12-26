@@ -1,4 +1,4 @@
-//! Crash-safe lapsed-lease seed-host reconciliation entrypoint [`reconcile_seed_host`] and direct `tracing` span/event instrumentation for [`super`].
+//! Crash-safe lapsed-lease seed-host reconciliation entrypoint [`reconcile_seed_host`] for [`super`].
 
 use std::sync::Arc;
 
@@ -9,23 +9,17 @@ use idempotency_store_port::call::{
 use idempotency_store_port::port::{
     IdempotencyStoreInput, IdempotencyStorePayload, ResumeStageByKeyRequest, StageResumeDecision,
 };
-use tracing::{Instrument, info_span};
 
 use crate::acceptance::{
     SeedHostAcceptanceDeps, SeedHostAcceptanceParams, SeedHostAcceptancePayload, accept_seed_host,
 };
-use crate::declaration::{
-    SeedHostIdentifier, SeedHostInvocationEnvelope, SeedHostOperationKind, SeedHostOutputSlot,
-};
-use crate::error::SeedHostDisposition;
+use crate::declaration::SeedHostInvocationEnvelope;
 use crate::port::{SeedHostLeaseContext, SeedHostPortParams, SeedHostPortPayload};
 
 use super::interface::{
     SeedHostReconcileDeps, SeedHostReconcileError, SeedHostReconcileFuture,
-    SeedHostReconcileOutputViolationKind, SeedHostReconcileParams, SeedHostReconcilePayload,
-    SeedHostReconcileResolutionKind, SeedHostReconcileSuccessReturn,
+    SeedHostReconcileParams, SeedHostReconcilePayload, SeedHostReconcileSuccessReturn,
     SeedHostReconciledInFlightRecord, SeedHostSettledReplayRecord,
-    SeedHostStoreRecordIntegrityKind,
 };
 use super::output_conformance::{OutputConformanceParams, verify_reconciled_output_conformance};
 use super::validation_and_store::{
@@ -33,61 +27,12 @@ use super::validation_and_store::{
     verify_settled_replay_integrity,
 };
 
-fn emit_error_outcome_event(error: &SeedHostReconcileError, duration_millis: u64) {
-    let summary = error.instrumentation_summary();
-    tracing::warn!(
-        outcome = "error",
-        duration_millis = duration_millis,
-        failure_disposition = summary.failure_disposition.name(),
-        error_kind = summary.error_kind.name(),
-        requires_operator_escalation = summary.requires_operator_escalation,
-        seed_host_member = summary.seed_host_member.map(SeedHostIdentifier::name),
-        seed_host_operation = summary.seed_host_operation.map(SeedHostOperationKind::name),
-        seed_host_disposition = summary.seed_host_disposition.map(SeedHostDisposition::name),
-        store_member = summary
-            .store_member
-            .map(idempotency_store_port::declaration::IdempotencyStoreIdentifier::name),
-        store_disposition = summary
-            .store_disposition
-            .map(idempotency_store_port::error::IdempotencyStoreDisposition::name),
-        store_refusal_kind = summary
-            .store_refusal_kind
-            .map(idempotency_store_port::error::IdempotencyStoreRefusalKind::name),
-        integrity_kind = summary
-            .integrity_kind
-            .map(SeedHostStoreRecordIntegrityKind::name),
-        output_violation_kind = summary
-            .output_violation_kind
-            .map(SeedHostReconcileOutputViolationKind::name),
-        rejected_output_slot = summary.rejected_output_slot.map(SeedHostOutputSlot::name),
-        "seed-host reconciliation failed"
-    );
-}
-
-fn emit_success_outcome_event(
-    resolution_kind: SeedHostReconcileResolutionKind,
-    duration_millis: u64,
-    member_id: SeedHostIdentifier,
-    operation: SeedHostOperationKind,
-    provisional_on_return: bool,
-) {
-    tracing::info!(
-        outcome = "ok",
-        resolution_kind = resolution_kind.name(),
-        duration_millis = duration_millis,
-        seed_host_member = member_id.name(),
-        seed_host_operation = operation.name(),
-        provisional_on_return = provisional_on_return,
-        "seed-host reconciliation succeeded"
-    );
-}
-
 /// Reclaims a lapsed in-flight `StageLeasesAndOutcomes` seed-host custody lease (or surfaces an already-settled replay without re-invoking the seed host), executes `ISeedHostPort::invoke` under `Some(SeedHostLeaseContext)` and `ResumeByKey`, and verifies post-invoke output conformance (`XA-03`, `SW-03`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, SW-03, BRANCH-RECONCILE-UNSELECTED-SEED-HOST
+/// // Covers: XA-03@v3, SW-03@v3, BRANCH-RECONCILE-UNSELECTED-SEED-HOST@v3
 /// // Contract: reconcile_seed_host refuses an unregistered SeedHostIdentifier ahead of store or port invocation with UnselectedMember and CallerOrPlanRefusal.
 /// // Arrange: default empty seed_hosts SeedHostReconcileDeps paired with valid Owned SeedHostReconcileParams and SeedHostReconcilePayload.
 /// // Act: invoke reconcile_seed_host and poll the returned Send SeedHostReconcileFuture to completion.
@@ -261,18 +206,6 @@ pub fn reconcile_seed_host<'a>(
     params: SeedHostReconcileParams,
     payload: SeedHostReconcilePayload,
 ) -> SeedHostReconcileFuture<'a> {
-    let span = info_span!(
-        "seed_host_reconcile",
-        run_key_scope = payload.execution_context.run_key.scope_kind().name(),
-        run_key_issued_at_unix_millis = payload.execution_context.run_key.issued_at_unix_millis(),
-        stage_namespace = params.store_plan_params.namespace().as_str(),
-        stage_key_scope = payload.stage_key.scope_kind().name(),
-        stage_key_issued_at_unix_millis = payload.stage_key.issued_at_unix_millis(),
-        seed_host_operation = params.seed_host_plan_params.operation().name(),
-        member_identifier = params.seed_host_identifier.name(),
-        store_member_identifier = params.store_identifier.name(),
-    );
-
     let registered_member = match deps.seed_hosts.get(&params.seed_host_identifier) {
         Some(registered) if registered.declaration.member_id() == params.seed_host_identifier => {
             Ok((registered.declaration.clone(), Arc::clone(&registered.port)))
@@ -287,229 +220,142 @@ pub fn reconcile_seed_host<'a>(
         }),
     };
 
-    Box::pin(
-        async move {
-            let (registered_declaration, registered_port) = match registered_member {
-                Ok(pair) => pair,
-                Err(err) => {
-                    emit_error_outcome_event(&err, 0_u64);
-                    return Err(err);
-                }
-            };
+    Box::pin(async move {
+        let (registered_declaration, registered_port) = registered_member?;
 
-            let custodied_input_slots = match validate_pre_store_inputs(&params, &payload) {
-                Ok(slots) => slots,
-                Err(validation_err) => {
-                    let err = SeedHostReconcileError::Validation(validation_err);
-                    emit_error_outcome_event(&err, 0_u64);
-                    return Err(err);
-                }
-            };
+        let custodied_input_slots = validate_pre_store_inputs(&params, &payload)
+            .map_err(SeedHostReconcileError::Validation)?;
 
-            let expected_seed_host_output_form = match accept_seed_host(
-                &SeedHostAcceptanceDeps,
-                SeedHostAcceptanceParams {
-                    declaration: registered_declaration.clone(),
-                    plan_params: params.seed_host_plan_params,
-                },
-                SeedHostAcceptancePayload {
-                    input_form: payload.seed_host_input_form,
-                },
-            ) {
-                Ok(form) => form,
-                Err(composition_refusal) => {
-                    let err = SeedHostReconcileError::Acceptance(composition_refusal);
-                    emit_error_outcome_event(&err, 0_u64);
-                    return Err(err);
-                }
-            };
+        let expected_seed_host_output_form = accept_seed_host(
+            &SeedHostAcceptanceDeps,
+            SeedHostAcceptanceParams {
+                declaration: registered_declaration.clone(),
+                plan_params: params.seed_host_plan_params,
+            },
+            SeedHostAcceptancePayload {
+                input_form: payload.seed_host_input_form,
+            },
+        )
+        .map_err(SeedHostReconcileError::Acceptance)?;
 
-            let operation_slots = IdempotencyStoreOperationSlotForms::ResumeStageByKey {
-                scope_kind: payload.stage_key.scope_kind(),
-                custodied_input_slots: custodied_input_slots.clone(),
-                expected_outcome_form: params.expected_outcome_form.clone(),
-            };
-            let store_input_form = operation_slots.to_input_form();
-            let store_payload = IdempotencyStorePayload {
-                input_form: store_input_form,
-                input: IdempotencyStoreInput::ResumeStageByKey(Box::new(ResumeStageByKeyRequest {
-                    stage_key: payload.stage_key,
-                    expected_fingerprint: payload.expected_fingerprint,
-                    expected_outcome_form: Some(params.expected_outcome_form.clone()),
-                })),
-            };
+        let operation_slots = IdempotencyStoreOperationSlotForms::ResumeStageByKey {
+            scope_kind: payload.stage_key.scope_kind(),
+            custodied_input_slots: custodied_input_slots.clone(),
+            expected_outcome_form: params.expected_outcome_form.clone(),
+        };
+        let store_input_form = operation_slots.to_input_form();
+        let store_payload = IdempotencyStorePayload {
+            input_form: store_input_form,
+            input: IdempotencyStoreInput::ResumeStageByKey(Box::new(ResumeStageByKeyRequest {
+                stage_key: payload.stage_key,
+                expected_fingerprint: payload.expected_fingerprint,
+                expected_outcome_form: Some(params.expected_outcome_form.clone()),
+            })),
+        };
 
-            let store_output = match call_idempotency_store(
-                &deps.idempotency_store,
-                IdempotencyStoreCallParams {
-                    identifier: params.store_identifier,
-                    plan_params: params.store_plan_params.clone(),
-                },
-                IdempotencyStoreCallPayload {
-                    execution_context: payload.execution_context,
-                    operation_slots,
-                    store_payload,
-                },
-            )
-            .await
-            {
-                Ok(output) => output,
-                Err(store_error) => {
-                    let err = SeedHostReconcileError::IdempotencyStore(Box::new(store_error));
-                    emit_error_outcome_event(&err, 0_u64);
-                    return Err(err);
-                }
-            };
+        let store_output = call_idempotency_store(
+            &deps.idempotency_store,
+            IdempotencyStoreCallParams {
+                identifier: params.store_identifier,
+                plan_params: params.store_plan_params.clone(),
+            },
+            IdempotencyStoreCallPayload {
+                execution_context: payload.execution_context,
+                operation_slots,
+                store_payload,
+            },
+        )
+        .await
+        .map_err(|store_error| SeedHostReconcileError::IdempotencyStore(Box::new(store_error)))?;
 
-            let resumed_response = match extract_resumed_or_replay(payload.stage_key, store_output)
-            {
-                Ok(response) => response,
-                Err(integrity_err) => {
-                    let err = SeedHostReconcileError::StoreRecordIntegrity(integrity_err);
-                    emit_error_outcome_event(&err, 0_u64);
-                    return Err(err);
-                }
-            };
+        let resumed_response = extract_resumed_or_replay(payload.stage_key, store_output)
+            .map_err(SeedHostReconcileError::StoreRecordIntegrity)?;
 
-            match resumed_response.decision {
-                StageResumeDecision::SettledReplay(settled_replay) => {
-                    if let Err(integrity_err) =
-                        verify_settled_replay_integrity(&params, &payload, &settled_replay)
-                    {
-                        let err = SeedHostReconcileError::StoreRecordIntegrity(integrity_err);
-                        emit_error_outcome_event(&err, 0_u64);
-                        return Err(err);
-                    }
-                    let duration_millis = settled_replay
-                        .outcome_record
-                        .settled_at_unix_millis()
-                        .saturating_sub(payload.execution_context.call_started_at_unix_millis);
-                    emit_success_outcome_event(
-                        SeedHostReconcileResolutionKind::AlreadySettledReplay,
-                        duration_millis,
-                        params.seed_host_identifier,
-                        params.seed_host_plan_params.operation(),
-                        expected_seed_host_output_form.provisional_on_return(),
-                    );
-                    Ok(SeedHostReconcileSuccessReturn::AlreadySettledReplay(
-                        Box::new(SeedHostSettledReplayRecord {
-                            stage_key: payload.stage_key,
-                            member_id: params.seed_host_identifier,
-                            store_identifier: params.store_identifier,
-                            accepted_output_form: expected_seed_host_output_form,
-                            settled_replay: *settled_replay,
-                        }),
-                    ))
-                }
-                StageResumeDecision::ReclaimedInFlight(resumed_stage) => {
-                    let duration_millis = resumed_stage
-                        .granted_at_unix_millis
-                        .saturating_sub(payload.execution_context.call_started_at_unix_millis);
-                    tracing::info!(
-                        setting = "store_plan_params.timing_policy.lease_duration_millis",
-                        lease_duration_millis = params
-                            .store_plan_params
-                            .timing_policy()
-                            .lease_duration_millis(),
-                        active_fencing_token = resumed_stage.active_fencing_token.sequence(),
-                        previous_lapsed_token = resumed_stage.previous_lapsed_token.sequence(),
-                        lease_expires_at_unix_millis = resumed_stage.lease_expires_at_unix_millis,
-                        "reclaimed lapsed seed-host in-flight lease"
-                    );
-
-                    let deduplication_identity = match verify_reclaimed_stage_integrity(
-                        &params,
-                        &payload,
-                        &custodied_input_slots,
-                        &resumed_stage,
-                    ) {
-                        Ok(identity) => identity,
-                        Err(integrity_err) => {
-                            drop(resumed_stage);
-                            let err = SeedHostReconcileError::StoreRecordIntegrity(integrity_err);
-                            emit_error_outcome_event(&err, duration_millis);
-                            return Err(err);
-                        }
-                    };
-
-                    let reclaimed_fencing_token = resumed_stage.active_fencing_token;
-                    let previous_lapsed_token = resumed_stage.previous_lapsed_token;
-                    let lease_granted_at_unix_millis = resumed_stage.granted_at_unix_millis;
-                    let lease_expires_at_unix_millis = resumed_stage.lease_expires_at_unix_millis;
-                    let recorded_fingerprint =
-                        resumed_stage.recorded_fingerprint.composite_fingerprint();
-                    drop(resumed_stage);
-
-                    let lease_context = SeedHostLeaseContext {
-                        fencing_token: reclaimed_fencing_token,
-                        deduplication_identity,
-                    };
-
-                    let seed_host_output = match registered_port
-                        .invoke(
-                            SeedHostPortParams {
-                                plan_params: params.seed_host_plan_params,
-                            },
-                            SeedHostPortPayload {
-                                idempotency_key: payload.stage_key,
-                                lease_context: Some(lease_context),
-                                envelope: SeedHostInvocationEnvelope::ResumeByKey,
-                            },
-                        )
-                        .await
-                    {
-                        Ok(output) => output,
-                        Err(seed_host_error) => {
-                            let err = SeedHostReconcileError::SeedHostPort {
-                                lease_context,
-                                source: Box::new(seed_host_error),
-                            };
-                            emit_error_outcome_event(&err, duration_millis);
-                            return Err(err);
-                        }
-                    };
-
-                    let conformance_params = OutputConformanceParams {
+        match resumed_response.decision {
+            StageResumeDecision::SettledReplay(settled_replay) => {
+                verify_settled_replay_integrity(&params, &payload, &settled_replay)
+                    .map_err(SeedHostReconcileError::StoreRecordIntegrity)?;
+                Ok(SeedHostReconcileSuccessReturn::AlreadySettledReplay(
+                    Box::new(SeedHostSettledReplayRecord {
                         stage_key: payload.stage_key,
                         member_id: params.seed_host_identifier,
-                        lease_context,
-                        authority_scope: registered_declaration.authority_scope(),
-                        plan_params: &params.seed_host_plan_params,
-                        expected_output_form: &expected_seed_host_output_form,
-                    };
-                    if let Err(violation) =
-                        verify_reconciled_output_conformance(&conformance_params, &seed_host_output)
-                    {
-                        let err = SeedHostReconcileError::EmittedOutputViolation(violation);
-                        emit_error_outcome_event(&err, duration_millis);
-                        return Err(err);
+                        store_identifier: params.store_identifier,
+                        accepted_output_form: expected_seed_host_output_form,
+                        settled_replay: *settled_replay,
+                    }),
+                ))
+            }
+            StageResumeDecision::ReclaimedInFlight(resumed_stage) => {
+                let deduplication_identity = match verify_reclaimed_stage_integrity(
+                    &params,
+                    &payload,
+                    &custodied_input_slots,
+                    &resumed_stage,
+                ) {
+                    Ok(identity) => identity,
+                    Err(integrity_err) => {
+                        drop(resumed_stage);
+                        return Err(SeedHostReconcileError::StoreRecordIntegrity(integrity_err));
                     }
+                };
 
-                    emit_success_outcome_event(
-                        SeedHostReconcileResolutionKind::ReconciledInFlight,
-                        duration_millis,
-                        params.seed_host_identifier,
-                        params.seed_host_plan_params.operation(),
-                        expected_seed_host_output_form.provisional_on_return(),
-                    );
-                    Ok(SeedHostReconcileSuccessReturn::ReconciledInFlight(
-                        Box::new(SeedHostReconciledInFlightRecord {
-                            stage_key: payload.stage_key,
-                            member_id: params.seed_host_identifier,
-                            store_identifier: params.store_identifier,
-                            reclaimed_fencing_token,
-                            previous_lapsed_token,
-                            lease_granted_at_unix_millis,
-                            lease_expires_at_unix_millis,
-                            deduplication_identity,
-                            recorded_fingerprint,
-                            accepted_output_form: expected_seed_host_output_form,
-                            seed_host_output,
-                        }),
-                    ))
-                }
+                let reclaimed_fencing_token = resumed_stage.active_fencing_token;
+                let previous_lapsed_token = resumed_stage.previous_lapsed_token;
+                let lease_granted_at_unix_millis = resumed_stage.granted_at_unix_millis;
+                let lease_expires_at_unix_millis = resumed_stage.lease_expires_at_unix_millis;
+                let recorded_fingerprint =
+                    resumed_stage.recorded_fingerprint.composite_fingerprint();
+                drop(resumed_stage);
+
+                let lease_context = SeedHostLeaseContext {
+                    fencing_token: reclaimed_fencing_token,
+                    deduplication_identity,
+                };
+
+                let seed_host_output = registered_port
+                    .invoke(
+                        SeedHostPortParams {
+                            plan_params: params.seed_host_plan_params,
+                        },
+                        SeedHostPortPayload {
+                            idempotency_key: payload.stage_key,
+                            lease_context: Some(lease_context),
+                            envelope: SeedHostInvocationEnvelope::ResumeByKey,
+                        },
+                    )
+                    .await
+                    .map_err(|seed_host_error| SeedHostReconcileError::SeedHostPort {
+                        lease_context,
+                        source: Box::new(seed_host_error),
+                    })?;
+
+                let conformance_params = OutputConformanceParams {
+                    stage_key: payload.stage_key,
+                    member_id: params.seed_host_identifier,
+                    lease_context,
+                    authority_scope: registered_declaration.authority_scope(),
+                    plan_params: &params.seed_host_plan_params,
+                    expected_output_form: &expected_seed_host_output_form,
+                };
+                verify_reconciled_output_conformance(&conformance_params, &seed_host_output)
+                    .map_err(SeedHostReconcileError::EmittedOutputViolation)?;
+
+                Ok(SeedHostReconcileSuccessReturn::ReconciledInFlight(
+                    Box::new(SeedHostReconciledInFlightRecord {
+                        stage_key: payload.stage_key,
+                        member_id: params.seed_host_identifier,
+                        store_identifier: params.store_identifier,
+                        reclaimed_fencing_token,
+                        previous_lapsed_token,
+                        lease_granted_at_unix_millis,
+                        lease_expires_at_unix_millis,
+                        deduplication_identity,
+                        recorded_fingerprint,
+                        accepted_output_form: expected_seed_host_output_form,
+                        seed_host_output,
+                    }),
+                ))
             }
         }
-        .instrument(span),
-    )
+    })
 }

@@ -132,7 +132,7 @@ fn assert_id<T: Copy + Ord + std::fmt::Debug>(
     }
 }
 
-/// Covers: XA-03, SW-03, BRANCH-IDENTIFIER-CANONICAL-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE, BRANCH-CLOSED-SET-AND-PARAM-ORDER
+/// Covers: XA-03@v3, SW-03@v3, BRANCH-IDENTIFIER-CANONICAL-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE, BRANCH-CLOSED-SET-AND-PARAM-ORDER
 /// Contract: all six closed-set reconciliation identifier enums map canonical snake-case names and nonzero wire codes in strictly ascending Ord order while refusing unknown text, zero wire codes, and out-of-range wire codes under their owning domain.
 /// Arrange: expected (variant, canonical_name, wire_code) tables for all six reconciliation identifier enums.
 /// Act: exercise name, Display, wire_code, try_from_name, TryFrom<&str>, try_from_wire_code, TryFrom<u8>, and BTreeSet ordering on each table.
@@ -403,7 +403,7 @@ fn reconcile_identifiers_round_trip_names_wire_codes_and_order() {
     assert_id(&violation_cases, &violation_snap);
 } // reconcile_identifiers_round_trip_names_wire_codes_and_order
 
-/// Covers: XA-03, BRANCH-FAILURE-DISPOSITION-ESCALATION-CLASSIFICATION
+/// Covers: XA-03@v3, BRANCH-FAILURE-DISPOSITION-ESCALATION-CLASSIFICATION
 /// Contract: SeedHostReconcileFailureDisposition::requires_operator_escalation returns true solely for UnresolvableEscalationRequired and false for all other four variants.
 /// Arrange: all five closed SeedHostReconcileFailureDisposition variants paired with expected boolean escalation flags.
 /// Act: evaluate requires_operator_escalation across every variant.
@@ -444,7 +444,7 @@ fn failure_disposition_escalates_only_on_unresolvable_escalation_required() {
     assert_eq!(actual.as_slice(), cases.as_slice());
 } // failure_disposition_escalates_only_on_unresolvable_escalation_required
 
-/// Covers: XA-03, SW-03, BRANCH-REGISTERED-MEMBER-DEBUG-DECLARATION-ONLY
+/// Covers: XA-03@v3, SW-03@v3, BRANCH-REGISTERED-MEMBER-DEBUG-DECLARATION-ONLY
 /// Contract: SeedHostReconcileRegisteredMember and SeedHostReconcileDeps format declaration metadata alone via Debug without requiring Debug on dyn ISeedHostPort or exposing private adapter state.
 /// Arrange: a non-Debug ScriptedSeedHostPort holding TEST_PRIVATE_SENTINEL wrapped in SeedHostReconcileRegisteredMember and SeedHostReconcileDeps.
 /// Act: format both values using std::fmt::Debug.
@@ -475,7 +475,7 @@ fn registered_member_and_deps_debug_format_declaration_only() {
     assert!(!deps_debug.contains(TEST_PRIVATE_SENTINEL));
 } // registered_member_and_deps_debug_format_declaration_only
 
-/// Covers: XA-03, SW-03, BRANCH-CLOSED-SET-AND-PARAM-ORDER
+/// Covers: XA-03@v3, SW-03@v3, BRANCH-CLOSED-SET-AND-PARAM-ORDER
 /// Contract: SeedHostReconcileParams and SeedHostReconcilePayload maintain deterministic total Ord ordering in BTreeSet by fields in declaration order.
 /// Arrange: Owned vs Rqbit SeedHostReconcileParams and two SeedHostReconcilePayload values differing in stage_key correlation_id.
 /// Act: insert both pairs into BTreeSet in reverse order.

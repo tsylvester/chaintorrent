@@ -322,7 +322,6 @@ mod invoke_queries;
 mod invoke_resume;
 mod invoke_store;
 mod invoke_store_settle;
-mod invoke_tracing;
 mod mock;
 mod mock_contract;
 mod mock_controls;

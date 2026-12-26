@@ -180,7 +180,7 @@ pub struct SeedHostSubstituteFromHarnessParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-04, SW-05, BRANCH-SETUP-VALID, BRANCH-SUBSTITUTE-READ-DECLARATION, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-ADVANCE-VIRTUAL-CLOCK-SUCCESS, BRANCH-INSPECT-SNAPSHOT
+/// // Covers: SW-04@v3, SW-05@v3, BRANCH-SETUP-VALID, BRANCH-SUBSTITUTE-READ-DECLARATION, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-ADVANCE-VIRTUAL-CLOCK-SUCCESS, BRANCH-INSPECT-SNAPSHOT
 /// // Contract: SeedHostPortSubstitute initializes via try_new, exposes its bound declaration without locking, transitions states, advances its virtual clock, and projects a secret-free snapshot.
 /// // Arrange: valid SeedHostPortSubstituteConstructorParams at initial_unix_millis 1_700_000_000_000.
 /// // Act: construct the substitute, read its declaration, transition to PreEffectUnavailable, advance the clock by 500ms, and inspect its snapshot.

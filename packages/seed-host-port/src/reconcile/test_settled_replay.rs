@@ -57,7 +57,7 @@ use super::mock::{
 use super::reconcile_seed_host;
 use super::test_harness::{ScriptedSeedHostPort, ScriptedStorePort, TestResult, poll_ready};
 
-/// Covers: XA-03, SW-03, BRANCH-RECONCILE-STORE-SETTLED-REPLAY-INTEGRITY-OR-RETURN
+/// Covers: XA-03@v3, SW-03@v3, BRANCH-RECONCILE-STORE-SETTLED-REPLAY-INTEGRITY-OR-RETURN@v3
 /// Contract: reconcile_seed_host returns AlreadySettledReplay directly without invoking ISeedHostPort when ResumeStageByKey returns a valid matching settled OutputProducts replay, and refuses unexpected store output arms, stage_key mismatch, namespace mismatch, and outcome-form mismatch under StoreRecordIntegrity or EmittedOutputForm.
 /// Arrange: one real IdempotencyStorePortSubstitute holding a settled OutputProducts outcome record, plus four ScriptedStorePort responses covering UnexpectedStoreOutputVariant, StageKeyMismatch, NamespaceMismatch, and SettledOutcomeFormMismatch.
 /// Act: invoke reconcile_seed_host across the real settled replay and all four corrupted store responses, and extract_resumed_or_replay on an unexpected store variant.

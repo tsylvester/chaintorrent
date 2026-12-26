@@ -62,7 +62,7 @@ impl Display for SampleStoreSourceError {
 
 impl Error for SampleStoreSourceError {}
 
-/// Covers: XA-03, SW-03, BRANCH-ERROR-OPAQUE-MEMBER-SOURCE-DOWNCAST, BRANCH-ERROR-CONSUMING-SINGLE-USE-RECOVERY
+/// Covers: XA-03@v3, SW-03@v3, BRANCH-ERROR-OPAQUE-MEMBER-SOURCE-DOWNCAST, BRANCH-ERROR-CONSUMING-SINGLE-USE-RECOVERY
 /// Contract: SeedHostReconcileError exposes typed borrows and opaque member-source downcasts for IdempotencyStore and SeedHostPort (returning None on other variants), and recovers unconsumed SeedHostSingleUseTicket or partitioned RecoveredSingleUseInputs by value.
 /// Arrange: one IdempotencyStore error carrying SampleStoreSourceError plus a SingleUseCustodySlot input, one SeedHostPort error carrying SampleSeedHostMemberError plus an unconsumed SeedHostSingleUseTicket, and one Validation error.
 /// Act: inspect error borrows and seed_host_lease_context, downcast both matching and non-matching error types, and consume each error via into_recovered_store_single_use_inputs / into_unconsumed_single_use_ticket.
@@ -234,7 +234,7 @@ fn reconcile_error_downcasts_opaque_sources_and_recovers_single_use_inputs() -> 
     Ok(())
 } // reconcile_error_downcasts_opaque_sources_and_recovers_single_use_inputs
 
-/// Covers: XA-03, SW-03, BRANCH-ERROR-OUTER-EQUALITY-FORMATTING-AND-SOURCE
+/// Covers: XA-03@v3, SW-03@v3, BRANCH-ERROR-OUTER-EQUALITY-FORMATTING-AND-SOURCE
 /// Contract: SeedHostReconcileError, SeedHostReconcileValidationError, SeedHostStoreRecordIntegrityError, and SeedHostReconcileOutputViolation implement structural outer PartialEq/Eq, secret-free Debug/Display, and exact Error::source chaining.
 /// Arrange: equal and unequal pairs across reconcile errors, a SeedHostPort error carrying sentinel single-use ticket bytes, and errors with and without nested Error::source chains.
 /// Act: compare pairs with PartialEq, format via Debug and Display, and inspect std::error::Error::source().

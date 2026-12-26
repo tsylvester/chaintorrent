@@ -41,7 +41,7 @@ use super::test_harness::{
     ScriptedSeedHostPort, ScriptedStorePort, TestResult, all_operations_except, poll_ready,
 };
 
-/// Covers: XA-03, SW-03, BRANCH-RECONCILE-UNSELECTED-SEED-HOST
+/// Covers: XA-03@v3, SW-03@v3, BRANCH-RECONCILE-UNSELECTED-SEED-HOST@v3
 /// Contract: reconcile_seed_host refuses absent or miskeyed SeedHostIdentifier ahead of accept_seed_host, call_idempotency_store, and ISeedHostPort::invoke with CallerOrPlanRefusal.
 /// Arrange: one deps bundle with empty seed_hosts and one deps bundle keying an Rqbit declaration under Owned, backed by ScriptedStorePort and ScriptedSeedHostPort.
 /// Act: invoke reconcile_seed_host for both deps bundles.
@@ -137,7 +137,7 @@ fn reconcile_refuses_absent_and_miskeyed_seed_host_ahead_of_store_and_port() -> 
     Ok(())
 } // reconcile_refuses_absent_and_miskeyed_seed_host_ahead_of_store_and_port
 
-/// Covers: XA-03, SW-03, BRANCH-RECONCILE-READ-ONLY-OPERATION-REFUSED
+/// Covers: XA-03@v3, SW-03@v3, BRANCH-RECONCILE-READ-ONLY-OPERATION-REFUSED@v3
 /// Contract: reconcile_seed_host refuses non-irreversible read-only operations (ChallengeCustody and InspectArchive) ahead of store invocation with ReadOnlyOperationNotReconcilable.
 /// Arrange: valid wired Owned deps and SeedHostReconcileParams configured for ChallengeCustody and InspectArchive.
 /// Act: invoke reconcile_seed_host on both read-only operation parameter bundles.
@@ -201,7 +201,7 @@ fn reconcile_refuses_read_only_seed_host_operations() {
     assert!(seed_port.recorded_calls().is_empty());
 } // reconcile_refuses_read_only_seed_host_operations
 
-/// Covers: XA-03, SW-03, BRANCH-RECONCILE-STAGE-KEY-SCOPE-OR-TIMESTAMP-REFUSED
+/// Covers: XA-03@v3, SW-03@v3, BRANCH-RECONCILE-STAGE-KEY-SCOPE-OR-TIMESTAMP-REFUSED@v3
 /// Contract: reconcile_seed_host refuses SagaRun stage keys and zero caller clock timestamps ahead of durable store invocation.
 /// Arrange: wired Owned deps, a SagaRun-scoped payload, and a StageExecution payload with call_started_at_unix_millis == 0.
 /// Act: invoke reconcile_seed_host on both payloads.
@@ -270,7 +270,7 @@ fn reconcile_refuses_saga_run_scope_and_zero_start_timestamp() {
     assert!(seed_port.recorded_calls().is_empty());
 } // reconcile_refuses_saga_run_scope_and_zero_start_timestamp
 
-/// Covers: XA-03, SW-03, BRANCH-RECONCILE-OUTCOME-OR-TICKET-FORM-VALIDATION-REFUSED
+/// Covers: XA-03@v3, SW-03@v3, BRANCH-RECONCILE-OUTCOME-OR-TICKET-FORM-VALIDATION-REFUSED@v3
 /// Contract: reconcile_seed_host refuses single-use or encrypted expected_outcome_form output slots and invalid DeploymentId single-use ticket byte lengths ahead of acceptance and store invocation.
 /// Arrange: wired Owned deps, an EncryptedMultiUse outcome form, a PublicSingleUseClaimOnce outcome form, and a DeploymentId ticket form carrying declared_byte_length 32 instead of 65.
 /// Act: invoke reconcile_seed_host on each invalid form combination.
@@ -397,7 +397,7 @@ fn reconcile_refuses_single_use_or_encrypted_outcome_slots_and_invalid_ticket_de
     assert!(seed_port.recorded_calls().is_empty());
 } // reconcile_refuses_single_use_or_encrypted_outcome_slots_and_invalid_ticket_descriptors
 
-/// Covers: XA-03, SW-03, BRANCH-RECONCILE-PRE-STORE-ACCEPTANCE-REFUSED
+/// Covers: XA-03@v3, SW-03@v3, BRANCH-RECONCILE-PRE-STORE-ACCEPTANCE-REFUSED@v3
 /// Contract: reconcile_seed_host executes accept_seed_host before durable store reclamation and carries SeedHostCompositionRefusal unchanged under Acceptance.
 /// Arrange: an Owned declaration whose authority scope excludes PinCustody, wired with ScriptedStorePort and ScriptedSeedHostPort.
 /// Act: invoke reconcile_seed_host for a PinCustody stage.

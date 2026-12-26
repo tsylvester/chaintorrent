@@ -96,7 +96,7 @@ fn assert_identifier_contract<T>(
     );
 }
 
-/// Covers: SW-04, SW-05, BRANCH-IDENTIFIER-CANONICAL-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE, BRANCH-CLOSED-SET-AND-PARAM-ORDER
+/// Covers: SW-04@v3, SW-05@v3, BRANCH-IDENTIFIER-CANONICAL-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE, BRANCH-CLOSED-SET-AND-PARAM-ORDER
 /// Contract: all five closed identifier enums expose canonical snake-case names, strictly ascending nonzero wire codes, fail-closed boundary admission, and deterministic Ord matching ALL.
 /// Arrange: ALL slices and domain tags for SeedHostSubstituteDomain, SeedHostSubstituteState, SeedHostChallengeSimulationMode, SeedHostPortContractProfile, and SeedHostPortContractCheck.
 /// Act: sort reversed ALL slices through BTreeSet, format Display/name/wire_code, round-trip try_from_name/TryFrom<&str> and try_from_wire_code/TryFrom<u8>, and probe unknown names plus 0_u8 and 255_u8 wire codes.
@@ -160,7 +160,7 @@ fn closed_identifiers_round_trip_names_wire_codes_and_ordering() {
     );
 } // closed_identifiers_round_trip_names_wire_codes_and_ordering
 
-/// Covers: SW-04, BRANCH-CLOSED-SET-AND-PARAM-ORDER
+/// Covers: SW-04@v3, BRANCH-CLOSED-SET-AND-PARAM-ORDER
 /// Contract: ChallengeSimulationTarget orders SubstituteDefault before Holding and every ordered control, harness, and runner parameter/payload/report struct orders deterministically by declared fields via derived Ord.
 /// Arrange: distinct low/high built instances for each parameterized ordered struct and built instances for each fieldless ordered struct.
 /// Act: collect reversed ChallengeSimulationTarget variants into a BTreeSet and evaluate Ord comparisons across every ordered substitute, harness, and runner struct.

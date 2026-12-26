@@ -52,7 +52,7 @@ use super::mock::{
 };
 use super::test::block_on_ready;
 
-/// Covers: SW-04, SW-05, BRANCH-INVOKE-OUTER-PRE-EFFECT-UNAVAILABLE, BRANCH-INVOKE-OUTER-PRE-EFFECT-VALUE-REJECTED
+/// Covers: SW-04@v3, SW-05@v3, BRANCH-INVOKE-OUTER-PRE-EFFECT-UNAVAILABLE@v3, BRANCH-INVOKE-OUTER-PRE-EFFECT-VALUE-REJECTED@v3
 /// Contract: PreEffectUnavailable and PreEffectValueRejected return typed MemberSource errors and recover unconsumed single-use tickets intact by move without mutating state.
 /// Arrange: an Owned SeedHostPortSubstitute, a 4_096-byte ciphertext fixture, a DeploymentAllocation ticket, and a PresenceConfirmationNonce ticket.
 /// Act: transition to PreEffectUnavailable and invoke PinCustody with DeploymentAllocation, then transition to PreEffectValueRejected and invoke PinCustody with PresenceConfirmationNonce.
@@ -284,7 +284,7 @@ fn outer_edge_unavailable_and_value_rejected_recover_single_use_tickets() {
     );
 } // outer_edge_unavailable_and_value_rejected_recover_single_use_tickets
 
-/// Covers: SW-04, SW-05, BRANCH-INVOKE-PRE-DECODE-ACCEPTANCE-OR-SCOPE-REFUSED, BRANCH-INVOKE-RECEIPT-DECODE-OR-FINGERPRINT-REFUSED
+/// Covers: SW-04@v3, SW-05@v3, BRANCH-INVOKE-PRE-DECODE-ACCEPTANCE-OR-SCOPE-REFUSED@v3, BRANCH-INVOKE-RECEIPT-DECODE-OR-FINGERPRINT-REFUSED@v3
 /// Contract: SagaRun keys on irreversible operations, read-only ResumeByKey, and mismatched ChallengeRequest.target_root vs TargetRoot fail closed with ValueRefusal and preserve single-use tickets by move.
 /// Arrange: an Owned SeedHostPortSubstitute, two distinct 4_096-byte ciphertext fixtures, a SagaRun key, a PresenceConfirmationNonce ticket, and PinCustody, InspectArchive, and ChallengeCustody plan parameters.
 /// Act: invoke Fresh PinCustody with a SagaRun key and nonce ticket, ResumeByKey PinCustody with a SagaRun key, ResumeByKey InspectArchive, and Fresh ChallengeCustody pairing fixture.target_root with other_fixture.challenge_request.

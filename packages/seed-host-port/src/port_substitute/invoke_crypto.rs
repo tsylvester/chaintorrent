@@ -36,14 +36,6 @@ pub(super) fn encode_lowercase_hex(bytes: &[u8]) -> String {
     out
 }
 
-pub(super) fn format_stage_id(stage_key: &StageIdempotencyKey) -> String {
-    format!(
-        "{}:{}",
-        stage_key.scope_kind().name(),
-        encode_lowercase_hex(stage_key.stage_identity_digest())
-    )
-}
-
 pub(super) fn decode_merkle_root_product(
     product: &MerkleRootProduct,
 ) -> Result<MerkleRoot, SeedHostBoundaryError> {

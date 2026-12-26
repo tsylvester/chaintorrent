@@ -62,7 +62,7 @@ use super::mock::{
     build_substitute_reconcile_payload, build_transition_seed_host_state_params,
     build_transition_seed_host_state_payload,
 };
-/// Covers: SW-04, SW-05, BRANCH-SETUP-ZERO-INITIAL-TIMESTAMP, BRANCH-SETUP-INVALID-DIGEST-SECRET-FORM, BRANCH-SETUP-ALL-ZERO-DIGEST-SECRET, BRANCH-SETUP-STORE-OR-TIMING-REFUSAL, BRANCH-SETUP-VALID, BRANCH-SUBSTITUTE-FROM-HARNESS-INFALLIBLE
+/// Covers: SW-04@v3, SW-05@v3, BRANCH-SETUP-ZERO-INITIAL-TIMESTAMP, BRANCH-SETUP-INVALID-DIGEST-SECRET-FORM, BRANCH-SETUP-ALL-ZERO-DIGEST-SECRET, BRANCH-SETUP-STORE-OR-TIMING-REFUSAL, BRANCH-SETUP-VALID, BRANCH-SUBSTITUTE-FROM-HARNESS-INFALLIBLE
 /// Contract: try_new refuses zero timestamps, wrong secret forms, all-zero secrets, timing-policy breaches, and foreign-confined backing stores, while valid setup and from_harness succeed cleanly.
 /// Arrange: invalid SeedHostPortSubstituteConstructorParams variants (0 timestamp, 16-byte WrappingKey, all-zero 32-byte key, foreign-confined backing store, and out-of-bounds lease duration) alongside a valid SeedHostSubstituteHarness.
 /// Act: invoke SeedHostPortSubstitute::try_new on each invalid configuration, SeedHostSubstituteHarness::try_new on valid harness params, and SeedHostPortSubstitute::from_harness at timestamp 1_700_000_005_000.
@@ -210,7 +210,7 @@ fn setup_validates_timestamp_secret_form_all_zero_and_backing_store() {
     assert_eq!(snap.declaration, *harness.declaration());
 } // setup_validates_timestamp_secret_form_all_zero_and_backing_store
 
-/// Covers: SW-04, SW-05, BRANCH-SUBSTITUTE-READ-DECLARATION, BRANCH-SCOPE-AUTHORITY-WIDENING-OR-MEMBER-MISMATCH-REFUSED, BRANCH-SCOPE-AUTHORITY-DERIVED, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-CONFIGURE-CHALLENGE-SCOPE-REFUSED, BRANCH-CONFIGURE-CHALLENGE-APPLIED, BRANCH-STAGE-RESUMING-TRANSFER-REFUSED, BRANCH-STAGE-RESUMING-TRANSFER-INSERTED, BRANCH-ADVANCE-VIRTUAL-CLOCK-OVERFLOW, BRANCH-ADVANCE-VIRTUAL-CLOCK-SUCCESS, BRANCH-BUILD-RECONCILE-DEPS-AND-PARAMS, BRANCH-INSPECT-SNAPSHOT
+/// Covers: SW-04@v3, SW-05@v3, BRANCH-SUBSTITUTE-READ-DECLARATION, BRANCH-SCOPE-AUTHORITY-WIDENING-OR-MEMBER-MISMATCH-REFUSED, BRANCH-SCOPE-AUTHORITY-DERIVED, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-CONFIGURE-CHALLENGE-SCOPE-REFUSED, BRANCH-CONFIGURE-CHALLENGE-APPLIED, BRANCH-STAGE-RESUMING-TRANSFER-REFUSED, BRANCH-STAGE-RESUMING-TRANSFER-INSERTED, BRANCH-ADVANCE-VIRTUAL-CLOCK-OVERFLOW, BRANCH-ADVANCE-VIRTUAL-CLOCK-SUCCESS, BRANCH-BUILD-RECONCILE-DEPS-AND-PARAMS, BRANCH-INSPECT-SNAPSHOT
 /// Contract: all substitute control methods enforce least authority, deterministic challenge configuration, resuming-transfer admission, checked virtual-clock advancement, reconcile wiring, and lock-free snapshot projection.
 /// Arrange: a default Owned SeedHostPortSubstitute, a narrowed 8_192-byte Ciphertext/Obligated/CtMerkle512_4kV1 declaration, an Rqbit declaration, and 4_096-byte and 16_384-byte structural fixtures.
 /// Act: read declaration, derive and attempt to widen scope_authority, transition states, configure out-of-scope and in-scope challenge simulations, stage invalid and valid ResumingTransfer holdings, advance and overflow virtual clock, build reconcile deps/params, and inspect snapshot.

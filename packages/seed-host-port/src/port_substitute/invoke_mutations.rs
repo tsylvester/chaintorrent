@@ -245,11 +245,6 @@ fn apply_pin_custody(
     };
     let next_lru = next_lru_sequence(declaration, SeedHostOperationKind::PinCustody, state)?;
     if !to_evict.is_empty() {
-        tracing::info!(
-            setting = "plan_params.capacity_quota",
-            evicted_voluntary_count = to_evict.len(),
-            "evicted least-recently-used voluntary holdings to satisfy capacity quota"
-        );
         for evict_key in to_evict {
             let _ = state.holdings.remove(&evict_key);
         }

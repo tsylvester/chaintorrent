@@ -51,7 +51,7 @@ use super::mock::{
 };
 use super::test::block_on_ready;
 
-/// Covers: SW-04, SW-05, BRANCH-INVOKE-UPDATE-POLICY-AND-EVICT-VOLUNTARY, BRANCH-INVOKE-CHALLENGE-CUSTODY-FAILED-OR-VERIFIED
+/// Covers: SW-04@v3, SW-05@v3, BRANCH-INVOKE-UPDATE-POLICY-AND-EVICT-VOLUNTARY@v3, BRANCH-INVOKE-CHALLENGE-CUSTODY-FAILED-OR-VERIFIED@v3
 /// Contract: UpdateHoldingPolicy forbids Obligated->Voluntary downgrades, EvictVoluntary forbids evicting Obligated holdings and reclaims Voluntary holdings, and ChallengeCustody verifies authentic Option C1 audit packets and fails closed on all four simulated fault modes.
 /// Arrange: a delegated Rqbit SeedHostPortSubstitute, pinned 4_096-byte Obligated and Voluntary ciphertext holdings, a PresenceConfirmationNonce ticket, and all four SeedHostChallengeSimulationMode fault overrides.
 /// Act: attempt an Obligated->Voluntary downgrade, attempt targeted EvictVoluntary on Obligated and Voluntary holdings, execute an authentic ChallengeCustody call, and execute ChallengeCustody across all four staged fault modes.

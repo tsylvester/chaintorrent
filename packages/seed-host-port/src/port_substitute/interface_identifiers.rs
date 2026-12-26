@@ -39,7 +39,7 @@ pub const SUBSTITUTE_OUTCOME_SLOT_CUSTOMIZATION: &[u8] =
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-04, SW-05, BRANCH-IDENTIFIER-CANONICAL-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE, BRANCH-CLOSED-SET-AND-PARAM-ORDER
+/// // Covers: SW-04@v3, SW-05@v3, BRANCH-IDENTIFIER-CANONICAL-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE, BRANCH-CLOSED-SET-AND-PARAM-ORDER
 /// // Contract: SeedHostSubstituteDomain maps every closed variant to its canonical snake-case spelling and nonzero ascending wire code, round-trips known boundary inputs, and fails closed on unknown names and wire code 0.
 /// // Arrange: all variants of SeedHostSubstituteDomain::ALL reversed for ordering verification.
 /// // Act: sort through BTreeSet, round-trip name() and wire_code(), and probe unknown text and 0_u8.

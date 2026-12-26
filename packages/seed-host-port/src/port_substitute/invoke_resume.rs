@@ -5,7 +5,11 @@ use boundary_wrappers::idempotency_primitives::{
 };
 use boundary_wrappers::single_use_wrapper::{SingleUseCommitMode, SingleUseCommitReceipt};
 
-use crate::declaration::{SeedHostOperationKind, SeedHostOutput, SeedHostPlanParams};
+use crate::acceptance::SeedHostCompositionRefusal;
+use crate::declaration::{
+    SeedHostCrashRepetitionBehavior, SeedHostDeclaration, SeedHostFinalityMode,
+    SeedHostOperationKind, SeedHostOutput, SeedHostPlanParams,
+};
 use crate::error::{
     SeedHostDispositionCustody, SeedHostError, SeedHostErrorParams, SeedHostInfallibleCause,
     SeedHostPostOrInFlightDisposition, SeedHostPreEffectDisposition, SeedHostPreEffectRefusal,
@@ -21,9 +25,9 @@ use super::interface_substitute::{
     PendingStageAction, PendingUpdatePolicySpec, SettledStageReplayEntry,
 };
 use super::invoke_admissibility::check_mutation_admissibility;
+use super::invoke_intake_pin::{boundary_value_refusal, map_composition_refusal};
 use super::invoke_mutations::{CommitMutationParams, apply_committed_mutation};
 use super::invoke_store::StoreResumeDecision;
-use super::invoke_tracing::{boundary_value_refusal, validate_resume_plan_scope};
 use super::setup_and_control::build_public_multi_use_outcome_form;
 
 impl SeedHostPortSubstitute {
@@ -439,4 +443,187 @@ pub(super) fn attach_recovered_ticket(
             },
         })
     })
+}
+
+fn validate_resume_plan_scope(
+    declaration: &SeedHostDeclaration,
+    plan_params: SeedHostPlanParams,
+) -> Result<(), SeedHostError> {
+    let member_id = declaration.member_id();
+    let scope = declaration.authority_scope();
+    let operation = plan_params.operation();
+    if !scope.admitted_operations().contains(&operation) {
+        return Err(map_composition_refusal(
+            member_id,
+            plan_params,
+            SeedHostCompositionRefusal::OperationNotAdmittedByScope {
+                member_id,
+                operation,
+            },
+            None,
+        ));
+    }
+    if let Some(role) = plan_params.object_role()
+        && !scope.admitted_object_roles().contains(&role)
+    {
+        return Err(map_composition_refusal(
+            member_id,
+            plan_params,
+            SeedHostCompositionRefusal::ObjectRoleNotAdmittedByScope {
+                member_id,
+                object_role: role,
+            },
+            None,
+        ));
+    }
+    if let Some(hk) = plan_params.holding_kind()
+        && !scope.admitted_holding_kinds().contains(&hk)
+    {
+        return Err(map_composition_refusal(
+            member_id,
+            plan_params,
+            SeedHostCompositionRefusal::HoldingKindNotAdmittedByScope {
+                member_id,
+                holding_kind: hk,
+            },
+            None,
+        ));
+    }
+    if !scope
+        .admitted_commitment_schemes()
+        .contains(&plan_params.commitment_scheme_id())
+    {
+        return Err(map_composition_refusal(
+            member_id,
+            plan_params,
+            SeedHostCompositionRefusal::CommitmentSchemeNotAdmittedByScope {
+                member_id,
+                commitment_scheme_id: plan_params.commitment_scheme_id(),
+            },
+            None,
+        ));
+    }
+    if !plan_params
+        .capacity_quota()
+        .fits_within(scope.max_capacity_quota())
+    {
+        return Err(map_composition_refusal(
+            member_id,
+            plan_params,
+            SeedHostCompositionRefusal::CapacityQuotaExceedsAuthorityCeiling {
+                member_id,
+                requested_quota: plan_params.capacity_quota(),
+                max_admitted_quota: scope.max_capacity_quota(),
+            },
+            None,
+        ));
+    }
+    if !declaration
+        .accepted_merkle_codecs()
+        .contains(&plan_params.merkle_codec_kind())
+    {
+        return Err(map_composition_refusal(
+            member_id,
+            plan_params,
+            SeedHostCompositionRefusal::UnsupportedMerkleCodec {
+                member_id,
+                merkle_codec_kind: plan_params.merkle_codec_kind(),
+            },
+            None,
+        ));
+    }
+    if !declaration
+        .accepted_swarm_codecs()
+        .contains(&plan_params.swarm_codec_kind())
+    {
+        return Err(map_composition_refusal(
+            member_id,
+            plan_params,
+            SeedHostCompositionRefusal::UnsupportedSwarmCodec {
+                member_id,
+                swarm_codec_kind: plan_params.swarm_codec_kind(),
+            },
+            None,
+        ));
+    }
+    if !declaration
+        .accepted_locator_kinds()
+        .contains(&plan_params.emitted_locator_kind())
+    {
+        return Err(map_composition_refusal(
+            member_id,
+            plan_params,
+            SeedHostCompositionRefusal::UnsupportedSwarmLocatorKind {
+                member_id,
+                locator_kind: plan_params.emitted_locator_kind(),
+            },
+            None,
+        ));
+    }
+    let finality = declaration.finality();
+    if operation.is_saga_settlement_step()
+        && !finality
+            .admitted_custody_finality_modes()
+            .contains(&SeedHostFinalityMode::Compensable)
+    {
+        return Err(map_composition_refusal(
+            member_id,
+            plan_params,
+            SeedHostCompositionRefusal::SagaSettlementRequiresCompensableMember {
+                member_id,
+                operation,
+            },
+            None,
+        ));
+    }
+    if operation.is_irreversible()
+        && !operation.is_saga_settlement_step()
+        && let Some(requested_finality) = plan_params.requested_finality()
+    {
+        if !finality
+            .admitted_custody_finality_modes()
+            .contains(&requested_finality)
+        {
+            return Err(map_composition_refusal(
+                member_id,
+                plan_params,
+                SeedHostCompositionRefusal::FinalityModeNotAdmitted {
+                    member_id,
+                    operation,
+                    requested_finality,
+                },
+                None,
+            ));
+        }
+        if finality.can_refuse_after_own_effect()
+            && requested_finality != SeedHostFinalityMode::Compensable
+        {
+            return Err(map_composition_refusal(
+                member_id,
+                plan_params,
+                SeedHostCompositionRefusal::PostEffectRefusalRequiresCompensableFinality {
+                    member_id,
+                    operation,
+                    requested_finality,
+                },
+                None,
+            ));
+        }
+    }
+    if operation.is_irreversible()
+        && finality.crash_repetition() == SeedHostCrashRepetitionBehavior::MayRepeatAfterCrash
+        && !plan_params.admits_crash_repetition()
+    {
+        return Err(map_composition_refusal(
+            member_id,
+            plan_params,
+            SeedHostCompositionRefusal::CrashRepetitionNotAdmittedByPlan {
+                member_id,
+                operation,
+                crash_repetition: finality.crash_repetition(),
+            },
+            None,
+        ));
+    }
+    Ok(())
 }

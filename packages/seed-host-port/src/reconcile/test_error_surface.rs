@@ -60,7 +60,7 @@ impl Display for SampleStoreSourceError {
 
 impl Error for SampleStoreSourceError {}
 
-/// Covers: XA-03, SW-03, BRANCH-ERROR-DISPOSITION-AND-ESCALATION-CLASSIFICATION
+/// Covers: XA-03@v3, SW-03@v3, BRANCH-ERROR-DISPOSITION-AND-ESCALATION-CLASSIFICATION
 /// Contract: SeedHostReconcileError classifies every reconcile variant, IdempotencyStoreError arm/slot, and SeedHostError arm/disposition onto the exact SeedHostReconcileErrorKind, SeedHostReconcileFailureDisposition, requires_operator_escalation, and secret-free SeedHostReconcileErrorInstrumentationView.
 /// Arrange: table of SeedHostReconcileError instances covering every reconcile variant, every IdempotencyStoreError refusal/slot/disposition combination, and every SeedHostError refusal/disposition combination.
 /// Act: evaluate error_kind(), failure_disposition(), requires_operator_escalation(), and instrumentation_summary() on each case.

@@ -48,7 +48,7 @@ use crate::port::{ISeedHostPort, SeedHostPortParams, SeedHostPortPayload};
 use super::mock::build_seed_host_port_substitute;
 use super::test::block_on_ready;
 
-/// Covers: SW-05, BRANCH-INVOKE-PIN-CUSTODY-QUOTA-OR-METADATA-REFUSED, BRANCH-INVOKE-PIN-CUSTODY-COMMITTED-OR-PROVISIONAL, BRANCH-INVOKE-FINALIZE-AND-COMPENSATE-SAGA-SETTLEMENT, BRANCH-INVOKE-INSPECT-ARCHIVE-VISIBLE-SNAPSHOT
+/// Covers: SW-05@v3, BRANCH-INVOKE-PIN-CUSTODY-QUOTA-OR-METADATA-REFUSED@v3, BRANCH-INVOKE-PIN-CUSTODY-COMMITTED-OR-PROVISIONAL@v3, BRANCH-INVOKE-FINALIZE-AND-COMPENSATE-SAGA-SETTLEMENT@v3, BRANCH-INVOKE-INSPECT-ARCHIVE-VISIBLE-SNAPSHOT@v3
 /// Contract: PinCustody shares one stored byte copy across multi-homed locators, upgrades retention monotonically, evicts voluntary LRU or refuses over-quota with ticket recovery, hides Provisional holdings from InspectArchive, and settles via FinalizeCustody and CompensateCustody.
 /// Arrange: a default Owned SeedHostPortSubstitute, an 8_192-byte BoundedBytes quota, three 4_096-byte ciphertext fixtures, BitTorrentV1 and MerkleStreamNative locators, and a PresenceConfirmationNonce ticket.
 /// Act: pin f1 Voluntary and f2 Obligated, re-pin f2 with a MerkleStreamNative locator, attempt over-quota f3 under RefuseOverQuota, pin f3 Compensable under EvictVoluntaryLru, inspect archive, compensate f3, re-pin f3 Compensable, and finalize f3.

@@ -67,7 +67,7 @@ use super::mock::{
 use super::reconcile_seed_host;
 use super::test_harness::{ScriptedSeedHostPort, TestResult, poll_ready};
 
-/// Covers: XA-03, SW-03, BRANCH-RECONCILE-IN-FLIGHT-COMPLETED-SUCCESS
+/// Covers: XA-03@v3, SW-03@v3, BRANCH-RECONCILE-IN-FLIGHT-COMPLETED-SUCCESS@v3
 /// Contract: reconcile_seed_host reclaims lapsed in-flight leases across DeploymentAllocation custody, PresenceConfirmationNonce custody, monotonic Obligated retention, FinalizeCustody with bound deployment_id/locators, and untargeted EvictVoluntary, verifies post-invoke output conformance, and returns ReconciledInFlight carrying strictly advanced fencing tokens and deterministic deduplication identity.
 /// Arrange: four lapsed-lease scenarios seeded in real IdempotencyStorePortSubstitute paired with conformant ScriptedSeedHostPort outputs.
 /// Act: invoke reconcile_seed_host on each scenario.

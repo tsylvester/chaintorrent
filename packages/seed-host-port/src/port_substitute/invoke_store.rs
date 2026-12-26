@@ -72,7 +72,6 @@ pub(super) enum StoreResumeDecision {
 }
 
 pub(super) struct AcquireStageLeaseCallParams {
-    pub(super) operation: SeedHostOperationKind,
     pub(super) stage_key: StageIdempotencyKey,
     pub(super) input_fingerprint: InputFingerprint,
     pub(super) target_root: Option<MerkleRoot>,
@@ -258,7 +257,6 @@ impl SeedHostPortSubstitute {
         &self,
         params: AcquireStageLeaseCallParams,
     ) -> Result<StoreAcquireDecision, IdempotencyStoreError> {
-        let operation = params.operation;
         let stage_key = params.stage_key;
         let input_fingerprint = params.input_fingerprint;
         let target_root = params.target_root;
@@ -404,16 +402,6 @@ impl SeedHostPortSubstitute {
                 expected_outcome_form: expected_outcome_form.clone(),
             })),
         };
-
-        tracing::info!(
-            setting = "store_plan_params.timing_policy.lease_duration_millis",
-            lease_duration_millis = self
-                .store_plan_params
-                .timing_policy()
-                .lease_duration_millis(),
-            operation = operation.name(),
-            "acquiring seed-host substitute stage lease"
-        );
 
         let deps = self.build_store_call_deps();
         let out = call_idempotency_store(

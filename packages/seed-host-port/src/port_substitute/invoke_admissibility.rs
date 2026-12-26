@@ -214,12 +214,6 @@ pub(super) fn check_mutation_admissibility(
                     ));
                 }
                 if let Err(count) = merge_distinct_locators(&ex.locators, &spec.locators) {
-                    tracing::warn!(
-                        setting = "declaration.max_object_swarm_locators",
-                        max_object_swarm_locators = MAX_OBJECT_SWARM_LOCATORS,
-                        actual_locator_count = count,
-                        "merged locators exceeded declaration ceiling"
-                    );
                     return Err(SeedHostError::new(SeedHostErrorParams {
                         operation: Some(operation),
                         cause: SeedHostInfallibleCause::AnyDispositionRefusal {
@@ -251,15 +245,6 @@ pub(super) fn check_mutation_admissibility(
                 )
                 .is_some();
                 if !can_fit {
-                    tracing::warn!(
-                        setting = "plan_params.capacity_quota",
-                        quota_mode = plan_params.capacity_quota().mode().name(),
-                        max_bytes = plan_params.capacity_quota().max_bytes(),
-                        obligated_bytes = state.obligated_bytes,
-                        voluntary_bytes = state.voluntary_bytes,
-                        requested_additional_bytes = spec.total_byte_length,
-                        "pin_custody refused over capacity quota"
-                    );
                     return Err(SeedHostError::new(SeedHostErrorParams {
                         operation: Some(operation),
                         cause: SeedHostInfallibleCause::RecoverableValueRefusal {
@@ -425,12 +410,6 @@ pub(super) fn check_mutation_admissibility(
                 ));
             }
             if let Err(count) = merge_distinct_locators(&ex.locators, &spec.locators) {
-                tracing::warn!(
-                    setting = "declaration.max_object_swarm_locators",
-                    max_object_swarm_locators = MAX_OBJECT_SWARM_LOCATORS,
-                    actual_locator_count = count,
-                    "merged locators exceeded declaration ceiling on update_holding_policy"
-                );
                 return Err(SeedHostError::new(SeedHostErrorParams {
                     operation: Some(operation),
                     cause: SeedHostInfallibleCause::AnyDispositionRefusal {

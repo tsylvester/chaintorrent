@@ -1,7 +1,6 @@
 //! [`ISeedHostPort`] implementation for [`super::SeedHostPortSubstitute`] coordinating outer-edge states, pre-decode gating, lock-free durable store custody, mutations, and queries.
 
 use boundary_wrappers::single_use_wrapper::{SingleUseCommitMode, SingleUseCommitParams};
-use tracing::{Instrument, info_span};
 
 use crate::declaration::{SeedHostInvocationEnvelope, SeedHostOperationPayload};
 use crate::error::{
@@ -16,7 +15,6 @@ use super::interface::{
 };
 use super::interface_substitute::{PendingInFlightStage, SettledStageReplayEntry};
 use super::invoke_admissibility::check_mutation_admissibility;
-use super::invoke_crypto::{encode_lowercase_hex, format_stage_id};
 use super::invoke_intake::accept_and_decode_fresh_input;
 use super::invoke_mutations::{CommitMutationParams, apply_committed_mutation};
 use super::invoke_queries::{
@@ -26,7 +24,6 @@ use super::invoke_resume::{attach_recovered_ticket, build_pending_action};
 use super::invoke_store::{
     AcquireStageLeaseCallParams, StoreAcquireDecision, is_observed_outcome_form,
 };
-use super::invoke_tracing::{emit_error_event, emit_success_event, output_committed_ticket_form};
 
 impl ISeedHostPort for SeedHostPortSubstitute {
     fn invoke<'a>(
@@ -34,43 +31,7 @@ impl ISeedHostPort for SeedHostPortSubstitute {
         params: SeedHostPortParams,
         payload: SeedHostPortPayload,
     ) -> SeedHostPortFuture<'a> {
-        let member_id = self.declaration.member_id();
-        let operation = params.plan_params.operation();
-        let run_key = encode_lowercase_hex(payload.idempotency_key.correlation_id());
-        let stage_id = format_stage_id(&payload.idempotency_key);
-        let reconcile_fenced = payload.lease_context.is_some();
-        let request_ticket_form = match &payload.envelope {
-            SeedHostInvocationEnvelope::Fresh(input) => input.input_form().single_use_ticket_form(),
-            SeedHostInvocationEnvelope::ResumeByKey => None,
-        };
-
-        let span = info_span!(
-            "seed_host_substitute_invoke",
-            run_key = %run_key,
-            stage_id = %stage_id,
-            member_id = member_id.name(),
-            operation = operation.name(),
-            reconcile_fenced = reconcile_fenced,
-        );
-
-        Box::pin(
-            async move {
-                let start_unix_millis = self.current_store_unix_millis();
-                let result = self.invoke_inner(params, payload).await;
-                let end_unix_millis = self.current_store_unix_millis();
-                let duration_millis = end_unix_millis.saturating_sub(start_unix_millis);
-                match &result {
-                    Ok(output) => {
-                        let ticket_form =
-                            request_ticket_form.or_else(|| output_committed_ticket_form(output));
-                        emit_success_event(member_id, operation, duration_millis, ticket_form);
-                    }
-                    Err(err) => emit_error_event(member_id, operation, duration_millis, err),
-                }
-                result
-            }
-            .instrument(span),
-        )
+        Box::pin(async move { self.invoke_inner(params, payload).await })
     }
 }
 
@@ -294,7 +255,6 @@ impl SeedHostPortSubstitute {
 
         let acquire = self
             .acquire_stage_lease(AcquireStageLeaseCallParams {
-                operation,
                 stage_key,
                 input_fingerprint: decoded.input_fingerprint,
                 target_root: decoded.target_root,

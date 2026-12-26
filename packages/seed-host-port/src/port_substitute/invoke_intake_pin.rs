@@ -10,16 +10,20 @@ use protocol_products::merkle_commitment::{
 };
 use protocol_products::piece_geometry::DecodePieceGeometryReceiptParams;
 
+use crate::acceptance::SeedHostCompositionRefusal;
 use crate::declaration::{
     MAX_PIN_VERIFIED_SLICES, SeedHostDeclarationError, SeedHostIdentifier, SeedHostInputSlot,
-    SeedHostOperationKind, SeedHostPinCustodyRequest,
+    SeedHostOperationKind, SeedHostPinCustodyRequest, SeedHostPlanParams, SeedHostSingleUseTicket,
 };
-use crate::error::SeedHostBoundaryError;
+use crate::error::{
+    SeedHostAnyDispositionRefusal, SeedHostBoundaryError, SeedHostDispositionCustody,
+    SeedHostError, SeedHostErrorParams, SeedHostInfallibleCause, SeedHostPreEffectDisposition,
+    SeedHostRecoverableValueRefusal, SeedHostSlotBoundary,
+};
 
 use super::interface_substitute::{DecodePinPayloadReturn, DecodedPinPayload};
 use super::invoke_crypto::decode_merkle_root_product;
 use super::invoke_intake::{validate_locators_against_root, validate_optional_ticket_receipt};
-use super::invoke_tracing::boundary_value_refusal;
 
 pub(super) struct PinDecodeContext<'a> {
     pub(super) member_id: SeedHostIdentifier,
@@ -158,12 +162,6 @@ pub(super) fn decode_pin_custody_payload(
     }
 
     if req.verified_slices().len() > MAX_PIN_VERIFIED_SLICES {
-        tracing::warn!(
-            setting = "declaration.max_pin_verified_slices",
-            max_pin_verified_slices = MAX_PIN_VERIFIED_SLICES,
-            actual_slice_count = req.verified_slices().len(),
-            "verified slice count exceeded declaration ceiling"
-        );
         return Err(boundary_value_refusal(
             member_id,
             operation,
@@ -258,5 +256,169 @@ pub(super) fn decode_pin_custody_payload(
         object_bytes,
         total_byte_length: expected_total_len.unwrap_or(0_u64),
         ticket_keyed_digest,
+    })
+}
+
+pub(super) fn map_composition_refusal(
+    member_id: SeedHostIdentifier,
+    plan_params: SeedHostPlanParams,
+    refusal: SeedHostCompositionRefusal,
+    ticket: Option<SeedHostSingleUseTicket>,
+) -> SeedHostError {
+    let operation = plan_params.operation();
+    let cause = match refusal {
+        SeedHostCompositionRefusal::OperationNotAdmittedByScope { operation: op, .. } => {
+            SeedHostInfallibleCause::RecoverableValueRefusal {
+                member_id: Some(member_id),
+                refusal: SeedHostRecoverableValueRefusal::AuthorityScopeDenied {
+                    operation: op,
+                    object_role: plan_params.object_role(),
+                    holding_kind: plan_params.holding_kind(),
+                    scheme_id: plan_params.commitment_scheme_id(),
+                },
+                unconsumed_single_use_ticket: ticket,
+            }
+        }
+        SeedHostCompositionRefusal::ObjectRoleNotAdmittedByScope { object_role, .. } => {
+            SeedHostInfallibleCause::RecoverableValueRefusal {
+                member_id: Some(member_id),
+                refusal: SeedHostRecoverableValueRefusal::AuthorityScopeDenied {
+                    operation,
+                    object_role: Some(object_role),
+                    holding_kind: plan_params.holding_kind(),
+                    scheme_id: plan_params.commitment_scheme_id(),
+                },
+                unconsumed_single_use_ticket: ticket,
+            }
+        }
+        SeedHostCompositionRefusal::HoldingKindNotAdmittedByScope { holding_kind, .. } => {
+            SeedHostInfallibleCause::RecoverableValueRefusal {
+                member_id: Some(member_id),
+                refusal: SeedHostRecoverableValueRefusal::AuthorityScopeDenied {
+                    operation,
+                    object_role: plan_params.object_role(),
+                    holding_kind: Some(holding_kind),
+                    scheme_id: plan_params.commitment_scheme_id(),
+                },
+                unconsumed_single_use_ticket: ticket,
+            }
+        }
+        SeedHostCompositionRefusal::CommitmentSchemeNotAdmittedByScope {
+            commitment_scheme_id,
+            ..
+        } => SeedHostInfallibleCause::RecoverableValueRefusal {
+            member_id: Some(member_id),
+            refusal: SeedHostRecoverableValueRefusal::AuthorityScopeDenied {
+                operation,
+                object_role: plan_params.object_role(),
+                holding_kind: plan_params.holding_kind(),
+                scheme_id: commitment_scheme_id,
+            },
+            unconsumed_single_use_ticket: ticket,
+        },
+        SeedHostCompositionRefusal::CapacityQuotaExceedsAuthorityCeiling { .. } => {
+            SeedHostInfallibleCause::RecoverableValueRefusal {
+                member_id: Some(member_id),
+                refusal: SeedHostRecoverableValueRefusal::AuthorityScopeDenied {
+                    operation,
+                    object_role: plan_params.object_role(),
+                    holding_kind: plan_params.holding_kind(),
+                    scheme_id: plan_params.commitment_scheme_id(),
+                },
+                unconsumed_single_use_ticket: ticket,
+            }
+        }
+        SeedHostCompositionRefusal::UnsupportedMerkleCodec { .. } => {
+            SeedHostInfallibleCause::RecoverableValueRefusal {
+                member_id: Some(member_id),
+                refusal: SeedHostRecoverableValueRefusal::InputReceiptForm {
+                    slot: SeedHostInputSlot::TargetRoot,
+                },
+                unconsumed_single_use_ticket: ticket,
+            }
+        }
+        SeedHostCompositionRefusal::UnsupportedSwarmCodec { .. }
+        | SeedHostCompositionRefusal::UnsupportedSwarmLocatorKind { .. } => {
+            SeedHostInfallibleCause::RecoverableValueRefusal {
+                member_id: Some(member_id),
+                refusal: SeedHostRecoverableValueRefusal::InputReceiptForm {
+                    slot: SeedHostInputSlot::Locator,
+                },
+                unconsumed_single_use_ticket: ticket,
+            }
+        }
+        SeedHostCompositionRefusal::UnsupportedPieceGeometryForm { .. } => {
+            SeedHostInfallibleCause::RecoverableValueRefusal {
+                member_id: Some(member_id),
+                refusal: SeedHostRecoverableValueRefusal::InputReceiptForm {
+                    slot: SeedHostInputSlot::PieceGeometry,
+                },
+                unconsumed_single_use_ticket: ticket,
+            }
+        }
+        SeedHostCompositionRefusal::SingleUseTicketFormNotAdmitted { .. } => {
+            SeedHostInfallibleCause::RecoverableValueRefusal {
+                member_id: Some(member_id),
+                refusal: SeedHostRecoverableValueRefusal::InputReceiptForm {
+                    slot: SeedHostInputSlot::SingleUseTicket,
+                },
+                unconsumed_single_use_ticket: ticket,
+            }
+        }
+        SeedHostCompositionRefusal::Declaration(decl_err) => {
+            SeedHostInfallibleCause::AnyDispositionRefusal {
+                member_id: Some(member_id),
+                refusal: SeedHostAnyDispositionRefusal::BoundaryValidation {
+                    slot: None,
+                    source: Box::new(SeedHostBoundaryError::Declaration(decl_err)),
+                },
+                custody: SeedHostDispositionCustody::PreEffect {
+                    disposition: SeedHostPreEffectDisposition::ValueRefusal,
+                    unconsumed_single_use_ticket: ticket,
+                },
+            }
+        }
+        SeedHostCompositionRefusal::FinalityModeNotAdmitted { .. }
+        | SeedHostCompositionRefusal::PostEffectRefusalRequiresCompensableFinality { .. }
+        | SeedHostCompositionRefusal::SagaSettlementRequiresCompensableMember { .. }
+        | SeedHostCompositionRefusal::CrashRepetitionNotAdmittedByPlan { .. } => {
+            SeedHostInfallibleCause::RecoverableValueRefusal {
+                member_id: Some(member_id),
+                refusal: SeedHostRecoverableValueRefusal::AuthorityScopeDenied {
+                    operation,
+                    object_role: plan_params.object_role(),
+                    holding_kind: plan_params.holding_kind(),
+                    scheme_id: plan_params.commitment_scheme_id(),
+                },
+                unconsumed_single_use_ticket: ticket,
+            }
+        }
+    };
+    SeedHostError::new(SeedHostErrorParams {
+        operation: Some(operation),
+        cause,
+    })
+}
+
+pub(super) fn boundary_value_refusal(
+    member_id: SeedHostIdentifier,
+    operation: SeedHostOperationKind,
+    slot: Option<SeedHostInputSlot>,
+    source: SeedHostBoundaryError,
+    ticket: Option<SeedHostSingleUseTicket>,
+) -> SeedHostError {
+    SeedHostError::new(SeedHostErrorParams {
+        operation: Some(operation),
+        cause: SeedHostInfallibleCause::AnyDispositionRefusal {
+            member_id: Some(member_id),
+            refusal: SeedHostAnyDispositionRefusal::BoundaryValidation {
+                slot: slot.map(SeedHostSlotBoundary::Input),
+                source: Box::new(source),
+            },
+            custody: SeedHostDispositionCustody::PreEffect {
+                disposition: SeedHostPreEffectDisposition::ValueRefusal,
+                unconsumed_single_use_ticket: ticket,
+            },
+        },
     })
 }

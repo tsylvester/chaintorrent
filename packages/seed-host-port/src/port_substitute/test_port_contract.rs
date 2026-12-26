@@ -174,7 +174,7 @@ impl ISeedHostPortContractSubjectFactory for NoOpFaultInjectorFactory {
     }
 }
 
-/// Covers: SW-04, SW-05, BRANCH-PORT-CONTRACT-INVALID-RUNNER-PARAMS, BRANCH-PORT-CONTRACT-BASELINE-CALL-VIOLATION, BRANCH-PORT-CONTRACT-SUBJECT-CLOCK-OR-FAULT-FAILURE, BRANCH-PORT-CONTRACT-PROTOCOL-OR-RECONCILIATION-VIOLATION
+/// Covers: SW-04@v3, SW-05@v3, BRANCH-PORT-CONTRACT-INVALID-RUNNER-PARAMS, BRANCH-PORT-CONTRACT-BASELINE-CALL-VIOLATION, BRANCH-PORT-CONTRACT-SUBJECT-CLOCK-OR-FAULT-FAILURE, BRANCH-PORT-CONTRACT-PROTOCOL-OR-RECONCILIATION-VIOLATION
 /// Contract: run_seed_host_port_contract rejects invalid runner params, enforces MissingFaultInjectorInDeterministicCheck, surfaces BaselineContract failures unchanged, and classifies missing expected custody-challenge refusals as ExpectedRefusalMissing.
 /// Arrange: valid SeedHostSubstituteHarness runner deps plus NoFaultInjectorFactory, FailingPrepareFactory, and NoOpFaultInjectorFactory subject factories.
 /// Act: poll run_seed_host_port_contract over empty entry_modes, 0 proptest_cases, 0 initial_unix_millis, missing fault injector, failing subject preparation, and non-refusing challenge-fault subjects, plus mock_run_seed_host_port_contract.
@@ -307,7 +307,7 @@ fn port_contract_runner_refuses_invalid_params_and_missing_fault_injector() {
     assert_eq!(mocked.verified_check_count, 7);
 } // port_contract_runner_refuses_invalid_params_and_missing_fault_injector
 
-/// Covers: SW-04, SW-05, BRANCH-PORT-CONTRACT-ALL-CHECKS-VERIFIED
+/// Covers: SW-04@v3, SW-05@v3, BRANCH-PORT-CONTRACT-ALL-CHECKS-VERIFIED
 /// Contract: run_seed_host_port_contract passes all seven checks on Owned and Rqbit substitutes under DeterministicPackageCheck and skips fault-injection substeps cleanly under LiveServiceVerification when fault_injector is None.
 /// Arrange: Owned and Rqbit SeedHostSubstituteHarness instances plus a NoFaultInjectorFactory configured under LiveServiceVerification.
 /// Act: execute run_seed_host_port_contract across Owned DeterministicPackageCheck, Rqbit DeterministicPackageCheck, and Owned LiveServiceVerification.
@@ -386,7 +386,7 @@ fn port_contract_runner_verifies_all_seven_checks_for_owned_rqbit_and_live_profi
     assert_eq!(live_report.verified_check_count, 7);
 } // port_contract_runner_verifies_all_seven_checks_for_owned_rqbit_and_live_profile
 
-/// Covers: SW-04, SW-05, BRANCH-HARNESS-CALL-CONTRACT-ADAPTER, BRANCH-HARNESS-PREPARE-ZERO-TIMESTAMP-REFUSED, BRANCH-HARNESS-PREPARE-PORT-CONTRACT-SUBJECT, BRANCH-CONTROLLER-CLOCK-CHALLENGE-AND-INTERRUPT-CONTROLS
+/// Covers: SW-04@v3, SW-05@v3, BRANCH-HARNESS-CALL-CONTRACT-ADAPTER, BRANCH-HARNESS-PREPARE-ZERO-TIMESTAMP-REFUSED, BRANCH-HARNESS-PREPARE-PORT-CONTRACT-SUBJECT, BRANCH-CONTROLLER-CLOCK-CHALLENGE-AND-INTERRUPT-CONTROLS
 /// Contract: SeedHostSubstituteHarness implements both ISeedHostContractHarness and ISeedHostPortContractSubjectFactory, refuses zero timestamps with ValueRefusal BoundaryValidation, and wires working clock and fault-injector controllers.
 /// Arrange: a default SeedHostSubstituteHarness and valid plus zero-timestamp subject-preparation and controller parameters.
 /// Act: read declarations and metadata, spawn a call-contract member, materialize a Merkle fixture, prepare subjects at timestamp 0 and 1_700_000_000_000, advance the subject clock, stage a challenge fault, and toggle in-flight interruption.

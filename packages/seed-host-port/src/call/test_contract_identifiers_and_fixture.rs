@@ -89,7 +89,7 @@ fn assert_closed_identifier_set<T>(
     );
 }
 
-/// Covers: SW-03@v2, BRANCH-CONTRACT-IDENTIFIER-METADATA-ADMISSION-AND-ORDER@v2
+/// Covers: SW-03@v4, BRANCH-CONTRACT-IDENTIFIER-METADATA-ADMISSION-AND-ORDER@v2
 /// Contract: SeedHostContractDomain, SeedHostContractEntryMode, and SeedHostContractCheckKind map every closed variant to distinct canonical snake-case spellings and ascending nonzero wire codes (1..=N) in strictly ascending ALL and Ord order, failing closed on unknown names and wire codes.
 /// Arrange: ALL slices of SeedHostContractDomain (3 variants), SeedHostContractEntryMode (2 variants), and SeedHostContractCheckKind (7 variants).
 /// Act: inspect name, Display, wire_code, try_from_name, TryFrom<&str>, try_from_wire_code, TryFrom<u8>, and BTreeSet ordering across all three closed sets, plus unknown name and wire codes 0_u8 and N + 1.
@@ -145,7 +145,7 @@ fn contract_identifiers_expose_ascending_wire_codes_canonical_spellings_and_fail
     );
 } // contract_identifiers_expose_ascending_wire_codes_canonical_spellings_and_fail_closed_admissions
 
-/// Covers: SW-03@v2, BRANCH-CONTRACT-IDENTIFIER-METADATA-ADMISSION-AND-ORDER@v2
+/// Covers: SW-03@v4, BRANCH-CONTRACT-IDENTIFIER-METADATA-ADMISSION-AND-ORDER@v2
 /// Contract: SeedHostContractError formats secret-free Display text across all 14 variants, returns Some(inner) from Error::source on Declaration, Composition, and Boundary, and returns None on all 11 runner-originated variants.
 /// Arrange: the three upstream variants (Declaration, Composition, Boundary) constructed via From conversions plus all 11 runner-originated SeedHostContractError variants.
 /// Act: format each variant via Display and query std::error::Error::source.
@@ -250,7 +250,7 @@ fn contract_error_formats_secret_free_display_and_delegates_error_source_on_upst
     assert!(runner_sources_none);
 } // contract_error_formats_secret_free_display_and_delegates_error_source_on_upstream_variants
 
-/// Covers: SW-03@v2, BRANCH-CONTRACT-IDENTIFIER-METADATA-ADMISSION-AND-ORDER@v2
+/// Covers: SW-03@v4, BRANCH-CONTRACT-IDENTIFIER-METADATA-ADMISSION-AND-ORDER@v2
 /// Contract: build_structural_seed_host_merkle_fixture constructs deterministic receipt-decodable MerkleRootProduct, MerkleOutboardProduct, MerkleVerifiedSliceProduct, and Request MerkleCustodyChallengeProduct wrappers across roles, schemes, codecs, and 0-byte or multi-leaf payloads, failing closed with SeedHostContractError::Boundary on invalid nonces or out-of-bounds leaf indices.
 /// Arrange: Ciphertext CtMerkle512_4kV1 FieldFrame 0-byte payload, Sidecar Blake3Bao1k EvmAbi 2500-byte 3-leaf payload challenged at leaf 2, and two invalid fixture calls (all-zero challenge nonce and leaf index 3 >= total_leaf_count 3).
 /// Act: invoke build_structural_seed_host_merkle_fixture on all four configurations and decode every emitted wrapper via its owning protocol-products receipt decoder.

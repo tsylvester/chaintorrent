@@ -75,7 +75,7 @@ impl std::fmt::Display for SampleStoreAdapterError {
 
 impl std::error::Error for SampleStoreAdapterError {}
 
-/// Covers: XA-03, SW-03, BRANCH-RECONCILE-STORE-CALL-ERROR-PROPAGATED
+/// Covers: XA-03@v3, SW-03@v3, BRANCH-RECONCILE-STORE-CALL-ERROR-PROPAGATED@v3
 /// Contract: reconcile_seed_host propagates IdempotencyStoreError unchanged across RecordNotFound, LiveLeaseConflict, KeyPayloadMismatch, ReplayedFailure, and opaque MemberSource with pre-custody single-use recovery without invoking ISeedHostPort.
 /// Arrange: stateful IdempotencyStorePortSubstitute scenarios for absent record, live unexpired lease, mismatched expected_fingerprint, and settled ObservedSettlement replay, plus a ScriptedStorePort returning an opaque MemberSource error carrying a SingleUseCustodySlot.
 /// Act: invoke reconcile_seed_host across all five store-error scenarios.

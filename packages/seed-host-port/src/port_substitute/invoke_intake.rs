@@ -34,8 +34,9 @@ use super::interface_substitute::{
     AcceptAndDecodeFreshReturn, DecodedFreshStage, OptionalTicketDigestReturn,
 };
 use super::invoke_crypto::{decode_merkle_root_product, derive_fingerprint_key};
-use super::invoke_intake_pin::{PinDecodeContext, decode_pin_custody_payload};
-use super::invoke_tracing::{boundary_value_refusal, map_composition_refusal};
+use super::invoke_intake_pin::{
+    PinDecodeContext, boundary_value_refusal, decode_pin_custody_payload, map_composition_refusal,
+};
 
 pub(super) fn validate_optional_ticket_receipt(
     ticket: Option<&SeedHostSingleUseTicket>,
@@ -90,12 +91,6 @@ pub(super) fn validate_locators_against_root(
     expected_root: MerkleRoot,
 ) -> Result<(), SeedHostBoundaryError> {
     if locators.len() > MAX_OBJECT_SWARM_LOCATORS {
-        tracing::warn!(
-            setting = "declaration.max_object_swarm_locators",
-            max_object_swarm_locators = MAX_OBJECT_SWARM_LOCATORS,
-            actual_locator_count = locators.len(),
-            "locator count exceeded declaration ceiling"
-        );
         return Err(SeedHostBoundaryError::Declaration(
             crate::declaration::SeedHostDeclarationError::LocatorCountExceedsMaximum {
                 actual_count: locators.len(),

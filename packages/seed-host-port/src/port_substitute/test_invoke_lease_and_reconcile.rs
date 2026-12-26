@@ -60,7 +60,7 @@ use super::mock::{
 };
 use super::test::block_on_ready;
 
-/// Covers: SW-04, SW-05, BRANCH-INVOKE-LEASE-CONFLICT-MISMATCH-SUPERSEDED-OR-REPLAY, BRANCH-INVOKE-OBSERVED-NO-EFFECT-REFUSAL-SETTLED, BRANCH-INVOKE-AMBIGUOUS-IN-FLIGHT-AFTER-LEASE, BRANCH-INVOKE-POST-SETTLEMENT-RESPONSE-DROPPED
+/// Covers: SW-04@v3, SW-05@v3, BRANCH-INVOKE-LEASE-CONFLICT-MISMATCH-SUPERSEDED-OR-REPLAY@v3, BRANCH-INVOKE-OBSERVED-NO-EFFECT-REFUSAL-SETTLED@v3, BRANCH-INVOKE-AMBIGUOUS-IN-FLIGHT-AFTER-LEASE@v3, BRANCH-INVOKE-POST-SETTLEMENT-RESPONSE-DROPPED@v3
 /// Contract: ObservedNoEffectRefusal settles data-only failure replaying ReplayedFailure; AmbiguousInFlightAfterLeaseGrant preserves unsettled lease for reconcile_seed_host and rejects live-lease/dedup-mismatch retries; PostSettlementResponseDropped settles for idempotent replay.
 /// Arrange: an Owned SeedHostPortSubstitute at initial_unix_millis 1_700_000_000_000, three 4_096-byte ciphertext fixtures, a PresenceConfirmationNonce ticket, and a DeploymentAllocation ticket.
 /// Act: execute ObservedNoEffectRefusal plus ResumeByKey replay, execute AmbiguousInFlightAfterLeaseGrant plus concurrent live-lease retry, mismatched deduplication-identity fenced retry, clock advance, and reconcile_seed_host, then execute PostSettlementResponseDropped plus ResumeByKey replay.

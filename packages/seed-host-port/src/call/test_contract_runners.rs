@@ -33,7 +33,7 @@ use super::{
     run_seed_host_producer_contract,
 };
 
-/// Covers: SW-03@v2, BRANCH-PRODUCER-CONTRACT-PARAM-REFUSAL-OR-HARNESS-FAILURE
+/// Covers: SW-03@v4, BRANCH-PRODUCER-CONTRACT-PARAM-REFUSAL-OR-HARNESS-FAILURE
 /// Contract: run_seed_host_producer_contract refuses empty entry_modes and proptest_cases == 0 before spawning members, surfaces harness spawn_member errors unchanged, and classifies unexpected member refusals or output mismatches into typed SeedHostContractError variants, with HarnessFaultMode::ALL maintaining strict ascending Ord order.
 /// Arrange: a conformant ReferenceSeedHostHarness for EmptyEntryModes and ZeroProptestCases parameter checks, plus FailSpawnMember, RefuseAllPortCalls, and EmitMismatchedOutputOperation fault harnesses alongside HarnessFaultMode::ALL.
 /// Act: inspect HarnessFaultMode::ALL ordering, invoke run_seed_host_producer_contract across all five failure configurations, and poll each returned future.
@@ -170,7 +170,7 @@ fn producer_contract_runner_refuses_invalid_params_harness_failures_and_non_conf
     );
 } // producer_contract_runner_refuses_invalid_params_harness_failures_and_non_conforming_outputs
 
-/// Covers: SW-03@v2, BRANCH-PRODUCER-CONTRACT-STATEFUL-CONFORMANCE-VERIFIED@v2
+/// Covers: SW-03@v4, BRANCH-PRODUCER-CONTRACT-STATEFUL-CONFORMANCE-VERIFIED@v2
 /// Contract: run_seed_host_producer_contract replays persisted regression recipes, pre-generates Send-safe seeded proptest samples, executes stateful custody lifecycles and idempotent Fresh/ResumeByKey replays across FamilyCall and DirectPort, and verifies every emitted product wrapper through its owning receipt decoder.
 /// Arrange: a conformant ReferenceSeedHostHarness, two SeedHostContractRegressionCase recipes (Ciphertext PinCustody with single-use ticket seed and Sidecar PinCustody), and SeedHostContractRunnerParams enabling both FamilyCall and DirectPort with 2 seeded proptest cases.
 /// Act: format SeedHostContractRunnerDeps via Debug, run run_seed_host_producer_contract, and invoke mock_run_seed_host_producer_contract through RunSeedHostProducerContractFn.
@@ -236,7 +236,7 @@ fn producer_contract_runner_verifies_stateful_custody_lifecycles_and_idempotent_
     );
 } // producer_contract_runner_verifies_stateful_custody_lifecycles_and_idempotent_replays
 
-/// Covers: SW-03@v2, BRANCH-CONSUMER-CONTRACT-PARAM-REFUSAL-OR-VIOLATION
+/// Covers: SW-03@v4, BRANCH-CONSUMER-CONTRACT-PARAM-REFUSAL-OR-VIOLATION
 /// Contract: run_seed_host_consumer_contract refuses empty entry_modes and proptest_cases == 0 before execution and classifies missing value refusals, wrong error dispositions, and dropped unconsumed single-use stage tickets into typed SeedHostContractError variants.
 /// Arrange: a conformant ReferenceSeedHostHarness for parameter validation plus AcceptAllWithoutValidation, ReturnPreEffectFailureOnRefusal, and DropSingleUseTicketOnRefusal fault harnesses with a MalformedEncodingValueRefusal regression case carrying a 32-byte PresenceConfirmationNonce ticket seed.
 /// Act: invoke run_seed_host_consumer_contract across all five failure configurations and poll each returned future.
@@ -382,7 +382,7 @@ fn consumer_contract_runner_refuses_invalid_params_missing_refusals_wrong_dispos
     );
 } // consumer_contract_runner_refuses_invalid_params_missing_refusals_wrong_dispositions_and_dropped_tickets
 
-/// Covers: SW-03@v2, BRANCH-CONSUMER-CONTRACT-ACCEPTANCE-BOUNDS-AND-MALFORMED-REFUSALS-VERIFIED@v2
+/// Covers: SW-03@v4, BRANCH-CONSUMER-CONTRACT-ACCEPTANCE-BOUNDS-AND-MALFORMED-REFUSALS-VERIFIED@v2
 /// Contract: run_seed_host_consumer_contract replays persisted regression cases ahead of seeded proptest suites across FamilyCall (including UnselectedIdentifier refusal) and DirectPort, verifying accepted relational combinations, unaccepted descriptor/scope refusals, exact declared quota/locator/slice/challenge-leaf bound edges, and shrinking malformed product encoding ValueRefusal with constant-time single-use ticket move recovery.
 /// Arrange: a conformant ReferenceSeedHostHarness, persisted regression cases covering UnselectedMemberTicketRecovery, UnacceptedDescriptorOrScopeRefused, DeclaredBoundEdgeEnforcement, and MalformedEncodingValueRefusal (both port-decoded TargetRoot and pre-invocation Outboard), and SeedHostContractRunnerParams enabling FamilyCall and DirectPort with 2 seeded proptest cases.
 /// Act: invoke run_seed_host_consumer_contract and invoke mock_run_seed_host_consumer_contract through RunSeedHostConsumerContractFn.

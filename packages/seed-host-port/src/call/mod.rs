@@ -100,15 +100,10 @@
 //!   Dependency: `accept_seed_host` from [`crate::acceptance`], `call_seed_host`, `ISeedHostPort::invoke` from [`crate::port`], `SeedHostError::from_move_recovery` and `SeedHostError::into_unconsumed_single_use_ticket` from [`crate::error`], `ISeedHostContractHarness`, `arb_*` / `arb_malformed_*` generators across [`protocol_products::deployment_identity`], [`protocol_products::piece_geometry`], [`protocol_products::merkle_commitment`], and [`protocol_products::swarm_locators`], and `SingleUseWrapper` builders from [`boundary_wrappers::single_use_wrapper`].
 //!   Outcome: returns `SeedHostConsumerContractFuture` resolving to `Ok(SeedHostConsumerContractSuccessReturn)`.
 
-use std::fmt::{Debug, Formatter, Write};
+use std::fmt::{Debug, Formatter};
 
-use tracing::Instrument;
-
-use crate::declaration::{SeedHostIdentifier, SeedHostOperationKind, SeedHostSingleUseTicket};
-use crate::error::{
-    SeedHostDisposition, SeedHostError, SeedHostErrorCauseKind, SeedHostErrorParams,
-    SeedHostInfallibleCause, SeedHostRefusalDetail, SeedHostSlotBoundary,
-};
+use crate::declaration::SeedHostIdentifier;
+use crate::error::{SeedHostError, SeedHostErrorParams, SeedHostInfallibleCause};
 use crate::port::{SeedHostPortParams, SeedHostPortPayload};
 
 #[cfg(any(test, feature = "test-support"))]
@@ -152,8 +147,6 @@ mod test_contract_identifiers_and_fixture;
 mod test_contract_runners;
 #[cfg(test)]
 mod test_errors_and_bundles;
-#[cfg(test)]
-mod test_tracing;
 
 pub use self::interface::{
     CallSeedHostFn, SeedHostCallDeps, SeedHostCallFuture, SeedHostCallParams, SeedHostCallPayload,
@@ -216,77 +209,6 @@ impl Debug for SeedHostCallDeps {
     }
 }
 
-fn encode_lowercase_hex(bytes: &[u8]) -> String {
-    let mut hex = String::with_capacity(bytes.len().saturating_mul(2));
-    for &byte in bytes {
-        let _ = write!(hex, "{byte:02x}");
-    }
-    hex
-}
-
-struct TelemetryTimer {
-    #[cfg(not(target_arch = "wasm32"))]
-    started_at: std::time::Instant,
-}
-
-impl TelemetryTimer {
-    fn start() -> Self {
-        Self {
-            #[cfg(not(target_arch = "wasm32"))]
-            started_at: std::time::Instant::now(),
-        }
-    }
-
-    fn elapsed_micros(&self) -> u64 {
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            u64::try_from(self.started_at.elapsed().as_micros()).unwrap_or(u64::MAX)
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            0_u64
-        }
-    }
-}
-
-const fn refusal_detail_identifier(detail: &SeedHostRefusalDetail) -> &'static str {
-    match detail {
-        SeedHostRefusalDetail::ReceiptFormRefusal { .. } => "receipt_form_refusal",
-        SeedHostRefusalDetail::BoundaryValidation { .. } => "boundary_validation",
-        SeedHostRefusalDetail::AuthorityScopeDenied { .. } => "authority_scope_denied",
-        SeedHostRefusalDetail::UnselectedIdentifier { .. } => "unselected_identifier",
-        SeedHostRefusalDetail::ReplayedFailure { .. } => "replayed_failure",
-        SeedHostRefusalDetail::LiveLeaseConflict { .. } => "live_lease_conflict",
-        SeedHostRefusalDetail::SupersededLeaseToken { .. } => "superseded_lease_token",
-        SeedHostRefusalDetail::ResumeCustodyNotFound { .. } => "resume_custody_not_found",
-        SeedHostRefusalDetail::KeyPayloadMismatch { .. } => "key_payload_mismatch",
-        SeedHostRefusalDetail::AlreadyClaimedSingleUseOutput { .. } => {
-            "already_claimed_single_use_output"
-        }
-        SeedHostRefusalDetail::CapacityQuotaExceeded { .. } => "capacity_quota_exceeded",
-        SeedHostRefusalDetail::HoldingStateConflict(_) => "holding_state_conflict",
-        SeedHostRefusalDetail::CustodyChallengeFailed(_) => "custody_challenge_failed",
-    }
-}
-
-const fn refusal_detail_slot(detail: &SeedHostRefusalDetail) -> Option<SeedHostSlotBoundary> {
-    match detail {
-        SeedHostRefusalDetail::ReceiptFormRefusal { slot } => Some(*slot),
-        SeedHostRefusalDetail::BoundaryValidation { slot, .. } => *slot,
-        SeedHostRefusalDetail::AuthorityScopeDenied { .. }
-        | SeedHostRefusalDetail::UnselectedIdentifier { .. }
-        | SeedHostRefusalDetail::ReplayedFailure { .. }
-        | SeedHostRefusalDetail::LiveLeaseConflict { .. }
-        | SeedHostRefusalDetail::SupersededLeaseToken { .. }
-        | SeedHostRefusalDetail::ResumeCustodyNotFound { .. }
-        | SeedHostRefusalDetail::KeyPayloadMismatch { .. }
-        | SeedHostRefusalDetail::AlreadyClaimedSingleUseOutput { .. }
-        | SeedHostRefusalDetail::CapacityQuotaExceeded { .. }
-        | SeedHostRefusalDetail::HoldingStateConflict(_)
-        | SeedHostRefusalDetail::CustodyChallengeFailed(_) => None,
-    }
-}
-
 /// Dispatches fold-admitted [`SeedHostPlanParams`](crate::declaration::SeedHostPlanParams) and move-only [`Fresh`](crate::declaration::SeedHostInvocationEnvelope::Fresh) or [`ResumeByKey`](crate::declaration::SeedHostInvocationEnvelope::ResumeByKey) envelopes to the selected [`ISeedHostPort`](crate::port::ISeedHostPort) member (`SW-03`).
 #[must_use]
 pub fn call_seed_host<'a>(
@@ -296,36 +218,10 @@ pub fn call_seed_host<'a>(
 ) -> SeedHostCallFuture<'a> {
     let selected_member = deps.members.get(&params.identifier).cloned();
     let operation = params.plan_params.operation();
-    let operation_name = operation.name();
-    let member_name = params.identifier.name();
-    let envelope_mode = if payload.envelope.is_resume_by_key() {
-        "resume_by_key"
-    } else {
-        "fresh"
-    };
-    let run_key = encode_lowercase_hex(payload.idempotency_key.correlation_id());
-    let stage_digest_hex = encode_lowercase_hex(payload.idempotency_key.stage_identity_digest());
-    let stage_scope = payload.idempotency_key.scope_kind().name();
-    let stage_id = format!("{stage_scope}:{stage_digest_hex}");
-    let span = tracing::info_span!(
-        "call_seed_host",
-        run_key = run_key.as_str(),
-        stage_id = stage_id.as_str(),
-        stage_scope = stage_scope,
-        issued_at_unix_millis = payload.idempotency_key.issued_at_unix_millis(),
-        operation = operation_name,
-        member_id = member_name,
-        envelope_mode = envelope_mode,
-    );
 
     match selected_member {
         None => {
-            let timer = TelemetryTimer::start();
             let unconsumed_single_use_ticket = payload.envelope.into_single_use_ticket();
-            let ticket_form_label = unconsumed_single_use_ticket
-                .as_ref()
-                .map(SeedHostSingleUseTicket::single_use_form_descriptor)
-                .map(|form| form.to_string());
             let error = SeedHostError::new(SeedHostErrorParams {
                 operation: Some(operation),
                 cause: SeedHostInfallibleCause::UnselectedIdentifier {
@@ -334,25 +230,7 @@ pub fn call_seed_host<'a>(
                     unconsumed_single_use_ticket,
                 },
             });
-            Box::pin(
-                async move {
-                    let duration_micros = timer.elapsed_micros();
-                    tracing::warn!(
-                        outcome = "refused",
-                        duration_micros = duration_micros,
-                        disposition = SeedHostDisposition::ValueRefusal.name(),
-                        cause_kind = SeedHostErrorCauseKind::RefusalDetail.name(),
-                        refusal_detail = "unselected_identifier",
-                        operation = operation_name,
-                        member_id = member_name,
-                        envelope_mode = envelope_mode,
-                        unconsumed_single_use_ticket_form = ticket_form_label.as_deref(),
-                        "seed-host family call refused unselected member identifier"
-                    );
-                    Err(error)
-                }
-                .instrument(span),
-            )
+            Box::pin(async move { Err(error) })
         }
         Some(member) => {
             let port_params = SeedHostPortParams {
@@ -363,59 +241,7 @@ pub fn call_seed_host<'a>(
                 lease_context: None,
                 envelope: payload.envelope,
             };
-            Box::pin(
-                async move {
-                    let timer = TelemetryTimer::start();
-                    let invoke_outcome = member.invoke(port_params, port_payload).await;
-                    let duration_micros = timer.elapsed_micros();
-                    match invoke_outcome {
-                        Ok(output) => {
-                            tracing::info!(
-                                outcome = "succeeded",
-                                duration_micros = duration_micros,
-                                operation = output.operation_kind().name(),
-                                member_id = member_name,
-                                envelope_mode = envelope_mode,
-                                total_held_bytes = output.capacity_snapshot().total_held_bytes(),
-                                "seed-host family call completed"
-                            );
-                            Ok(output)
-                        }
-                        Err(error) => {
-                            let refusal_label =
-                                error.refusal_detail().map(refusal_detail_identifier);
-                            let refusal_slot = error.refusal_detail().and_then(refusal_detail_slot);
-                            let refusal_slot_direction =
-                                refusal_slot.map(|slot| slot.direction().name());
-                            let refusal_slot_label =
-                                refusal_slot.map(SeedHostSlotBoundary::slot_name);
-                            let ticket_form_label = error
-                                .unconsumed_single_use_ticket_form()
-                                .map(|form| form.to_string());
-                            let attributed_member = error.member_id().map(SeedHostIdentifier::name);
-                            let attributed_operation =
-                                error.operation().map(SeedHostOperationKind::name);
-                            tracing::warn!(
-                                outcome = "failed",
-                                duration_micros = duration_micros,
-                                disposition = error.disposition().name(),
-                                cause_kind = error.cause_kind().name(),
-                                refusal_detail = refusal_label,
-                                refusal_slot_direction = refusal_slot_direction,
-                                refusal_slot = refusal_slot_label,
-                                selected_member_id = member_name,
-                                attributed_member_id = attributed_member,
-                                operation = attributed_operation,
-                                envelope_mode = envelope_mode,
-                                unconsumed_single_use_ticket_form = ticket_form_label.as_deref(),
-                                "seed-host family call failed"
-                            );
-                            Err(error)
-                        }
-                    }
-                }
-                .instrument(span),
-            )
+            Box::pin(async move { member.invoke(port_params, port_payload).await })
         }
     }
 }

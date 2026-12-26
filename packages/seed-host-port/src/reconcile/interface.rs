@@ -60,7 +60,7 @@ pub type ReconcileSeedHostFn = for<'a> fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, SW-03, BRANCH-REGISTERED-MEMBER-DEBUG-DECLARATION-ONLY
+/// // Covers: XA-03@v3, SW-03@v3, BRANCH-REGISTERED-MEMBER-DEBUG-DECLARATION-ONLY
 /// // Contract: SeedHostReconcileRegisteredMember formats SeedHostDeclaration alone via Debug without requiring Debug on dyn ISeedHostPort or leaking private adapter state.
 /// // Arrange: a non-Debug ISeedHostPort implementer holding a private sentinel string paired with a validated Owned SeedHostDeclaration.
 /// // Act: format SeedHostReconcileRegisteredMember via std::fmt::Debug.

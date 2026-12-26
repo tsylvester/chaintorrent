@@ -43,7 +43,7 @@ pub type SeedHostReconcileResolutionKindAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-IDENTIFIER-CANONICAL-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE, BRANCH-FAILURE-DISPOSITION-ESCALATION-CLASSIFICATION
+/// // Covers: XA-03@v3, BRANCH-IDENTIFIER-CANONICAL-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE, BRANCH-FAILURE-DISPOSITION-ESCALATION-CLASSIFICATION
 /// // Contract: SeedHostReconcileFailureDisposition maps canonical snake-case names and nonzero wire codes, fails closed on unknown text or zero wire codes, and returns true from requires_operator_escalation solely on UnresolvableEscalationRequired.
 /// // Arrange: CallerOrPlanRefusal and UnresolvableEscalationRequired variants plus invalid name and zero wire code.
 /// // Act: call name(), to_string(), wire_code(), try_from_name(), try_from_wire_code(), and requires_operator_escalation().

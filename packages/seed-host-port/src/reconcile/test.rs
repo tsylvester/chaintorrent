@@ -34,7 +34,7 @@ use super::test_harness::{TestResult, poll_ready};
 fn assert_send<T: Send>() {}
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-03, SW-03, BRANCH-RECONCILE-UNSELECTED-SEED-HOST
+/// Covers: XA-03@v3, SW-03@v3, BRANCH-RECONCILE-UNSELECTED-SEED-HOST@v3
 /// Contract: reconcile_seed_host satisfies ReconcileSeedHostFn, returns a Send future refusing unregistered members with UnselectedMember, and every public reconcile bundle, success record, and error type is Send + Sync + 'static.
 /// Arrange: assign reconcile_seed_host to ReconcileSeedHostFn and build default empty-member deps, Owned params, and payload.
 /// Act: evaluate static Send/Sync/'static bounds and poll entrypoint(&deps, params, payload) to completion.
@@ -79,7 +79,7 @@ fn reconcile_entrypoint_and_public_types_satisfy_signature_and_thread_safety_bou
     );
 } // reconcile_entrypoint_and_public_types_satisfy_signature_and_thread_safety_bounds
 
-/// Covers: XA-03, SW-03, BRANCH-SUCCESS-RETURN-PROJECTIONS
+/// Covers: XA-03@v3, SW-03@v3, BRANCH-SUCCESS-RETURN-PROJECTIONS
 /// Contract: SeedHostReconcileSuccessReturn projects both ReconciledInFlight and AlreadySettledReplay onto exact resolution_kind, stage_key, member_id, store_identifier, accepted_output_form, and typed optional record references, and mock_reconcile_seed_host matches ReconcileSeedHostFn.
 /// Arrange: one SeedHostReconciledInFlightRecord, one SeedHostSettledReplayRecord, and mock_reconcile_seed_host bound as ReconcileSeedHostFn.
 /// Act: invoke every projection method on both SeedHostReconcileSuccessReturn variants and poll mock_reconcile_seed_host.

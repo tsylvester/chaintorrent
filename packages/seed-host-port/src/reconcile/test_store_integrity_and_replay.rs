@@ -56,7 +56,7 @@ use super::test_harness::{
     ScriptedSeedHostPort, ScriptedStorePort, TestResult, deterministic_sample, poll_ready,
 };
 
-/// Covers: XA-03, SW-03, BRANCH-RECONCILE-RECLAIMED-RECORD-INTEGRITY-REFUSED
+/// Covers: XA-03@v3, SW-03@v3, BRANCH-RECONCILE-RECLAIMED-RECORD-INTEGRITY-REFUSED@v3
 /// Contract: reconcile_seed_host refuses corrupted ReclaimedInFlight records across stage_key mismatch, non-monotonic fencing grant, custody slot count/index/form mismatches, custody payload decode failure, foreign deduplication domain, deduplication scheme mismatch, and deduplication payload decode failure while preserving encounter-ordered secret-free RecoveredSingleUseSlotSummary metadata and skipping ISeedHostPort::invoke.
 /// Arrange: nine scripted ReclaimedInFlight responses covering each integrity violation (including duplicate custody slots, malformed SingleUseDeploymentId, and malformed RegistryDeployment DeploymentId).
 /// Act: invoke reconcile_seed_host for each corrupted ReclaimedInFlight response.

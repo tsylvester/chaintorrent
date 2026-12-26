@@ -133,7 +133,7 @@ pub struct SeedHostReconcileErrorInstrumentationView {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, SW-03, BRANCH-ERROR-DISPOSITION-AND-ESCALATION-CLASSIFICATION, BRANCH-ERROR-OPAQUE-MEMBER-SOURCE-DOWNCAST, BRANCH-ERROR-OUTER-EQUALITY-FORMATTING-AND-SOURCE
+/// // Covers: XA-03@v3, SW-03@v3, BRANCH-ERROR-DISPOSITION-AND-ESCALATION-CLASSIFICATION, BRANCH-ERROR-OPAQUE-MEMBER-SOURCE-DOWNCAST, BRANCH-ERROR-OUTER-EQUALITY-FORMATTING-AND-SOURCE
 /// // Contract: SeedHostReconcileError classifies failure dispositions, projects secret-free telemetry summaries, downcasts opaque SeedHostPort member errors by reference, implements outer PartialEq and secret-free Display, and chains std::error::Error::source.
 /// // Arrange: two matching SeedHostReconcileError::SeedHostPort instances wrapping a custom thread-safe adapter error under AmbiguousInFlightFailure.
 /// // Act: inspect error_kind(), failure_disposition(), requires_operator_escalation(), instrumentation_summary(), downcast_seed_host_member_source(), Display formatting, PartialEq, and Error::source().

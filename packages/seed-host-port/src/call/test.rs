@@ -42,7 +42,6 @@ use crate::port::{
     build_seed_host_port_payload,
 };
 
-use super::test_tracing::{CapturingTracingSubscriber, with_captured_tracing};
 use super::{
     SeedHostCallDepsOverrides, SeedHostCallParamsOverrides, SeedHostCallPayloadOverrides,
     SeedHostMemberHandle, build_seed_host_call_deps, build_seed_host_call_params,
@@ -118,11 +117,11 @@ struct UnselectedMemberOutcome {
     expected_error: SeedHostError,
 }
 
-/// Covers: SW-03@v2, BRANCH-CALL-UNSELECTED-MEMBER-REFUSED
-/// Contract: when params.identifier is absent from deps.members, call_seed_host refuses dispatch prior to any port invocation, constructs ValueRefusal UnselectedIdentifier infallibly via SeedHostError::new, recovers any unconsumed SeedHostSingleUseTicket intact by move, and emits secret-free tracing metadata with run_key, stage_id, and duration_micros.
+/// Covers: SW-03@v4, BRANCH-CALL-UNSELECTED-MEMBER-REFUSED@v3
+/// Contract: when params.identifier is absent from deps.members, call_seed_host refuses dispatch prior to any port invocation, constructs ValueRefusal UnselectedIdentifier infallibly via SeedHostError::new, and recovers any unconsumed SeedHostSingleUseTicket intact by move.
 /// Arrange: SeedHostCallDeps registering only Owned alongside a 4-row unselected Rqbit table (Fresh with DeploymentAllocation ticket containing sentinel ASCII bytes, Fresh with PresenceConfirmation ticket containing sentinel ASCII bytes, Fresh without ticket, and ResumeByKey).
-/// Act: invoke call_seed_host for each row inside a capturing tracing subscriber and extract into_unconsumed_single_use_ticket.
-/// Assert: the registered Owned port receives 0 calls, every outcome equals the whole expected UnselectedIdentifier SeedHostError, every handed ticket is recovered intact by constant-time PartialEq, and captured tracing spans/events carry run_key, stage_id, duration_micros, and canonical identifiers while omitting sentinel ticket bytes.
+/// Act: invoke call_seed_host for each row and extract into_unconsumed_single_use_ticket.
+/// Assert: the registered Owned port receives 0 calls, every outcome equals the whole expected UnselectedIdentifier SeedHostError, and every handed ticket is recovered intact by constant-time PartialEq.
 #[test]
 fn call_seed_host_refuses_unselected_member_and_recovers_single_use_ticket_by_move() {
     // Arrange
@@ -286,32 +285,28 @@ fn call_seed_host_refuses_unselected_member_and_recovers_single_use_ticket_by_mo
             }),
         },
     ];
-    let subscriber = CapturingTracingSubscriber::default();
-
     // Act
-    let results: Vec<UnselectedMemberOutcome> = with_captured_tracing(subscriber.clone(), || {
-        cases
-            .into_iter()
-            .map(|case| {
-                let params = build_seed_host_call_params(SeedHostCallParamsOverrides {
-                    identifier: Some(SeedHostIdentifier::Rqbit),
-                    ..Default::default()
-                });
-                let payload = build_seed_host_call_payload(SeedHostCallPayloadOverrides {
-                    envelope: Some(case.envelope),
-                    ..Default::default()
-                });
-                let mut fut = call_seed_host(&deps, params, payload);
-                let err = poll_ready(fut.as_mut()).expect_err("unselected member must refuse");
-                UnselectedMemberOutcome {
-                    case_name: case.name,
-                    actual_error: err,
-                    expected_ticket: case.expected_ticket,
-                    expected_error: case.expected_error,
-                }
-            })
-            .collect()
-    });
+    let results: Vec<UnselectedMemberOutcome> = cases
+        .into_iter()
+        .map(|case| {
+            let params = build_seed_host_call_params(SeedHostCallParamsOverrides {
+                identifier: Some(SeedHostIdentifier::Rqbit),
+                ..Default::default()
+            });
+            let payload = build_seed_host_call_payload(SeedHostCallPayloadOverrides {
+                envelope: Some(case.envelope),
+                ..Default::default()
+            });
+            let mut fut = call_seed_host(&deps, params, payload);
+            let err = poll_ready(fut.as_mut()).expect_err("unselected member must refuse");
+            UnselectedMemberOutcome {
+                case_name: case.name,
+                actual_error: err,
+                expected_ticket: case.expected_ticket,
+                expected_error: case.expected_error,
+            }
+        })
+        .collect();
 
     // Assert
     assert_eq!(owned_recorder.calls(), 0);
@@ -328,27 +323,13 @@ fn call_seed_host_refuses_unselected_member_and_recovers_single_use_ticket_by_mo
             outcome.case_name
         );
     }
-    let captured_spans = subscriber.spans.lock().expect("span lock").clone();
-    let captured_events = subscriber.events.lock().expect("event lock").clone();
-    assert_eq!(captured_spans.len(), 4);
-    assert_eq!(captured_events.len(), 4);
-    let rendered_spans = format!("{captured_spans:?}");
-    let rendered_events = format!("{captured_events:?}");
-    assert!(rendered_spans.contains("run_key"));
-    assert!(rendered_spans.contains("stage_id"));
-    assert!(rendered_spans.contains("rqbit"));
-    assert!(rendered_spans.contains("pin_custody"));
-    assert!(rendered_events.contains("duration_micros"));
-    assert!(rendered_events.contains("unselected_identifier"));
-    assert!(!rendered_spans.contains("NONCE_TICKET_SENTINEL"));
-    assert!(!rendered_events.contains("NONCE_TICKET_SENTINEL"));
 } // call_seed_host_refuses_unselected_member_and_recovers_single_use_ticket_by_move
 
-/// Covers: SW-03@v2, BRANCH-CALL-FRESH-DISPATCH-SUCCESS
+/// Covers: SW-03@v4, BRANCH-CALL-FRESH-DISPATCH-SUCCESS@v3
 /// Contract: when deps.members contains params.identifier and payload.envelope is Fresh(input), call_seed_host forwards SeedHostPortParams and SeedHostPortPayload with lease_context None to the selected member alone and resolves directly to Ok(output).
 /// Arrange: SeedHostCallDeps wiring both Owned (4096-byte snapshot) and Rqbit (8192-byte snapshot), Rqbit SeedHostCallParams, and a Fresh PinCustody SeedHostCallPayload.
-/// Act: invoke call_seed_host selecting Rqbit inside a capturing tracing subscriber and inspect recorded port invocations on both members.
-/// Assert: Owned receives 0 calls, Rqbit receives 1 call with lease_context None and matching Fresh payload, the resolved return equals Ok(expected_rqbit_output), and captured tracing span/event metadata records run_key, stage_id, and duration_micros.
+/// Act: invoke call_seed_host selecting Rqbit and inspect recorded port invocations on both members.
+/// Assert: Owned receives 0 calls, Rqbit receives 1 call with lease_context None and matching Fresh payload, and the resolved return equals Ok(expected_rqbit_output).
 #[test]
 fn call_seed_host_dispatches_fresh_envelope_with_none_lease_context_to_selected_member() {
     // Arrange
@@ -403,13 +384,9 @@ fn call_seed_host_dispatches_fresh_envelope_with_none_lease_context_to_selected_
         idempotency_key: Some(stage_key),
         ..Default::default()
     });
-    let subscriber = CapturingTracingSubscriber::default();
-
     // Act
-    let outcome = with_captured_tracing(subscriber.clone(), || {
-        let mut fut = call_seed_host(&deps, call_params, call_payload);
-        poll_ready(fut.as_mut())
-    });
+    let mut fut = call_seed_host(&deps, call_params, call_payload);
+    let outcome = poll_ready(fut.as_mut());
 
     // Assert
     assert_eq!(outcome, Ok(expected_rqbit_output));
@@ -419,19 +396,9 @@ fn call_seed_host_dispatches_fresh_envelope_with_none_lease_context_to_selected_
     assert_eq!(recorded.len(), 1);
     assert_eq!(recorded[0].params, expected_port_params);
     assert_eq!(recorded[0].payload, expected_port_payload);
-    let spans = subscriber.spans.lock().expect("span lock").clone();
-    let events = subscriber.events.lock().expect("event lock").clone();
-    assert_eq!(spans.len(), 1);
-    assert_eq!(events.len(), 1);
-    let rendered_spans = format!("{spans:?}");
-    let rendered_events = format!("{events:?}");
-    assert!(rendered_spans.contains("run_key"));
-    assert!(rendered_spans.contains("stage_id"));
-    assert!(rendered_events.contains("succeeded"));
-    assert!(rendered_events.contains("duration_micros"));
 } // call_seed_host_dispatches_fresh_envelope_with_none_lease_context_to_selected_member
 
-/// Covers: SW-03@v2, BRANCH-CALL-RESUME-BY-KEY-DISPATCH-SUCCESS
+/// Covers: SW-03@v4, BRANCH-CALL-RESUME-BY-KEY-DISPATCH-SUCCESS@v3
 /// Contract: when deps.members contains params.identifier and payload.envelope is ResumeByKey, call_seed_host forwards ResumeByKey with lease_context None to ISeedHostPort::invoke without re-supplying moved inputs and resolves directly to Ok(output).
 /// Arrange: SeedHostCallDeps wiring Owned (ArchiveSnapshot output) and Rqbit (CustodyPinned output), Owned InspectArchive SeedHostCallParams, and a ResumeByKey SeedHostCallPayload carrying an InnerFamilyCall StageIdempotencyKey.
 /// Act: invoke call_seed_host selecting Owned and poll the returned SeedHostCallFuture.
