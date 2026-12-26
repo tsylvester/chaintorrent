@@ -1,6 +1,6 @@
 //! Unit tests proving [`super::run_storage_consumer_contract`] parameter validation, direct-port and family-call
 //! violation shrinking and regression replay across all four [`StorageConsumerContractCheck`] variants, and full
-//! `SW-05` plus holder-scoped success with single-use move recovery across `XA-03@v2`.
+//! `SW-05` plus holder-scoped success with single-use move recovery across `XA-03@v4`.
 
 #![allow(clippy::expect_used)]
 
@@ -16,8 +16,8 @@ use crate::declaration::{
     StorageTransactionForm, build_storage_declaration,
 };
 
+use super::test_support_port::poll_ready;
 use super::test_support_port::{ContractTestStoragePort, HarnessFaultMode};
-use super::test_telemetry::poll_ready;
 use super::{
     MAX_CONTRACT_CASES_PER_FORM, SharedStoragePort, StorageCallDepsConstructorParamsOverrides,
     StorageConsumerContractCheck, StorageConsumerContractDepsOverrides,
@@ -31,7 +31,7 @@ use super::{
     run_storage_consumer_contract,
 };
 
-/// Covers: XA-03@v2, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-UNSELECTED-MEMBER
+/// Covers: XA-03@v4, BRANCH-CONSUMER-CONTRACT-INVALID-PARAMS-OR-UNSELECTED-MEMBER
 /// Contract: run_storage_consumer_contract checks cases_per_form bounds (1..=64) ahead of member lookup and refuses 0, > MAX_CONTRACT_CASES_PER_FORM, and unregistered StorageIdentifier inputs.
 /// Arrange: empty StorageConsumerContractDeps paired with cases_per_form == 0, cases_per_form == MAX_CONTRACT_CASES_PER_FORM + 1, and valid cases_per_form == 1 against an unregistered Redb identifier.
 /// Act:     invoke run_storage_consumer_contract on all three invalid parameter configurations.
@@ -94,7 +94,7 @@ fn run_storage_consumer_contract_refuses_out_of_bounds_cases_and_unselected_memb
     );
 } // run_storage_consumer_contract_refuses_out_of_bounds_cases_and_unselected_member
 
-/// Covers: XA-03@v2, BRANCH-CONSUMER-CONTRACT-VIOLATION@v2
+/// Covers: XA-03@v4, BRANCH-CONSUMER-CONTRACT-VIOLATION@v2
 /// Contract: when a storage member rejects an accepted form, skips direct-port descriptor acceptance, ignores declared batch bounds, accepts a secret-bearing transaction attachment or non-empty ReadSnapshot attachment, or drops unconsumed single-use inputs on pre-effect refusal, run_storage_consumer_contract shrinks and reports ContractViolation reproducibly on regression replay.
 /// Arrange: seven JobStore-scoped ContractTestStoragePort instances injected with RejectAcceptedForm, SkipDirectPortAcceptance, IgnoreBatchCeiling, DropSingleUseOnRefusal, DropSingleUseOnMalformedDecode, AllowSecretBearingAttachment, and AllowReadSnapshotAttachment faults.
 /// Act:     execute run_storage_consumer_contract against each faulty member, then replay the returned minimized_regression_case via payload.regression_cases.
@@ -374,7 +374,7 @@ fn run_storage_consumer_contract_detects_shrinks_and_replays_violations_across_a
     }
 } // run_storage_consumer_contract_detects_shrinks_and_replays_violations_across_all_four_checks
 
-/// Covers: XA-03@v2, BRANCH-CONSUMER-CONTRACT-SUCCESS@v2
+/// Covers: XA-03@v4, BRANCH-CONSUMER-CONTRACT-SUCCESS@v2
 /// Contract: run_storage_consumer_contract passes across direct IStoragePort::invoke and call_storage over full SW-05 declarations and holder-scoped declarations, verifying non-secret multi-input mutating combinations, empty ReadSnapshot positive and bound attachments, unaccepted descriptor refusals, in-bound and out-of-bound edges, malformed encodings, secret-bearing and non-empty ReadSnapshot attachment refusals, CAS and unseeded checkpoint conflicts, and constant-time single-use recovery.
 /// Arrange: a compliant full 6-root ContractTestStoragePort declaration (covering SW-05 CiphertextIndex, CtMerkle512_4kV1 CasIndex, Entitlements, Settings/ConsentTrace, metadata tables, and migration tickets) and a holder-scoped declaration omitting CreateCheckpoint while accepting VerifyCheckpoint.
 /// Act:     execute run_storage_consumer_contract over both the full declaration (with a persisted regression case) and the holder-scoped declaration.

@@ -1,6 +1,6 @@
 //! Unit tests proving [`StorageProducerContractCheck`] and [`StorageConsumerContractCheck`] canonical spellings,
 //! secret-free contract error formatting, and [`super::run_storage_producer_contract`] validation, violation shrinking
-//! and regression replay, and full plus holder-scoped success across `XA-03@v2`.
+//! and regression replay, and full plus holder-scoped success across `XA-03@v4`.
 
 #![allow(clippy::expect_used)]
 
@@ -14,8 +14,8 @@ use crate::declaration::{
     StorageTransactionForm, build_storage_declaration,
 };
 
+use super::test_support_port::poll_ready;
 use super::test_support_port::{ContractTestStoragePort, HarnessFaultMode};
-use super::test_telemetry::poll_ready;
 use super::{
     MAX_CONTRACT_CASES_PER_FORM, SharedStoragePort, StorageCallDepsConstructorParamsOverrides,
     StorageConsumerContractCheck, StorageConsumerContractError,
@@ -32,7 +32,7 @@ use super::{
     run_storage_producer_contract,
 };
 
-/// Covers: XA-03@v2, BRANCH-CONTRACT-CHECK-IDENTIFIER-SPELLING-AND-ERROR-DISPLAY
+/// Covers: XA-03@v4, BRANCH-CONTRACT-CHECK-IDENTIFIER-SPELLING-AND-ERROR-DISPLAY
 /// Contract: every closed variant of StorageProducerContractCheck and StorageConsumerContractCheck maps to its distinct canonical snake-case spelling, and StorageProducerContractError and StorageConsumerContractError format secret-free Display text with None Error::source.
 /// Arrange: StorageProducerContractCheck::ALL, StorageConsumerContractCheck::ALL, and all three variants of StorageProducerContractError and StorageConsumerContractError.
 /// Act:     project name() across both ALL slices, format each error variant via Display, and query std::error::Error::source.
@@ -213,7 +213,7 @@ fn contract_check_spellings_and_error_display_and_source_are_secret_free() {
     assert!(consumer_errors[3].to_string().contains(cp_form.name()));
 } // contract_check_spellings_and_error_display_and_source_are_secret_free
 
-/// Covers: XA-03@v2, BRANCH-PRODUCER-CONTRACT-INVALID-PARAMS-OR-UNSELECTED-MEMBER
+/// Covers: XA-03@v4, BRANCH-PRODUCER-CONTRACT-INVALID-PARAMS-OR-UNSELECTED-MEMBER
 /// Contract: run_storage_producer_contract checks cases_per_form bounds (1..=64) ahead of member lookup and refuses 0, > MAX_CONTRACT_CASES_PER_FORM, and unregistered StorageIdentifier inputs.
 /// Arrange: empty StorageProducerContractDeps paired with cases_per_form == 0, cases_per_form == MAX_CONTRACT_CASES_PER_FORM + 1, and valid cases_per_form == 1 against an unregistered Redb identifier.
 /// Act:     invoke run_storage_producer_contract on all three invalid parameter configurations.
@@ -279,7 +279,7 @@ fn run_storage_producer_contract_refuses_out_of_bounds_cases_and_unselected_memb
     );
 } // run_storage_producer_contract_refuses_out_of_bounds_cases_and_unselected_member
 
-/// Covers: XA-03@v2, BRANCH-PRODUCER-CONTRACT-VIOLATION
+/// Covers: XA-03@v4, BRANCH-PRODUCER-CONTRACT-VIOLATION
 /// Contract: when a storage member emits a cross-domain output, mismatched result form, or non-deterministic idempotent replay, run_storage_producer_contract shrinks the failing sample to a minimized_regression_case that reproduces the violation when replayed in payload.regression_cases.
 /// Arrange: three JobStore-scoped ContractTestStoragePort instances injected with EmitCrossDomainTransactionOutput, EmitMismatchedCheckpointResultForm, and CorruptIdempotentReplay faults.
 /// Act:     execute run_storage_producer_contract against each faulty member, then replay the returned minimized_regression_case via payload.regression_cases.
@@ -443,7 +443,7 @@ fn run_storage_producer_contract_detects_shrinks_and_replays_violations_across_c
     }
 } // run_storage_producer_contract_detects_shrinks_and_replays_violations_across_checks
 
-/// Covers: XA-03@v2, BRANCH-PRODUCER-CONTRACT-SUCCESS
+/// Covers: XA-03@v4, BRANCH-PRODUCER-CONTRACT-SUCCESS
 /// Contract: run_storage_producer_contract verifies replayed regressions, all accepted transaction and checkpoint forms (including Temporary root and unseeded checkpoint ValueRefusal recovery when mutating prerequisites are omitted), and stageable mutating Fresh and ResumeByKey replays.
 /// Arrange: a compliant full 6-root ContractTestStoragePort declaration and a holder-scoped declaration accepting CommitMigration without PrepareMigration, plus a valid persisted regression case.
 /// Act:     execute run_storage_producer_contract over both the full declaration (with regression replay) and the holder-scoped declaration.

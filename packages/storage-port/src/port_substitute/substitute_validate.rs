@@ -28,10 +28,9 @@ use crate::port::{
 };
 
 use super::interface::{
-    BoundReachedEvent, InternalPortExecReturn, InternalUnitMemberReturn,
-    InternalValidatedFreshReturn, MutatingCallContext, StagedInFlightMutation,
-    StorageSubstituteMemberError, SubstituteInvokeTelemetry, SubstituteSpanMetadata,
-    SubstituteSyncInvokeResult, SubstituteTimer, ValidatedFreshInvocation,
+    InternalPortExecReturn, InternalUnitMemberReturn, InternalValidatedFreshReturn,
+    MutatingCallContext, StagedInFlightMutation, StorageSubstituteMemberError,
+    ValidatedFreshInvocation,
 };
 use super::substitute::InMemoryStoragePort;
 use super::substitute_helpers::{project_fresh_acceptance, project_resume_acceptance};
@@ -111,7 +110,6 @@ impl InMemoryStoragePort {
         fencing_token: Option<FencingToken>,
         input_fingerprint: Option<InputFingerprint>,
         tx_inputs: StorageTransactionInvocationInputs,
-        bound_reached: &mut Option<BoundReachedEvent>,
     ) -> InternalValidatedFreshReturn {
         let tx_form = tx_inputs.request().form();
         let scope = StorageFailureScope::Transaction(tx_form);
@@ -183,10 +181,6 @@ impl InMemoryStoragePort {
         let effective_max = plan_max.min(self.declaration.max_operations_per_transaction());
         let actual_count = decoded.view.operations.len();
         if actual_count > usize::from(effective_max) {
-            *bound_reached = Some(BoundReachedEvent::BatchOperations {
-                actual_count,
-                max_batch_operations: effective_max,
-            });
             return Err(self.build_pre_custody_member_error(
                 StoragePreCustodyDisposition::ValueRefusal,
                 StorageSubstituteMemberError::BatchOperationsExceedPlanLimit {
@@ -352,13 +346,8 @@ impl InMemoryStoragePort {
         &self,
         params: StoragePortParams,
         payload: StoragePayload,
-        metadata: SubstituteSpanMetadata,
-    ) -> SubstituteSyncInvokeResult {
-        let timer = SubstituteTimer::start();
-        let mut bound_reached = None;
-        let mut is_replay = false;
-
-        let exec_result: InternalPortExecReturn = match payload.envelope {
+    ) -> InternalPortExecReturn {
+        match payload.envelope {
             StorageInvocationEnvelope::Fresh(input) => {
                 let proj = project_fresh_acceptance(
                     params.plan_params,
@@ -412,7 +401,6 @@ impl InMemoryStoragePort {
                                     payload.fencing_token,
                                     payload.input_fingerprint,
                                     tx_inputs,
-                                    &mut bound_reached,
                                 ),
                             StorageInput::Checkpoint(cp_inputs) => self.validate_fresh_checkpoint(
                                 payload.idempotency_key,
@@ -432,8 +420,6 @@ impl InMemoryStoragePort {
                                     failure_scope: proj.failure_scope,
                                 },
                                 fresh,
-                                &mut bound_reached,
-                                &mut is_replay,
                             ),
                         }
                     }
@@ -504,22 +490,10 @@ impl InMemoryStoragePort {
                                 failure_scope: proj.failure_scope,
                             },
                             proj.operation_form,
-                            &mut bound_reached,
-                            &mut is_replay,
                         )
                     }
                 }
             }
-        };
-
-        SubstituteSyncInvokeResult {
-            outcome: exec_result.map_err(|boxed| *boxed),
-            telemetry: SubstituteInvokeTelemetry {
-                metadata,
-                duration_micros: timer.elapsed_micros(),
-                bound_reached,
-                is_replay,
-            },
         }
     }
 }

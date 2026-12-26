@@ -24,15 +24,14 @@ pub use super::interface_contract::{
     StoragePortContractReturn, StoragePortContractSubject, StoragePortContractSuccessReturn,
 };
 pub(super) use super::interface_state::{
-    BoundReachedEvent, DomainConflictFailure, ExistingIdempotencyDisposition,
-    FreshInputAcceptanceProjection, IdempotencyRecord, InternalCpStagingReturn,
-    InternalEnvelopeMemberReturn, InternalFencingTokenMemberReturn, InternalPortExecReturn,
-    InternalTxStagingReturn, InternalUnitMemberReturn, InternalValidatedFreshReturn,
-    MutatingCallContext, OuterEdgeFaultConfig, PreparedMutatingExecution,
-    ResumePlanAcceptanceProjection, StagedCheckpointEffect, StagedCommitCandidate,
-    StagedInFlightMutation, StagedTransactionOutcome, StorageCheckpointKey, StoreTableMap,
-    StoredCheckpointRecord, SubstituteInvokeTelemetry, SubstituteSpanMetadata,
-    SubstituteStoreState, SubstituteSyncInvokeResult, SubstituteTimer, ValidatedFreshInvocation,
+    DomainConflictFailure, ExistingIdempotencyDisposition, FreshInputAcceptanceProjection,
+    IdempotencyRecord, InternalCpStagingReturn, InternalEnvelopeMemberReturn,
+    InternalFencingTokenMemberReturn, InternalPortExecReturn, InternalTxStagingReturn,
+    InternalUnitMemberReturn, InternalValidatedFreshReturn, MutatingCallContext,
+    OuterEdgeFaultConfig, PreparedMutatingExecution, ResumePlanAcceptanceProjection,
+    StagedCheckpointEffect, StagedCommitCandidate, StagedInFlightMutation,
+    StagedTransactionOutcome, StorageCheckpointKey, StoreTableMap, StoredCheckpointRecord,
+    SubstituteStoreState, ValidatedFreshInvocation,
 };
 
 /// Closed test-support identifier classifying all nine initial [`StorageSubstituteServiceState`] operating and fault modes.
@@ -40,7 +39,7 @@ pub(super) use super::interface_state::{
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING-AND-MODE, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-03@v3, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING-AND-MODE, BRANCH-CLOSED-SET-ORDER
 /// // Contract: StorageSubstituteMode, StorageOuterEdgePreCustodyFault, and StoragePortContractCheck enumerate strictly ascending ALL slices with canonical snake-case spellings, and StorageSubstituteServiceState::mode projects each state arm.
 /// // Arrange: StorageSubstituteMode::ALL, StorageOuterEdgePreCustodyFault::ALL, StoragePortContractCheck::ALL, and an OuterEdgePreCustodyFailure service state.
 /// // Act: project canonical spellings and mode(), and verify strict ascending Ord across all three ALL arrays.
@@ -195,7 +194,7 @@ pub enum StorageSubstituteServiceState {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-SUBSTITUTE-NEW-INITIAL-STATE, BRANCH-INVOKE-ATOMIC-TRANSACTION-COMMIT-AND-POST-COMMIT-OUTCOME, BRANCH-INVOKE-READ-SNAPSHOT-ISOLATED-SUCCESS, BRANCH-SUBSTITUTE-DIAGNOSTICS-AND-LOCAL-ERROR-SOURCE
+/// // Covers: XA-03@v3, BRANCH-SUBSTITUTE-NEW-INITIAL-STATE, BRANCH-INVOKE-ATOMIC-TRANSACTION-COMMIT-AND-POST-COMMIT-OUTCOME@v3, BRANCH-INVOKE-READ-SNAPSHOT-ISOLATED-SUCCESS@v3, BRANCH-SUBSTITUTE-DIAGNOSTICS-AND-LOCAL-ERROR-SOURCE
 /// // Contract: InMemoryStoragePort::new initializes empty deterministic stores, commits an AtomicWrite transaction, serves an isolated ReadSnapshot in canonical key order, and formats secret-free Debug metadata.
 /// // Arrange: operational InMemoryStoragePort built via build_in_memory_storage_port, an AtomicWrite Jobs UpsertRecord payload carrying marker bytes, and a ReadSnapshot GetByKey payload.
 /// // Act: poll IStoragePort::invoke for AtomicWrite, poll IStoragePort::invoke for ReadSnapshot, and format InMemoryStoragePort with Debug.

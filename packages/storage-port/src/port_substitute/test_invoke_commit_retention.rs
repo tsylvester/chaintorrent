@@ -42,7 +42,7 @@ use super::{
     StorageSubstituteServiceState, build_in_memory_storage_port,
 };
 
-/// Covers: XA-03, BRANCH-INVOKE-ATOMIC-TRANSACTION-COMMIT-AND-POST-COMMIT-OUTCOME
+/// Covers: XA-03@v3, BRANCH-INVOKE-ATOMIC-TRANSACTION-COMMIT-AND-POST-COMMIT-OUTCOME@v3
 /// Contract: CiphertextIndex AtomicWrite merges SW-05 StorageHoldingKind retention (Voluntary + Obligated -> Obligated) in CommittedWriteReceipt and SettledFailureAfterCommit commits state before returning SettledPostEffectFailure while subsequent replays observe committed output.
 /// Arrange: SettledFailureAfterCommit(1) InMemoryStoragePort and a 2-op CtMerkle512_4kV1 BitTorrentV1 CiphertextIndex AtomicWrite batch pairing Voluntary and Obligated multi-homed records.
 /// Act: poll port.invoke once (triggering SimulatedPostCommitNotificationDrop) and replay the identical StageIdempotencyKey via ResumeByKey.

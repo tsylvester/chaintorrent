@@ -185,8 +185,6 @@ mod test_producer_contract;
 mod test_support_port;
 #[cfg(test)]
 mod test_support_port_cp;
-#[cfg(test)]
-mod test_telemetry;
 
 #[cfg(any(test, feature = "test-support"))]
 pub use self::consumer_contract::run_storage_consumer_contract;

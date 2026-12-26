@@ -39,7 +39,7 @@ use super::{
     StorageSubstituteServiceState, build_in_memory_storage_port,
 };
 
-/// Covers: XA-03, BRANCH-INVOKE-SIMULATED-CRASH-BEFORE-COMMIT-ROLLBACK, BRANCH-INVOKE-SIMULATED-AMBIGUOUS-IN-FLIGHT-CRASH, BRANCH-INVOKE-IN-FLIGHT-LIVE-LEASE-CONFLICT
+/// Covers: XA-03@v3, BRANCH-INVOKE-SIMULATED-CRASH-BEFORE-COMMIT-ROLLBACK@v3, BRANCH-INVOKE-SIMULATED-AMBIGUOUS-IN-FLIGHT-CRASH@v3, BRANCH-INVOKE-IN-FLIGHT-LIVE-LEASE-CONFLICT@v3
 /// Contract: CrashBeforeCommit discards uncommitted writes with PreEffectFailure and intact single-use recovery while AmbiguousCrashInFlight hides uncommitted rows, refuses non-superseding retries with LiveLeaseConflict, settles under a strictly higher FencingToken ResumeByKey, and recovers inputs pre-custody on u64::MAX token overflow.
 /// Arrange: CrashBeforeCommit(1), AmbiguousCrashInFlight(1), SeededLiveLeaseKey, and AmbiguousCrashInFlight(1, initial_fencing_floor = u64::MAX) InMemoryStoragePort instances.
 /// Act: execute a write on CrashBeforeCommit (then read + retry), execute a write on AmbiguousCrashInFlight (then read, equal-token retry, and higher-token ResumeByKey), test SeededLiveLeaseKey LiveLeaseConflict, and trigger u64::MAX advance overflow.

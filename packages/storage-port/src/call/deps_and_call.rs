@@ -1,37 +1,31 @@
-//! Implementation of [`call_storage`] with direct workspace `tracing` family-call spans and structured outcome events.
-
-use tracing::Instrument;
+//! Implementation of [`call_storage`], the sole `storage-port` family call entrypoint.
 
 use crate::acceptance::{
     StorageAcceptanceDeps, StorageAcceptanceParams, StorageAcceptancePayload,
     StorageCheckpointInputForms, StorageInputForms, StorageMigrationTicketSlotForm,
     StorageTransactionInputForms, accept_storage_forms,
 };
-use crate::declaration::{StorageInputSlot, StorageStageOperationPlan, StorageTableSchemaForm};
+use crate::declaration::{StorageInputSlot, StorageStageOperationPlan};
 use crate::error::{
     EmptyStorageUnconsumedInputsParams, PreCustodyRefusalStorageErrorParams,
     ScopedStorageFailureContextParams, StorageError, StorageFailureContext,
     StoragePreCustodyDisposition, StorageRecoverableRefusalDetail, StorageUnconsumedInputs,
 };
 use crate::port::{
-    StorageCallFuture, StorageInput, StorageInvocationEnvelope, StorageOutput, StoragePayload,
-    StoragePortParams,
+    StorageCallFuture, StorageInput, StorageInvocationEnvelope, StoragePayload, StoragePortParams,
 };
 
-use super::deps::{
-    emit_error_outcome_event, encode_lower_hex, project_call_span_metadata,
-    project_resume_by_key_plan,
-};
-use super::interface::{StorageCallDeps, StorageCallParams, TelemetryTimer};
+use super::deps::{project_call_failure_scope, project_resume_by_key_plan};
+use super::interface::{StorageCallDeps, StorageCallParams};
 
 /// Sole `storage-port` family call entrypoint resolving `params.identifier` in `deps`, evaluating on-receipt
 /// `accept_storage_forms` ahead of port dispatch and single-use wrapper consumption, and returning
-/// [`StorageOutput`] or [`StorageError`] directly inside a secret-free `tracing` span.
+/// [`crate::port::StorageOutput`] or [`StorageError`] directly.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// // Covers: XA-03@v4, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
 /// // Contract: call_storage refuses unselected StorageIdentifier registrations before touching any port and recovers attached single-use inputs by move.
 /// // Arrange: empty StorageCallDeps and a Fresh(Checkpoint) PrepareMigration payload carrying a SingleUseStorageCheckpointTicket.
 /// // Act: poll call_storage against the empty registry and extract unconsumed_single_use_inputs from the returned StorageError.
@@ -195,250 +189,180 @@ pub fn call_storage<'a>(
     params: StorageCallParams,
     payload: StoragePayload,
 ) -> StorageCallFuture<'a> {
-    let metadata = project_call_span_metadata(params.plan_params, &payload.envelope);
-    let correlation_hex = encode_lower_hex(payload.idempotency_key.correlation_id());
-    let stage_digest_hex = encode_lower_hex(payload.idempotency_key.stage_identity_digest());
-    let table_schema_name = metadata.table_schema.map(StorageTableSchemaForm::name);
-    let span = tracing::info_span!(
-        "storage_port.call_storage",
-        run_correlation_id = %correlation_hex,
-        stage_identity_digest = %stage_digest_hex,
-        member = params.identifier.name(),
-        idempotency_scope = payload.idempotency_key.scope_kind().name(),
-        issued_at_unix_millis = payload.idempotency_key.issued_at_unix_millis(),
-        operation_domain = metadata.operation_domain.name(),
-        store_root = metadata.store_root.name(),
-        table_schema = ?table_schema_name,
-    );
+    let failure_scope = project_call_failure_scope(params.plan_params, &payload.envelope);
 
-    Box::pin(
-        async move {
-            let timer = TelemetryTimer::start();
-            let Some(member) = deps.member(params.identifier) else {
-                let idempotency_key = payload.idempotency_key;
-                let fencing_token = payload.fencing_token;
-                let unconsumed_single_use_inputs = payload.envelope.into_unconsumed_inputs();
-                let context =
-                    StorageFailureContext::from_scope(ScopedStorageFailureContextParams {
-                        scope: metadata.failure_scope,
-                        stage_idempotency_key: Some(idempotency_key),
-                        fencing_token,
-                    });
-                let error =
-                    StorageError::from_pre_custody_refusal(PreCustodyRefusalStorageErrorParams {
-                        disposition: StoragePreCustodyDisposition::ValueRefusal,
-                        detail: StorageRecoverableRefusalDetail::UnselectedIdentifier {
-                            identifier: params.identifier,
-                        },
-                        context: Some(context),
-                        unconsumed_single_use_inputs,
-                    });
-                emit_error_outcome_event(
-                    params.identifier,
-                    metadata,
-                    timer.elapsed_micros(),
-                    &error,
-                );
-                return Err(error);
-            };
+    Box::pin(async move {
+        let Some(member) = deps.member(params.identifier) else {
+            let idempotency_key = payload.idempotency_key;
+            let fencing_token = payload.fencing_token;
+            let unconsumed_single_use_inputs = payload.envelope.into_unconsumed_inputs();
+            let context = StorageFailureContext::from_scope(ScopedStorageFailureContextParams {
+                scope: failure_scope,
+                stage_idempotency_key: Some(idempotency_key),
+                fencing_token,
+            });
+            return Err(StorageError::from_pre_custody_refusal(
+                PreCustodyRefusalStorageErrorParams {
+                    disposition: StoragePreCustodyDisposition::ValueRefusal,
+                    detail: StorageRecoverableRefusalDetail::UnselectedIdentifier {
+                        identifier: params.identifier,
+                    },
+                    context: Some(context),
+                    unconsumed_single_use_inputs,
+                },
+            ));
+        };
 
-            let validated_payload = match payload.envelope {
-                StorageInvocationEnvelope::Fresh(input) => {
-                    let (input_forms, primary_request_slot) = match &input {
-                        StorageInput::Transaction(tx_inputs) => {
-                            let tx_form = tx_inputs.request().form();
-                            let table_schema_form = match params.plan_params.operation_plan() {
-                                StorageStageOperationPlan::Transaction {
-                                    expected_table_schema,
-                                    ..
-                                } => expected_table_schema,
-                                StorageStageOperationPlan::Checkpoint { .. } => {
-                                    tx_form.table_schema()
+        let validated_payload = match payload.envelope {
+            StorageInvocationEnvelope::Fresh(input) => {
+                let (input_forms, primary_request_slot) = match &input {
+                    StorageInput::Transaction(tx_inputs) => {
+                        let tx_form = tx_inputs.request().form();
+                        let table_schema_form = match params.plan_params.operation_plan() {
+                            StorageStageOperationPlan::Transaction {
+                                expected_table_schema,
+                                ..
+                            } => expected_table_schema,
+                            StorageStageOperationPlan::Checkpoint { .. } => tx_form.table_schema(),
+                        };
+                        (
+                            StorageInputForms::Transaction(StorageTransactionInputForms {
+                                table_schema_form,
+                                transaction_request_form: tx_form,
+                                expected_budget_domain: None,
+                                expected_commitment_scheme: None,
+                                expected_locator_kind: None,
+                                expected_principal_id_form: None,
+                                expected_entitlement_id_form: None,
+                                idempotency_scope: Some(payload.idempotency_key.scope_kind()),
+                            }),
+                            StorageInputSlot::TransactionRequestSlot,
+                        )
+                    }
+                    StorageInput::Checkpoint(cp_inputs) => {
+                        let cp_form = cp_inputs.request.form();
+                        let migration_ticket_form =
+                            cp_inputs.migration_ticket.as_ref().map(|ticket| {
+                                StorageMigrationTicketSlotForm {
+                                    ticket_checkpoint_form: ticket.checkpoint_form(),
+                                    single_use_form: ticket.single_use_form_descriptor(),
                                 }
-                            };
-                            (
-                                StorageInputForms::Transaction(StorageTransactionInputForms {
-                                    table_schema_form,
-                                    transaction_request_form: tx_form,
-                                    expected_budget_domain: None,
-                                    expected_commitment_scheme: None,
-                                    expected_locator_kind: None,
-                                    expected_principal_id_form: None,
-                                    expected_entitlement_id_form: None,
-                                    idempotency_scope: Some(payload.idempotency_key.scope_kind()),
-                                }),
-                                StorageInputSlot::TransactionRequestSlot,
-                            )
-                        }
-                        StorageInput::Checkpoint(cp_inputs) => {
-                            let cp_form = cp_inputs.request.form();
-                            let migration_ticket_form =
-                                cp_inputs.migration_ticket.as_ref().map(|ticket| {
-                                    StorageMigrationTicketSlotForm {
-                                        ticket_checkpoint_form: ticket.checkpoint_form(),
-                                        single_use_form: ticket.single_use_form_descriptor(),
-                                    }
-                                });
-                            (
-                                StorageInputForms::Checkpoint(StorageCheckpointInputForms {
-                                    checkpoint_request_form: cp_form,
-                                    migration_ticket_form,
-                                    idempotency_scope: Some(payload.idempotency_key.scope_kind()),
-                                }),
-                                StorageInputSlot::CheckpointRequestSlot,
-                            )
-                        }
-                    };
-
-                    if let Err(refusal) = accept_storage_forms(
-                        &StorageAcceptanceDeps,
-                        StorageAcceptanceParams {
-                            plan_params: params.plan_params,
-                        },
-                        StorageAcceptancePayload {
-                            declaration: &member.declaration,
-                            input_forms,
-                        },
-                    ) {
-                        let expected_slot = refusal.refused_slot.unwrap_or(primary_request_slot);
-                        let unconsumed_single_use_inputs = input.into_unconsumed_inputs();
-                        let context =
-                            StorageFailureContext::from_scope(ScopedStorageFailureContextParams {
-                                scope: metadata.failure_scope,
-                                stage_idempotency_key: Some(payload.idempotency_key),
-                                fencing_token: payload.fencing_token,
                             });
-                        let error = StorageError::from_pre_custody_refusal(
-                            PreCustodyRefusalStorageErrorParams {
-                                disposition: StoragePreCustodyDisposition::ValueRefusal,
-                                detail: StorageRecoverableRefusalDetail::ReceiptFormRefusal {
-                                    expected_slot,
-                                },
-                                context: Some(context),
-                                unconsumed_single_use_inputs,
-                            },
-                        );
-                        emit_error_outcome_event(
-                            params.identifier,
-                            metadata,
-                            timer.elapsed_micros(),
-                            &error,
-                        );
-                        return Err(error);
+                        (
+                            StorageInputForms::Checkpoint(StorageCheckpointInputForms {
+                                checkpoint_request_form: cp_form,
+                                migration_ticket_form,
+                                idempotency_scope: Some(payload.idempotency_key.scope_kind()),
+                            }),
+                            StorageInputSlot::CheckpointRequestSlot,
+                        )
                     }
+                };
 
-                    StoragePayload {
-                        idempotency_key: payload.idempotency_key,
-                        fencing_token: payload.fencing_token,
-                        input_fingerprint: payload.input_fingerprint,
-                        envelope: StorageInvocationEnvelope::Fresh(input),
-                    }
-                }
-                StorageInvocationEnvelope::ResumeByKey => {
-                    let projection = project_resume_by_key_plan(
-                        params.plan_params,
-                        payload.idempotency_key.scope_kind(),
-                    );
-                    let maybe_refused_slot = match accept_storage_forms(
-                        &StorageAcceptanceDeps,
-                        StorageAcceptanceParams {
-                            plan_params: params.plan_params,
-                        },
-                        StorageAcceptancePayload {
-                            declaration: &member.declaration,
-                            input_forms: projection.input_forms,
-                        },
-                    ) {
-                        Err(refusal) => {
-                            Some(refusal.refused_slot.unwrap_or(projection.primary_plan_slot))
-                        }
-                        Ok(_) => {
-                            if !member.declaration.performs_irreversible_effect()
-                                || !projection.mutates_state
-                            {
-                                Some(projection.primary_plan_slot)
-                            } else {
-                                None
-                            }
-                        }
-                    };
-
-                    if let Some(expected_slot) = maybe_refused_slot {
-                        let context =
-                            StorageFailureContext::from_scope(ScopedStorageFailureContextParams {
-                                scope: projection.failure_scope,
-                                stage_idempotency_key: Some(payload.idempotency_key),
-                                fencing_token: payload.fencing_token,
-                            });
-                        let error = StorageError::from_pre_custody_refusal(
-                            PreCustodyRefusalStorageErrorParams {
-                                disposition: StoragePreCustodyDisposition::ValueRefusal,
-                                detail: StorageRecoverableRefusalDetail::ReceiptFormRefusal {
-                                    expected_slot,
-                                },
-                                context: Some(context),
-                                unconsumed_single_use_inputs: StorageUnconsumedInputs::from_empty(
-                                    EmptyStorageUnconsumedInputsParams,
-                                ),
-                            },
-                        );
-                        emit_error_outcome_event(
-                            params.identifier,
-                            metadata,
-                            timer.elapsed_micros(),
-                            &error,
-                        );
-                        return Err(error);
-                    }
-
-                    StoragePayload {
-                        idempotency_key: payload.idempotency_key,
-                        fencing_token: payload.fencing_token,
-                        input_fingerprint: payload.input_fingerprint,
-                        envelope: StorageInvocationEnvelope::ResumeByKey,
-                    }
-                }
-            };
-
-            match member
-                .port
-                .invoke(
-                    StoragePortParams {
+                if let Err(refusal) = accept_storage_forms(
+                    &StorageAcceptanceDeps,
+                    StorageAcceptanceParams {
                         plan_params: params.plan_params,
                     },
-                    validated_payload,
-                )
-                .await
-            {
-                Ok(output) => {
-                    let duration_micros = timer.elapsed_micros();
-                    let result_form_name = match &output {
-                        StorageOutput::Transaction(product) => product.form().name(),
-                        StorageOutput::Checkpoint(product) => product.form().name(),
-                    };
-                    tracing::info!(
-                        outcome = "ok",
-                        duration_micros = duration_micros,
-                        member = params.identifier.name(),
-                        operation_domain = metadata.operation_domain.name(),
-                        store_root = metadata.store_root.name(),
-                        table_schema = ?table_schema_name,
-                        result_form = result_form_name,
-                        "storage-port family call succeeded"
-                    );
-                    Ok(output)
+                    StorageAcceptancePayload {
+                        declaration: &member.declaration,
+                        input_forms,
+                    },
+                ) {
+                    let expected_slot = refusal.refused_slot.unwrap_or(primary_request_slot);
+                    let unconsumed_single_use_inputs = input.into_unconsumed_inputs();
+                    let context =
+                        StorageFailureContext::from_scope(ScopedStorageFailureContextParams {
+                            scope: failure_scope,
+                            stage_idempotency_key: Some(payload.idempotency_key),
+                            fencing_token: payload.fencing_token,
+                        });
+                    return Err(StorageError::from_pre_custody_refusal(
+                        PreCustodyRefusalStorageErrorParams {
+                            disposition: StoragePreCustodyDisposition::ValueRefusal,
+                            detail: StorageRecoverableRefusalDetail::ReceiptFormRefusal {
+                                expected_slot,
+                            },
+                            context: Some(context),
+                            unconsumed_single_use_inputs,
+                        },
+                    ));
                 }
-                Err(error) => {
-                    emit_error_outcome_event(
-                        params.identifier,
-                        metadata,
-                        timer.elapsed_micros(),
-                        &error,
-                    );
-                    Err(error)
+
+                StoragePayload {
+                    idempotency_key: payload.idempotency_key,
+                    fencing_token: payload.fencing_token,
+                    input_fingerprint: payload.input_fingerprint,
+                    envelope: StorageInvocationEnvelope::Fresh(input),
                 }
             }
-        }
-        .instrument(span),
-    )
+            StorageInvocationEnvelope::ResumeByKey => {
+                let projection = project_resume_by_key_plan(
+                    params.plan_params,
+                    payload.idempotency_key.scope_kind(),
+                );
+                let maybe_refused_slot = match accept_storage_forms(
+                    &StorageAcceptanceDeps,
+                    StorageAcceptanceParams {
+                        plan_params: params.plan_params,
+                    },
+                    StorageAcceptancePayload {
+                        declaration: &member.declaration,
+                        input_forms: projection.input_forms,
+                    },
+                ) {
+                    Err(refusal) => {
+                        Some(refusal.refused_slot.unwrap_or(projection.primary_plan_slot))
+                    }
+                    Ok(_) => {
+                        if !member.declaration.performs_irreversible_effect()
+                            || !projection.mutates_state
+                        {
+                            Some(projection.primary_plan_slot)
+                        } else {
+                            None
+                        }
+                    }
+                };
+
+                if let Some(expected_slot) = maybe_refused_slot {
+                    let context =
+                        StorageFailureContext::from_scope(ScopedStorageFailureContextParams {
+                            scope: projection.failure_scope,
+                            stage_idempotency_key: Some(payload.idempotency_key),
+                            fencing_token: payload.fencing_token,
+                        });
+                    return Err(StorageError::from_pre_custody_refusal(
+                        PreCustodyRefusalStorageErrorParams {
+                            disposition: StoragePreCustodyDisposition::ValueRefusal,
+                            detail: StorageRecoverableRefusalDetail::ReceiptFormRefusal {
+                                expected_slot,
+                            },
+                            context: Some(context),
+                            unconsumed_single_use_inputs: StorageUnconsumedInputs::from_empty(
+                                EmptyStorageUnconsumedInputsParams,
+                            ),
+                        },
+                    ));
+                }
+
+                StoragePayload {
+                    idempotency_key: payload.idempotency_key,
+                    fencing_token: payload.fencing_token,
+                    input_fingerprint: payload.input_fingerprint,
+                    envelope: StorageInvocationEnvelope::ResumeByKey,
+                }
+            }
+        };
+
+        member
+            .port
+            .invoke(
+                StoragePortParams {
+                    plan_params: params.plan_params,
+                },
+                validated_payload,
+            )
+            .await
+    })
 }

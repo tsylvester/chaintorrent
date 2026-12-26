@@ -5,20 +5,14 @@ use std::collections::BTreeMap;
 use std::fmt::{Debug, Formatter};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use tracing::Instrument;
-
 use crate::declaration::{
     MIN_STORAGE_UNIX_MILLIS, StorageDeclaration, StorageRootIdentifier, StorageSchemaVersion,
-    StorageTableSchemaForm,
 };
 use crate::port::{IStoragePort, StorageCallFuture, StoragePayload, StoragePortParams};
 
 use super::interface::{
     IdempotencyRecord, InMemoryStoragePortConstructorParams, OuterEdgeFaultConfig,
     StorageSubstituteMode, StorageSubstituteServiceState, SubstituteStoreState,
-};
-use super::substitute_helpers::{
-    emit_substitute_telemetry, encode_lower_hex, project_substitute_span_metadata,
 };
 
 const INITIAL_SYNTHETIC_COMMIT_UNIX_MILLIS: u64 = 1_700_000_000_000;
@@ -218,31 +212,8 @@ impl IStoragePort for InMemoryStoragePort {
         params: StoragePortParams,
         payload: StoragePayload,
     ) -> StorageCallFuture<'a> {
-        let metadata = project_substitute_span_metadata(params.plan_params, &payload.envelope);
-        let correlation_hex = encode_lower_hex(payload.idempotency_key.correlation_id());
-        let stage_digest_hex = encode_lower_hex(payload.idempotency_key.stage_identity_digest());
-        let member_id = self.declaration.member_id();
-        let table_schema_name = metadata.table_schema.map(StorageTableSchemaForm::name);
-        let span = tracing::info_span!(
-            "storage_port.in_memory_substitute.invoke",
-            run_correlation_id = %correlation_hex,
-            stage_identity_digest = %stage_digest_hex,
-            member = member_id.name(),
-            idempotency_scope = payload.idempotency_key.scope_kind().name(),
-            issued_at_unix_millis = payload.idempotency_key.issued_at_unix_millis(),
-            operation_domain = metadata.operation_domain.name(),
-            store_root = metadata.store_root.name(),
-            table_schema = ?table_schema_name,
-        );
+        let outcome = self.execute_invoke_sync(params, payload);
 
-        let sync_result = self.execute_invoke_sync(params, payload, metadata);
-
-        Box::pin(
-            async move {
-                emit_substitute_telemetry(member_id, &sync_result.outcome, sync_result.telemetry);
-                sync_result.outcome
-            }
-            .instrument(span),
-        )
+        Box::pin(async move { outcome.map_err(|boxed| *boxed) })
     }
 }

@@ -8,26 +8,22 @@ use boundary_wrappers::idempotency_primitives::IdempotencyScopeKind;
 
 use crate::acceptance::{
     StorageCheckpointInputForms, StorageInputForms, StorageMigrationTicketSlotForm,
-    StorageOperationDomain, StorageTransactionInputForms,
+    StorageTransactionInputForms,
 };
 use crate::declaration::{
     StorageCheckpointForm, StorageCheckpointOperationKind, StorageIdentifier, StorageInputSlot,
     StoragePlanParams, StorageRootIdentifier, StorageSchemaVersion, StorageStageOperationPlan,
     StorageTableSchemaForm, StorageTransactionForm, StorageTransactionMode,
 };
-use crate::error::{
-    OptionalStdErrorSource, StorageError, StorageFailureScope, StorageRefusalKind,
-    StorageSingleUseInput,
-};
+use crate::error::{OptionalStdErrorSource, StorageFailureScope};
 use crate::port::{StorageInput, StorageInvocationEnvelope};
 
 use super::interface::{
-    CallSpanMetadata, ResumeByKeyPlanProjection, StorageCallDeps, StorageCallDepsConstructorParams,
-    StorageCallDepsError, StorageCallDepsTryNewReturn, StorageRegisteredMember, TelemetryTimer,
+    ResumeByKeyPlanProjection, StorageCallDeps, StorageCallDepsConstructorParams,
+    StorageCallDepsError, StorageCallDepsTryNewReturn, StorageRegisteredMember,
 };
 
 const OPAQUE_PORT_DEBUG_MARKER: &str = "<dyn IStoragePort>";
-const LOWER_HEX_DIGITS: &[u8; 16] = b"0123456789abcdef";
 
 impl Debug for StorageRegisteredMember {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
@@ -104,17 +100,6 @@ impl Debug for StorageCallDeps {
             .field("members", &self.members)
             .finish()
     }
-}
-
-pub(super) fn encode_lower_hex(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len().saturating_mul(2));
-    for &byte in bytes {
-        let hi = usize::from(byte >> 4_u8);
-        let lo = usize::from(byte & 0x0F_u8);
-        out.push(char::from(LOWER_HEX_DIGITS[hi]));
-        out.push(char::from(LOWER_HEX_DIGITS[lo]));
-    }
-    out
 }
 
 const fn project_plan_transaction_form(
@@ -244,29 +229,16 @@ pub(super) fn project_resume_by_key_plan(
     }
 }
 
-pub(super) const fn project_call_span_metadata(
+pub(super) const fn project_call_failure_scope(
     plan_params: StoragePlanParams,
     envelope: &StorageInvocationEnvelope,
-) -> CallSpanMetadata {
+) -> StorageFailureScope {
     match envelope {
         StorageInvocationEnvelope::Fresh(StorageInput::Transaction(tx_inputs)) => {
-            let tx_form = tx_inputs.request().form();
-            let schema = tx_form.table_schema();
-            CallSpanMetadata {
-                operation_domain: StorageOperationDomain::Transaction,
-                store_root: schema.store_root(),
-                table_schema: Some(schema),
-                failure_scope: StorageFailureScope::Transaction(tx_form),
-            }
+            StorageFailureScope::Transaction(tx_inputs.request().form())
         }
         StorageInvocationEnvelope::Fresh(StorageInput::Checkpoint(cp_inputs)) => {
-            let cp_form = cp_inputs.request.form();
-            CallSpanMetadata {
-                operation_domain: StorageOperationDomain::Checkpoint,
-                store_root: cp_form.store_root(),
-                table_schema: None,
-                failure_scope: StorageFailureScope::Checkpoint(cp_form),
-            }
+            StorageFailureScope::Checkpoint(cp_inputs.request.form())
         }
         StorageInvocationEnvelope::ResumeByKey => match plan_params.operation_plan() {
             StorageStageOperationPlan::Transaction {
@@ -274,87 +246,22 @@ pub(super) const fn project_call_span_metadata(
                 required_mode,
                 requires_fencing_token,
                 ..
-            } => {
-                let tx_form = project_plan_transaction_form(
-                    expected_table_schema,
-                    required_mode,
-                    requires_fencing_token,
-                );
-                CallSpanMetadata {
-                    operation_domain: StorageOperationDomain::Transaction,
-                    store_root: expected_table_schema.store_root(),
-                    table_schema: Some(expected_table_schema),
-                    failure_scope: StorageFailureScope::Transaction(tx_form),
-                }
-            }
+            } => StorageFailureScope::Transaction(project_plan_transaction_form(
+                expected_table_schema,
+                required_mode,
+                requires_fencing_token,
+            )),
             StorageStageOperationPlan::Checkpoint {
                 target_store_root,
                 operation_kind,
                 source_or_active_version,
                 target_version,
-            } => {
-                let cp_form = project_plan_checkpoint_form(
-                    target_store_root,
-                    operation_kind,
-                    source_or_active_version,
-                    target_version,
-                );
-                CallSpanMetadata {
-                    operation_domain: StorageOperationDomain::Checkpoint,
-                    store_root: target_store_root,
-                    table_schema: None,
-                    failure_scope: StorageFailureScope::Checkpoint(cp_form),
-                }
-            }
+            } => StorageFailureScope::Checkpoint(project_plan_checkpoint_form(
+                target_store_root,
+                operation_kind,
+                source_or_active_version,
+                target_version,
+            )),
         },
     }
-}
-
-impl TelemetryTimer {
-    pub(super) fn start() -> Self {
-        Self {
-            #[cfg(not(target_arch = "wasm32"))]
-            started_at: std::time::Instant::now(),
-        }
-    }
-
-    pub(super) fn elapsed_micros(&self) -> u64 {
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            u64::try_from(self.started_at.elapsed().as_micros()).unwrap_or(u64::MAX)
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            0_u64
-        }
-    }
-}
-
-pub(super) fn emit_error_outcome_event(
-    identifier: StorageIdentifier,
-    metadata: CallSpanMetadata,
-    duration_micros: u64,
-    error: &StorageError,
-) {
-    let refusal_kind_name = error.refusal_kind().map(StorageRefusalKind::name);
-    let refusal_detail_text = error.refusal_detail().map(ToString::to_string);
-    let table_schema_name = metadata.table_schema.map(StorageTableSchemaForm::name);
-    let unconsumed_descriptors: Vec<_> = error
-        .unconsumed_single_use_inputs()
-        .iter()
-        .map(StorageSingleUseInput::descriptor)
-        .collect();
-    tracing::warn!(
-        outcome = "err",
-        duration_micros = duration_micros,
-        member = identifier.name(),
-        operation_domain = metadata.operation_domain.name(),
-        store_root = metadata.store_root.name(),
-        table_schema = ?table_schema_name,
-        disposition = error.disposition().name(),
-        refusal_kind = ?refusal_kind_name,
-        refusal_detail = ?refusal_detail_text,
-        unconsumed_single_use_descriptors = ?unconsumed_descriptors,
-        "storage-port family call failed"
-    );
 }

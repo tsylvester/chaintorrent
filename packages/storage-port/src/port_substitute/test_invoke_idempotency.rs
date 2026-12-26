@@ -43,7 +43,7 @@ use super::{
     StorageSubstituteServiceState, build_in_memory_storage_port,
 };
 
-/// Covers: XA-03, BRANCH-INVOKE-IDEMPOTENCY-KEY-PAYLOAD-MISMATCH, BRANCH-INVOKE-ALREADY-CLAIMED-SINGLE-USE-OUTPUT, BRANCH-INVOKE-SETTLED-REPLAY-FAILURE
+/// Covers: XA-03@v3, BRANCH-INVOKE-IDEMPOTENCY-KEY-PAYLOAD-MISMATCH@v3, BRANCH-INVOKE-ALREADY-CLAIMED-SINGLE-USE-OUTPUT@v3, BRANCH-INVOKE-SETTLED-REPLAY-FAILURE@v3
 /// Contract: invoke refuses divergent InputFingerprint key reuse with KeyPayloadMismatch and single-use recovery, refuses ClaimedSingleUseOutputKey with AlreadyClaimedSingleUseOutput, and replays SeededReplayedFailureKey with data-only ReplayedFailure.
 /// Arrange: ClaimedSingleUseOutputKey and SeededReplayedFailureKey InMemoryStoragePort instances sharing Jobs AtomicWrite stage metadata plus a divergent InputFingerprint.
 /// Act: poll port.invoke with divergent fingerprint (carrying SingleUseDeploymentId), matching fingerprint on ClaimedSingleUseOutputKey, and matching fingerprint on SeededReplayedFailureKey.
@@ -232,7 +232,7 @@ fn invoke_idempotency_key_payload_mismatch_already_claimed_and_settled_replay_fa
     assert!(replay_err.into_unconsumed_single_use_inputs().is_empty());
 } // invoke_idempotency_key_payload_mismatch_already_claimed_and_settled_replay_failure
 
-/// Covers: XA-03, BRANCH-INVOKE-UNKNOWN-RESUME-BY-KEY-OR-SUPERSEDED-FENCING-TOKEN, BRANCH-INVOKE-BUDGET-DOMAIN-QUOTA-REFUSED
+/// Covers: XA-03@v3, BRANCH-INVOKE-UNKNOWN-RESUME-BY-KEY-OR-SUPERSEDED-FENCING-TOKEN@v3, BRANCH-INVOKE-BUDGET-DOMAIN-QUOTA-REFUSED@v3
 /// Contract: invoke refuses uncustodied ResumeByKey keys with UnknownResumeIdempotencyKey, refuses stale FencingTokens <= authoritative_floor with SupersededFencingToken, and refuses mutations on an exhausted StorageBudgetDomain while keeping other budget domains operational.
 /// Arrange: BudgetDomainQuotaExhausted(PlaintextCas, initial_fencing_floor = Some(3)) InMemoryStoragePort, an absent ResumeByKey call, a LeaseFencedAtomicWrite Jobs call with stale token 2, a CasIndex AtomicWrite call, and an unfenced Jobs AtomicWrite call.
 /// Act: poll port.invoke across all four calls.

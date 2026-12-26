@@ -1,5 +1,5 @@
 //! Unit tests proving [`super::call_storage`] dispatch, pre-custody descriptor refusals, single-use move recovery,
-//! opaque member-source downcasting, and secret-free `tracing` spans and structured outcome events across `XA-03@v2`.
+//! and secret-free error formatting across `XA-03@v4`.
 
 #![allow(clippy::expect_used)]
 
@@ -43,18 +43,18 @@ use crate::port::{
     build_storage_transaction_invocation_inputs,
 };
 
-use super::test_telemetry::{QueueStoragePort, poll_ready, with_captured_telemetry};
+use super::test_support_port::{QueueStoragePort, poll_ready};
 use super::{
     SharedStoragePort, StorageCallDeps, StorageCallDepsConstructorParamsOverrides,
     StorageCallParamsOverrides, StorageRegisteredMemberOverrides, build_storage_call_deps,
     build_storage_call_params, build_storage_registered_member, call_storage,
 };
 
-/// Covers: XA-03@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER
-/// Contract: when deps.member(params.identifier) returns None, call_storage refuses dispatch before invoking any IStoragePort, builds coherent StorageFailureContext, emits a secret-free tracing refusal event, and preserves all unconsumed StorageSingleUseInput items in submission order.
+/// Covers: XA-03@v4, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
+/// Contract: when deps.member(params.identifier) returns None, call_storage refuses dispatch before invoking any IStoragePort, builds coherent StorageFailureContext, and preserves all unconsumed StorageSingleUseInput items in submission order.
 /// Arrange: empty StorageCallDeps, a Fresh(Transaction) payload carrying [CheckpointTicket, DeploymentId, SecretWrapper-backed BoundaryWrapper], and a ResumeByKey Checkpoint payload.
-/// Act:     invoke call_storage against the empty registry for both payloads under a recording tracing subscriber.
-/// Assert:  both resolve to Err matching the whole expected StorageError (ValueRefusal, UnselectedIdentifier { Redb }, coherent Transaction or Checkpoint context), recover all 3 attached single-use inputs in submission order, and emit secret-free span and refusal event fields including duration_micros while omitting secret marker bytes.
+/// Act:     invoke call_storage against the empty registry for both payloads.
+/// Assert:  both resolve to Err matching the whole expected StorageError (ValueRefusal, UnselectedIdentifier { Redb }, coherent Transaction or Checkpoint context), omit secret marker bytes from Display/Debug, and recover all 3 attached single-use inputs in submission order.
 #[test]
 fn call_storage_refuses_unselected_identifier_and_recovers_single_use_inputs_in_order() {
     // Arrange
@@ -214,52 +214,34 @@ fn call_storage_refuses_unselected_identifier_and_recovers_single_use_inputs_in_
         });
 
     // Act
-    let ((fresh_outcome, resume_outcome), telemetry) = with_captured_telemetry(|| {
-        let first = poll_ready(call_storage(&empty_deps, tx_call_params, fresh_payload));
-        let second = poll_ready(call_storage(
-            &empty_deps,
-            build_storage_call_params(StorageCallParamsOverrides {
-                plan_params: Some(cp_plan_params),
-                ..StorageCallParamsOverrides::default()
-            }),
-            resume_payload,
-        ));
-        (first, second)
-    });
+    let fresh_outcome = poll_ready(call_storage(&empty_deps, tx_call_params, fresh_payload));
+    let resume_outcome = poll_ready(call_storage(
+        &empty_deps,
+        build_storage_call_params(StorageCallParamsOverrides {
+            plan_params: Some(cp_plan_params),
+            ..StorageCallParamsOverrides::default()
+        }),
+        resume_payload,
+    ));
 
     // Assert
     let fresh_err = fresh_outcome.expect_err("unselected member must refuse Fresh call");
     assert_eq!(fresh_err, expected_fresh_error);
+    let rendered_fresh = format!("{fresh_err} | {fresh_err:?}");
+    assert!(!rendered_fresh.contains("UNSELECTED_MEMBER_RAW_SECRET_077"));
     let recovered = fresh_err.into_unconsumed_single_use_inputs();
     assert_eq!(recovered, expected_fresh_recovered);
 
     let resume_err = resume_outcome.expect_err("unselected member must refuse ResumeByKey call");
     assert_eq!(resume_err, expected_resume_error);
     assert!(resume_err.into_unconsumed_single_use_inputs().is_empty());
-
-    let spans_len = telemetry
-        .spans
-        .lock()
-        .expect("telemetry spans mutex must not poison")
-        .len();
-    let events_len = telemetry
-        .events
-        .lock()
-        .expect("telemetry events mutex must not poison")
-        .len();
-    assert_eq!(spans_len, 2);
-    assert_eq!(events_len, 2);
-    let rendered_all = telemetry.rendered_summary();
-    assert!(!rendered_all.contains("UNSELECTED_MEMBER_RAW_SECRET_077"));
-    assert!(rendered_all.contains("unselected_identifier"));
-    assert!(rendered_all.contains("duration_micros="));
 } // call_storage_refuses_unselected_identifier_and_recovers_single_use_inputs_in_order
 
-/// Covers: XA-03@v2, BRANCH-CALL-FRESH-RECEIPT-ACCEPTANCE-REFUSED
+/// Covers: XA-03@v4, BRANCH-CALL-FRESH-RECEIPT-ACCEPTANCE-REFUSED@v3
 /// Contract: when on-receipt accept_storage_forms rejects a Fresh Transaction or Checkpoint payload, call_storage refuses ahead of byte decoding, single-use consumption, or IStoragePort::invoke with ReceiptFormRefusal and full by-move single-use recovery.
 /// Arrange: JobStore-scoped Redb member backed by QueueStoragePort, a disallowed SagaRun Transaction payload carrying a SecretWrapper-backed BoundaryWrapper, and a PrepareMigration Checkpoint payload carrying a mismatched CommitMigration ticket.
-/// Act:     invoke call_storage for both invalid Fresh payloads under a recording tracing subscriber.
-/// Assert:  QueueStoragePort receives 0 invocations, both calls return Err matching the whole expected StorageError (ReceiptFormRefusal on TransactionRequestSlot and MigrationTicketSlot), all attached single-use inputs are recovered intact by move, and tracing records duration_micros while omitting secret marker bytes.
+/// Act:     invoke call_storage for both invalid Fresh payloads.
+/// Assert:  QueueStoragePort receives 0 invocations, both calls return Err matching the whole expected StorageError (ReceiptFormRefusal on TransactionRequestSlot and MigrationTicketSlot), Display/Debug omit secret marker bytes, and all attached single-use inputs are recovered intact by move.
 #[test]
 fn call_storage_refuses_fresh_transaction_and_checkpoint_descriptor_mismatches_before_port_invoke()
 {
@@ -442,15 +424,12 @@ fn call_storage_refuses_fresh_transaction_and_checkpoint_descriptor_mismatches_b
     });
 
     // Act
-    let ((tx_result, cp_result), telemetry) = with_captured_telemetry(|| {
-        let first = poll_ready(call_storage(
-            &deps,
-            build_storage_call_params(StorageCallParamsOverrides::default()),
-            tx_payload,
-        ));
-        let second = poll_ready(call_storage(&deps, cp_call_params, cp_payload));
-        (first, second)
-    });
+    let tx_result = poll_ready(call_storage(
+        &deps,
+        build_storage_call_params(StorageCallParamsOverrides::default()),
+        tx_payload,
+    ));
+    let cp_result = poll_ready(call_storage(&deps, cp_call_params, cp_payload));
 
     // Assert
     assert!(
@@ -461,6 +440,8 @@ fn call_storage_refuses_fresh_transaction_and_checkpoint_descriptor_mismatches_b
     );
     let tx_err = tx_result.expect_err("SagaRun Fresh transaction must be refused on receipt");
     assert_eq!(tx_err, expected_tx_error);
+    let rendered_tx = format!("{tx_err} | {tx_err:?}");
+    assert!(!rendered_tx.contains("FRESH_REFUSAL_SECRET_PAYLOAD_088"));
     assert_eq!(
         tx_err.into_unconsumed_single_use_inputs(),
         expected_tx_recovered
@@ -472,8 +453,4 @@ fn call_storage_refuses_fresh_transaction_and_checkpoint_descriptor_mismatches_b
         cp_err.into_unconsumed_single_use_inputs(),
         expected_cp_recovered
     );
-
-    let rendered_telemetry = telemetry.rendered_summary();
-    assert!(!rendered_telemetry.contains("FRESH_REFUSAL_SECRET_PAYLOAD_088"));
-    assert!(rendered_telemetry.contains("duration_micros="));
 } // call_storage_refuses_fresh_transaction_and_checkpoint_descriptor_mismatches_before_port_invoke

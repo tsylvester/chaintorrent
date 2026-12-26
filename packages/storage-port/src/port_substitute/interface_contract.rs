@@ -67,7 +67,7 @@ pub struct StoragePortContractDeps {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-PORT-CONTRACT-INVALID-PARAMS-OR-UNSELECTED-MEMBER, BRANCH-PORT-CONTRACT-SUCCESS
+/// // Covers: XA-03@v3, BRANCH-PORT-CONTRACT-INVALID-PARAMS-OR-UNSELECTED-MEMBER, BRANCH-PORT-CONTRACT-SUCCESS
 /// // Contract: run_storage_port_contract refuses out-of-bounds cases_per_form before member lookup and verifies all five port-contract checks over a registered InMemoryStoragePort.
 /// // Arrange: holder-scoped Jobs V1 StorageDeclaration wired into InMemoryStoragePort and StoragePortContractDeps.
 /// // Act: invoke run_storage_port_contract with cases_per_form = 0 and with cases_per_form = 1.

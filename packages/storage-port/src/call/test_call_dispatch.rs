@@ -1,5 +1,5 @@
 //! Unit tests proving [`super::call_storage`] post-acceptance port error surfacing, opaque member-source reference
-//! downcasting, and direct `StorageOutput` success returns inside `tracing` spans across `XA-03@v2`.
+//! downcasting, and direct `StorageOutput` success returns across `XA-03@v4`.
 
 #![allow(clippy::expect_used)]
 
@@ -7,7 +7,6 @@ use std::sync::Arc;
 
 use boundary_wrappers::secret_wrapper::SecretWrapperConstructorParamsOverrides;
 
-use crate::acceptance::StorageOperationDomain;
 use crate::declaration::{
     StorageCheckpointForm, StorageCheckpointInvocationInputsOverrides,
     StorageCheckpointRequestConstructorParamsOverrides,
@@ -31,18 +30,18 @@ use crate::port::{
     StoragePortParams, build_storage_payload,
 };
 
-use super::test_telemetry::{QueueStoragePort, poll_ready, with_captured_telemetry};
+use super::test_support_port::{QueueStoragePort, poll_ready};
 use super::{
     SharedStoragePort, StorageCallDepsConstructorParamsOverrides, StorageCallParamsOverrides,
     StorageRegisteredMemberOverrides, build_storage_call_deps, build_storage_call_params,
     build_storage_registered_member, call_storage,
 };
 
-/// Covers: XA-03@v2, BRANCH-CALL-PORT-ERROR-SURFACED-INTACT
-/// Contract: when on-receipt accept_storage_forms succeeds and member.port.invoke returns Err(error), call_storage emits a secret-free tracing error event and surfaces StorageError unchanged with opaque member-source downcasting and unconsumed single-use inputs intact.
+/// Covers: XA-03@v4, BRANCH-CALL-PORT-ERROR-SURFACED-INTACT@v3
+/// Contract: when on-receipt accept_storage_forms succeeds and member.port.invoke returns Err(error), call_storage surfaces StorageError unchanged with opaque member-source downcasting and unconsumed single-use inputs intact.
 /// Arrange: QueueStoragePort returning a PreEffectFailure StorageError carrying SyntheticStorageMemberError and a SecretWrapper-backed BoundaryWrapper single-use recovery item.
-/// Act:     invoke call_storage with an admitted Fresh(Transaction) payload under a recording tracing subscriber, assert whole-error equality, downcast SyntheticStorageMemberError by reference, and extract unconsumed single-use inputs.
-/// Assert:  IStoragePort::invoke is called once, outer StorageError matches expected_error via assert_eq!, downcast_member_source::<SyntheticStorageMemberError>() matches expected_member_error, single-use input is recovered intact, and telemetry records pre_effect_failure and duration_micros without leaking secret bytes.
+/// Act:     invoke call_storage with an admitted Fresh(Transaction) payload, assert whole-error equality, downcast SyntheticStorageMemberError by reference, and extract unconsumed single-use inputs.
+/// Assert:  IStoragePort::invoke is called once, outer StorageError matches expected_error via assert_eq! without leaking secret bytes in Display/Debug, downcast_member_source::<SyntheticStorageMemberError>() matches expected_member_error, and the single-use input is recovered intact.
 #[test]
 fn call_storage_surfaces_port_member_error_and_downcasts_opaque_source_unchanged() {
     // Arrange
@@ -134,10 +133,8 @@ fn call_storage_surfaces_port_member_error_and_downcasts_opaque_source_unchanged
     let call_params = build_storage_call_params(StorageCallParamsOverrides::default());
 
     // Act
-    let (surfaced, telemetry) = with_captured_telemetry(|| {
-        poll_ready(call_storage(&deps, call_params, payload))
-            .expect_err("port error must surface intact")
-    });
+    let surfaced = poll_ready(call_storage(&deps, call_params, payload))
+        .expect_err("port error must surface intact");
 
     // Assert
     assert_eq!(
@@ -145,6 +142,8 @@ fn call_storage_surfaces_port_member_error_and_downcasts_opaque_source_unchanged
         1
     );
     assert_eq!(surfaced, expected_error);
+    let rendered = format!("{surfaced} | {surfaced:?}");
+    assert!(!rendered.contains("PORT_ERR_SECRET_SINGLE_USE_00314"));
     let downcast = surfaced
         .downcast_member_source::<SyntheticStorageMemberError>()
         .expect("opaque SyntheticStorageMemberError must downcast by reference");
@@ -153,20 +152,15 @@ fn call_storage_surfaces_port_member_error_and_downcasts_opaque_source_unchanged
         surfaced.into_unconsumed_single_use_inputs(),
         expected_recovered
     );
-
-    let rendered = telemetry.rendered_summary();
-    assert!(rendered.contains("pre_effect_failure"));
-    assert!(rendered.contains("duration_micros="));
-    assert!(!rendered.contains("PORT_ERR_SECRET_SINGLE_USE_00314"));
 } // call_storage_surfaces_port_member_error_and_downcasts_opaque_source_unchanged
 
-/// Covers: XA-03@v2, BRANCH-CALL-PORT-SUCCESS
-/// Contract: when on-receipt accept_storage_forms succeeds and member.port.invoke returns Ok(output), call_storage emits a structured tracing success event naming duration_micros, member, operation_domain, and output result_form identifiers and returns StorageOutput directly.
+/// Covers: XA-03@v4, BRANCH-CALL-PORT-SUCCESS@v3
+/// Contract: when on-receipt accept_storage_forms succeeds and member.port.invoke returns Ok(output), call_storage forwards StoragePortParams unchanged and returns StorageOutput directly.
 /// Arrange: QueueStoragePort loaded with a CommittedWriteReceipt Transaction output and a CheckpointSnapshotReceipt Checkpoint output.
-/// Act:     invoke call_storage for an admitted Fresh(Transaction) write, an admitted ResumeByKey write, and an admitted Fresh(Checkpoint) snapshot under a recording tracing subscriber.
-/// Assert:  each call returns Ok matching the expected StorageOutput directly, forwards exact StoragePortParams, and records duration_micros plus canonical member, operation_domain, and result_form spellings in tracing spans and events.
+/// Act:     invoke call_storage for an admitted Fresh(Transaction) write, an admitted ResumeByKey write, and an admitted Fresh(Checkpoint) snapshot.
+/// Assert:  each call returns Ok matching the expected StorageOutput directly and forwards exact StoragePortParams.
 #[test]
-fn call_storage_dispatches_admitted_transaction_and_checkpoint_inside_secret_free_tracing_span() {
+fn call_storage_dispatches_admitted_transaction_and_checkpoint_directly() {
     // Arrange
     let jobs_schema = StorageTableSchemaForm::Jobs {
         schema_version: StorageSchemaVersion::V1,
@@ -246,13 +240,9 @@ fn call_storage_dispatches_admitted_transaction_and_checkpoint_inside_secret_fre
     });
 
     // Act
-    let ((tx_fresh_res, tx_resume_res, cp_fresh_res), telemetry) = with_captured_telemetry(|| {
-        (
-            poll_ready(call_storage(&deps, tx_params, fresh_tx_payload)),
-            poll_ready(call_storage(&deps, tx_params, resume_tx_payload)),
-            poll_ready(call_storage(&deps, cp_params, fresh_cp_payload)),
-        )
-    });
+    let tx_fresh_res = poll_ready(call_storage(&deps, tx_params, fresh_tx_payload));
+    let tx_resume_res = poll_ready(call_storage(&deps, tx_params, resume_tx_payload));
+    let cp_fresh_res = poll_ready(call_storage(&deps, cp_params, fresh_cp_payload));
 
     // Assert
     assert_eq!(
@@ -281,22 +271,4 @@ fn call_storage_dispatches_admitted_transaction_and_checkpoint_inside_secret_fre
             },
         ]
     );
-
-    let spans_len = telemetry.spans.lock().expect("spans mutex").len();
-    let events_len = telemetry.events.lock().expect("events mutex").len();
-    assert_eq!(spans_len, 3);
-    assert_eq!(events_len, 3);
-    let rendered = telemetry.rendered_summary();
-    assert!(rendered.contains("duration_micros="));
-    assert!(rendered.contains(StorageIdentifier::Redb.name()));
-    assert!(rendered.contains(&format!(
-        "operation_domain={}",
-        StorageOperationDomain::Transaction.name()
-    )));
-    assert!(rendered.contains(&format!(
-        "operation_domain={}",
-        StorageOperationDomain::Checkpoint.name()
-    )));
-    assert!(rendered.contains(tx_res_form.name()));
-    assert!(rendered.contains(cp_res_form.name()));
-} // call_storage_dispatches_admitted_transaction_and_checkpoint_inside_secret_free_tracing_span
+} // call_storage_dispatches_admitted_transaction_and_checkpoint_directly

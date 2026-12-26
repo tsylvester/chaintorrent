@@ -1,5 +1,5 @@
 //! Unit tests proving [`StorageCallDeps`] construction, duplicate-identifier fail-closed refusal, secret-free
-//! diagnostics, and closed-set total ordering across `XA-03@v2`.
+//! diagnostics, and closed-set total ordering across `XA-03@v4`.
 
 #![allow(clippy::expect_used)]
 
@@ -67,7 +67,7 @@ impl IStoragePort for DummyDepsTestPort {
 
 const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-03@v2, BRANCH-CALL-DEPS-TRY-NEW-DUPLICATE-IDENTIFIER
+/// Covers: XA-03@v4, BRANCH-CALL-DEPS-TRY-NEW-DUPLICATE-IDENTIFIER
 /// Contract: given two StorageRegisteredMember entries whose declaration.member_id() values collide on the same StorageIdentifier, StorageCallDeps::try_new refuses construction fail-closed with DuplicateMemberIdentifier.
 /// Arrange: two StorageRegisteredMember entries both declaring StorageIdentifier::Redb with distinct store-root scopes and port handles.
 /// Act:     StorageCallDeps::try_new over the duplicate-identifier member vector.
@@ -131,7 +131,7 @@ fn try_new_refuses_duplicate_member_identifier_fail_closed() {
     assert_eq!(err, expected_error);
 } // try_new_refuses_duplicate_member_identifier_fail_closed
 
-/// Covers: XA-03@v2, BRANCH-CALL-DEPS-TRY-NEW-VALID-AND-INSPECT
+/// Covers: XA-03@v4, BRANCH-CALL-DEPS-TRY-NEW-VALID-AND-INSPECT
 /// Contract: StorageCallDeps::try_new admits empty and distinct StorageIdentifier collaborator vectors and projects member, members, len, and is_empty accurately.
 /// Arrange: empty StorageCallDepsConstructorParams and a single-entry StorageCallDepsConstructorParams registering StorageIdentifier::Redb, plus function-mock typed assignments.
 /// Act:     construct empty and single-entry StorageCallDeps instances via try_new and query member, members, len, and is_empty.
@@ -190,7 +190,7 @@ fn try_new_admits_empty_and_distinct_registries_and_projects_accessors() {
     assert_eq!(resolved.declaration, expected_declaration);
 } // try_new_admits_empty_and_distinct_registries_and_projects_accessors
 
-/// Covers: XA-03@v2, BRANCH-CALL-DEPS-DIAGNOSTICS-AND-ERROR-SOURCE
+/// Covers: XA-03@v4, BRANCH-CALL-DEPS-DIAGNOSTICS-AND-ERROR-SOURCE
 /// Contract: StorageRegisteredMember and StorageCallDeps format opaque "<dyn IStoragePort>" Debug text without leaking concrete port internals, and StorageCallDepsError formats canonical identifier Display text with None Error::source.
 /// Arrange: StorageRegisteredMember wrapping DummyDepsTestPort carrying private marker "TOP_SECRET_PORT_STATE_991", a populated StorageCallDeps, and StorageCallDepsError::DuplicateMemberIdentifier { Redb }.
 /// Act:     format StorageRegisteredMember and StorageCallDeps via Debug, format StorageCallDepsError via Display, and inspect StorageCallDepsError::source.
@@ -227,7 +227,7 @@ fn registered_member_deps_and_error_format_secret_free_diagnostics_with_none_err
     assert!(error_source.is_none());
 } // registered_member_deps_and_error_format_secret_free_diagnostics_with_none_error_source
 
-/// Covers: XA-03@v2, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-03@v4, BRANCH-CLOSED-SET-ORDER
 /// Contract: closed-set identifiers and ordered records in storage_port::call order strictly in declaration order under Ord and collect deterministically into BTreeSet.
 /// Arrange: StorageProducerContractCheck::ALL, StorageConsumerContractCheck::ALL, and ascending variant and single-field pairs of every ordered closed-set and record type in call.
 /// Act:     compare adjacent ALL entries, parameterized closed-set variants, and single-field-differing pairs via Ord and collect into BTreeSet.

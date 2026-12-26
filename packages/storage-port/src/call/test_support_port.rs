@@ -4,7 +4,8 @@
 #![allow(clippy::expect_used)]
 
 use std::collections::BTreeMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
+use std::task::{Context, Poll, Waker};
 
 use boundary_wrappers::idempotency_primitives::{
     FencingToken, InputFingerprint, StageIdempotencyKey,
@@ -28,8 +29,10 @@ use crate::error::{
 };
 use crate::port::{
     IStoragePort, StorageCallFuture, StorageInput, StorageInvocationEnvelope, StorageOutput,
-    StoragePayload, StoragePortParams,
+    StoragePayload, StoragePortParams, StoragePortReturn,
 };
+
+use super::interface::{BoxedSendTestFuture, RecordedPortInvocations};
 
 pub(super) enum HarnessOutcome {
     Output(StorageOutput),
@@ -458,5 +461,46 @@ impl IStoragePort for ContractTestStoragePort {
                 HarnessOutcome::Failure(err) => Err(*err),
             }
         })
+    }
+}
+
+pub(super) struct QueueStoragePort {
+    pub(super) invocations: RecordedPortInvocations,
+    outcomes: Mutex<Vec<StoragePortReturn>>,
+}
+
+impl QueueStoragePort {
+    pub(super) fn with_outcomes(outcomes: Vec<StoragePortReturn>) -> Self {
+        Self {
+            invocations: Arc::new(Mutex::new(Vec::new())),
+            outcomes: Mutex::new(outcomes),
+        }
+    }
+}
+
+impl IStoragePort for QueueStoragePort {
+    fn invoke<'a>(
+        &'a self,
+        params: StoragePortParams,
+        _payload: StoragePayload,
+    ) -> StorageCallFuture<'a> {
+        Box::pin(async move {
+            self.invocations
+                .lock()
+                .expect("invocations mutex must not poison")
+                .push(params);
+            self.outcomes
+                .lock()
+                .expect("outcomes mutex must not poison")
+                .remove(0)
+        })
+    }
+}
+
+pub(super) fn poll_ready<T>(mut fut: BoxedSendTestFuture<'_, T>) -> T {
+    let mut cx = Context::from_waker(Waker::noop());
+    match std::future::Future::poll(fut.as_mut(), &mut cx) {
+        Poll::Ready(out) => out,
+        Poll::Pending => panic!("ready in-memory test future must resolve on first poll"),
     }
 }

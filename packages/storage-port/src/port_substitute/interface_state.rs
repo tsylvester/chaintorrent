@@ -1,4 +1,4 @@
-//! Internal `pub(super)` in-memory store state, staged mutation, telemetry, and return aliases for [`super`].
+//! Internal `pub(super)` in-memory store state, staged mutation, and return aliases for [`super`].
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -7,7 +7,7 @@ use boundary_wrappers::idempotency_primitives::{
     SettlementOutcomeRecordVersion, StageIdempotencyKey,
 };
 
-use crate::acceptance::{StorageInputForms, StorageOperationDomain};
+use crate::acceptance::StorageInputForms;
 use crate::declaration::{
     STORAGE_BYTES64_WIDTH, STORAGE_PRESENCE_NONCE_BYTES, SingleUseCheckpointTicketView,
     StorageBudgetDomain, StorageCheckpointForm, StorageCheckpointRequestView,
@@ -19,7 +19,7 @@ use crate::error::{
     StorageError, StorageFailedOperationForm, StorageFailureScope, StoragePreCustodyDisposition,
     StorageUnconsumedInputs,
 };
-use crate::port::{StorageOutput, StoragePortReturn};
+use crate::port::StorageOutput;
 
 use super::interface::{
     StorageOuterEdgePreCustodyFault, StorageSubstituteMemberError, StorageSubstituteMode,
@@ -114,43 +114,6 @@ pub(super) struct SubstituteStoreState {
     pub(super) idempotency_records: BTreeMap<StageIdempotencyKey, IdempotencyRecord>,
     pub(super) highest_fencing_token: Option<FencingToken>,
     pub(super) next_commit_unix_millis: u64,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct SubstituteSpanMetadata {
-    pub(super) operation_domain: StorageOperationDomain,
-    pub(super) store_root: StorageRootIdentifier,
-    pub(super) table_schema: Option<StorageTableSchemaForm>,
-    pub(super) failure_scope: StorageFailureScope,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum BoundReachedEvent {
-    BatchOperations {
-        actual_count: usize,
-        max_batch_operations: u16,
-    },
-    BudgetQuota {
-        budget_domain: StorageBudgetDomain,
-    },
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct SubstituteInvokeTelemetry {
-    pub(super) metadata: SubstituteSpanMetadata,
-    pub(super) duration_micros: u64,
-    pub(super) bound_reached: Option<BoundReachedEvent>,
-    pub(super) is_replay: bool,
-}
-
-pub(super) struct SubstituteSyncInvokeResult {
-    pub(super) outcome: StoragePortReturn,
-    pub(super) telemetry: SubstituteInvokeTelemetry,
-}
-
-pub(super) struct SubstituteTimer {
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(super) started_at: std::time::Instant,
 }
 
 pub(super) struct FreshInputAcceptanceProjection {

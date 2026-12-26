@@ -41,7 +41,7 @@ use super::{
     build_in_memory_storage_port,
 };
 
-/// Covers: XA-03, BRANCH-INVOKE-READ-SNAPSHOT-ISOLATED-SUCCESS
+/// Covers: XA-03@v3, BRANCH-INVOKE-READ-SNAPSHOT-ISOLATED-SUCCESS@v3
 /// Contract: ReadSnapshot evaluates GetByKey and bounded RangeScan queries against committed tables, deduplicates and orders output keys strictly ascending by canonical_sort_bytes(), and enforces MAX_SNAPSHOT_RETURNED_RECORDS.
 /// Arrange: operational InMemoryStoragePort populated in descending key order `[0x30, 0x10, 0x20]` on Jobs V1.
 /// Act: poll ReadSnapshot combining a RangeScan (`max_records = 2` over `0x10..=0x30`) and a duplicate GetByKey (`0x20`) plus GetByKey (`0x30`).
@@ -187,7 +187,7 @@ fn invoke_read_snapshot_returns_isolated_ascending_bounded_records() {
     assert_eq!(returned_keys, vec![k10, k20, k30]);
 } // invoke_read_snapshot_returns_isolated_ascending_bounded_records
 
-/// Covers: XA-03, BRANCH-INVOKE-SETTLED-REPLAY-OUTPUT, BRANCH-INVOKE-TRANSACTION-OR-CHECKPOINT-CONFLICT-ROLLBACK, BRANCH-INVOKE-SETTLED-REPLAY-FAILURE
+/// Covers: XA-03@v3, BRANCH-INVOKE-SETTLED-REPLAY-OUTPUT@v3, BRANCH-INVOKE-TRANSACTION-OR-CHECKPOINT-CONFLICT-ROLLBACK@v3, BRANCH-INVOKE-SETTLED-REPLAY-FAILURE@v3
 /// Contract: committed mutating calls replay identical Ok(StorageOutput) across Fresh and ResumeByKey without double-applying writes, while mid-batch CompareAndSwapRecord conflicts abort earlier batch operations, recover single-use inputs, and settle ReplayedFailure for retries.
 /// Arrange: operational InMemoryStoragePort, an initial Jobs CompareAndSwapRecord insert under key_ok, and a 2-op batch `[UpsertRecord(uncommitted_key), CompareAndSwapRecord(absent_key, expected_existing = Some(rec))]` under key_conflict carrying SingleUseDeploymentId.
 /// Act: commit key_ok and replay it via Fresh and ResumeByKey; execute key_conflict, verify uncommitted_key via ReadSnapshot, and retry key_conflict.

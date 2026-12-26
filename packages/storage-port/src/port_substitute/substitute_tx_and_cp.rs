@@ -23,8 +23,8 @@ use crate::error::{
 use crate::port::StorageOutput;
 
 use super::interface::{
-    BoundReachedEvent, ExistingIdempotencyDisposition, IdempotencyRecord, InternalPortExecReturn,
-    MutatingCallContext, PreparedMutatingExecution, StagedInFlightMutation, StorageCheckpointKey,
+    ExistingIdempotencyDisposition, IdempotencyRecord, InternalPortExecReturn, MutatingCallContext,
+    PreparedMutatingExecution, StagedInFlightMutation, StorageCheckpointKey,
     StorageSubstituteMemberError, StoredCheckpointRecord, SubstituteStoreState,
     ValidatedFreshInvocation,
 };
@@ -236,7 +236,6 @@ impl InMemoryStoragePort {
         call_ctx: MutatingCallContext,
         operation_form: StorageFailedOperationForm,
         unconsumed_inputs: StorageUnconsumedInputs,
-        is_replay: &mut bool,
     ) -> ExistingIdempotencyDisposition {
         let Some(existing) = guard.idempotency_records.get(&call_ctx.idempotency_key) else {
             return ExistingIdempotencyDisposition::Proceed(unconsumed_inputs);
@@ -286,42 +285,36 @@ impl InMemoryStoragePort {
                 settled_at_unix_millis,
                 observed_fact_kind,
                 ..
-            } => {
-                *is_replay = true;
-                match build_observed_failure_envelope(
-                    *record_version,
-                    *authoritative_fencing_token,
-                    *settled_at_unix_millis,
-                    *observed_fact_kind,
-                ) {
-                    Ok(outcome) => ExistingIdempotencyDisposition::Resolved(Err(Box::new(
-                        StorageError::from_zero_recovery_refusal(
-                            ZeroRecoveryRefusalStorageErrorParams {
-                                disposition: StorageDisposition::ValueRefusal,
-                                detail: StorageZeroRecoveryRefusalDetail::ReplayedFailure {
-                                    outcome,
-                                },
-                                context: Some(Self::build_failure_context(
-                                    call_ctx.failure_scope,
-                                    call_ctx.idempotency_key,
-                                    call_ctx.fencing_token,
-                                )),
-                            },
-                        ),
+            } => match build_observed_failure_envelope(
+                *record_version,
+                *authoritative_fencing_token,
+                *settled_at_unix_millis,
+                *observed_fact_kind,
+            ) {
+                Ok(outcome) => ExistingIdempotencyDisposition::Resolved(Err(Box::new(
+                    StorageError::from_zero_recovery_refusal(
+                        ZeroRecoveryRefusalStorageErrorParams {
+                            disposition: StorageDisposition::ValueRefusal,
+                            detail: StorageZeroRecoveryRefusalDetail::ReplayedFailure { outcome },
+                            context: Some(Self::build_failure_context(
+                                call_ctx.failure_scope,
+                                call_ctx.idempotency_key,
+                                call_ctx.fencing_token,
+                            )),
+                        },
+                    ),
+                ))),
+                Err(member_err) => ExistingIdempotencyDisposition::Resolved(Err(self
+                    .build_pre_custody_member_error(
+                        StoragePreCustodyDisposition::PreEffectFailure,
+                        member_err,
+                        call_ctx.failure_scope,
+                        call_ctx.idempotency_key,
+                        call_ctx.fencing_token,
+                        unconsumed_inputs,
                     ))),
-                    Err(member_err) => ExistingIdempotencyDisposition::Resolved(Err(self
-                        .build_pre_custody_member_error(
-                            StoragePreCustodyDisposition::PreEffectFailure,
-                            member_err,
-                            call_ctx.failure_scope,
-                            call_ctx.idempotency_key,
-                            call_ctx.fencing_token,
-                            unconsumed_inputs,
-                        ))),
-                }
-            }
+            },
             IdempotencyRecord::SettledOutput { output, .. } => {
-                *is_replay = true;
                 let cloned_output = output.clone();
                 if let Err(member_err) = commit_all_single_use_inputs(unconsumed_inputs) {
                     return ExistingIdempotencyDisposition::Resolved(Err(self
@@ -376,8 +369,6 @@ impl InMemoryStoragePort {
         guard: &mut SubstituteStoreState,
         call_ctx: MutatingCallContext,
         fresh: ValidatedFreshInvocation,
-        bound_reached: &mut Option<BoundReachedEvent>,
-        is_replay: &mut bool,
     ) -> InternalPortExecReturn {
         match &fresh.mutation {
             StagedInFlightMutation::Transaction {
@@ -430,7 +421,6 @@ impl InMemoryStoragePort {
             call_ctx,
             operation_form,
             fresh.unconsumed_inputs,
-            is_replay,
         ) {
             ExistingIdempotencyDisposition::Resolved(result) => return result,
             ExistingIdempotencyDisposition::Proceed(inputs) => inputs,
@@ -461,7 +451,6 @@ impl InMemoryStoragePort {
                 mutation: fresh.mutation,
                 unconsumed_inputs,
             },
-            bound_reached,
         )
     }
 
@@ -470,15 +459,12 @@ impl InMemoryStoragePort {
         guard: &mut SubstituteStoreState,
         call_ctx: MutatingCallContext,
         operation_form: StorageFailedOperationForm,
-        bound_reached: &mut Option<BoundReachedEvent>,
-        is_replay: &mut bool,
     ) -> InternalPortExecReturn {
         let unconsumed_inputs = match self.check_existing_idempotency_record(
             guard,
             call_ctx,
             operation_form,
             StorageUnconsumedInputs::from_empty(EmptyStorageUnconsumedInputsParams),
-            is_replay,
         ) {
             ExistingIdempotencyDisposition::Resolved(result) => return result,
             ExistingIdempotencyDisposition::Proceed(inputs) => inputs,
@@ -523,7 +509,6 @@ impl InMemoryStoragePort {
                 mutation: staged_mutation,
                 unconsumed_inputs,
             },
-            bound_reached,
         )
     }
 
@@ -532,7 +517,6 @@ impl InMemoryStoragePort {
         guard: &mut SubstituteStoreState,
         call_ctx: MutatingCallContext,
         execution: PreparedMutatingExecution,
-        bound_reached: &mut Option<BoundReachedEvent>,
     ) -> InternalPortExecReturn {
         if let (Some(presented_token), Some(authoritative_floor)) =
             (call_ctx.fencing_token, guard.highest_fencing_token)
@@ -564,9 +548,6 @@ impl InMemoryStoragePort {
             }
         };
         if guard.exhausted_budget_domain == Some(target_budget_domain) {
-            *bound_reached = Some(BoundReachedEvent::BudgetQuota {
-                budget_domain: target_budget_domain,
-            });
             return Err(self.build_pre_custody_member_error(
                 StoragePreCustodyDisposition::ValueRefusal,
                 StorageSubstituteMemberError::BudgetQuotaExhausted {

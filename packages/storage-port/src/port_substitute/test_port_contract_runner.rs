@@ -89,7 +89,7 @@ impl IStoragePort for DropSnapshotRecordsPort {
     }
 }
 
-/// Covers: XA-03, BRANCH-PORT-CONTRACT-INVALID-PARAMS-OR-UNSELECTED-MEMBER, BRANCH-PORT-CONTRACT-VIOLATION
+/// Covers: XA-03@v3, BRANCH-PORT-CONTRACT-INVALID-PARAMS-OR-UNSELECTED-MEMBER, BRANCH-PORT-CONTRACT-VIOLATION
 /// Contract: run_storage_port_contract refuses zero and oversized cases_per_form before member lookup, refuses unregistered StorageIdentifiers with UnselectedMember, and shrinks failing adapters into reproducible ContractViolation regression cases.
 /// Arrange: empty StoragePortContractDeps, a faulty DropSnapshotRecordsPort registered under StorageIdentifier::Redb, and mock_run_storage_port_contract typed as StoragePortContractFn.
 /// Act: poll run_storage_port_contract with cases_per_form = 0, cases_per_form = 65, empty deps, faulty DropSnapshotRecordsPort, and persisted regression replay, plus mock_run_storage_port_contract.
@@ -211,7 +211,7 @@ fn run_storage_port_contract_rejects_invalid_params_unselected_member_and_contra
     assert_eq!(mock_res.cases_verified, 1);
 } // run_storage_port_contract_rejects_invalid_params_unselected_member_and_contract_violations
 
-/// Covers: XA-03, BRANCH-PORT-CONTRACT-SUCCESS
+/// Covers: XA-03@v3, BRANCH-PORT-CONTRACT-SUCCESS
 /// Contract: operational InMemoryStoragePort satisfies run_storage_port_contract, run_storage_producer_contract, and run_storage_consumer_contract across all accepted SW-05 CiphertextIndex, CasIndex, Entitlements, Settings, metadata, and checkpoint/migration forms.
 /// Arrange: three isolated full-surface StorageDeclaration operational InMemoryStoragePort instances wired via build_storage_port_contract_deps so each contract runner starts with an unadvanced monotonic FencingToken floor.
 /// Act: poll run_storage_port_contract, run_storage_producer_contract, and run_storage_consumer_contract over their respective StorageCallDeps.

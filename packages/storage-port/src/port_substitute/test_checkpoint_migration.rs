@@ -35,7 +35,7 @@ use super::{
     build_in_memory_storage_port,
 };
 
-/// Covers: XA-03, BRANCH-INVOKE-MUTATING-CHECKPOINT-COMMIT-RESTORE-AND-MIGRATION, BRANCH-INVOKE-TRANSACTION-OR-CHECKPOINT-CONFLICT-ROLLBACK
+/// Covers: XA-03@v3, BRANCH-INVOKE-MUTATING-CHECKPOINT-COMMIT-RESTORE-AND-MIGRATION@v3, BRANCH-INVOKE-TRANSACTION-OR-CHECKPOINT-CONFLICT-ROLLBACK@v3
 /// Contract: PrepareMigration and CommitMigration enforce single-use checkpoint ticket presence nonces and target commitments, rejecting replayed-nonce CommitMigration with MigrationTargetOrNonceConflict while recovering its unconsumed ticket and committing valid CommitMigration cleanly.
 /// Arrange: operational InMemoryStoragePort with PrepareMigration and CommitMigration forms, shared migration identifier and target commitment, and distinct prepare and commit presence nonces.
 /// Act: run PrepareMigration, replayed-nonce CommitMigration, and valid CommitMigration.
@@ -295,7 +295,7 @@ fn invoke_prepare_and_commit_migration_enforce_single_use_ticket_nonces() {
     assert!(matches!(commit_out, StorageOutput::Checkpoint(_)));
 } // invoke_prepare_and_commit_migration_enforce_single_use_ticket_nonces
 
-/// Covers: XA-03, BRANCH-INVOKE-VERIFY-CHECKPOINT, BRANCH-INVOKE-TRANSACTION-OR-CHECKPOINT-CONFLICT-ROLLBACK
+/// Covers: XA-03@v3, BRANCH-INVOKE-VERIFY-CHECKPOINT@v3, BRANCH-INVOKE-TRANSACTION-OR-CHECKPOINT-CONFLICT-ROLLBACK@v3
 /// Contract: VerifyCheckpoint before CreateCheckpoint returns CheckpointNotFound and CreateCheckpoint reusing an existing checkpoint identifier returns DuplicateCheckpointIdentifier with empty unconsumed inputs.
 /// Arrange: operational InMemoryStoragePort, a JobStore Jobs V1 checkpoint identifier, and VerifyCheckpoint plus CreateCheckpoint plans.
 /// Act: poll VerifyCheckpoint before creation, create the checkpoint, and poll a duplicate CreateCheckpoint with the same identifier.

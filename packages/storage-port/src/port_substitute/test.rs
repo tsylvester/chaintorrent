@@ -40,7 +40,7 @@ pub(super) fn poll_ready<T>(mut future: BoxedSendTestFuture<'_, T>) -> T {
     }
 }
 
-/// Covers: XA-03, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-03@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: closed-set identifiers, parameterized sums, and ordered records in port_substitute order deterministically in declaration then field order across Ord and BTreeSet.
 /// Arrange: StorageSubstituteMode::ALL, StorageOuterEdgePreCustodyFault::ALL, StoragePortContractCheck::ALL, PortExecutionLeg::ALL, parameterized StorageSubstituteServiceState, StoragePortContractSubject, and ordered structs differing by single fields.
 /// Act: compare adjacent ALL slices, BTreeSet insertions, variant ordering, and single-field ordering under Ord.
@@ -204,7 +204,7 @@ fn closed_set_types_and_ordered_records_order_strictly_ascending() {
     assert!(ret_low < ret_high);
 } // closed_set_types_and_ordered_records_order_strictly_ascending
 
-/// Covers: XA-03, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING-AND-MODE
+/// Covers: XA-03@v3, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING-AND-MODE
 /// Contract: StorageSubstituteMode, StorageOuterEdgePreCustodyFault, and StoragePortContractCheck project distinct canonical snake-case spellings and StorageSubstituteServiceState::mode maps every initial state arm to its matching StorageSubstituteMode.
 /// Arrange: all nine StorageSubstituteServiceState variants, StorageOuterEdgePreCustodyFault::ALL, and StoragePortContractCheck::ALL.
 /// Act: evaluate name() across all three identifier types and mode() across all nine StorageSubstituteServiceState arms.
@@ -317,7 +317,7 @@ fn substitute_identifiers_and_service_state_mode_project_distinct_canonical_spel
     assert_eq!(projected_modes, StorageSubstituteMode::ALL);
 } // substitute_identifiers_and_service_state_mode_project_distinct_canonical_spellings
 
-/// Covers: XA-03, BRANCH-SUBSTITUTE-ERROR-SOURCE-DELEGATE
+/// Covers: XA-03@v3, BRANCH-SUBSTITUTE-ERROR-SOURCE-DELEGATE
 /// Contract: StorageSubstituteMemberError::source delegates Declaration, SingleUseWrapper, DeploymentIdentity, and IdempotencyPrimitive variants directly to their carried inner error references.
 /// Arrange: one StorageSubstituteMemberError instance for each of the four callee error variants.
 /// Act: query std::error::Error::source() and downcast_ref on each returned source reference.

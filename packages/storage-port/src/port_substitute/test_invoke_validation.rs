@@ -79,7 +79,7 @@ fn assert_pre_custody_value_refusal(
     assert_eq!(err.into_unconsumed_single_use_inputs(), expected_recovered);
 }
 
-/// Covers: XA-03, BRANCH-INVOKE-DECODE-OR-PRE-CUSTODY-VALIDATION-REFUSED
+/// Covers: XA-03@v3, BRANCH-INVOKE-DECODE-OR-PRE-CUSTODY-VALIDATION-REFUSED@v3
 /// Contract: invoke refuses malformed request or single-use frames, mismatched payload headers, over-limit batches, non-empty ReadSnapshot attachments, secret-bearing attachments, and out-of-scope checkpoint schemas with ValueRefusal and intact single-use recovery.
 /// Arrange: operational InMemoryStoragePort, malformed AtomicWrite and attached SingleUseDeploymentId/SingleUseStorageCheckpointTicket frames, mismatched outer fencing_token, 2-op batch under max_batch_operations = 1, ReadSnapshot with attachment, secret-bearing attachment, and JobStore checkpoint naming CasIndex.
 /// Act: poll port.invoke across all eight pre-custody validation violations.

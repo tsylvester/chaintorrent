@@ -1,5 +1,5 @@
 //! Unit tests proving [`super::call_storage`] `ResumeByKey` pre-custody refusals across non-irreversible, read-only,
-//! and out-of-scope stage plans under `XA-03@v2`.
+//! and out-of-scope stage plans under `XA-03@v4`.
 
 #![allow(clippy::expect_used)]
 
@@ -20,14 +20,14 @@ use crate::error::{
 };
 use crate::port::{StorageInvocationEnvelope, StoragePayloadOverrides, build_storage_payload};
 
-use super::test_telemetry::{QueueStoragePort, poll_ready};
+use super::test_support_port::{QueueStoragePort, poll_ready};
 use super::{
     StorageCallDepsConstructorParamsOverrides, StorageCallParamsOverrides,
     StorageRegisteredMemberOverrides, build_storage_call_deps, build_storage_call_params,
     build_storage_registered_member, call_storage,
 };
 
-/// Covers: XA-03@v2, BRANCH-CALL-RESUME-BY-KEY-REFUSED
+/// Covers: XA-03@v4, BRANCH-CALL-RESUME-BY-KEY-REFUSED@v3
 /// Contract: call_storage refuses ResumeByKey envelopes when member.declaration.performs_irreversible_effect() is false, when the stage plan is non-mutating, or when accept_storage_forms rejects the plan-derived forms, before invoking IStoragePort.
 /// Arrange: a ReadOnlyIdempotent member (!performs_irreversible_effect) and an irreversible JobStore-scoped member, paired across a 4-case table covering non-irreversible, ReadOnlySnapshot, VerifyCheckpointIntegrity, and out-of-scope CasIndex plans.
 /// Act:     invoke call_storage with ResumeByKey for each case in the table.
@@ -108,7 +108,7 @@ fn call_storage_refuses_resume_by_key_on_non_irreversible_read_only_and_unaccept
 
     let cases = [
         (
-            "BRANCH-CALL-RESUME-BY-KEY-REFUSED: non_irreversible_member_resume",
+            "BRANCH-CALL-RESUME-BY-KEY-REFUSED@v3: non_irreversible_member_resume",
             &non_irreversible_deps,
             build_storage_call_params(StorageCallParamsOverrides::default()),
             build_storage_payload(StoragePayloadOverrides {
@@ -121,7 +121,7 @@ fn call_storage_refuses_resume_by_key_on_non_irreversible_read_only_and_unaccept
             StorageFailureScope::Transaction(write_jobs_form),
         ),
         (
-            "BRANCH-CALL-RESUME-BY-KEY-REFUSED: read_only_snapshot_resume",
+            "BRANCH-CALL-RESUME-BY-KEY-REFUSED@v3: read_only_snapshot_resume",
             &rw_deps,
             build_storage_call_params(StorageCallParamsOverrides {
                 plan_params: Some(build_storage_plan_params(
@@ -146,7 +146,7 @@ fn call_storage_refuses_resume_by_key_on_non_irreversible_read_only_and_unaccept
             StorageFailureScope::Transaction(read_tx_form),
         ),
         (
-            "BRANCH-CALL-RESUME-BY-KEY-REFUSED: verify_checkpoint_integrity_resume",
+            "BRANCH-CALL-RESUME-BY-KEY-REFUSED@v3: verify_checkpoint_integrity_resume",
             &rw_deps,
             build_storage_call_params(StorageCallParamsOverrides {
                 plan_params: Some(build_storage_plan_params(
@@ -171,7 +171,7 @@ fn call_storage_refuses_resume_by_key_on_non_irreversible_read_only_and_unaccept
             StorageFailureScope::Checkpoint(verify_cp_form),
         ),
         (
-            "BRANCH-CALL-RESUME-BY-KEY-REFUSED: unaccepted_table_schema_resume",
+            "BRANCH-CALL-RESUME-BY-KEY-REFUSED@v3: unaccepted_table_schema_resume",
             &rw_deps,
             build_storage_call_params(StorageCallParamsOverrides {
                 plan_params: Some(build_storage_plan_params(

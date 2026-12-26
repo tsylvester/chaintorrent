@@ -26,7 +26,7 @@ use super::{
     build_storage_port_contract_regression_case,
 };
 
-/// Covers: XA-03, BRANCH-SUBSTITUTE-DIAGNOSTICS-AND-LOCAL-ERROR-SOURCE
+/// Covers: XA-03@v3, BRANCH-SUBSTITUTE-DIAGNOSTICS-AND-LOCAL-ERROR-SOURCE
 /// Contract: InMemoryStoragePort::fmt renders secret-free summary counts while Display and Error::source on local StorageSubstituteMemberError variants and StoragePortContractError render canonical identifier spellings and return None.
 /// Arrange: operational InMemoryStoragePort, all seventeen local StorageSubstituteMemberError variants, and all three StoragePortContractError variants.
 /// Act: format Debug on InMemoryStoragePort and Display plus Error::source on every local member error and port-contract error variant.
@@ -185,7 +185,7 @@ fn substitute_diagnostics_and_local_error_sources_render_secret_free_text() {
     assert!(contract_errors.iter().all(|err| err.source().is_none()));
 } // substitute_diagnostics_and_local_error_sources_render_secret_free_text
 
-/// Covers: XA-03, BRANCH-SUBSTITUTE-NEW-INITIAL-STATE
+/// Covers: XA-03@v3, BRANCH-SUBSTITUTE-NEW-INITIAL-STATE
 /// Contract: InMemoryStoragePort::new exhaustively maps all nine closed StorageSubstituteServiceState arms into ready Send + Sync substitute instances with active V1 root schemas, initial fencing floors, and pre-seeded idempotency records.
 /// Arrange: validated StorageDeclaration and all nine closed StorageSubstituteServiceState variants.
 /// Act: construct InMemoryStoragePort::new for each state and format Debug metadata.

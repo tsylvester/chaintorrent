@@ -41,7 +41,7 @@ use super::{
     StorageSubstituteMemberError, StorageSubstituteServiceState, build_in_memory_storage_port,
 };
 
-/// Covers: XA-03, BRANCH-INVOKE-FRESH-RECEIPT-ACCEPTANCE-REFUSED
+/// Covers: XA-03@v3, BRANCH-INVOKE-FRESH-RECEIPT-ACCEPTANCE-REFUSED@v3
 /// Contract: invoke refuses Fresh transaction and checkpoint envelopes failing accept_storage_forms (including SagaRun scope and cross-domain plans) ahead of byte decoding and preserves all attached single-use inputs by move.
 /// Arrange: operational InMemoryStoragePort, a Jobs AtomicWrite request carrying a SingleUseDeploymentId under a disallowed SagaRun StageIdempotencyKey, and a PrepareMigration checkpoint carrying a SingleUseStorageCheckpointTicket under a Transaction stage plan.
 /// Act: poll port.invoke for both unaccepted Fresh payloads.
@@ -184,7 +184,7 @@ fn invoke_fresh_receipt_acceptance_refused_recovers_single_use_inputs() {
     );
 } // invoke_fresh_receipt_acceptance_refused_recovers_single_use_inputs
 
-/// Covers: XA-03, BRANCH-INVOKE-RESUME-BY-KEY-ACCEPTANCE-REFUSED
+/// Covers: XA-03@v3, BRANCH-INVOKE-RESUME-BY-KEY-ACCEPTANCE-REFUSED@v3
 /// Contract: invoke refuses ResumeByKey envelopes on ReadOnlySnapshot plans, VerifyCheckpointIntegrity plans, and non-irreversible declarations with ReceiptFormRefusal and empty unconsumed inputs.
 /// Arrange: operational InMemoryStoragePort, a ReadOnlySnapshot plan, a VerifyCheckpointIntegrity plan, and a read-only non-irreversible InMemoryStoragePort.
 /// Act: poll port.invoke with ResumeByKey across all three unaccepted resume configurations.
@@ -344,7 +344,7 @@ fn invoke_resume_by_key_acceptance_refused_rejects_read_only_and_non_irreversibl
     assert!(non_irrev_err.into_unconsumed_single_use_inputs().is_empty());
 } // invoke_resume_by_key_acceptance_refused_rejects_read_only_and_non_irreversible_plans
 
-/// Covers: XA-03, BRANCH-INVOKE-OUTER-EDGE-PRE-CUSTODY-FAILURE
+/// Covers: XA-03@v3, BRANCH-INVOKE-OUTER-EDGE-PRE-CUSTODY-FAILURE@v3
 /// Contract: invoke in OuterEdgePreCustodyFailure state refuses accepted calls ahead of byte decoding with OuterEdgePreCustody { fault } and preserves all attached single-use inputs by move.
 /// Arrange: table of all three StorageOuterEdgePreCustodyFault variants paired with PreEffectFailure and ValueRefusal dispositions and an attached SingleUseStorageCheckpointTicket.
 /// Act: poll port.invoke for an accepted AtomicWrite envelope against each fault-configured substitute.

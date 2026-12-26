@@ -61,7 +61,7 @@ fn invoke_snapshot_records(
     records.into_iter().map(|entry| entry.record).collect()
 }
 
-/// Covers: XA-03, BRANCH-INVOKE-VERIFY-CHECKPOINT, BRANCH-INVOKE-MUTATING-CHECKPOINT-COMMIT-RESTORE-AND-MIGRATION
+/// Covers: XA-03@v3, BRANCH-INVOKE-VERIFY-CHECKPOINT@v3, BRANCH-INVOKE-MUTATING-CHECKPOINT-COMMIT-RESTORE-AND-MIGRATION@v3
 /// Contract: CreateCheckpoint, VerifyCheckpoint, and RollbackCheckpoint isolate snapshots per StorageRootIdentifier without disturbing other roots while preserving deterministic state digests across CreateCheckpoint and VerifyCheckpoint.
 /// Arrange: operational InMemoryStoragePort with baseline rows on JobStore (Jobs) and LogsAndMetrics (Health), a JobStore checkpoint identifier, and post-checkpoint Jobs and Health mutations.
 /// Act: create and verify a JobStore checkpoint, mutate Jobs and Health, and roll JobStore back.
