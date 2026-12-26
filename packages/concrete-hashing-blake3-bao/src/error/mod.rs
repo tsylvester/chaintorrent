@@ -3,7 +3,7 @@
 //! This concrete-error folder sits directly above [`crate::declaration`] in `concrete-hashing-blake3-bao` with zero process-boundary dependencies, zero inner family selections, zero sibling-concrete edges, and zero leaked `blake3`, `bao`, or `std::io::Error` vendor types. It owns the typed member error surface raised by `concrete-hashing-blake3-bao` on pre-effect `CR-02` verification, Option C1 exclusion, keyed-secret, bound, slice, custody-challenge, and confined `blake3`/`bao` engine refusals, preserving upstream typed dependency errors unchanged, retaining move-only `SingleUseWrapper` custody until caller recovery or transfer into `HashingError`, and supporting typed reference downcasting through `HashingError::downcast_member_source`.
 //!
 //! Requirements:
-//! - `CR-02`
+//! - `CR-02@v2`
 //!
 //! Architectural surface and owned types:
 //! - Closed failure classification enums (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, each exposing `ALL` in strictly ascending `Ord` and nonzero `wire_code` order reserving `0_u8` so zeroed bytes never masquerade as valid discriminants, total canonical snake-case `name(self) -> &'static str`, and nonzero `wire_code(self) -> u8`, with zero shared prefix or suffix across variants):
@@ -127,10 +127,10 @@
 //!   Outcome: leaves zero residual secret or single-use payload bytes in memory on error unwind.
 //!
 //! Branches (`std::fmt::Debug` and `std::fmt::Display` across `Blake3BaoErrorKind`, `Blake3BaoError`, `Blake3BaoErrorConstructorParams`, `Blake3BaoSingleUseCommitErrorParams`, `Blake3BaoSingleUseEncodeErrorParams`, and `Blake3BaoErrorParts`):
-//! - `BRANCH-DIAGNOSTICS-DEBUG-AND-DISPLAY-SECRET-FREE`: Condition: any owned error, error-kind, parameter, or parts type in this folder is formatted via `std::fmt::Debug` or `std::fmt::Display`.
+//! - `BRANCH-DIAGNOSTICS-DEBUG-AND-DISPLAY-SECRET-FREE@v2`: Condition: any owned error, error-kind, parameter, or parts type in this folder is formatted via `std::fmt::Debug` or `std::fmt::Display`.
 //!   Decision: exhaustive `match` and structured formatting emit only `BLAKE3_BAO_IDENTIFIER.name()`, `HashingOperationKind::name`, `HashingRecoverableDisposition::name`, `Blake3BaoErrorKind::kind_name`, closed enum `name()` spellings, numeric bounds/offsets/lengths, secret-free upstream error diagnostics, and `SingleUseWrapper` form-descriptor-only `Debug` and `Display` summaries, never reading, encoding, or emitting raw secret or single-use payload bytes.
 //!   Dependency: `HashingIdentifier::name`, `HashingOperationKind::name`, `HashingRecoverableDisposition::name`, `Blake3BaoErrorKind::kind_name`, `SingleUseWrapper::fmt`, `std::fmt::Formatter::write_fmt`.
-//!   Outcome: writes secret-free diagnostic output safe for direct workspace instrumentation and returns `std::fmt::Result`.
+//!   Outcome: writes secret-free diagnostic output and returns `std::fmt::Result`.
 //!
 //! Branches (`PartialEq::eq` across `Blake3BaoError` and `Blake3BaoErrorParts`):
 //! - `BRANCH-EQ-MATCH`: Condition: two `Blake3BaoError` or two `Blake3BaoErrorParts` values carry equal `operation`, `disposition`, `kind`, and `unconsumed_single_use_inputs` (comparing slice length and `SingleUseWrapper::form_descriptor` metadata in production, and constant-time `SingleUseWrapper::eq` under `#[cfg(any(test, feature = "test-support"))]`).
