@@ -46,7 +46,7 @@ use super::{
     build_hashing_call_deps, build_hashing_call_member, build_hashing_call_params, call_hashing,
 };
 
-/// Covers: CR-02@v3, CR-11@v2, BRANCH-CALL-MEMBER-ERROR-SURFACED@v2
+/// Covers: CR-02@v4, CR-11@v3, BRANCH-CALL-MEMBER-ERROR-SURFACED@v3
 /// Contract: call_hashing surfaces Err(member_error) returned by member.port.invoke unchanged, preserving disposition, reference-downcast opaque member source, and move-recovered SingleUseWrapper inputs.
 /// Arrange: CtMerkle declaration wired to FixedOutcomePort raising detail_code 777, and an accepted confidential single-use DigestBytes64 call.
 /// Act: invoke call_hashing over the accepted single-use DigestBytes64 call.
@@ -151,7 +151,7 @@ fn call_hashing_surfaces_member_error_intact_with_opaque_source_and_single_use_r
     assert_eq!(err.into_unconsumed_single_use_inputs(), vec![expected_su]);
 } // call_hashing_surfaces_member_error_intact_with_opaque_source_and_single_use_recovery
 
-/// Covers: CR-02@v3, BRANCH-CALL-OUTPUT-FORM-MISMATCH-REFUSAL@v2
+/// Covers: CR-02@v4, BRANCH-CALL-OUTPUT-FORM-MISMATCH-REFUSAL@v3
 /// Contract: call_hashing rejects emitted products whose HashingOutputForm diverges from expected_output_form with ValueRefusal ReceiptFormRefusal on StageOutputEnvelope carrying expected_form Some(StageOutput(expected_output_form)) and received_form StageOutput(output.form()).
 /// Arrange: CtMerkle declaration wired to FixedOutcomePort emitting outboard None on a CommitMerkle stage requesting emit_outboard true.
 /// Act: invoke call_hashing for CommitMerkle with emit_outboard true.
@@ -204,7 +204,7 @@ fn call_hashing_refuses_divergent_emitted_output_form_on_stage_output_envelope()
     assert!(err.into_unconsumed_single_use_inputs().is_empty());
 } // call_hashing_refuses_divergent_emitted_output_form_on_stage_output_envelope
 
-/// Covers: CR-02@v3, CR-11@v2, BRANCH-CALL-DISPATCH-SUCCESS@v2
+/// Covers: CR-02@v4, CR-11@v3, BRANCH-CALL-DISPATCH-SUCCESS@v3
 /// Contract: call_hashing selects the matching member from a multi-member BTreeMap, verifies Fresh receipt acceptance, invokes IHashingPort::invoke, confirms output.form() == expected_output_form, and returns Ok(output).
 /// Arrange: a multi-member HashingCallDeps BTreeMap wiring both CtMerkle and Blake3Bao reference ports, a CtMerkle PlaintextPublic CommitMerkle call, and a Blake3Bao Ciphertext CommitMerkle call.
 /// Act: invoke call_hashing for CtMerkle and Blake3Bao sequentially against the shared HashingCallDeps map.

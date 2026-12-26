@@ -35,7 +35,7 @@ use super::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: CR-02@v3, CR-11@v2, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-02@v4, CR-11@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: HashingCallParams, HashingProducerContractCheck::ALL, HashingConsumerContractCheck::ALL, HashingConsumerRegressionExpectation::ALL, HashingProducerContractParams, and HashingConsumerContractParams order deterministically under Ord, ascending wire_code, and BTreeSet iteration.
 /// Arrange: reversed ALL slices for all three closed enums, two HashingCallParams differing by identifier and plan_params, and pairs of producer and consumer contract parameter structs differing by seed and case budget.
 /// Act: collect reversed ALL slices into BTreeSet instances, inspect wire_code monotonicity, and compare parameter struct pairs via Ord.
@@ -137,7 +137,7 @@ fn closed_sets_and_call_parameter_structs_order_canonically() {
     assert!(cons_low < cons_high);
 } // closed_sets_and_call_parameter_structs_order_canonically
 
-/// Covers: CR-02@v3, BRANCH-CALL-PARAMS-PROJECTIONS
+/// Covers: CR-02@v4, BRANCH-CALL-PARAMS-PROJECTIONS
 /// Contract: HashingCallParams::identifier returns the selected HashingIdentifier, operation_kind delegates across all seven HashingStagePlanParams arms, and into_port_params moves plan_params into HashingPortParams.
 /// Arrange: seven HashingCallParams instances spanning every closed HashingOperationKind arm across CtMerkle and Blake3Bao identifiers.
 /// Act: query identifier and operation_kind on each borrowed instance, then consume each via into_port_params.
@@ -246,7 +246,7 @@ impl IHashingPort for SecretHoldingNonDebugPort {
     }
 }
 
-/// Covers: CR-02@v3, CR-11@v2, BRANCH-CALL-DIAGNOSTICS-SECRET-FREE
+/// Covers: CR-02@v4, CR-11@v3, BRANCH-CALL-DIAGNOSTICS-SECRET-FREE
 /// Contract: HashingCallMember, HashingProducerContractDeps, HashingConsumerContractDeps, HashingProducerContractError, and HashingConsumerContractError format declaration and canonical check/operation metadata without requiring Debug on dyn IHashingPort or leaking secret bytes, and satisfy Send + Sync + 'static.
 /// Arrange: a non-Debug IHashingPort holding ASCII secret marker "PORT_SECRET_DATA", built member and contract deps, and built producer and consumer contract errors.
 /// Act: format member, deps, and contract errors via Debug and Display, inspect std::error::Error::source, and invoke standalone function mocks via their named Fn types.
@@ -342,7 +342,7 @@ fn diagnostics_render_metadata_only_without_secret_leakage_or_port_debug_bound()
     );
 } // diagnostics_render_metadata_only_without_secret_leakage_or_port_debug_bound
 
-/// Covers: CR-02@v3, CR-11@v2, BRANCH-CONTRACT-CHECK-SPELLING-AND-WIRE-CODE
+/// Covers: CR-02@v4, CR-11@v3, BRANCH-CONTRACT-CHECK-SPELLING-AND-WIRE-CODE
 /// Contract: HashingProducerContractCheck, HashingConsumerContractCheck, and HashingConsumerRegressionExpectation map every closed variant to a distinct canonical snake-case spelling and distinct nonzero wire_code reserving 0_u8.
 /// Arrange: ALL slices of HashingProducerContractCheck, HashingConsumerContractCheck, and HashingConsumerRegressionExpectation.
 /// Act: project (name, wire_code) across every closed variant of all three sets.

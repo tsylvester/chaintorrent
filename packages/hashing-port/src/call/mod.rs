@@ -148,17 +148,12 @@ mod mock_producer_merkle;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_producer_runner;
 mod receipt_projection;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
 mod test_call_dispatch;
 #[cfg(test)]
 mod test_call_outcomes;
-#[cfg(test)]
-mod test_call_telemetry;
-#[cfg(test)]
-mod test_call_telemetry_outcomes;
 #[cfg(test)]
 mod test_consumer_contracts;
 #[cfg(test)]
@@ -183,11 +178,6 @@ use crate::error::{
     HashingRecoverableDisposition, HashingRecoverableRefusalDetail, HashingSlotForm,
 };
 use crate::port::{HashingInvocationEnvelope, HashingPortParams, HashingPortPayload};
-
-use self::telemetry::{
-    TelemetryTimer, build_hashing_call_span, emit_hashing_call_err_event,
-    emit_hashing_call_ok_event,
-};
 
 pub use self::interface::{
     HashingCallDeps, HashingCallFn, HashingCallMember, HashingCallParams, HashingCallReturn,
@@ -261,110 +251,14 @@ impl HashingCallParams {
     }
 }
 
-fn execute_call_hashing(
-    deps: &HashingCallDeps,
-    params: HashingCallParams,
-    payload: HashingPortPayload,
-) -> HashingCallReturn {
-    let Some(member) = deps
-        .members
-        .get(&params.identifier)
-        .filter(|entry| entry.declaration.identifier() == params.identifier)
-    else {
-        return Err(HashingError::new(HashingErrorConstructorParams {
-            origin: HashingErrorOrigin::PreEffectRefusal {
-                disposition: HashingRecoverableDisposition::ValueRefusal,
-                detail: HashingRecoverableRefusalDetail::UnselectedIdentifier {
-                    identifier: params.identifier,
-                },
-                unconsumed_single_use_inputs: payload.into_unconsumed_single_use_wrappers(),
-            },
-        }));
-    };
-
-    let input_form = match (
-        &payload.envelope,
-        payload.kind().admits_in_process_hashing(),
-    ) {
-        (HashingInvocationEnvelope::Fresh(input), true) => input.form(),
-        (HashingInvocationEnvelope::ResumeByKey, _)
-        | (HashingInvocationEnvelope::Fresh(_), false) => {
-            let operation = params.operation_kind();
-            return match member.port.invoke(params.into_port_params(), payload) {
-                Err(member_error) => Err(member_error),
-                Ok(unexpected_output) => Err(HashingError::new(HashingErrorConstructorParams {
-                    origin: HashingErrorOrigin::PreEffectRefusal {
-                        disposition: HashingRecoverableDisposition::ValueRefusal,
-                        detail: HashingRecoverableRefusalDetail::ReceiptForm {
-                            slot: HashingReceiptSlot::StageOutputEnvelope(operation),
-                            expected_form: None,
-                            received_form: HashingSlotForm::StageOutput(unexpected_output.form()),
-                        },
-                        unconsumed_single_use_inputs: Vec::new(),
-                    },
-                })),
-            };
-        }
-    };
-
-    let expected_output_form = match accept_hashing_forms(
-        &HashingAcceptanceDeps,
-        HashingAcceptanceParams {
-            member_declaration: member.declaration.clone(),
-            stage_params: params.plan_params.clone(),
-        },
-        HashingAcceptancePayload { input_form },
-    ) {
-        Ok(output_form) => output_form,
-        Err(composition_refusal) => {
-            let target = receipt_projection::project_composition_refusal_target(
-                params.plan_params.operation_kind(),
-                input_form,
-                composition_refusal,
-            );
-            return Err(HashingError::new(HashingErrorConstructorParams {
-                origin: HashingErrorOrigin::PreEffectRefusal {
-                    disposition: HashingRecoverableDisposition::ValueRefusal,
-                    detail: HashingRecoverableRefusalDetail::ReceiptForm {
-                        slot: target.slot,
-                        expected_form: None,
-                        received_form: target.received_form,
-                    },
-                    unconsumed_single_use_inputs: payload.into_unconsumed_single_use_wrappers(),
-                },
-            }));
-        }
-    };
-
-    let output = member.port.invoke(params.into_port_params(), payload)?;
-
-    if output.form() != expected_output_form {
-        return Err(HashingError::new(HashingErrorConstructorParams {
-            origin: HashingErrorOrigin::PreEffectRefusal {
-                disposition: HashingRecoverableDisposition::ValueRefusal,
-                detail: HashingRecoverableRefusalDetail::ReceiptForm {
-                    slot: HashingReceiptSlot::StageOutputEnvelope(
-                        expected_output_form.operation_kind(),
-                    ),
-                    expected_form: Some(HashingSlotForm::StageOutput(expected_output_form)),
-                    received_form: HashingSlotForm::StageOutput(output.form()),
-                },
-                unconsumed_single_use_inputs: Vec::new(),
-            },
-        }));
-    }
-
-    Ok(output)
-}
-
 /// Dispatches one `hashing-port` invocation to the constructed [`crate::port::IHashingPort`] member registered under
-/// `params.identifier` after receipt form verification via [`crate::acceptance::accept_hashing_forms`], executing
-/// inside a `"hashing_port.call"` `tracing` span and emitting secret-free structured outcome telemetry.
+/// `params.identifier` after receipt form verification via [`crate::acceptance::accept_hashing_forms`], confirming
+/// emitted [`crate::declaration::HashingOutput::form`] agreement before returning `Ok(output)`.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v3, CR-11@v2, BRANCH-CALL-DISPATCH-SUCCESS@v2, BRANCH-CALL-UNSELECTED-MEMBER@v2
+/// // Covers: CR-02@v4, CR-11@v3, BRANCH-CALL-DISPATCH-SUCCESS@v3, BRANCH-CALL-UNSELECTED-MEMBER@v3
 /// // Contract: call_hashing dispatches accepted Fresh calls to the selected member returning Ok(output) and refuses unwired identifiers with ValueRefusal UnselectedIdentifier.
 /// // Arrange: a CtMerkle stub port returning a PlaintextAbsent CommitMerkle root product, HashingCallDeps wiring CtMerkle alone, and CtMerkle and unwired Blake3Bao CommitMerkle calls.
 /// // Act: invoke call_hashing for CtMerkle and for unwired Blake3Bao.
@@ -512,14 +406,93 @@ pub fn call_hashing(
     params: HashingCallParams,
     payload: HashingPortPayload,
 ) -> HashingCallReturn {
-    let span = build_hashing_call_span(&params, &payload);
-    let _span_guard = span.entered();
-    let timer = TelemetryTimer::start();
-    let outcome = execute_call_hashing(deps, params, payload);
-    let duration_micros = timer.elapsed_micros();
-    match &outcome {
-        Ok(output) => emit_hashing_call_ok_event(duration_micros, output),
-        Err(error) => emit_hashing_call_err_event(duration_micros, error),
+    let Some(member) = deps
+        .members
+        .get(&params.identifier)
+        .filter(|entry| entry.declaration.identifier() == params.identifier)
+    else {
+        return Err(HashingError::new(HashingErrorConstructorParams {
+            origin: HashingErrorOrigin::PreEffectRefusal {
+                disposition: HashingRecoverableDisposition::ValueRefusal,
+                detail: HashingRecoverableRefusalDetail::UnselectedIdentifier {
+                    identifier: params.identifier,
+                },
+                unconsumed_single_use_inputs: payload.into_unconsumed_single_use_wrappers(),
+            },
+        }));
+    };
+
+    let input_form = match (
+        &payload.envelope,
+        payload.kind().admits_in_process_hashing(),
+    ) {
+        (HashingInvocationEnvelope::Fresh(input), true) => input.form(),
+        (HashingInvocationEnvelope::ResumeByKey, _)
+        | (HashingInvocationEnvelope::Fresh(_), false) => {
+            let operation = params.operation_kind();
+            return match member.port.invoke(params.into_port_params(), payload) {
+                Err(member_error) => Err(member_error),
+                Ok(unexpected_output) => Err(HashingError::new(HashingErrorConstructorParams {
+                    origin: HashingErrorOrigin::PreEffectRefusal {
+                        disposition: HashingRecoverableDisposition::ValueRefusal,
+                        detail: HashingRecoverableRefusalDetail::ReceiptForm {
+                            slot: HashingReceiptSlot::StageOutputEnvelope(operation),
+                            expected_form: None,
+                            received_form: HashingSlotForm::StageOutput(unexpected_output.form()),
+                        },
+                        unconsumed_single_use_inputs: Vec::new(),
+                    },
+                })),
+            };
+        }
+    };
+
+    let expected_output_form = match accept_hashing_forms(
+        &HashingAcceptanceDeps,
+        HashingAcceptanceParams {
+            member_declaration: member.declaration.clone(),
+            stage_params: params.plan_params.clone(),
+        },
+        HashingAcceptancePayload { input_form },
+    ) {
+        Ok(output_form) => output_form,
+        Err(composition_refusal) => {
+            let target = receipt_projection::project_composition_refusal_target(
+                params.plan_params.operation_kind(),
+                input_form,
+                composition_refusal,
+            );
+            return Err(HashingError::new(HashingErrorConstructorParams {
+                origin: HashingErrorOrigin::PreEffectRefusal {
+                    disposition: HashingRecoverableDisposition::ValueRefusal,
+                    detail: HashingRecoverableRefusalDetail::ReceiptForm {
+                        slot: target.slot,
+                        expected_form: None,
+                        received_form: target.received_form,
+                    },
+                    unconsumed_single_use_inputs: payload.into_unconsumed_single_use_wrappers(),
+                },
+            }));
+        }
+    };
+
+    let output = member.port.invoke(params.into_port_params(), payload)?;
+
+    if output.form() != expected_output_form {
+        return Err(HashingError::new(HashingErrorConstructorParams {
+            origin: HashingErrorOrigin::PreEffectRefusal {
+                disposition: HashingRecoverableDisposition::ValueRefusal,
+                detail: HashingRecoverableRefusalDetail::ReceiptForm {
+                    slot: HashingReceiptSlot::StageOutputEnvelope(
+                        expected_output_form.operation_kind(),
+                    ),
+                    expected_form: Some(HashingSlotForm::StageOutput(expected_output_form)),
+                    received_form: HashingSlotForm::StageOutput(output.form()),
+                },
+                unconsumed_single_use_inputs: Vec::new(),
+            },
+        }));
     }
-    outcome
+
+    Ok(output)
 }
