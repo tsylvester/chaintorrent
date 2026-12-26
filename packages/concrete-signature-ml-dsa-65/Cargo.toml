@@ -27,7 +27,6 @@ protocol-products = { path = "../protocol-products" }
 serde_json.workspace = true
 signature-port = { path = "../signature-port" }
 tiny-keccak = { workspace = true, features = ["cshake"] }
-tracing.workspace = true
 zeroize = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
@@ -37,4 +36,3 @@ entropy-port = { path = "../entropy-port", features = ["test-support"] }
 proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
 signature-port = { path = "../signature-port", features = ["test-support"] }
-telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
