@@ -53,7 +53,7 @@ fn make_cfg_read_plan(
     .expect("read plan valid")
 }
 
-/// Covers: SI-05, PR-04, BRANCH-INVOKE-ENSURE-SCOPED-DIRECTORY, BRANCH-INVOKE-READ-COMMITTED-ENTRY-ABSENT-OR-DIRECTORY
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-ENSURE-SCOPED-DIRECTORY@v2, BRANCH-INVOKE-READ-COMMITTED-ENTRY-ABSENT-OR-DIRECTORY@v2
 /// Contract: EnsureScopedDirectory creates root + staging directories idempotently; ReadCommittedEntry reports Absent, refuses missing targets under RefuseWhenMissing, and returns DirectoryMetadataOnly for directories.
 /// Arrange: ConfigurationStore OsFilesystemAdapter, RootDirectory(includes_same_volume_staging_dir=true) and NamedRelativeEntry paths.
 /// Act: ensure root+staging twice, probe absent file with ReportAbsent and RefuseWhenMissing, ensure nested directory, read nested directory metadata, and capture telemetry via telemetry_capture::capture::arm.
@@ -348,6 +348,12 @@ fn ensure_scoped_directory_and_absent_or_directory_reads() {
         captured
             .events
             .iter()
-            .any(|e| e.field("outcome") == Some("ok"))
+            .any(|e| e.field("outcome") == Some("ok") && e.field("duration_micros").is_none())
+    );
+    assert!(
+        captured
+            .events
+            .iter()
+            .all(|e| e.field("duration_micros").is_none())
     );
 } // ensure_scoped_directory_and_absent_or_directory_reads

@@ -52,7 +52,7 @@ use super::test::{
     make_named_path, make_resumable_finality, make_stage_key, run_current_thread,
 };
 
-/// Covers: SI-05, PR-04, BRANCH-INVOKE-RECEIPT-DECODE-BOUND-OR-CROSS-SLOT-REFUSED
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-RECEIPT-DECODE-BOUND-OR-CROSS-SLOT-REFUSED@v2
 /// Contract: invoke refuses malformed product receipts, exceeded write payload bounds, and cross-slot Merkle/SingleUseDeploymentId disagreements synchronously while recovering unconsumed wrappers and emitting setting-named events.
 /// Arrange: PlaintextCasStore adapter with mismatched MerkleRootProduct vs target path, JobAndIdempotencyStore adapter with disagreeing SingleUseDeploymentId vs IdentityPartitioned DeploymentId and malformed PrincipalId, and ConfigurationStore adapter with write payload exceeding write_form.max_payload_bytes.
 /// Act: invoke each case under armed telemetry_capture::capture::arm on a current-thread Tokio runtime.

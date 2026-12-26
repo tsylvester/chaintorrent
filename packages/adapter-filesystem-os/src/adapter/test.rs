@@ -248,7 +248,7 @@ pub(super) fn assert_whole_os_pre_custody_error(
     );
 }
 
-/// Covers: SI-05, BRANCH-ADAPTER-TRY-NEW-HOLDER-SCOPE-MISMATCH
+/// Covers: SI-05@v2, BRANCH-ADAPTER-TRY-NEW-HOLDER-SCOPE-MISMATCH
 /// Contract: OsFilesystemAdapter::try_new refuses mismatched settings and declaration holder scopes with ValueRefusal HolderScopeMismatch without OS I/O.
 /// Arrange: PlaintextCasStore OsFilesystemSettings paired with a ConfigurationStore FilesystemDeclaration targeting a non-existent temp subdirectory.
 /// Act: invoke OsFilesystemAdapter::try_new.
@@ -300,7 +300,7 @@ fn try_new_refuses_holder_scope_mismatch_without_os_io() {
     assert!(!root.exists());
 } // try_new_refuses_holder_scope_mismatch_without_os_io
 
-/// Covers: SI-05, PR-04, BRANCH-ADAPTER-TRY-NEW-CEILING-EXCEEDS-SETTINGS
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-ADAPTER-TRY-NEW-CEILING-EXCEEDS-SETTINGS
 /// Contract: OsFilesystemAdapter::try_new refuses declarations whose max_supported_io_bytes or max_supported_deadline_millis exceed admitted settings bounds without OS I/O.
 /// Arrange: ConfigurationStore settings with tight max_io_bytes (128) paired with a declaration declaring 4096 bytes, and settings with tight call_deadline_millis (500) paired with a declaration declaring 5000 ms.
 /// Act: invoke OsFilesystemAdapter::try_new on both mismatched parameter pairs.
@@ -394,7 +394,7 @@ fn try_new_refuses_declaration_ceilings_exceeding_settings() {
     assert!(!root_dl.exists());
 } // try_new_refuses_declaration_ceilings_exceeding_settings
 
-/// Covers: SI-05, PR-04, BRANCH-ADAPTER-TRY-NEW-VALID-AND-INSPECTORS
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-ADAPTER-TRY-NEW-VALID-AND-INSPECTORS
 /// Contract: OsFilesystemAdapter::try_new constructs without OS I/O, exposes accurate settings/declaration borrows, and renders secret-free, OS-path-free Debug output.
 /// Arrange: valid ConfigurationStore OsFilesystemSettings targeting a non-existent path containing marker "UNIQUE_PATH_MARKER" and its aligned FilesystemDeclaration.
 /// Act: construct OsFilesystemAdapter via try_new, read settings() and declaration(), and format Debug output.
@@ -438,7 +438,7 @@ fn try_new_valid_exposes_inspectors_and_omits_os_paths_in_debug() {
     assert!(!debug_text.contains("UNIQUE_PATH_MARKER"));
 } // try_new_valid_exposes_inspectors_and_omits_os_paths_in_debug
 
-/// Covers: SI-05, BRANCH-CLOSED-SET-ORDER
+/// Covers: SI-05@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: derived Ord deterministically orders OsFilesystemAdapterConstructorParams by (settings, declaration) and OsFilesystemContractSubjectFactoryParams by base_root_directory inside BTreeSet.
 /// Arrange: two distinct OsFilesystemAdapterConstructorParams values and two distinct OsFilesystemContractSubjectFactoryParams values.
 /// Act: insert each pair into a BTreeSet and compare via Ord::cmp.
@@ -489,7 +489,7 @@ fn constructor_and_factory_params_implement_deterministic_ord() {
     assert_eq!(factory_set.into_iter().collect::<Vec<_>>(), vec![f1, f2]);
 } // constructor_and_factory_params_implement_deterministic_ord
 
-/// Covers: SI-05, PR-04, BRANCH-TEST-SUPPORT-ADAPTER-BUILDERS
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-TEST-SUPPORT-ADAPTER-BUILDERS
 /// Contract: all six adapter test-support builders construct valid defaults and override-customized instances satisfying every declared invariant.
 /// Arrange: default and overridden parameters targeting a temporary test directory for adapter, subject factory, and fixture controller builders.
 /// Act: invoke all six builder functions with default and custom overrides.

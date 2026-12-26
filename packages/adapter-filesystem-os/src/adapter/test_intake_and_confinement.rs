@@ -56,7 +56,7 @@ fn make_single_use_wrapper(fill: u8) -> SingleUseWrapper {
     .expect("8-byte public single-use wrapper is valid")
 }
 
-/// Covers: SI-05, BRANCH-INVOKE-READ-ONLY-RESUME-OR-EXECUTION-CONTEXT-REFUSED
+/// Covers: SI-05@v2, BRANCH-INVOKE-READ-ONLY-RESUME-OR-EXECUTION-CONTEXT-REFUSED@v2
 /// Contract: invoke synchronously refuses ResumeByKey on ReadOnly stages with FilesystemCallValidationError::ReadOnlyStageDisallowsKeyResume and refuses execution-context violations with OsFilesystemError(Port), preserving unconsumed wrappers and emitting os_filesystem_invoke telemetry.
 /// Arrange: a ConfigurationStore OsFilesystemAdapter, a ReadCommittedEntry ReadOnly plan with ResumeByKey, and a mutating EnsureScopedDirectory Fresh payload missing its fencing token while carrying a SingleUseWrapper.
 /// Act: invoke both under armed telemetry_capture::capture::arm on a current-thread Tokio runtime.
@@ -229,15 +229,22 @@ fn invoke_refuses_read_only_resume_and_execution_context_with_telemetry() {
             .count()
             >= 2
     );
+    assert!(captured.events.iter().any(|e| {
+        e.field("outcome") == Some("err")
+            && e.field("disposition") == Some(ro_err.disposition().name())
+            && e.field("cause_kind") == Some(ro_err.cause_kind().name())
+            && e.field("refusal_kind") == Some(ro_err.refusal_kind().map_or("none", |k| k.name()))
+            && e.field("duration_micros").is_none()
+    }));
     assert!(
         captured
             .events
             .iter()
-            .any(|e| e.field("outcome") == Some("err") && e.field("duration_micros").is_some())
+            .all(|e| e.field("duration_micros").is_none())
     );
 } // invoke_refuses_read_only_resume_and_execution_context_with_telemetry
 
-/// Covers: SI-05, PR-04, BRANCH-INVOKE-SLOT-OR-STAGE-ACCEPTANCE-REFUSED
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-SLOT-OR-STAGE-ACCEPTANCE-REFUSED@v2
 /// Contract: invoke maps slot refusals onto ReceiptFormRefusal, maps HolderScopeMismatch onto OsFilesystemError, preserves stage-wide FilesystemCompositionRefusal, and enforces declaration/settings byte and deadline ceilings with setting-named telemetry.
 /// Arrange: an adapter with tight settings/declaration ceilings (max_io = 1024, deadline = 2000), a mismatched permission slot, a foreign-scope plan, and an over-ceiling plan.
 /// Act: invoke all three under armed telemetry_capture::capture::arm.

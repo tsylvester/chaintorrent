@@ -44,7 +44,7 @@ use super::{
     OsFilesystemContractSubjectFactoryParams,
 };
 
-/// Covers: SI-05, PR-04, BRANCH-CONTRACT-SUBJECT-FACTORY-TRY-NEW-AND-PREPARE
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-CONTRACT-SUBJECT-FACTORY-TRY-NEW-AND-PREPARE
 /// Contract: OsFilesystemContractSubjectFactory::try_new refuses invalid base paths without disk mutation and prepare_contract_subject constructs isolated per-(host_environment_id, holder_scope) subjects.
 /// Arrange: invalid base paths (empty, >512 bytes, relative, traversal "..", control char) and a valid temporary base root directory.
 /// Act: invoke try_new across invalid and valid paths, then invoke prepare_contract_subject for two holder scopes inside one host_environment_id.
@@ -168,7 +168,7 @@ fn contract_subject_factory_validates_base_root_and_prepares_subjects() {
     );
 } // contract_subject_factory_validates_base_root_and_prepares_subjects
 
-/// Covers: SI-05, PR-04, BRANCH-CONTRACT-FIXTURE-SEED-AND-INSPECT-STAGING, BRANCH-CONTRACT-FIXTURE-CORRUPT-TARGET-OR-PERMISSION
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-CONTRACT-FIXTURE-SEED-AND-INSPECT-STAGING, BRANCH-CONTRACT-FIXTURE-CORRUPT-TARGET-OR-PERMISSION
 /// Contract: OsFilesystemContractFixtureController refuses disallowed staging permissions, MemoryOnly secrets (recovering SecretWrapper), cross-scope targets, absent targets, and directory truncation while cleanly seeding and inspecting staging artifacts.
 /// Arrange: ConfigurationStore adapter and OsFilesystemContractFixtureController with a valid staging key, a MemoryOnly secret, a foreign-scope target, and an absent target.
 /// Act: invoke seed_staging_artifact (invalid perm, MemoryOnly secret, valid .tmp), inspect_staging_artifact (before/after seed), and corrupt_target_or_permission (cross-scope, oversized length, absent target, directory truncation).

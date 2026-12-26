@@ -87,7 +87,7 @@ fn make_resumable_write_plan(
     .expect("write plan valid")
 }
 
-/// Covers: SI-05, PR-04, BRANCH-INVOKE-ATOMIC-WRITE-FRESH-STAGED-AND-RENAMED, BRANCH-INVOKE-ATOMIC-WRITE-FRESH-CONFLICT-OR-IDEMPOTENT-MATCH, BRANCH-INVOKE-READ-COMMITTED-ENTRY-REGULAR-FILE-AND-INTEGRITY
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-ATOMIC-WRITE-FRESH-STAGED-AND-RENAMED@v2, BRANCH-INVOKE-ATOMIC-WRITE-FRESH-CONFLICT-OR-IDEMPOTENT-MATCH@v2, BRANCH-INVOKE-READ-COMMITTED-ENTRY-REGULAR-FILE-AND-INTEGRITY@v2
 /// Contract: Fresh AtomicTempThenRenameWrite stages, syncs, and renames atomically, converges idempotently on identical CreateOrIdempotentMatch payloads, refuses divergent overwrites, and ReadCommittedEntry enforces max_io_bytes, KMAC256 integrity, and CustodyProtectedSecret isolation.
 /// Arrange: CustodyKeyringStore OsFilesystemAdapter with a 32-byte WrappingKey secret file and a ConfigurationStore OsFilesystemAdapter with a public file.
 /// Act: commit both files, replay identical write, attempt divergent overwrite, read secret with matching and mismatched SecretFormDescriptor, read public file under tight max_io_bytes, and corrupt bytes then re-read.

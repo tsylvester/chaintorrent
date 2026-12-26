@@ -58,7 +58,7 @@ fn make_compensable_finality() -> FilesystemFinalityDeclaration {
     .expect("compensable finality valid")
 }
 
-/// Covers: SI-05, PR-04, BRANCH-INVOKE-ATOMIC-WRITE-RESUME-BY-KEY-PROMOTE-OR-CONVERGE, BRANCH-INVOKE-FINALIZE-PROVISIONAL-WRITE, BRANCH-INVOKE-COMPENSATE-PROVISIONAL-WRITE, BRANCH-INVOKE-REMOVE-SCOPED-ENTRY, BRANCH-INVOKE-ATOMIC-WRITE-IO-OR-CROSS-VOLUME-FAILURE
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-ATOMIC-WRITE-RESUME-BY-KEY-PROMOTE-OR-CONVERGE@v2, BRANCH-INVOKE-FINALIZE-PROVISIONAL-WRITE@v2, BRANCH-INVOKE-COMPENSATE-PROVISIONAL-WRITE@v2, BRANCH-INVOKE-REMOVE-SCOPED-ENTRY@v2, BRANCH-INVOKE-ATOMIC-WRITE-IO-OR-CROSS-VOLUME-FAILURE@v2
 /// Contract: ResumeByKey promotes verified .tmp, converges on committed targets, and refuses missing .tmp; FinalizeProvisionalWrite and CompensateProvisionalWrite retire or restore .bak cleanly; RemoveScopedEntry deletes files/empty dirs and refuses non-empty dirs with DirectoryNotEmpty; adapter map_io_error maps AtomicRename CrossesDevices onto CrossVolumeStagingMove and confines other phases to IoOperation.
 /// Arrange: ConfigurationStore OsFilesystemAdapter with seeded .tmp artifacts, ProvisionalBackupSwap writes, and a nested non-empty directory.
 /// Act: test ResumeByKey missing/promote/converge, provisional write + compensate + finalize, non-empty vs empty dir removal, and map_io_error across AtomicRename and StagingWrite CrossesDevices.

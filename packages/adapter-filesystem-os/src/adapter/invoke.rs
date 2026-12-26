@@ -1,7 +1,7 @@
 //! [`OsFilesystemAdapter::try_new`], read-only inspectors, secret-free `Debug`, and [`IFilesystemPort::invoke`] async orchestration over `tokio::task::spawn_blocking` and `tokio::time::timeout` for [`super`].
 
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use boundary_wrappers::single_use_wrapper::SingleUseCommitMode;
 use filesystem_port::declaration::{FilesystemDeclaration, FilesystemOperationKind};
@@ -139,17 +139,12 @@ impl std::fmt::Debug for OsFilesystemAdapter {
     }
 }
 
-fn elapsed_micros_u64(started: Instant) -> u64 {
-    u64::try_from(started.elapsed().as_micros()).unwrap_or(u64::MAX)
-}
-
 impl IFilesystemPort for OsFilesystemAdapter {
     fn invoke<'a>(
         &'a self,
         params: FilesystemPortCallParams,
         payload: FilesystemPortCallPayload,
     ) -> FilesystemPortCallFuture<'a> {
-        let started = Instant::now();
         let holder_scope = self.settings.holder_scope();
         let operation_kind = params.plan_params.operation_kind();
         let run_key_scope = payload.idempotency_key.scope_kind().name();
@@ -179,7 +174,7 @@ impl IFilesystemPort for OsFilesystemAdapter {
             Err(err) => {
                 {
                     let _entered = span.enter();
-                    emit_err_outcome_event(&err, elapsed_micros_u64(started));
+                    emit_err_outcome_event(&err);
                 }
                 return Box::pin(InstrumentedFuture {
                     span,
@@ -347,7 +342,7 @@ impl IFilesystemPort for OsFilesystemAdapter {
                             detail,
                         )
                     };
-                    emit_err_outcome_event(&err, elapsed_micros_u64(started));
+                    emit_err_outcome_event(&err);
                     return Err(*err);
                 }
                 Ok(Err(_join_err)) => {
@@ -377,7 +372,7 @@ impl IFilesystemPort for OsFilesystemAdapter {
                             detail,
                         )
                     };
-                    emit_err_outcome_event(&err, elapsed_micros_u64(started));
+                    emit_err_outcome_event(&err);
                     return Err(*err);
                 }
                 Ok(Ok(res)) => res,
@@ -413,7 +408,7 @@ impl IFilesystemPort for OsFilesystemAdapter {
                             )
                         }
                     };
-                    emit_err_outcome_event(&err, elapsed_micros_u64(started));
+                    emit_err_outcome_event(&err);
                     return Err(*err);
                 }
             };
@@ -442,7 +437,7 @@ impl IFilesystemPort for OsFilesystemAdapter {
                         detail,
                         None,
                     );
-                    emit_err_outcome_event(&err, elapsed_micros_u64(started));
+                    emit_err_outcome_event(&err);
                     return Err(*err);
                 }
             };
@@ -466,7 +461,7 @@ impl IFilesystemPort for OsFilesystemAdapter {
                         detail,
                         None,
                     );
-                    emit_err_outcome_event(&err, elapsed_micros_u64(started));
+                    emit_err_outcome_event(&err);
                     return Err(*err);
                 }
             };
@@ -487,16 +482,12 @@ impl IFilesystemPort for OsFilesystemAdapter {
                         OsFilesystemFailureDetail::Port(port_err),
                         None,
                     );
-                    emit_err_outcome_event(&err, elapsed_micros_u64(started));
+                    emit_err_outcome_event(&err);
                     return Err(*err);
                 }
             };
 
-            emit_ok_outcome_event(
-                operation_kind,
-                output.applied_permission(),
-                elapsed_micros_u64(started),
-            );
+            emit_ok_outcome_event(operation_kind, output.applied_permission());
             Ok(output)
         });
 

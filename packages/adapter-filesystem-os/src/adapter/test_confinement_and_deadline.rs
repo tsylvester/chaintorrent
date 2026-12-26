@@ -43,7 +43,7 @@ use super::test::{
 };
 use super::{OsFilesystemContractFixtureController, OsFilesystemContractFixtureControllerParams};
 
-/// Covers: SI-05, PR-04, BRANCH-INVOKE-SYMLINK-ESCAPE-OR-PERMISSION-POSTURE-REFUSED
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-SYMLINK-ESCAPE-OR-PERMISSION-POSTURE-REFUSED@v2
 /// Contract: invoke refuses widened principal permissions on targets and ancestor directories plus missing immutable write seals with ValueRefusal PermissionPosture before reading or mutating target entries.
 /// Arrange: ConfigurationStore adapter with a committed file whose permissions are widened via OsFilesystemContractFixtureController, an ImmutableReadOnlyFile target whose readonly write seal is cleared on disk, and a widened ancestor directory beneath which a child entry is read.
 /// Act: invoke ReadCommittedEntry against the widened file, the unsealed immutable file, and a child beneath the widened ancestor directory.
@@ -427,7 +427,7 @@ fn invoke_refuses_widened_permissions_and_missing_immutable_write_seal() {
     );
 } // invoke_refuses_widened_permissions_and_missing_immutable_write_seal
 
-/// Covers: SI-05, PR-04, BRANCH-INVOKE-DEADLINE-OR-BLOCKING-TASK-FAILURE
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-DEADLINE-OR-BLOCKING-TASK-FAILURE@v2
 /// Contract: when tokio::time::timeout elapses ahead of entering disk mutation, invoke emits "plan_params.call_deadline_millis", transitions the atomic gate Pending->Cancelled so spawn_blocking aborts with zero disk mutation, and returns PreEffectFailure recovering all unconsumed wrappers.
 /// Arrange: CustodyKeyringStore OsFilesystemAdapter with call_deadline_millis == 10, holding adapter.coordination_lock on the test thread while invoking a Fresh AtomicTempThenRenameWrite carrying a CustodyProtectedSecret and SingleUseWrapper.
 /// Act: drive invoke under armed telemetry_capture::capture::arm on a current-thread Tokio runtime, then drop the held coordination lock.

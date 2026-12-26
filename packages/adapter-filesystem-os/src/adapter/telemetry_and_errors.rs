@@ -181,22 +181,19 @@ pub(super) fn emit_setting_event(setting: &'static str, actual_value: u64, decla
 pub(super) fn emit_ok_outcome_event(
     operation_kind: FilesystemOperationKind,
     applied_permission: PrincipalPermissionFormDescriptor,
-    duration_micros: u64,
 ) {
     tracing::info!(
         outcome = "ok",
-        duration_micros = duration_micros,
         operation_kind = operation_kind.name(),
         applied_permission = applied_permission.name(),
         "os filesystem adapter invocation succeeded"
     );
 }
 
-pub(super) fn emit_err_outcome_event(error: &FilesystemError, duration_micros: u64) {
+pub(super) fn emit_err_outcome_event(error: &FilesystemError) {
     let refusal_kind_name = error.refusal_kind().map_or("none", |k| k.name());
     tracing::warn!(
         outcome = "err",
-        duration_micros = duration_micros,
         disposition = error.disposition().name(),
         cause_kind = error.cause_kind().name(),
         refusal_kind = refusal_kind_name,

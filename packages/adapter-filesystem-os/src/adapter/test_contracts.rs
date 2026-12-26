@@ -46,7 +46,7 @@ use super::{
     OsFilesystemContractSubjectFactoryParams,
 };
 
-/// Covers: SI-05, PR-04, BRANCH-INVOKE-ENSURE-SCOPED-DIRECTORY, BRANCH-INVOKE-ATOMIC-WRITE-FRESH-STAGED-AND-RENAMED, BRANCH-INVOKE-ATOMIC-WRITE-RESUME-BY-KEY-PROMOTE-OR-CONVERGE, BRANCH-INVOKE-REMOVE-SCOPED-ENTRY
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-ENSURE-SCOPED-DIRECTORY@v2, BRANCH-INVOKE-ATOMIC-WRITE-FRESH-STAGED-AND-RENAMED@v2, BRANCH-INVOKE-ATOMIC-WRITE-RESUME-BY-KEY-PROMOTE-OR-CONVERGE@v2, BRANCH-INVOKE-REMOVE-SCOPED-ENTRY@v2
 /// Contract: OsFilesystemAdapter satisfies both run_filesystem_producer_contract and run_filesystem_consumer_contract over admitted ConfigurationStore stage plans.
 /// Arrange: two isolated ConfigurationStore OsFilesystemAdapter instances admitting EnsureScopedDirectory, AtomicTempThenRenameWrite (CreateOrIdempotentMatch for producer Fresh+ResumeByKey and ProvisionalBackupSwap for consumer multi-length boundary probes), and RemoveScopedEntry stage plans.
 /// Act: run run_filesystem_producer_contract and run_filesystem_consumer_contract on a current-thread Tokio runtime with sample_case_count == 2.
@@ -252,7 +252,7 @@ fn os_adapter_satisfies_producer_and_consumer_contracts() {
     assert!(cons_summary.verified_boundary_cases > 0);
 } // os_adapter_satisfies_producer_and_consumer_contracts
 
-/// Covers: SI-05, PR-04, BRANCH-CONTRACT-SUBJECT-FACTORY-TRY-NEW-AND-PREPARE, BRANCH-CONTRACT-FIXTURE-SEED-AND-INSPECT-STAGING, BRANCH-CONTRACT-FIXTURE-CORRUPT-TARGET-OR-PERMISSION
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-CONTRACT-SUBJECT-FACTORY-TRY-NEW-AND-PREPARE, BRANCH-CONTRACT-FIXTURE-SEED-AND-INSPECT-STAGING, BRANCH-CONTRACT-FIXTURE-CORRUPT-TARGET-OR-PERMISSION
 /// Contract: OsFilesystemContractSubjectFactory passes all ten FilesystemPortContractCheck checks in run_filesystem_port_contract locally over real OS directories.
 /// Arrange: OsFilesystemContractSubjectFactory rooted in a temporary test directory with sample_case_count == 2.
 /// Act: invoke run_filesystem_port_contract on a current-thread Tokio runtime.
@@ -290,7 +290,7 @@ fn os_adapter_passes_full_ten_check_port_contract() {
     assert!(report.verified_case_count > 10);
 } // os_adapter_passes_full_ten_check_port_contract
 
-/// Covers: SI-05, PR-04, BRANCH-CONTRACT-SUBJECT-FACTORY-TRY-NEW-AND-PREPARE, BRANCH-INVOKE-ATOMIC-WRITE-FRESH-STAGED-AND-RENAMED, BRANCH-INVOKE-READ-COMMITTED-ENTRY-REGULAR-FILE-AND-INTEGRITY
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-CONTRACT-SUBJECT-FACTORY-TRY-NEW-AND-PREPARE, BRANCH-INVOKE-ATOMIC-WRITE-FRESH-STAGED-AND-RENAMED@v2, BRANCH-INVOKE-READ-COMMITTED-ENTRY-REGULAR-FILE-AND-INTEGRITY@v2
 /// Contract: out-of-band live port-contract run passes full-sample execution and verifies committed files survive fresh adapter construction after simulated process restart.
 /// Arrange: OsFilesystemContractSubjectFactory rooted in a temporary directory with sample_case_count == 4 and a persisted file verified across two distinct OsFilesystemAdapter handles.
 /// Act: run run_filesystem_port_contract, write a file through one OsFilesystemAdapter, drop it, construct a fresh OsFilesystemAdapter over the same root, and read the file back.
