@@ -1,6 +1,6 @@
 //! Clock slot form acceptance over [`crate::declaration`] and [`boundary_wrappers::idempotency_primitives`].
 //!
-//! This pure family-acceptance folder depends exclusively on [`crate::declaration`] and [`boundary_wrappers::idempotency_primitives`] with zero process-boundary, concrete, vendor, or runtime port dependencies, owning the single `clock-port` slot form acceptance entrypoint invoked both during pre-run DAG folding and on runtime receipt ahead of product byte decoding:
+//! This pure family-acceptance folder depends exclusively on [`crate::declaration`] and [`boundary_wrappers::idempotency_primitives`] with zero process-boundary, concrete, vendor, or runtime port dependencies, zero telemetry reporting, and zero `tracing` or `telemetry-capture` dependencies (adapters alone report telemetry), owning the single `clock-port` slot form acceptance entrypoint invoked both during pre-run DAG folding and on runtime receipt ahead of product byte decoding across both direct no-deadline time reads (`ClockRequestForm::is_read() == true`) and deadlined retry waits (`ClockRequestForm::is_read() == false`):
 //! - Four-slot standalone acceptance signature and input types (omitting `Default` on every production struct):
 //!   - Direct two-arm acceptance return alias `AcceptClockFormsReturn` (`Result<AcceptedClockForms, ClockCompositionRefusal>`, with zero per-function return wrapper structs) and trusted four-slot function-pointer alias `AcceptClockFormsFn` (`fn(&AcceptClockFormsDeps, AcceptClockFormsParams, AcceptClockFormsPayload) -> AcceptClockFormsReturn`).
 //!   - Primary acceptance function `accept_clock_forms(deps: &AcceptClockFormsDeps, params: AcceptClockFormsParams, payload: AcceptClockFormsPayload) -> AcceptClockFormsReturn`, checking stage-plan least-authority consistency, holder-scoped handle containment, member-declaration form admission, and `CLOCK_REQUEST_INPUT_SLOT` (`"clock_request"`) form agreement before computing the `CLOCK_TIMESTAMP_OUTPUT_SLOT` (`"clock_timestamp"`) output descriptor.
@@ -28,8 +28,10 @@
 //!   - Production-typed standalone function mock `mock_accept_clock_forms(_deps: &AcceptClockFormsDeps, _params: AcceptClockFormsParams, _payload: AcceptClockFormsPayload) -> AcceptClockFormsReturn` satisfying `AcceptClockFormsFn` with zero extra parameters and returning `Ok(build_accepted_clock_forms(Default::default()))`.
 //!
 //! Requirements:
-//! - `XA-06`
-//! - `XA-10`
+//! - `XA-06@v3`
+//! - `XA-10@v3`
+//!
+//! Coupled: clock-port/{declaration,error,port,acceptance,call,port_substitute}
 //!
 //! Branches (`accept_clock_forms`):
 //! - `BRANCH-ACCEPT-CLOCK-STAGE-SCOPE-DENIES-OPERATION`: Condition: `!params.plan_params.required_authority_scope.permits_operation(params.plan_params.requested_form.operation_kind())`. Decision: refuses internally inconsistent stage plan parameters whose `requested_form` demands a clock operation denied by `required_authority_scope`. Dependency: `ClockRequestForm::operation_kind` and `ClockAuthorityScope::permits_operation`. Outcome: returns `Err(ClockCompositionRefusal::StageScopeDeniesOperation { required_scope: params.plan_params.required_authority_scope, requested_operation: params.plan_params.requested_form.operation_kind(), requested_form: params.plan_params.requested_form })`.
