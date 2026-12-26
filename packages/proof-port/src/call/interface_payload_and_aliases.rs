@@ -28,7 +28,7 @@ pub struct DeliveryProofCallParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CD-01, CD-02, CR-09, BRANCH-CALL-PAYLOAD-PROJECTIONS, BRANCH-CALL-PAYLOAD-DIAGNOSTIC-RENDERING, BRANCH-CALL-VERIFY-SUCCESS
+/// // Covers: CD-01@v3, CD-02@v3, CR-09@v3, BRANCH-CALL-PAYLOAD-PROJECTIONS, BRANCH-CALL-PAYLOAD-DIAGNOSTIC-RENDERING, BRANCH-CALL-VERIFY-SUCCESS@v3
 /// // Contract: DeliveryProofCallPayload projects operation_kind, input_form_set, and empty Verify unconsumed_input_descriptors, renders secret-free Debug/Display diagnostics, and dispatches call_delivery_proof to Ok(DeliveryProofOperationOutput::VerifiedDelivery) for a registered member.
 /// // Arrange: a minimal BN254 Mint IDeliveryProofPort registered under SchnorrBn254Arkworks in DeliveryProofCallDeps alongside a canonical BN254 Mint Verify DeliveryProofCallPayload.
 /// // Act: inspect payload projections and Display/Debug output, then poll call_delivery_proof(&deps, params, payload) to completion.

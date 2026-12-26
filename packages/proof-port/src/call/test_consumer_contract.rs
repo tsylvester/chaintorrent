@@ -277,7 +277,7 @@ impl IDeliveryProofPort for FaultyConsumerPort {
     }
 }
 
-/// Covers: CD-01, CD-02, CR-09, BRANCH-CONSUMER-CONTRACT-RUNNER-VIOLATION
+/// Covers: CD-01@v3, CD-02@v3, CR-09@v3, BRANCH-CONSUMER-CONTRACT-RUNNER-VIOLATION
 /// Contract: run_delivery_proof_consumer_contract rejects unregistered members, zero case counts, refused accepted inputs, non-canonically widened declarations accepting disallowed forms, permissive ports accepting malformed encodings, non-ValueRefusal negative dispositions, and missing single-use input recovery with typed DeliveryProofConsumerContractError variants.
 /// Arrange: empty deps, zero-count params, ValueRefusalMemberFailure port, widened SchnorrBn254Arkworks declaration admitting ChainPq, AcceptEverythingWithoutDecode port, FailMalformedWithPreEffect port, and DropSingleUseOnRefusal port.
 /// Act: invoke run_delivery_proof_consumer_contract across all seven failure scenarios.

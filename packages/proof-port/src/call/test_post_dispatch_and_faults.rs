@@ -103,7 +103,7 @@ impl IDeliveryProofPort for BadCommitAndBindingPort {
     }
 }
 
-/// Covers: CD-01, CD-02, CR-09, BRANCH-CALL-EMITTED-OUTPUT-FORM-MISMATCH
+/// Covers: CD-01@v3, CD-02@v3, CR-09@v3, BRANCH-CALL-EMITTED-OUTPUT-FORM-MISMATCH@v3
 /// Contract: call_delivery_proof refuses post-dispatch member outputs fail-closed when emitted proof form, single-use OutputEmission commit receipt, transfer author-secret provenance, or VerifiedDeliveryBinding contradicts accepted_forms, returning ValueRefusal with ReceiptFormRefusal and empty unconsumed inputs.
 /// Arrange: registries wired to DeliveryProofReferencePort under MismatchedEmittedProofForm and MismatchedAuthorSecretUsage plus BadCommitAndBindingPort injecting DurableStoreCustody witness receipt and mismatched Resale purpose on a Mint VerifyDeliveryOutput.
 /// Act: invoke call_delivery_proof across ProveMint (mismatched proof form and DurableStoreCustody receipt), ProveTransfer (mismatched author-secret usage), and Verify (contradicting VerifiedDeliveryBinding purpose).
@@ -296,7 +296,7 @@ fn call_delivery_proof_refuses_non_conforming_emitted_outputs_receipts_and_bindi
     assert!(binding_err.into_unconsumed_inputs().is_empty());
 } // call_delivery_proof_refuses_non_conforming_emitted_outputs_receipts_and_bindings_fail_closed
 
-/// Covers: CR-09, BRANCH-CONTRACT-IDENTIFIER-SPELLING
+/// Covers: CR-09@v3, BRANCH-CONTRACT-IDENTIFIER-SPELLING
 /// Contract: DeliveryProofReferenceFaultMode::name, DeliveryProofProducerContractCheck::name, and DeliveryProofConsumerContractCheck::name map every closed variant to its distinct canonical lowercase snake-case spelling.
 /// Arrange: ALL arrays for DeliveryProofReferenceFaultMode, DeliveryProofProducerContractCheck, and DeliveryProofConsumerContractCheck.
 /// Act: project name() across every variant in all three sets.
@@ -366,7 +366,7 @@ fn contract_and_fault_closed_sets_map_to_distinct_canonical_snake_case_spellings
     );
 } // contract_and_fault_closed_sets_map_to_distinct_canonical_snake_case_spellings
 
-/// Covers: CR-09, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
+/// Covers: CR-09@v3, BRANCH-CONTRACT-ERROR-DISPLAY-AND-SOURCE
 /// Contract: Display and std::error::Error::source on DeliveryProofProducerContractError and DeliveryProofConsumerContractError render secret-free canonical member, check, slot, disposition, and regression details, delegating source() to Some(source) on DeliveryProofProducerContractError::DeliveryStatements and None on every other variant.
 /// Arrange: all six DeliveryProofProducerContractError variants and all eight DeliveryProofConsumerContractError variants constructed over canonical regression fixtures.
 /// Act: render Display text and query Error::source() on every variant.

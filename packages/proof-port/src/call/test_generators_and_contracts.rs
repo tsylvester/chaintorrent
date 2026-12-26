@@ -45,7 +45,7 @@ use super::{
     mock_run_delivery_proof_producer_contract, run_delivery_proof_producer_contract,
 };
 
-/// Covers: CD-01, CD-02, CR-09, BRANCH-PROPTEST-VALID-CALL-CASE-GENERATORS
+/// Covers: CD-01@v3, CD-02@v3, CR-09@v3, BRANCH-PROPTEST-VALID-CALL-CASE-GENERATORS
 /// Contract: arb_valid_delivery_proof_call_case_for_stage, arb_valid_delivery_proof_call_case_for_member, and arb_valid_delivery_proof_call_case emit cross-slot-coherent call cases admitted by call_delivery_proof across all seven DeliveryProofIdentifier members.
 /// Arrange: canonical build_delivery_proof_call_deps registry and deterministic ChaCha TestRunners over stage, per-member, and all-member valid call-case strategies.
 /// Act: run each strategy through call_delivery_proof(&deps, case.params, case.payload).
@@ -112,7 +112,7 @@ fn proptest_valid_call_case_generators_succeed_across_all_seven_members() {
     assert!(all_res.is_ok());
 } // proptest_valid_call_case_generators_succeed_across_all_seven_members
 
-/// Covers: CR-09, BRANCH-PROPTEST-MALFORMED-CALL-CASE-GENERATORS
+/// Covers: CR-09@v3, BRANCH-PROPTEST-MALFORMED-CALL-CASE-GENERATORS
 /// Contract: arb_malformed_delivery_proof_call_case_for_member and arb_malformed_delivery_proof_call_case emit shrinking invalid cases that fail with DeliveryProofDisposition::ValueRefusal and preserve all unconsumed single-use witness and wrap_coins wrappers intact by move.
 /// Arrange: canonical build_delivery_proof_call_deps registry and deterministic ChaCha TestRunners over per-member and all-member malformed call-case strategies.
 /// Act: compute pre-call KMAC256 keyed digests over single-use slots, invoke call_delivery_proof, and inspect disposition and recovered single-use wrappers.
@@ -353,7 +353,7 @@ impl IDeliveryProofPort for RelationalProofMismatchPort {
     }
 }
 
-/// Covers: CD-01, CD-02, CR-09, BRANCH-PRODUCER-CONTRACT-RUNNER-VIOLATION
+/// Covers: CD-01@v3, CD-02@v3, CR-09@v3, BRANCH-PRODUCER-CONTRACT-RUNNER-VIOLATION
 /// Contract: run_delivery_proof_producer_contract rejects unregistered members, zero case counts, member refusals, corrupted regression output-form violations, relational DeliveryProofProduct::decode_receipt failures, and tampered VerifiedDeliveryBinding projections with typed DeliveryProofProducerContractError variants.
 /// Arrange: empty deps, zero-count params, ValueRefusalMemberFailure port, corrupted persisted regression, and RelationalProofMismatchPort injecting relational purpose mismatch on ProveMint and tampered chain_id on Verify.
 /// Act: invoke run_delivery_proof_producer_contract across all six failure scenarios.
@@ -546,7 +546,7 @@ fn producer_contract_runner_surfaces_typed_errors_across_all_violation_arms() {
     );
 } // producer_contract_runner_surfaces_typed_errors_across_all_violation_arms
 
-/// Covers: CD-01, CD-02, CR-09, BRANCH-PRODUCER-CONTRACT-RUNNER-SUCCESS
+/// Covers: CD-01@v3, CD-02@v3, CR-09@v3, BRANCH-PRODUCER-CONTRACT-RUNNER-SUCCESS
 /// Contract: run_delivery_proof_producer_contract replays chronological persisted regressions (including duplicate entries) and verifies every admitted ProveMint, ProveTransfer, and Verify stage across all seven DeliveryProofIdentifier members against DeliveryProofReferencePort.
 /// Arrange: canonical build_delivery_proof_producer_contract_deps and chronological persisted regression payloads (with repeated duplicate fixtures) across all seven DeliveryProofIdentifier::ALL variants.
 /// Act: invoke run_delivery_proof_producer_contract for each member with cases_per_admitted_stage = 1.

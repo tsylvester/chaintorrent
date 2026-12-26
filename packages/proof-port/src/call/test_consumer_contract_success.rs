@@ -12,7 +12,7 @@ use super::{
     run_delivery_proof_consumer_contract,
 };
 
-/// Covers: CD-01, CD-02, CR-09, BRANCH-CONSUMER-CONTRACT-RUNNER-SUCCESS
+/// Covers: CD-01@v3, CD-02@v3, CR-09@v3, BRANCH-CONSUMER-CONTRACT-RUNNER-SUCCESS
 /// Contract: run_delivery_proof_consumer_contract replays chronological valid and negative persisted regressions and verifies accepted forms, closed unaccepted-descriptor refusals, exact wrapper byte-bound extremes, and malformed-encoding / cross-slot ValueRefusal with single-use input recovery across all seven DeliveryProofIdentifier members.
 /// Arrange: canonical build_delivery_proof_consumer_contract_deps and chronological valid + corrupted persisted regressions across all seven DeliveryProofIdentifier::ALL variants.
 /// Act: invoke run_delivery_proof_consumer_contract for each member with cases_per_check = 1.

@@ -141,7 +141,7 @@ impl IDeliveryProofPort for DispositionInjectingPort {
     }
 }
 
-/// Covers: CD-01, CD-02, CR-09, BRANCH-CALL-MEMBER-ERROR-PROPAGATED
+/// Covers: CD-01@v3, CD-02@v3, CR-09@v3, BRANCH-CALL-MEMBER-ERROR-PROPAGATED@v3
 /// Contract: call_delivery_proof surfaces member errors unchanged across ValueRefusal, PreEffectFailure, SettledPostEffectFailure, and AmbiguousInFlightFailure, preserving opaque member sources for typed reference downcasting and move-only single-use input recovery on pre-effect arms.
 /// Arrange: four DispositionInjectingPort registries covering all four DeliveryProofDisposition variants with sequence tags 11..=14.
 /// Act: invoke call_delivery_proof on ProveMint for each disposition.

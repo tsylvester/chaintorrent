@@ -26,7 +26,7 @@ use super::{
     build_delivery_proof_call_deps, build_delivery_proof_call_params, call_delivery_proof,
 };
 
-/// Covers: CD-01, CR-09, BRANCH-CALL-PROVE-MINT-SUCCESS
+/// Covers: CD-01@v3, CR-09@v3, BRANCH-CALL-PROVE-MINT-SUCCESS@v3
 /// Contract: call_delivery_proof dispatches ProveMint (Mint and Replacement) to the registered member port, verifies post-dispatch output forms and OutputEmission commit receipts, and returns Ok(MintProof).
 /// Arrange: canonical build_delivery_proof_call_deps registry alongside Lnp22VeCat5 Mint and SchnorrBls12_381Arkworks Replacement ProveMint call cases.
 /// Act: invoke call_delivery_proof on both ProveMint stages.
@@ -138,7 +138,7 @@ fn call_delivery_proof_prove_mint_succeeds_for_mint_and_replacement_stages() {
     }
 } // call_delivery_proof_prove_mint_succeeds_for_mint_and_replacement_stages
 
-/// Covers: CD-02, CR-09, BRANCH-CALL-PROVE-TRANSFER-SUCCESS
+/// Covers: CD-02@v3, CR-09@v3, BRANCH-CALL-PROVE-TRANSFER-SUCCESS@v3
 /// Contract: call_delivery_proof dispatches ProveTransfer across 1-step unchained LNP22 (Asset Grant, used_author_envelope_secret_key: None), conjunctive Alternative D (Resale, Some(AlternativeDDualRecipient)), and E_o-chained Schnorr (Resale, Some(ElGamalBls12_381Recipient)), verifying output forms, OutputEmission commit receipts, and author-secret usage.
 /// Arrange: canonical build_delivery_proof_call_deps registry alongside Lnp22VeCat5 Grant, DualLnp22SchnorrBls12_381 Resale, and SchnorrBls12_381Arkworks Resale ProveTransfer call cases.
 /// Act: invoke call_delivery_proof on all three ProveTransfer stages.
@@ -273,7 +273,7 @@ fn call_delivery_proof_prove_transfer_succeeds_across_unchained_conjunctive_and_
     }
 } // call_delivery_proof_prove_transfer_succeeds_across_unchained_conjunctive_and_chained_members
 
-/// Covers: CD-01, CD-02, CR-09, BRANCH-CALL-VERIFY-SUCCESS
+/// Covers: CD-01@v3, CD-02@v3, CR-09@v3, BRANCH-CALL-VERIFY-SUCCESS@v3
 /// Contract: call_delivery_proof dispatches stateless Verify to the registered member port, verifies output form and VerifiedDeliveryBinding against accepted_forms, and returns Ok(VerifiedDelivery).
 /// Arrange: canonical build_delivery_proof_call_deps registry alongside Lnp22VeCat3 Resale and DualLnp22SchnorrBls12_381 Mint Verify call cases and their expected decoded statement views.
 /// Act: invoke call_delivery_proof on both Verify stages.

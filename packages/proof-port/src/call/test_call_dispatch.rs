@@ -102,7 +102,7 @@ impl IDeliveryProofPort for StaticCountingPort {
     }
 }
 
-/// Covers: CD-01, CD-02, CR-09, BRANCH-CALL-UNSELECTED-MEMBER
+/// Covers: CD-01@v3, CD-02@v3, CR-09@v3, BRANCH-CALL-UNSELECTED-MEMBER@v3
 /// Contract: call_delivery_proof refuses both unregistered member identifiers and registry entries whose declaration.identifier() disagrees with params.identifier before invoking any port, returning UnselectedIdentifier under ValueRefusal with unconsumed single-use inputs recovered by move.
 /// Arrange: an empty registry and a single-entry registry mapping Lnp22VeCat5 to a mismatched Lnp22VeCat3 declaration with a call-counting port, plus matching ProveMint payloads and shadow single-use expectations.
 /// Act: invoke call_delivery_proof against both registries.
@@ -197,7 +197,7 @@ fn call_delivery_proof_refuses_unregistered_and_mismatched_declaration_members_w
     );
 } // call_delivery_proof_refuses_unregistered_and_mismatched_declaration_members_with_recovery
 
-/// Covers: CD-01, CD-02, CR-09, BRANCH-CALL-ENVELOPE-OPERATION-MISMATCH
+/// Covers: CD-01@v3, CD-02@v3, CR-09@v3, BRANCH-CALL-ENVELOPE-OPERATION-MISMATCH@v3
 /// Contract: call_delivery_proof refuses invocation envelopes whose operation arm disagrees with params.plan_params.operation ahead of acceptance and port dispatch, reporting SingleUseWitness for ProveMint/ProveTransfer plans and DeliveryProof for Verify plans while recovering unconsumed single-use inputs by move.
 /// Arrange: a registered call-counting Lnp22VeCat5 member and three mismatched (params, payload) pairs: ProveTransfer plan + ProveMint envelope, ProveMint plan + Verify envelope, and Verify plan + ProveMint envelope.
 /// Act: invoke call_delivery_proof on each misaligned pair.
@@ -333,7 +333,7 @@ fn call_delivery_proof_refuses_envelope_operation_mismatches_before_port_dispatc
     );
 } // call_delivery_proof_refuses_envelope_operation_mismatches_before_port_dispatch
 
-/// Covers: CD-01, CD-02, CR-09, BRANCH-CALL-PRE-DISPATCH-FORM-REFUSAL
+/// Covers: CD-01@v3, CD-02@v3, CR-09@v3, BRANCH-CALL-PRE-DISPATCH-FORM-REFUSAL@v3
 /// Contract: call_delivery_proof maps pre-dispatch accept_delivery_proof_forms composition refusals onto ReceiptFormRefusal with ValueRefusal without invoking the registered port and recovers unconsumed single-use inputs intact by move.
 /// Arrange: a call-counting Lnp22VeCat5 registry and two invalid ProveMint payloads (one with BonehBoyenBn254Asset ParameterSetFormMismatch, one with C12MpCat5AssetTransfer WitnessFormMismatch), plus a DualLnp22SchnorrBls12_381 disallowed Grant ProveTransfer stage refusal.
 /// Act: invoke call_delivery_proof on all three pre-dispatch form refusal cases.

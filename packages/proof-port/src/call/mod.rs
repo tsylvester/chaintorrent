@@ -206,7 +206,6 @@ mod mock_sample_source;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_sample_statements;
 mod projections_and_checks;
-mod telemetry;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -225,14 +224,6 @@ mod test_generators_and_contracts;
 mod test_payload_and_reference_port;
 #[cfg(test)]
 mod test_post_dispatch_and_faults;
-#[cfg(test)]
-mod test_telemetry;
-#[cfg(test)]
-mod test_telemetry_errors;
-#[cfg(test)]
-mod test_telemetry_mint;
-#[cfg(test)]
-mod test_telemetry_outcomes;
 
 #[cfg(any(test, feature = "test-support"))]
 pub use self::interface::{
@@ -297,7 +288,22 @@ pub use self::mock_proptest::{
     arb_valid_delivery_proof_call_case_for_stage,
 };
 
-use self::telemetry::execute_instrumented_delivery_proof_call;
+use crate::acceptance::{
+    DeliveryProofAcceptanceDeps, DeliveryProofAcceptanceParams, DeliveryProofAcceptancePayload,
+    accept_delivery_proof_forms,
+};
+use crate::declaration::{DeliveryProofInputSlot, DeliveryProofOperationKind};
+use crate::error::{
+    DeliveryProofError, DeliveryProofErrorConstructorParams, DeliveryProofFailureEnvelope,
+    DeliveryProofPreEffectDisposition, DeliveryProofUnconsumedInputs,
+};
+use crate::port::{
+    DeliveryProofInvocationEnvelope, DeliveryProofOperationOutput, ProveMintParams,
+    ProveMintPayload, ProveTransferParams, ProveTransferPayload, VerifyDeliveryParams,
+    VerifyDeliveryPayload,
+};
+
+use self::projections_and_checks::{project_composition_refusal, verify_operation_output};
 
 /// Dispatches the selected [`crate::port::IDeliveryProofPort`] member after enforcing member registration, envelope-operation alignment, and pre-dispatch cross-slot form acceptance (recovering unconsumed single-use inputs by move on every pre-effect refusal), and verifies emitted output forms, `OutputEmission` commit receipts, author-secret usage, and verified settlement bindings fail-closed (`CD-01@v3`, `CD-02@v3`, `CR-09@v3`).
 pub fn call_delivery_proof<'a>(
@@ -305,5 +311,134 @@ pub fn call_delivery_proof<'a>(
     params: DeliveryProofCallParams,
     payload: DeliveryProofCallPayload,
 ) -> DeliveryProofCallFuture<'a> {
-    execute_instrumented_delivery_proof_call(deps, params, payload)
+    Box::pin(async move {
+        let Some(registered) = deps.members.get(&params.identifier) else {
+            return Err(DeliveryProofError::new(
+                DeliveryProofErrorConstructorParams {
+                    context: params.error_context(),
+                    envelope: DeliveryProofFailureEnvelope::UnselectedMember {
+                        disposition: DeliveryProofPreEffectDisposition::ValueRefusal,
+                        identifier: params.identifier,
+                        unconsumed_inputs: payload.into_unconsumed_inputs(),
+                    },
+                },
+            ));
+        };
+        if registered.declaration.identifier() != params.identifier {
+            return Err(DeliveryProofError::new(
+                DeliveryProofErrorConstructorParams {
+                    context: params.error_context(),
+                    envelope: DeliveryProofFailureEnvelope::UnselectedMember {
+                        disposition: DeliveryProofPreEffectDisposition::ValueRefusal,
+                        identifier: params.identifier,
+                        unconsumed_inputs: payload.into_unconsumed_inputs(),
+                    },
+                },
+            ));
+        }
+        if payload.operation_kind() != params.plan_params.operation {
+            let expected_slot = match params.plan_params.operation {
+                DeliveryProofOperationKind::ProveMint
+                | DeliveryProofOperationKind::ProveTransfer => {
+                    DeliveryProofInputSlot::SingleUseWitness
+                }
+                DeliveryProofOperationKind::Verify => DeliveryProofInputSlot::DeliveryProof,
+            };
+            return Err(DeliveryProofError::new(
+                DeliveryProofErrorConstructorParams {
+                    context: params.error_context(),
+                    envelope: DeliveryProofFailureEnvelope::ReceiptForm {
+                        expected_slot,
+                        violated_relation: None,
+                        expected_form: None,
+                        actual_form: None,
+                        unconsumed_inputs: payload.into_unconsumed_inputs(),
+                    },
+                },
+            ));
+        }
+        let accepted_forms = match accept_delivery_proof_forms(
+            &DeliveryProofAcceptanceDeps,
+            DeliveryProofAcceptanceParams {
+                declaration: registered.declaration.clone(),
+                plan_params: params.plan_params,
+            },
+            DeliveryProofAcceptancePayload {
+                input_forms: payload.input_form_set(),
+                companion_forms: None,
+            },
+        ) {
+            Ok(forms) => forms,
+            Err(refusal) => {
+                let projection = project_composition_refusal(&refusal);
+                return Err(DeliveryProofError::new(
+                    DeliveryProofErrorConstructorParams {
+                        context: params.error_context(),
+                        envelope: DeliveryProofFailureEnvelope::ReceiptForm {
+                            expected_slot: projection.expected_slot,
+                            violated_relation: projection.violated_relation,
+                            expected_form: projection.expected_form,
+                            actual_form: projection.actual_form,
+                            unconsumed_inputs: payload.into_unconsumed_inputs(),
+                        },
+                    },
+                ));
+            }
+        };
+
+        let port = registered.port.as_ref();
+        let DeliveryProofCallPayload { context, envelope } = payload;
+        let operation_output = match envelope {
+            DeliveryProofInvocationEnvelope::ProveMint(input) => {
+                let mint_output = port
+                    .prove_mint(
+                        ProveMintParams {
+                            plan_params: params.plan_params,
+                        },
+                        ProveMintPayload { context, input },
+                    )
+                    .await?;
+                DeliveryProofOperationOutput::MintProof(mint_output)
+            }
+            DeliveryProofInvocationEnvelope::ProveTransfer(input) => {
+                let transfer_output = port
+                    .prove_transfer(
+                        ProveTransferParams {
+                            plan_params: params.plan_params,
+                        },
+                        ProveTransferPayload { context, input },
+                    )
+                    .await?;
+                DeliveryProofOperationOutput::TransferProof(transfer_output)
+            }
+            DeliveryProofInvocationEnvelope::Verify(input) => {
+                let verify_output = port
+                    .verify(
+                        VerifyDeliveryParams {
+                            plan_params: params.plan_params,
+                        },
+                        VerifyDeliveryPayload { context, input },
+                    )
+                    .await?;
+                DeliveryProofOperationOutput::VerifiedDelivery(verify_output)
+            }
+        };
+        if let Err(projection) =
+            verify_operation_output(params.plan_params, &accepted_forms, &operation_output)
+        {
+            return Err(DeliveryProofError::new(
+                DeliveryProofErrorConstructorParams {
+                    context: params.error_context(),
+                    envelope: DeliveryProofFailureEnvelope::ReceiptForm {
+                        expected_slot: projection.expected_slot,
+                        violated_relation: projection.violated_relation,
+                        expected_form: projection.expected_form,
+                        actual_form: projection.actual_form,
+                        unconsumed_inputs: DeliveryProofUnconsumedInputs::none(),
+                    },
+                },
+            ));
+        }
+        Ok(operation_output)
+    })
 }

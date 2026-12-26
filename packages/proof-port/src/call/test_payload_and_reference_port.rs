@@ -43,7 +43,7 @@ use super::{
     build_delivery_proof_reference_port,
 };
 
-/// Covers: CR-09, BRANCH-CALL-PAYLOAD-DIAGNOSTIC-RENDERING
+/// Covers: CR-09@v3, BRANCH-CALL-PAYLOAD-DIAGNOSTIC-RENDERING
 /// Contract: Debug and Display on DeliveryProofCallPayload and DeliveryProofCallCase render execution context and closed form-descriptor summaries without emitting wrapped secret bytes.
 /// Arrange: a ProveMint witness containing repeated ASCII marker "TOP_SECRET_WITNESS_MARKER_777777" embedded inside a DeliveryProofCallCase.
 /// Act: format case.payload and case with both std::fmt::Debug and std::fmt::Display.
@@ -102,7 +102,7 @@ fn call_payload_and_case_render_form_descriptors_without_exposing_secret_bytes()
     assert!(!case_display.contains("TOP_SECRET_WITNESS_MARKER"));
 } // call_payload_and_case_render_form_descriptors_without_exposing_secret_bytes
 
-/// Covers: CR-09, BRANCH-CALL-PAYLOAD-TEST-EQUALITY
+/// Covers: CR-09@v3, BRANCH-CALL-PAYLOAD-TEST-EQUALITY
 /// Contract: under test configuration, PartialEq::eq on DeliveryProofCallPayload and DeliveryProofCallCase returns true when parameters, context, and secret/single-use products match and false when any field or secret payload differs.
 /// Arrange: two identical built DeliveryProofCallCase instances, one case differing in sample_seed secret payload bytes, one differing in execution context, and one differing in DeliveryProofCallParams.
 /// Act: compare the baseline payload and case against the matching and differing instances via PartialEq::eq.
@@ -166,7 +166,7 @@ fn call_payload_and_case_test_equality_compares_params_context_and_secret_wrappe
     assert!(!params_differ);
 } // call_payload_and_case_test_equality_compares_params_context_and_secret_wrappers
 
-/// Covers: CD-01, CD-02, CR-09, BRANCH-REFERENCE-PORT-EXECUTION-AND-FAULTS
+/// Covers: CD-01@v3, CD-02@v3, CR-09@v3, BRANCH-REFERENCE-PORT-EXECUTION-AND-FAULTS
 /// Contract: DeliveryProofReferencePort executes Canonical receipt validation (refusing cross-slot ParameterSetDigest mismatches with ValueRefusal, DeliveryProofSampleMemberError, and intact single-use recovery before committing) and injects PreEffectMemberFailure, ValueRefusalMemberFailure, MismatchedEmittedProofForm, and MismatchedAuthorSecretUsage across IDeliveryProofPort methods.
 /// Arrange: DeliveryProofReferencePort instances across Canonical, PreEffectMemberFailure, ValueRefusalMemberFailure, MismatchedEmittedProofForm, and MismatchedAuthorSecretUsage, plus a cross-slot digest-mismatched ProveMintPayload from build_prove_mint_payload(Default), a coherent valid ProveMintPayload, and a coherent unchained Lnp22VeCat5 ProveTransferPayload.
 /// Act: inspect canonical_port.declaration().identifier() and canonical_port.fault_mode(), and invoke IDeliveryProofPort::prove_mint across Canonical (valid and cross-slot mismatched), PreEffectMemberFailure, ValueRefusalMemberFailure, and MismatchedEmittedProofForm, plus IDeliveryProofPort::prove_transfer under MismatchedAuthorSecretUsage.

@@ -53,7 +53,7 @@ pub type DeliveryProofMemberRegistry =
 /// # Examples
 ///
 /// ```
-/// // Covers: CD-01, CR-09, BRANCH-CALL-DEPS-SECRET-FREE-DEBUG, BRANCH-CALL-PARAMS-ERROR-CONTEXT, BRANCH-CALL-UNSELECTED-MEMBER
+/// // Covers: CD-01@v3, CR-09@v3, BRANCH-CALL-DEPS-SECRET-FREE-DEBUG, BRANCH-CALL-PARAMS-ERROR-CONTEXT, BRANCH-CALL-UNSELECTED-MEMBER@v3
 /// // Contract: DeliveryProofCallDeps formats member declarations with opaque port placeholders, DeliveryProofCallParams::error_context populates all four stage fields, and call_delivery_proof refuses an unregistered member with ValueRefusal and UnselectedIdentifier.
 /// // Arrange: an empty DeliveryProofCallDeps registry, DeliveryProofCallParams targeting SchnorrBn254Arkworks Verify Mint, and a matching Verify DeliveryProofCallPayload.
 /// // Act: format deps via Debug, project params.error_context(), and poll call_delivery_proof(&deps, params, payload) to completion.

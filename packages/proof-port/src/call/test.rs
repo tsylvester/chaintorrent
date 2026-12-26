@@ -49,7 +49,7 @@ use super::{
     build_delivery_proof_registered_member,
 };
 
-/// Covers: CR-09, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-09@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: DeliveryProofReferenceFaultMode::ALL, DeliveryProofProducerContractCheck::ALL, DeliveryProofConsumerContractCheck::ALL, and structured call/contract parameter and return records sort deterministically in declared variant and field order under Ord and BTreeSet.
 /// Arrange: reversed ALL slices for the three closed sets plus distinct pairs of DeliveryProofCallParams, BuildValidEnvelopeParams, BuildValidEnvelopePayload, DeliveryProofContractRegressionCase, DeliveryProofProducerContractParams, DeliveryProofProducerContractSuccessReturn, DeliveryProofConsumerContractParams, and DeliveryProofConsumerContractSuccessReturn differing in individual fields.
 /// Act: collect reversed ALL slices into BTreeSet and compare structured parameter and return records under Ord and BTreeSet.
@@ -199,7 +199,7 @@ fn closed_sets_and_contract_parameter_records_order_deterministically_in_btreese
     assert!(cons_ret_low < cons_ret_high);
 } // closed_sets_and_contract_parameter_records_order_deterministically_in_btreeset
 
-/// Covers: CR-09, BRANCH-CALL-PARAMS-ERROR-CONTEXT
+/// Covers: CR-09@v3, BRANCH-CALL-PARAMS-ERROR-CONTEXT
 /// Contract: DeliveryProofCallParams::error_context populates all four closed-identifier stage context fields without allocation.
 /// Arrange: DeliveryProofCallParams for DualLnp22SchnorrBls12_381 ProveTransfer Resale AlternativeDConjunctiveRegimeA.
 /// Act: evaluate params.error_context().
@@ -235,7 +235,7 @@ fn call_params_error_context_populates_all_four_stage_fields() {
     );
 } // call_params_error_context_populates_all_four_stage_fields
 
-/// Covers: CR-09, BRANCH-CALL-DEPS-SECRET-FREE-DEBUG
+/// Covers: CR-09@v3, BRANCH-CALL-DEPS-SECRET-FREE-DEBUG
 /// Contract: Debug on DeliveryProofRegisteredMember, DeliveryProofCallDeps, DeliveryProofProducerContractDeps, and DeliveryProofConsumerContractDeps formats member declarations in ascending DeliveryProofIdentifier order alongside static opaque handle placeholders.
 /// Arrange: a 2-member registry inserted in reverse order (SchnorrBn254Halo2curves then Lnp22VeCat5) plus built producer and consumer contract deps.
 /// Act: format the registered member, call_deps, producer_deps, and consumer_deps with std::fmt::Debug.
@@ -315,7 +315,7 @@ fn call_and_contract_deps_format_secret_free_ordered_debug_placeholders() {
     assert!(consumer_debug.contains("<dyn IDeliveryProofValidSampleSource>"));
 } // call_and_contract_deps_format_secret_free_ordered_debug_placeholders
 
-/// Covers: CD-01, CD-02, CR-09, BRANCH-CALL-PAYLOAD-PROJECTIONS
+/// Covers: CD-01@v3, CD-02@v3, CR-09@v3, BRANCH-CALL-PAYLOAD-PROJECTIONS
 /// Contract: DeliveryProofCallPayload::operation_kind, input_form_set, and unconsumed_input_descriptors delegate non-consumingly to ProveMint, unchained/chained ProveTransfer, and Verify invocation envelopes.
 /// Arrange: four DeliveryProofCallPayload instances covering Lnp22VeCat5 ProveMint, Lnp22VeCat5 unchained ProveTransfer, DualLnp22SchnorrBls12_381 chained ProveTransfer, and Lnp22VeCat5 Verify.
 /// Act: evaluate operation_kind(), input_form_set(), and unconsumed_input_descriptors() on all four payloads.
@@ -441,7 +441,7 @@ fn call_payload_projects_operation_input_forms_and_unconsumed_descriptors() {
     );
 } // call_payload_projects_operation_input_forms_and_unconsumed_descriptors
 
-/// Covers: CD-01, CD-02, CR-09, BRANCH-CALL-PAYLOAD-INTO-UNCONSUMED-INPUTS
+/// Covers: CD-01@v3, CD-02@v3, CR-09@v3, BRANCH-CALL-PAYLOAD-INTO-UNCONSUMED-INPUTS
 /// Contract: DeliveryProofCallPayload::into_unconsumed_inputs preserves unconsumed witness and wrap_coins wrappers by move on ProveMint and ProveTransfer (dropping optional author_envelope_secret_key) and returns empty slots on Verify.
 /// Arrange: deterministically paired ProveMint, chained ProveTransfer, and Verify DeliveryProofCallPayload instances alongside independently constructed expected witness and wrap_coins wrappers.
 /// Act: consume each payload via into_unconsumed_inputs().
