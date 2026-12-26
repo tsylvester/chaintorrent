@@ -41,7 +41,7 @@ use super::mock::{
 };
 use super::test::poll_ready_once;
 
-/// Covers: IW-05, XA-02, X33, BRANCH-CONTRACT-CLOSED-SET-ORDER-AND-SPELLING, BRANCH-CONTRACT-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-CONTRACT-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// Covers: IW-05@v3, XA-02@v3, X33@v3, BRANCH-CONTRACT-CLOSED-SET-ORDER-AND-SPELLING, BRANCH-CONTRACT-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-CONTRACT-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// Contract: All four closed test-support identifier sets have strictly ascending ALL order matching BTreeSet, distinct lowercase snake-case spellings admitted by try_from_name and TryFrom<&str>, and fail-closed UnknownIdentifierName refusals for unknown spellings.
 /// Arrange: ALL slices for PairingContractDomain, PairingProducerContractCheck, PairingConsumerContractCheck, and PairingMalformedProductSlot plus an unrecognized spelling "not_a_real_identifier".
 /// Act: collect reversed BTreeSet orders, map name() spellings, evaluate try_from_name() and TryFrom<&str> across every variant, and evaluate try_from_name(bad) on every closed set.
@@ -221,7 +221,7 @@ fn closed_contract_identifiers_order_spellings_and_admission_conform() {
     );
 } // closed_contract_identifiers_order_spellings_and_admission_conform
 
-/// Covers: IW-05, XA-02, X33, BRANCH-CONTRACT-ERRORS-DISPLAY-SECRET-FREE, BRANCH-CONTRACT-ERRORS-SOURCE-DELEGATE, BRANCH-CONTRACT-ERRORS-SOURCE-LOCAL
+/// Covers: IW-05@v3, XA-02@v3, X33@v3, BRANCH-CONTRACT-ERRORS-DISPLAY-SECRET-FREE, BRANCH-CONTRACT-ERRORS-SOURCE-DELEGATE, BRANCH-CONTRACT-ERRORS-SOURCE-LOCAL
 /// Contract: Every variant of PairingContractValidationError, PairingStageProducerContractError, and PairingStageConsumerContractError formats secret-free Display text naming canonical identifiers/bounds without leaking secret markers and delegates or withholds std::error::Error::source as declared, while mock contract runners return built Ok summaries.
 /// Arrange: all 5 PairingContractValidationError variants, all 9 PairingStageProducerContractError variants (carrying sentinel secret coin bytes on CallFailedOnAcceptedInput), and all 7 PairingStageConsumerContractError variants (carrying sentinel secret coin bytes on AcceptedInputRejected), plus default builder arguments for both mock contract runners.
 /// Act: format each variant via Display (and wrapped PairingStageError variants via Debug), inspect and downcast Error::source(), and poll mock_run_pairing_stage_producer_contract and mock_run_pairing_stage_consumer_contract.

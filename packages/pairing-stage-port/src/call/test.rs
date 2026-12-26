@@ -47,9 +47,7 @@ use super::test_double_outputs::{
     valid_mlkem_ek_bytes, valid_p384_sec1_bytes,
 };
 
-pub(super) use super::test_harness::{
-    TracingCaptureGuard, narrowed_single_suite_declaration, poll_ready_once,
-};
+pub(super) use super::test_harness::{narrowed_single_suite_declaration, poll_ready_once};
 
 /// Fault-injection modes for the private `#[cfg(test)]` [`InMemoryPairingStagePort`] double.
 #[derive(Clone, Debug, PartialEq, Eq)]

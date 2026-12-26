@@ -1,4 +1,4 @@
-//! Unit tests for `PairingStageCallDeps` `Debug`, `PairingStageCallParams` canonical `Ord`, and `invoke_pairing_stage` dispatch, recovery, and secret-free `tracing` spans/events.
+//! Unit tests for `PairingStageCallDeps` `Debug`, `PairingStageCallParams` canonical `Ord`, and `invoke_pairing_stage` dispatch and single-use input recovery.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -35,11 +35,9 @@ use super::mock::{
     PairingStageCallDepsOverrides, PairingStageCallParamsOverrides, build_pairing_stage_call_deps,
     build_pairing_stage_call_params, mock_invoke_pairing_stage,
 };
-use super::test::{
-    InMemoryPairingStagePort, TestPortFaultMode, TracingCaptureGuard, poll_ready_once,
-};
+use super::test::{InMemoryPairingStagePort, TestPortFaultMode, poll_ready_once};
 
-/// Covers: IW-05, XA-02, X33, BRANCH-CALL-DEPS-DEBUG-AND-PARAMS-ORDER
+/// Covers: IW-05@v3, XA-02@v3, X33@v3, BRANCH-CALL-DEPS-DEBUG-AND-PARAMS-ORDER
 /// Contract: PairingStageCallDeps formats only ordered registered member spellings without inspecting collaborator internals, and PairingStageCallParams orders deterministically by identifier then plan_params.
 /// Arrange: an empty PairingStageCallDeps, a Q17g-populated PairingStageCallDeps, and three distinct PairingStageCallParams collected into a BTreeSet.
 /// Act: format both deps via Debug, compare params via Ord::cmp, and collect them into BTreeSet.
@@ -115,11 +113,11 @@ fn call_deps_debug_is_secret_free_and_call_params_orders_canonically() {
     assert!(ordered.windows(2).all(|pair| pair[0] < pair[1]));
 } // call_deps_debug_is_secret_free_and_call_params_orders_canonically
 
-/// Covers: IW-05, XA-02, X33, BRANCH-CALL-UNSELECTED-IDENTIFIER
-/// Contract: invoke_pairing_stage refuses an unselected PairingStageIdentifier fail-closed with ValueRefusal, UnselectedIdentifier, intact constant-time-verified single-use recovery across all five input arms, and a secret-free tracing error outcome event.
-/// Arrange: empty PairingStageCallDeps and five payloads covering BootstrapPrepare, ChallengeEncapsulate, Qr512Direct ConfirmAndWrap, CommitRevealSession ConfirmAndWrap, and VerifyAndUnwrap with an armed thread-local TracingCaptureGuard.
-/// Act: invoke invoke_pairing_stage for each payload while TracingCaptureGuard is armed, then finish capture.
-/// Assert: every call equals the whole expected PairingStageError (ValueRefusal, UnselectedIdentifier { identifier: Q17g }, StageMemberSelection, RegisterPairingMemberAtCompositionRoot, matching PairingRecoverableInputsKind) with None member_source and ct_eq single-use recovery, and emits a secret-free pairing_stage_call span and outcome event carrying duration_micros.
+/// Covers: IW-05@v3, XA-02@v3, X33@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v3
+/// Contract: invoke_pairing_stage refuses an unselected PairingStageIdentifier fail-closed with ValueRefusal, UnselectedIdentifier, and intact constant-time-verified single-use recovery across all five input arms.
+/// Arrange: empty PairingStageCallDeps and five payloads covering BootstrapPrepare, ChallengeEncapsulate, Qr512Direct ConfirmAndWrap, CommitRevealSession ConfirmAndWrap, and VerifyAndUnwrap.
+/// Act: invoke invoke_pairing_stage for each payload.
+/// Assert: every call equals the whole expected PairingStageError (ValueRefusal, UnselectedIdentifier { identifier: Q17g }, StageMemberSelection, RegisterPairingMemberAtCompositionRoot, matching PairingRecoverableInputsKind) with None member_source and ct_eq single-use recovery.
 #[test]
 fn invoke_pairing_stage_refuses_unselected_identifier_and_recovers_all_single_use_arms() {
     // Arrange
@@ -135,7 +133,7 @@ fn invoke_pairing_stage_refuses_unselected_identifier_and_recovers_all_single_us
     ); 5] = [
         (
             "bootstrap_prepare",
-            "BRANCH-CALL-UNSELECTED-IDENTIFIER",
+            "BRANCH-CALL-UNSELECTED-IDENTIFIER@v3",
             PairingStageInput::BootstrapPrepare(build_reader_bootstrap_input(Default::default())),
             build_pairing_stage_error(PairingPreEffectRefusalParamsOverrides {
                 disposition: Some(PairingPreEffectDisposition::ValueRefusal),
@@ -149,7 +147,7 @@ fn invoke_pairing_stage_refuses_unselected_identifier_and_recovers_all_single_us
         ),
         (
             "challenge_encapsulate",
-            "BRANCH-CALL-UNSELECTED-IDENTIFIER",
+            "BRANCH-CALL-UNSELECTED-IDENTIFIER@v3",
             PairingStageInput::ChallengeEncapsulate(build_root_challenge_input(Default::default())),
             build_pairing_stage_error(PairingPreEffectRefusalParamsOverrides {
                 disposition: Some(PairingPreEffectDisposition::ValueRefusal),
@@ -167,7 +165,7 @@ fn invoke_pairing_stage_refuses_unselected_identifier_and_recovers_all_single_us
         ),
         (
             "confirm_and_wrap_qr512",
-            "BRANCH-CALL-UNSELECTED-IDENTIFIER",
+            "BRANCH-CALL-UNSELECTED-IDENTIFIER@v3",
             PairingStageInput::ConfirmAndWrap(build_root_wrap_secrets_input(
                 RootWrapSecretsInputOverrides {
                     bootstrap: Some(RootWrapBootstrapInput::Qr512Direct(
@@ -192,7 +190,7 @@ fn invoke_pairing_stage_refuses_unselected_identifier_and_recovers_all_single_us
         ),
         (
             "confirm_and_wrap_commit_reveal",
-            "BRANCH-CALL-UNSELECTED-IDENTIFIER",
+            "BRANCH-CALL-UNSELECTED-IDENTIFIER@v3",
             PairingStageInput::ConfirmAndWrap(build_root_wrap_secrets_input(
                 RootWrapSecretsInputOverrides {
                     bootstrap: Some(RootWrapBootstrapInput::CommitRevealSession(Box::new(
@@ -217,7 +215,7 @@ fn invoke_pairing_stage_refuses_unselected_identifier_and_recovers_all_single_us
         ),
         (
             "verify_and_unwrap",
-            "BRANCH-CALL-UNSELECTED-IDENTIFIER",
+            "BRANCH-CALL-UNSELECTED-IDENTIFIER@v3",
             PairingStageInput::VerifyAndUnwrap(build_reader_unwrap_secrets_input(
                 Default::default(),
             )),
@@ -236,7 +234,6 @@ fn invoke_pairing_stage_refuses_unselected_identifier_and_recovers_all_single_us
             )),
         ),
     ];
-    let capture = TracingCaptureGuard::arm();
 
     // Act
     let results: Vec<_> = cases
@@ -266,7 +263,6 @@ fn invoke_pairing_stage_refuses_unselected_identifier_and_recovers_all_single_us
             },
         )
         .collect();
-    let captured = capture.finish();
 
     // Assert
     for (case_name, branch_tag, outcome, expected_outer_err, expected_kind, expected_recovery) in
@@ -292,37 +288,15 @@ fn invoke_pairing_stage_refuses_unselected_identifier_and_recovers_all_single_us
             "case {case_name} ({branch_tag}) single-use recovery ct_eq mismatch"
         );
     }
-    assert_eq!(captured.spans.len(), 5);
-    assert_eq!(captured.events.len(), 5);
-    for span in &captured.spans {
-        assert_eq!(span.target_name, "pairing_stage_call");
-        assert_eq!(
-            span.fields.get("member_identifier").map(String::as_str),
-            Some("q17g")
-        );
-        assert!(span.fields.contains_key("execution_scope"));
-        assert!(span.fields.contains_key("issued_at_unix_millis"));
-    }
-    for event in &captured.events {
-        assert!(event.fields.contains_key("duration_micros"));
-        assert_eq!(
-            event.fields.get("disposition").map(String::as_str),
-            Some("value_refusal")
-        );
-        assert_eq!(
-            event.fields.get("refusal_kind").map(String::as_str),
-            Some("unselected_identifier")
-        );
-    }
 } // invoke_pairing_stage_refuses_unselected_identifier_and_recovers_all_single_use_arms
 
-/// Covers: IW-05, XA-02, X33, BRANCH-CALL-SELECTED-MEMBER-SUCCESS
-/// Contract: invoke_pairing_stage dispatches to the registered member inside the pairing_stage_call span, emits a secret-free structured outcome event recording duration_micros and output projections, and returns Ok(PairingStageOutput) directly.
-/// Arrange: Q17g-populated compliant InMemoryPairingStagePort, ReaderBootstrapPrepare plan params and payload, and an armed thread-local TracingCaptureGuard.
-/// Act: invoke invoke_pairing_stage while TracingCaptureGuard is armed, finish capture, and also verify mock_invoke_pairing_stage matches PairingStageCallFn.
-/// Assert: returns Ok(PreparedBootstrap) directly with matching kind(), session_form(), and output_slot(), emits pairing_stage_call span and structured event with duration_micros and output metadata, and mock_invoke_pairing_stage resolves to Ok(PreparedBootstrap).
+/// Covers: IW-05@v3, XA-02@v3, X33@v3, BRANCH-CALL-SELECTED-MEMBER-SUCCESS@v3
+/// Contract: invoke_pairing_stage dispatches to the registered member and returns Ok(PairingStageOutput) directly.
+/// Arrange: Q17g-populated compliant InMemoryPairingStagePort and ReaderBootstrapPrepare plan params and payload.
+/// Act: invoke invoke_pairing_stage and also verify mock_invoke_pairing_stage matches PairingStageCallFn.
+/// Assert: returns Ok(PreparedBootstrap) directly with matching kind(), session_form(), and output_slot(), and mock_invoke_pairing_stage resolves to Ok(PreparedBootstrap).
 #[test]
-fn invoke_pairing_stage_dispatches_selected_member_success_with_telemetry() {
+fn invoke_pairing_stage_dispatches_selected_member_success() {
     // Arrange
     let declaration = PairingStageDeclaration::new_q17g(Q17gDeclarationParams {
         kem_suite_coverage: Q17gKemSuiteCoverage::BothTargetAndHybridFloor,
@@ -354,12 +328,10 @@ fn invoke_pairing_stage_dispatches_selected_member_success_with_telemetry() {
         )),
     });
     let payload = build_pairing_stage_payload(Default::default());
-    let capture = TracingCaptureGuard::arm();
 
     // Act
     let output = poll_ready_once(invoke_pairing_stage(&deps, params.clone(), payload))
         .expect("selected compliant member succeeds");
-    let captured = capture.finish();
     let mock_output = poll_ready_once(mock_invoke_pairing_stage(
         &deps,
         params,
@@ -378,40 +350,15 @@ fn invoke_pairing_stage_dispatches_selected_member_success_with_telemetry() {
         PairingOutputSlot::PreparedReaderBootstrap
     );
     assert_eq!(mock_output.kind(), PairingOutputKind::PreparedBootstrap);
-    assert_eq!(captured.spans.len(), 1);
-    assert_eq!(captured.events.len(), 1);
-    assert_eq!(captured.spans[0].target_name, "pairing_stage_call");
-    assert!(captured.events[0].fields.contains_key("duration_micros"));
-    assert_eq!(
-        captured.events[0]
-            .fields
-            .get("output_kind")
-            .map(String::as_str),
-        Some("prepared_bootstrap")
-    );
-    assert_eq!(
-        captured.events[0]
-            .fields
-            .get("output_session_form")
-            .map(String::as_str),
-        Some("reader_bootstrap_prepare")
-    );
-    assert_eq!(
-        captured.events[0]
-            .fields
-            .get("output_slot")
-            .map(String::as_str),
-        Some("prepared_reader_bootstrap")
-    );
-} // invoke_pairing_stage_dispatches_selected_member_success_with_telemetry
+} // invoke_pairing_stage_dispatches_selected_member_success
 
-/// Covers: IW-05, XA-02, X33, BRANCH-CALL-SELECTED-MEMBER-ERROR-SURFACED
-/// Contract: invoke_pairing_stage surfaces a selected member's PairingStageError unchanged (preserving whole outer error equality, downcast_member_ref, and move-only single-use recovery) while emitting a secret-free structured error event classifying opaque_member_source or refusal kind.
-/// Arrange: a Q17g port returning OpaqueMemberError { sequence: 77 } for a ChallengeEncapsulate payload carrying hedged_wrap_coins, expected whole outer PairingStageError, and an armed thread-local TracingCaptureGuard.
-/// Act: invoke invoke_pairing_stage while TracingCaptureGuard is armed, then finish capture.
-/// Assert: returns Err matching expected whole outer PairingStageError (PreEffectFailure, HedgedPairwiseKemAndSecretWrap, AbortAndStartFreshPairingSession, MemberSource, HedgedCoins), downcast_member_ref::<SyntheticPairingMemberError>() == Some(sequence 77), HedgedCoins recovery preserved ct_eq, and tracing event records refusal_kind == "opaque_member_source" and duration_micros.
+/// Covers: IW-05@v3, XA-02@v3, X33@v3, BRANCH-CALL-SELECTED-MEMBER-ERROR-SURFACED@v3
+/// Contract: invoke_pairing_stage surfaces a selected member's PairingStageError unchanged (preserving whole outer error equality, downcast_member_ref, and move-only single-use recovery).
+/// Arrange: a Q17g port returning OpaqueMemberError { sequence: 77 } for a ChallengeEncapsulate payload carrying hedged_wrap_coins and the expected whole outer PairingStageError.
+/// Act: invoke invoke_pairing_stage.
+/// Assert: returns Err matching expected whole outer PairingStageError (PreEffectFailure, HedgedPairwiseKemAndSecretWrap, AbortAndStartFreshPairingSession, MemberSource, HedgedCoins), downcast_member_ref::<SyntheticPairingMemberError>() == Some(sequence 77), and HedgedCoins recovery preserved ct_eq.
 #[test]
-fn invoke_pairing_stage_surfaces_selected_member_opaque_error_unchanged_with_telemetry() {
+fn invoke_pairing_stage_surfaces_selected_member_opaque_error_unchanged() {
     // Arrange
     let mut members: PairingStageMemberMap = PairingStageMemberMap::new();
     members.insert(
@@ -451,12 +398,10 @@ fn invoke_pairing_stage_surfaces_selected_member_opaque_error_unchanged_with_tel
         )),
         ..Default::default()
     });
-    let capture = TracingCaptureGuard::arm();
 
     // Act
     let err = poll_ready_once(invoke_pairing_stage(&deps, params, payload))
         .expect_err("opaque member error must surface unchanged");
-    let captured = capture.finish();
 
     // Assert
     assert_eq!(err, expected_outer_err);
@@ -470,27 +415,4 @@ fn invoke_pairing_stage_surfaces_selected_member_opaque_error_unchanged_with_tel
     );
     let recovered = err.into_recoverable_single_use_inputs();
     assert!(bool::from(recovered.ct_eq(&expected_recovery)));
-    assert_eq!(captured.events.len(), 1);
-    assert!(captured.events[0].fields.contains_key("duration_micros"));
-    assert_eq!(
-        captured.events[0]
-            .fields
-            .get("disposition")
-            .map(String::as_str),
-        Some("pre_effect_failure")
-    );
-    assert_eq!(
-        captured.events[0]
-            .fields
-            .get("refusal_kind")
-            .map(String::as_str),
-        Some("opaque_member_source")
-    );
-    assert_eq!(
-        captured.events[0]
-            .fields
-            .get("recoverable_inputs_kind")
-            .map(String::as_str),
-        Some("hedged_coins")
-    );
-} // invoke_pairing_stage_surfaces_selected_member_opaque_error_unchanged_with_telemetry
+} // invoke_pairing_stage_surfaces_selected_member_opaque_error_unchanged

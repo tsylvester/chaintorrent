@@ -103,7 +103,7 @@ fn run_faulty_producer_contract(
     (err, trace)
 }
 
-/// Covers: IW-05, XA-02, X33, BRANCH-PRODUCER-CONTRACT-INVALID-CONFIG
+/// Covers: IW-05@v3, XA-02@v3, X33@v3, BRANCH-PRODUCER-CONTRACT-INVALID-CONFIG
 /// Contract: run_pairing_stage_producer_contract rejects 0 cases, >MAX cases, >MAX persisted regressions, and >MAX shrink-trace steps fail-closed with InvalidContractConfig ahead of RNG setup or member dispatch.
 /// Arrange: empty PairingStageCallDeps and four out-of-bounds parameter/payload configurations.
 /// Act: invoke run_pairing_stage_producer_contract for each invalid configuration.
@@ -205,7 +205,7 @@ fn producer_contract_refuses_invalid_config_bounds_fail_closed() {
     }
 } // producer_contract_refuses_invalid_config_bounds_fail_closed
 
-/// Covers: IW-05, XA-02, X33, BRANCH-PRODUCER-CONTRACT-NO-ADMITTED-COMBINATIONS
+/// Covers: IW-05@v3, XA-02@v3, X33@v3, BRANCH-PRODUCER-CONTRACT-NO-ADMITTED-COMBINATIONS
 /// Contract: run_pairing_stage_producer_contract refuses vacuous verification when (declaration, release_compatibility_form) admits zero mutually compatible plan combinations.
 /// Arrange: an Evm-only declaration paired with ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly.
 /// Act: invoke run_pairing_stage_producer_contract.
@@ -250,7 +250,7 @@ fn producer_contract_refuses_vacuous_zero_admitted_combinations() {
     );
 } // producer_contract_refuses_vacuous_zero_admitted_combinations
 
-/// Covers: IW-05, XA-02, X33, BRANCH-PRODUCER-CONTRACT-ACCEPTANCE-OR-CALL-FAILURE
+/// Covers: IW-05@v3, XA-02@v3, X33@v3, BRANCH-PRODUCER-CONTRACT-ACCEPTANCE-OR-CALL-FAILURE
 /// Contract: run_pairing_stage_producer_contract detects and deterministically shrinks invoke_pairing_stage failures on accepted inputs (and acceptance refusals on persisted regressions) into CallFailedOnAcceptedInput or AcceptanceRejectedAdmittedPlan with bounded shrink_trace and intact single-use recovery.
 /// Arrange: (a) a port forcing refusal on RootChallengeEncapsulate; (b) a persisted regression whose plan requests HybridMlKem1024P384 against a PureMlKem1024-only declaration.
 /// Act: invoke run_pairing_stage_producer_contract for both scenarios.
@@ -385,7 +385,7 @@ fn producer_contract_reports_call_failure_and_acceptance_refusal_with_minimized_
     );
 } // producer_contract_reports_call_failure_and_acceptance_refusal_with_minimized_regression
 
-/// Covers: IW-05, XA-02, X33, BRANCH-PRODUCER-CONTRACT-OUTPUT-CONFORMANCE-OR-CUSTODY-VIOLATION
+/// Covers: IW-05@v3, XA-02@v3, X33@v3, BRANCH-PRODUCER-CONTRACT-OUTPUT-CONFORMANCE-OR-CUSTODY-VIOLATION
 /// Contract: run_pairing_stage_producer_contract detects wrong output session kind, corrupted output receipt product, mismatched single-use dk_pair suite, and synced reader slot-set round-trip mismatch.
 /// Arrange: four fault-injected InMemoryPairingStagePort instances exercising WrongOutputSessionKindOn, CorruptedWrappedEnvelopeOutput, MismatchedSuiteDkPairInBootstrap, and MismatchedSyncedSlotsOutput.
 /// Act: invoke run_pairing_stage_producer_contract against each faulty port.
@@ -546,7 +546,7 @@ fn producer_contract_detects_output_kind_conformance_dk_pair_and_bundle_violatio
     );
 } // producer_contract_detects_output_kind_conformance_dk_pair_and_bundle_violations
 
-/// Covers: IW-05, XA-02, X33, BRANCH-PRODUCER-CONTRACT-ALL-ACCEPTED-FORMS-PASS
+/// Covers: IW-05@v3, XA-02@v3, X33@v3, BRANCH-PRODUCER-CONTRACT-ALL-ACCEPTED-FORMS-PASS
 /// Contract: run_pairing_stage_producer_contract replays persisted regressions and verifies all admitted plan combinations across all four session transforms, returning Ok with accurate checked tallies.
 /// Arrange: compliant InMemoryPairingStagePort over a narrowed declaration covering all 4 session transforms with cases_per_combination == 2 plus one valid persisted regression case.
 /// Act: invoke run_pairing_stage_producer_contract.

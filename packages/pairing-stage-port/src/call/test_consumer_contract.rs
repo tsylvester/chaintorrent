@@ -40,7 +40,7 @@ use super::test::{
     InMemoryPairingStagePort, TestPortFaultMode, narrowed_single_suite_declaration, poll_ready_once,
 };
 
-/// Covers: IW-05, XA-02, X33, BRANCH-CONSUMER-CONTRACT-INVALID-CONFIG
+/// Covers: IW-05@v3, XA-02@v3, X33@v3, BRANCH-CONSUMER-CONTRACT-INVALID-CONFIG
 /// Contract: run_pairing_stage_consumer_contract rejects 0 cases, >MAX cases, >MAX persisted regressions, and >MAX shrink-trace steps fail-closed with InvalidContractConfig ahead of RNG setup or member dispatch.
 /// Arrange: empty PairingStageCallDeps and four out-of-bounds parameter/payload configurations.
 /// Act: invoke run_pairing_stage_consumer_contract for each invalid configuration.
@@ -142,7 +142,7 @@ fn consumer_contract_refuses_invalid_config_bounds_fail_closed() {
     }
 } // consumer_contract_refuses_invalid_config_bounds_fail_closed
 
-/// Covers: IW-05, XA-02, X33, BRANCH-CONSUMER-CONTRACT-NO-ADMITTED-COMBINATIONS
+/// Covers: IW-05@v3, XA-02@v3, X33@v3, BRANCH-CONSUMER-CONTRACT-NO-ADMITTED-COMBINATIONS
 /// Contract: run_pairing_stage_consumer_contract refuses vacuous verification when (declaration, release_compatibility_form) admits zero mutually compatible plan combinations.
 /// Arrange: an Evm-only declaration paired with ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly.
 /// Act: invoke run_pairing_stage_consumer_contract.
@@ -187,7 +187,7 @@ fn consumer_contract_refuses_vacuous_zero_admitted_combinations() {
     );
 } // consumer_contract_refuses_vacuous_zero_admitted_combinations
 
-/// Covers: IW-05, XA-02, X33, BRANCH-CONSUMER-CONTRACT-ACCEPTED-OR-AT-BOUND-INPUT-REJECTED
+/// Covers: IW-05@v3, XA-02@v3, X33@v3, BRANCH-CONSUMER-CONTRACT-ACCEPTED-OR-AT-BOUND-INPUT-REJECTED
 /// Contract: run_pairing_stage_consumer_contract catches and deterministically shrinks false rejections of accepted related-session or at-bound inputs into AcceptedInputRejected.
 /// Arrange: a port forcing refusal on ReaderBootstrapPrepare.
 /// Act: invoke run_pairing_stage_consumer_contract.
@@ -275,7 +275,7 @@ fn consumer_contract_detects_false_rejection_of_accepted_input() {
     ));
 } // consumer_contract_detects_false_rejection_of_accepted_input
 
-/// Covers: IW-05, XA-02, X33, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-OUT-OF-BOUNDS-OR-MALFORMED-ACCEPTED
+/// Covers: IW-05@v3, XA-02@v3, X33@v3, BRANCH-CONSUMER-CONTRACT-UNACCEPTED-OUT-OF-BOUNDS-OR-MALFORMED-ACCEPTED
 /// Contract: run_pairing_stage_consumer_contract detects when a negative input (unaccepted descriptor, outside-bound, or malformed encoding) is erroneously accepted with Ok(output).
 /// Arrange: a port configured with TestPortFaultMode::ErroneouslyAcceptNegativeInput.
 /// Act: invoke run_pairing_stage_consumer_contract.
@@ -333,7 +333,7 @@ fn consumer_contract_detects_erroneous_acceptance_of_negative_input() {
     );
 } // consumer_contract_detects_erroneous_acceptance_of_negative_input
 
-/// Covers: IW-05, XA-02, X33, BRANCH-CONSUMER-CONTRACT-WRONG-DISPOSITION-OR-LOST-SINGLE-USE-RECOVERY
+/// Covers: IW-05@v3, XA-02@v3, X33@v3, BRANCH-CONSUMER-CONTRACT-WRONG-DISPOSITION-OR-LOST-SINGLE-USE-RECOVERY
 /// Contract: run_pairing_stage_consumer_contract detects negative refusals returning a disposition other than ValueRefusal, dropping single-use recovery, or mutating recovered single-use bytes.
 /// Arrange: three ports configured with WrongRefusalDispositionOnNegative, DropSingleUseRecoveryOnNegative, and CorruptSingleUseRecoveryOnNegative.
 /// Act: invoke run_pairing_stage_consumer_contract against all three ports.
@@ -450,7 +450,7 @@ fn consumer_contract_detects_wrong_disposition_and_lost_or_corrupted_single_use_
     );
 } // consumer_contract_detects_wrong_disposition_and_lost_or_corrupted_single_use_recovery
 
-/// Covers: IW-05, XA-02, X33, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-PASS
+/// Covers: IW-05@v3, XA-02@v3, X33@v3, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-PASS
 /// Contract: run_pairing_stage_consumer_contract replays persisted regressions and verifies accepted related sessions, exact declared bounds, unaccepted descriptors, outside-declared-bound refusals, and malformed-encoding refusals across all 9 product slots with constant-time single-use recovery.
 /// Arrange: compliant InMemoryPairingStagePort over a narrowed declaration covering all 4 session transforms plus one persisted regression case.
 /// Act: invoke run_pairing_stage_consumer_contract.
