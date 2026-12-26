@@ -82,7 +82,7 @@ pub type ImportSettingsDocumentFn = fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: ST-04, IC-04, XA-01, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-WIRE-CODE-AND-PRESET-BYTES, BRANCH-IDENTIFIER-ADMISSION-VALID, BRANCH-IDENTIFIER-ADMISSION-UNKNOWN
+/// // Covers: ST-04@v2, IC-04, XA-01, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING-WIRE-CODE-AND-PRESET-BYTES, BRANCH-IDENTIFIER-ADMISSION-VALID, BRANCH-IDENTIFIER-ADMISSION-UNKNOWN
 /// // Contract: SettingsDocumentKind enumerates Backup and Export in strictly ascending Ord and nonzero wire_code order, round-trips canonical names and wire codes, and refuses unknown spellings or zero wire codes fail-closed.
 /// // Arrange: SettingsDocumentKind::ALL, valid name "export", valid wire code 1, and invalid inputs "unknown" and 0.
 /// // Act: inspect name(), wire_code(), try_from_name(), and try_from_wire_code().
@@ -187,7 +187,7 @@ pub struct DocumentCeilingPresetParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: ST-03, XA-01, BRANCH-DOCUMENT-CEILING-BELOW-MINIMUM, BRANCH-DOCUMENT-CEILING-EXCEEDS-MAXIMUM, BRANCH-DOCUMENT-CEILING-VALID
+/// // Covers: ST-03@v2, XA-01, BRANCH-DOCUMENT-CEILING-BELOW-MINIMUM, BRANCH-DOCUMENT-CEILING-EXCEEDS-MAXIMUM, BRANCH-DOCUMENT-CEILING-VALID
 /// // Contract: SettingsDocumentByteCeiling admits ceilings in 256..=1_048_576 via try_new and from_preset while refusing out-of-range ceilings with DeclarationValidation.
 /// // Arrange: below-minimum (255), valid preset Standard64KiB (65_536), and over-maximum (1_048_577).
 /// // Act: construct via try_new and from_preset.
@@ -271,7 +271,7 @@ pub struct ValidatedSettingsDocumentTimestampParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: ST-03, XA-01, BRANCH-DOCUMENT-TIMESTAMP-ZERO-REFUSED, BRANCH-DOCUMENT-TIMESTAMP-VALID
+/// // Covers: ST-03@v2, XA-01, BRANCH-DOCUMENT-TIMESTAMP-ZERO-REFUSED, BRANCH-DOCUMENT-TIMESTAMP-VALID
 /// // Contract: SettingsDocumentTimestamp refuses 0_u64 with UnexpectedFieldType and admits non-zero timestamps via try_new and from_nonzero.
 /// // Arrange: 0_u64 and NonZeroU64(1_700_000_000_000).
 /// // Act: construct via try_new and from_nonzero and inspect unix_millis() / nonzero_unix_millis().

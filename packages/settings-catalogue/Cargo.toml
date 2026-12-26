@@ -59,7 +59,6 @@ redirect-port = { path = "../redirect-port" }
 seed-host-port = { path = "../seed-host-port" }
 serde_json.workspace = true
 storage-port = { path = "../storage-port" }
-tracing.workspace = true
 transport-port = { path = "../transport-port" }
 wallet-port = { path = "../wallet-port" }
 
@@ -85,6 +84,5 @@ publisher-proof-port = { path = "../publisher-proof-port", features = ["test-sup
 redirect-port = { path = "../redirect-port", features = ["test-support"] }
 seed-host-port = { path = "../seed-host-port", features = ["test-support"] }
 storage-port = { path = "../storage-port", features = ["test-support"] }
-telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
 transport-port = { path = "../transport-port", features = ["test-support"] }
 wallet-port = { path = "../wallet-port", features = ["test-support"] }

@@ -27,17 +27,17 @@ use crate::error::{
 };
 
 use super::test::{
-    arm_catalogue_telemetry, assert_default_nonce_recovered, assert_migration_ticket_recovered,
-    default_migration_ticket, default_presence_nonce_wrapper, expected_catalogue_local_error,
-    params_with_presence, poll_ready,
+    assert_default_nonce_recovered, assert_migration_ticket_recovered, default_migration_ticket,
+    default_presence_nonce_wrapper, expected_catalogue_local_error, params_with_presence,
+    poll_ready,
 };
 use super::{
-    InitializeOrReinstallRequest, ResetSettingRequestOverrides, SETTINGS_CATALOGUE_SPAN_NAME,
-    SettingsCatalogueDepsOverrides, SettingsCatalogueOutcome, SettingsCatalogueParamsOverrides,
-    SettingsCataloguePayload, UpdateSettingRequestOverrides, build_export_settings_request,
-    build_read_consent_trace_request, build_read_effective_settings_request,
-    build_reset_setting_request, build_settings_catalogue_deps, build_settings_catalogue_params,
-    build_update_setting_request, execute_settings_catalogue,
+    InitializeOrReinstallRequest, ResetSettingRequestOverrides, SettingsCatalogueDepsOverrides,
+    SettingsCatalogueOutcome, SettingsCatalogueParamsOverrides, SettingsCataloguePayload,
+    UpdateSettingRequestOverrides, build_export_settings_request, build_read_consent_trace_request,
+    build_read_effective_settings_request, build_reset_setting_request,
+    build_settings_catalogue_deps, build_settings_catalogue_params, build_update_setting_request,
+    execute_settings_catalogue,
 };
 
 fn mock_admit_returning_full_snapshot(
@@ -57,7 +57,7 @@ fn mock_admit_returning_full_snapshot(
     ))
 }
 
-// Covers: ST-01, ST-02, ST-03, ST-05, ST-06, ST-08, SI-19, SI-20, PCN-CACHE-ONLY-MODE, BRANCH-CATALOGUE-UPDATE-OR-RESET-ADMISSION-OR-IMMUTABILITY-REFUSED
+// Covers: ST-01, ST-02, ST-03@v2, ST-05, ST-06, ST-08, SI-19, SI-20, PCN-CACHE-ONLY-MODE, BRANCH-CATALOGUE-UPDATE-OR-RESET-ADMISSION-OR-IMMUTABILITY-REFUSED@v2
 // Contract: UpdateSetting and ResetSetting refuse StoreRootMigrationTicket proofs, forbidden settings, reserved AccountLink edits, InformationalOnly resets, and unexpected FullSnapshot admission outcomes with zero side effects and intact single-use proof recovery.
 // Arrange: StoreRootMigrationTicket on UpdateSetting, ForbiddenSetting target on UpdateSetting, ResetSetting targeting InformationalOnly and ReservedUnavailable, and injected admit_settings_mutation returning FullSnapshot.
 // Act: invoke execute_settings_catalogue on each case.
@@ -261,7 +261,7 @@ fn update_and_reset_refuse_ticket_immutability_forbidden_and_unexpected_arm() {
     assert_default_nonce_recovered(err_arm);
 } // update_and_reset_refuse_ticket_immutability_forbidden_and_unexpected_arm
 
-// Covers: ST-03, ST-04, ST-08, BRANCH-CATALOGUE-UPDATE-OR-RESET-BACKUP-ENCODE-OR-ROW-CEILING-REFUSED
+// Covers: ST-03@v2, ST-04, ST-08, BRANCH-CATALOGUE-UPDATE-OR-RESET-BACKUP-ENCODE-OR-ROW-CEILING-REFUSED@v2
 // Contract: UpdateSetting refuses ahead of applying the mutation when encoding the pre-apply backup exceeds max_backup_bytes, keeping prior persisted values unchanged and recovering the presence nonce intact.
 // Arrange: store seeded with several settings so pre-apply backup exceeds Minimum256B (256 bytes), then UpdateSetting with max_backup_bytes = Minimum256B.
 // Act: invoke execute_settings_catalogue with max_backup_bytes = Minimum256B.
@@ -389,16 +389,15 @@ fn update_setting_refuses_when_pre_apply_backup_exceeds_ceiling_without_mutating
     );
 } // update_setting_refuses_when_pre_apply_backup_exceeds_ceiling_without_mutating
 
-// Covers: ST-01, ST-02, ST-03, ST-04, ST-05, ST-06, ST-07, SI-19, SI-20, IC-04, RO-07, PCN-CACHE-ONLY-MODE, BRANCH-CATALOGUE-UPDATE-OR-RESET-BACKUP-APPLY-AND-TRACE-SUCCESS
-// Contract: UpdateSetting and ResetSetting persist pre-apply backups (when prior rows exist), apply the mutation with is_user_override true/false respectively, append durable consent_trace rows, and emit secret-free telemetry recording setting, scope, apply_mode, surface, and backup_id.
-// Arrange: empty store -> UpdateSetting (no prior backup) -> UpdateSetting (backup #1 created) -> ResetSetting (backup #2 created, is_user_override == false) under armed telemetry capture.
+// Covers: ST-01, ST-02, ST-03@v2, ST-04, ST-05, ST-06, ST-07, SI-19, SI-20, IC-04, RO-07, PCN-CACHE-ONLY-MODE, BRANCH-CATALOGUE-UPDATE-OR-RESET-BACKUP-APPLY-AND-TRACE-SUCCESS@v2
+// Contract: UpdateSetting and ResetSetting persist pre-apply backups (when prior rows exist), apply the mutation with is_user_override true/false respectively, and append durable consent_trace rows.
+// Arrange: empty store -> UpdateSetting (no prior backup) -> UpdateSetting (backup #1 created) -> ResetSetting (backup #2 created, is_user_override == false).
 // Act: execute the three sequential operations and read effective settings and consent trace.
-// Assert: first update has pre_apply_backup_id None, second has Some(1) and old_value Some(false), reset has Some(2) and sets is_user_override == false, consent_trace holds all three events in chronological order, and tracing success events record setting, scope, apply_mode, surface, and backup_id.
+// Assert: first update has pre_apply_backup_id None, second has Some(1) and old_value Some(false), reset has Some(2) and sets is_user_override == false, and consent_trace holds all three events in chronological order.
 #[test]
 fn update_and_reset_persist_backup_before_apply_and_append_consent_trace() {
     // Arrange
     let deps = build_settings_catalogue_deps(Default::default());
-    let guard = arm_catalogue_telemetry();
 
     // Act
     let out1 = poll_ready(execute_settings_catalogue(
@@ -445,7 +444,6 @@ fn update_and_reset_persist_backup_before_apply_and_append_consent_trace() {
         )),
     ))
     .expect("reset must succeed");
-    let captured = guard.finish();
 
     let effective = poll_ready(execute_settings_catalogue(
         &deps,
@@ -484,33 +482,6 @@ fn update_and_reset_persist_backup_before_apply_and_append_consent_trace() {
     };
     assert_eq!(r3.pre_apply_backup_id.map(|b| b.get()), Some(2));
     assert_eq!(r3.old_value, Some(SettingValue::BooleanToggle(true)));
-
-    assert_eq!(
-        captured
-            .spans
-            .iter()
-            .filter(|s| s.name == SETTINGS_CATALOGUE_SPAN_NAME)
-            .count(),
-        3
-    );
-    assert!(captured.events.iter().any(|e| {
-        e.field("outcome") == Some("ok")
-            && e.field("operation") == Some("update_setting")
-            && e.field("surface") == Some("desktop")
-            && e.field("setting") == Some("upstream_fallback_allowed")
-            && e.field("scope") == Some(r2.scope.name())
-            && e.field("apply_mode") == Some(r2.apply_mode.name())
-            && e.field("backup_id") == Some("1")
-    }));
-    assert!(captured.events.iter().any(|e| {
-        e.field("outcome") == Some("ok")
-            && e.field("operation") == Some("reset_setting")
-            && e.field("surface") == Some("vscode_extension")
-            && e.field("setting") == Some("upstream_fallback_allowed")
-            && e.field("scope") == Some(r3.scope.name())
-            && e.field("apply_mode") == Some(r3.apply_mode.name())
-            && e.field("backup_id") == Some("2")
-    }));
 
     let SettingsCatalogueOutcome::EffectiveSettings(view) = effective else {
         panic!("expected EffectiveSettings");

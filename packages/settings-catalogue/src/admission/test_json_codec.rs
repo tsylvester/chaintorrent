@@ -77,7 +77,7 @@ use super::{
     build_validated_tracker_url_list,
 };
 
-/// Covers: ST-01, ST-03, ST-08, XA-01, BRANCH-SETTING-VALUE-DOMAIN-PROJECTION, BRANCH-SETTING-VALUE-TO-JSON-CANONICAL, BRANCH-ADMITTED-SNAPSHOT-TO-JSON-ENTRIES, BRANCH-UNTRUSTED-ENTRY-VALUE-DECODE-VALID, BRANCH-UNTRUSTED-ENTRY-VALUE-DECODE-REFUSED
+/// Covers: ST-01, ST-03@v2, ST-08, XA-01, BRANCH-SETTING-VALUE-DOMAIN-PROJECTION, BRANCH-SETTING-VALUE-TO-JSON-CANONICAL, BRANCH-ADMITTED-SNAPSHOT-TO-JSON-ENTRIES, BRANCH-UNTRUSTED-ENTRY-VALUE-DECODE-VALID, BRANCH-UNTRUSTED-ENTRY-VALUE-DECODE-REFUSED
 /// Contract: SettingValue::value_domain bijects all 49 variants onto SettingValueDomainKind, SettingValue::to_json_value and SettingValue::try_new round-trip all 49 domains losslessly without secrets, AdmittedSettingsSnapshot::to_json_entries emits ascending SettingIdentifier order, and malformed/secret JSON values fail closed.
 /// Arrange: one representative (SettingIdentifier, SettingValue) covering all 49 SettingValueDomainKind variants, a representative AdmittedSettingsSnapshot, and malformed/secret JSON values.
 /// Act: evaluate value_domain(), to_json_value(), SettingValue::try_new(), and to_json_entries().

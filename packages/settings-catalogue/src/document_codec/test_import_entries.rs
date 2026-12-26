@@ -21,7 +21,7 @@ use super::{
     invalidate_import_settings_document_payload,
 };
 
-/// Covers: ST-04, ST-08, XA-01, BRANCH-IMPORT-SECRET-SCAN-OR-DEPTH-REFUSED
+/// Covers: ST-04@v2, ST-08, XA-01, BRANCH-IMPORT-SECRET-SCAN-OR-DEPTH-REFUSED@v2
 /// Contract: bounded iterative scan over entries refuses nested secret keys, HTTP(S) authority '@' credentials, and all six PEM private-key markers with SecretMaterialRefused, and refuses depth > 16 or node count > 16_384 with UnexpectedFieldType, preserving presence nonce.
 /// Arrange: entries carrying nested SecretMaterialKind key, HTTP(S) '@' URL, each of the 6 PEM markers, depth-18 nested array, and > 16_384-node array.
 /// Act: invoke import_settings_document on every payload.
@@ -171,7 +171,7 @@ fn import_refuses_embedded_secrets_and_depth_or_node_overflow_in_entries() {
     }
 } // import_refuses_embedded_secrets_and_depth_or_node_overflow_in_entries
 
-/// Covers: ST-03, ST-04, ST-08, XA-01, BRANCH-IMPORT-ENTRIES-ARRAY-OR-ENTRY-SHAPE-REFUSED
+/// Covers: ST-03@v2, ST-04@v2, ST-08, XA-01, BRANCH-IMPORT-ENTRIES-ARRAY-OR-ENTRY-SHAPE-REFUSED@v2
 /// Contract: missing/non-array/empty/oversized entries and malformed entry objects or unexpected entry fields refuse fail-closed with exact security or structural causes while preserving presence nonce.
 /// Arrange: payloads for every entries array and entry-object violation including unexpected forbidden, protocol-fixed, and unknown entry fields.
 /// Act: invoke import_settings_document on every case.
@@ -327,7 +327,7 @@ fn import_refuses_invalid_entries_array_and_entry_object_shapes() {
     }
 } // import_refuses_invalid_entries_array_and_entry_object_shapes
 
-/// Covers: ST-03, ST-04, ST-08, XA-01, BRANCH-IMPORT-ENTRY-KEY-REFUSED
+/// Covers: ST-03@v2, ST-04@v2, ST-08, XA-01, BRANCH-IMPORT-ENTRY-KEY-REFUSED@v2
 /// Contract: entry keys classifying as forbidden, protocol-fixed, secret pattern, oversized, unknown, or duplicate refuse fail-closed with exact causes and Setting(setting) scope on duplicate keys while preserving presence nonce.
 /// Arrange: entries testing all six key-refusal classes.
 /// Act: invoke import_settings_document on each case.

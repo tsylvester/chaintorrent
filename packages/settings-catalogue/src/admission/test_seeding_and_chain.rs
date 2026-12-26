@@ -35,7 +35,7 @@ use super::{
     build_validated_per_object_seeding_policy_constructor_params,
 };
 
-/// Covers: ST-03, XA-01, BRANCH-OBJECT-SEEDING-OBLIGATED-DO-NOT-SEED-REFUSED, BRANCH-OBJECT-SEEDING-ENTRY-VALID, BRANCH-PER-OBJECT-SEEDING-POLICY-INVALID, BRANCH-PER-OBJECT-SEEDING-POLICY-VALID
+/// Covers: ST-03@v2, XA-01, BRANCH-OBJECT-SEEDING-OBLIGATED-DO-NOT-SEED-REFUSED, BRANCH-OBJECT-SEEDING-ENTRY-VALID, BRANCH-PER-OBJECT-SEEDING-POLICY-INVALID, BRANCH-PER-OBJECT-SEEDING-POLICY-VALID
 /// Contract: ValidatedObjectSeedingEntry refuses (Obligated, DoNotSeed) and admits valid pairs; ValidatedPerObjectSeedingPolicy refuses zeroed roots and > 1024 overrides while admitting bounded non-zero overrides.
 /// Arrange: (Obligated, DoNotSeed), valid entries, zeroed root override map, 1025-entry map, and valid policy.
 /// Act: invoke try_new and infallible constructors on both types.
@@ -142,7 +142,7 @@ fn object_seeding_entry_and_policy_enforce_obligated_protection_and_bounds() {
     assert_eq!(valid_policy.overrides().len(), 1);
 } // object_seeding_entry_and_policy_enforce_obligated_protection_and_bounds
 
-/// Covers: ST-03, BRANCH-NETWORK-CONTRACT-BINDING-INVALID, BRANCH-NETWORK-CONTRACT-BINDING-VALID
+/// Covers: ST-03@v2, BRANCH-NETWORK-CONTRACT-BINDING-INVALID, BRANCH-NETWORK-CONTRACT-BINDING-VALID
 /// Contract: ValidatedNetworkContractBinding refuses mismatched principal forms, equal contracts, Base B_freeze roots, and zero ChainPq B_freeze roots; ValidatedNetworkContractBindings refuses empty maps and key mismatches while admitting valid bindings.
 /// Arrange: mismatched-form principal, equal registry/entitlement principals, Base with B_freeze root, ChainPq with zero B_freeze root, empty/mismatched binding maps, and valid Base and ChainPq bindings.
 /// Act: invoke try_new and from_single on both types.

@@ -44,17 +44,7 @@ fn encode_refusal(
     surface: SettingsSurfaceIdentifier,
     cause: SettingsLocalRefusalCause,
 ) -> SettingsCatalogueError {
-    let err = build_encode_refusal_error(surface, cause);
-    tracing::warn!(
-        target: "settings_catalogue::document_codec",
-        stage = "document_codec",
-        surface = surface.name(),
-        refusal_kind = err.kind().name(),
-        capability = err.capability().name(),
-        recovery_action = err.recovery_action().name(),
-        "settings_document_encode_refused"
-    );
-    err
+    build_encode_refusal_error(surface, cause)
 }
 
 pub(super) fn encode_entries_json(
@@ -65,16 +55,6 @@ pub(super) fn encode_entries_json(
     surface: SettingsSurfaceIdentifier,
     entries_json: Vec<Value>,
 ) -> EncodedSettingsDocumentReturn {
-    let span = tracing::info_span!(
-        target: "settings_catalogue::document_codec",
-        "encode_settings_document",
-        stage = "document_codec",
-        schema_version = schema_version.name(),
-        document_kind = document_kind.name(),
-        surface = surface.name(),
-    );
-    let _entered = span.enter();
-
     if entries_json.is_empty() {
         return Err(encode_refusal(
             surface,
@@ -145,37 +125,14 @@ pub(super) fn encode_entries_json(
     };
     if ceiling_exceeded {
         let max_bytes = max_document_bytes.max_bytes();
-        let err = build_encode_refusal_error(
+        return Err(build_encode_refusal_error(
             surface,
             SettingsLocalRefusalCause::DocumentCeilingExceeded {
                 actual_bytes,
                 max_bytes,
             },
-        );
-        tracing::warn!(
-            target: "settings_catalogue::document_codec",
-            stage = "document_codec",
-            surface = surface.name(),
-            refusal_kind = err.kind().name(),
-            capability = err.capability().name(),
-            recovery_action = err.recovery_action().name(),
-            byte_length = actual_bytes,
-            max_bytes,
-            "settings_document_encode_refused"
-        );
-        return Err(err);
+        ));
     }
-
-    tracing::info!(
-        target: "settings_catalogue::document_codec",
-        stage = "document_codec",
-        schema_version = schema_version.name(),
-        document_kind = document_kind.name(),
-        surface = surface.name(),
-        entry_count,
-        byte_length = actual_bytes,
-        "settings_document_encoded"
-    );
 
     Ok(EncodedSettingsDocument {
         metadata: SettingsDocumentMetadata {
@@ -190,12 +147,12 @@ pub(super) fn encode_entries_json(
 }
 
 impl EncodedSettingsDocument {
-    /// Encodes an already-admitted settings snapshot into a deterministic, secret-free additive-versioned JSON document (`ST-04`, `ST-08`, `IC-04`, `XA-01`).
+    /// Encodes an already-admitted settings snapshot into a deterministic, secret-free additive-versioned JSON document (`ST-04@v2`, `ST-08`, `IC-04`, `XA-01`).
     ///
     /// # Examples
     ///
     /// ```
-    /// // Covers: ST-03, ST-04, ST-08, IC-04, XA-01, BRANCH-ENCODE-SUCCESS, BRANCH-IMPORT-SUCCESS, BRANCH-ADMITTED-DOCUMENT-INSPECTION-AND-PARTS
+    /// // Covers: ST-03@v2, ST-04@v2, ST-08, IC-04, XA-01, BRANCH-ENCODE-SUCCESS@v2, BRANCH-IMPORT-SUCCESS@v2, BRANCH-ADMITTED-DOCUMENT-INSPECTION-AND-PARTS
     /// // Contract: EncodedSettingsDocument::try_new encodes an admitted snapshot into deterministic secret-free V1 JSON that round-trips losslessly through import_settings_document into AdmittedSettingsDocument.
     /// // Arrange: a valid AdmittedSettingsSnapshot, SettingsDocumentTimestamp, Standard64KiB ceiling, and authenticated presence-bearing caller.
     /// // Act: encode with EncodedSettingsDocument::try_new, import via import_settings_document, inspect accessors, and consume via into_parts().

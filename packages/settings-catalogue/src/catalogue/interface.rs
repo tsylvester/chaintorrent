@@ -1,4 +1,4 @@
-//! Public interface surface for [`super`] declaring local storage/chunk/batch/telemetry constants, named return,
+//! Public interface surface for [`super`] declaring local storage/chunk/batch constants, named return,
 //! future, and four-slot function type aliases, closed-set catalogue identifiers, and re-exported value, view,
 //! receipt, request, payload, and outcome types.
 
@@ -23,9 +23,6 @@ pub use super::interface_types::{
     SettingsSnapshotApplyReceipt, StoreRootMigrationPlanDescriptor, StoredSettingRecord,
     ValidatedConsentTraceEventIdParams, ValidatedSettingsBackupIdParams,
 };
-
-/// Direct secret-free `tracing` span name attached to every [`super::execute_settings_catalogue`] future.
-pub const SETTINGS_CATALOGUE_SPAN_NAME: &str = "settings_catalogue.catalogue";
 
 /// `u32` representation of `storage_port::declaration::MAX_TABLE_RECORD_VALUE_BYTES` (`4_096`).
 pub const MAX_TABLE_RECORD_VALUE_BYTES_U32: u32 = 4_096;

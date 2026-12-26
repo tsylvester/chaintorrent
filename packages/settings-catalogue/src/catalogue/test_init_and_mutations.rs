@@ -26,16 +26,16 @@ use crate::error::{
 };
 
 use super::test::{
-    arm_catalogue_telemetry, assert_default_nonce_recovered, assert_migration_ticket_recovered,
-    default_migration_ticket, default_presence_nonce_wrapper, expected_catalogue_local_error,
-    params_with_presence, poll_ready,
+    assert_default_nonce_recovered, assert_migration_ticket_recovered, default_migration_ticket,
+    default_presence_nonce_wrapper, expected_catalogue_local_error, params_with_presence,
+    poll_ready,
 };
 use super::{
     ConsentDisclosureFlags, ConsentTraceInputConstructorParamsOverrides,
     InitializeOrReinstallRequest, MAX_CONSENT_TRACE_BATCH_SIZE, ReadConsentTraceRequestOverrides,
-    ReadEffectiveSettingsRequestOverrides, SETTINGS_CATALOGUE_SPAN_NAME,
-    SettingsCatalogueDepsOverrides, SettingsCatalogueOutcome, SettingsCatalogueParamsOverrides,
-    SettingsCataloguePayload, UpdateSettingRequestOverrides, build_consent_trace_input,
+    ReadEffectiveSettingsRequestOverrides, SettingsCatalogueDepsOverrides,
+    SettingsCatalogueOutcome, SettingsCatalogueParamsOverrides, SettingsCataloguePayload,
+    UpdateSettingRequestOverrides, build_consent_trace_input,
     build_initialize_or_reinstall_request, build_read_consent_trace_request,
     build_read_effective_settings_request, build_settings_catalogue_deps,
     build_settings_catalogue_params, build_update_setting_request, execute_settings_catalogue,
@@ -58,7 +58,7 @@ fn mock_admit_returning_single_update(
     ))
 }
 
-// Covers: ST-03, ST-05, ST-07, ST-08, SI-19, BRANCH-CATALOGUE-INIT-PRESENCE-OR-BATCH-REFUSED
+// Covers: ST-03@v2, ST-05, ST-07, ST-08, SI-19, BRANCH-CATALOGUE-INIT-PRESENCE-OR-BATCH-REFUSED@v2
 // Contract: InitializeOrReinstall refuses missing XA-02 presence, wrong single-use ticket proof, oversized initial_consents batch, non-mutable default rows, and mismatched default value domains ahead of any storage call while preserving single-use inputs by move.
 // Arrange: InitializeOrReinstall calls with (a) ControlPrincipal lacking presence, (b) StoreRootMigrationTicket proof, (c) 17 consent items, (d) ReservedUnavailable default setting, and (e) mismatched default value domain.
 // Act: invoke execute_settings_catalogue for each invalid case.
@@ -277,7 +277,7 @@ fn initialize_or_reinstall_refuses_presence_batch_and_default_violations() {
     assert!(view.entries.is_empty());
 } // initialize_or_reinstall_refuses_presence_batch_and_default_violations
 
-// Covers: ST-01, ST-02, ST-03, ST-07, ST-08, SI-19, SI-20, PCN-CACHE-ONLY-MODE, BRANCH-CATALOGUE-INIT-ONBOARDING-ADMISSION-REFUSED
+// Covers: ST-01, ST-02, ST-03@v2, ST-07, ST-08, SI-19, SI-20, PCN-CACHE-ONLY-MODE, BRANCH-CATALOGUE-INIT-ONBOARDING-ADMISSION-REFUSED@v2
 // Contract: InitializeOrReinstall propagates onboarding admission refusals (such as forbidden settings) and refuses unexpected SingleUpdate outcomes from admit_settings_mutation with zero writes and intact single-use recovery.
 // Arrange: (a) onboarding_overrides carrying ForbiddenSettingKind::DisableHardZeroization and (b) injected admit_settings_mutation returning SingleUpdate instead of FullSnapshot.
 // Act: invoke execute_settings_catalogue on both configurations.
@@ -383,7 +383,7 @@ fn initialize_or_reinstall_refuses_forbidden_onboarding_and_unexpected_admission
     assert!(view2.entries.is_empty());
 } // initialize_or_reinstall_refuses_forbidden_onboarding_and_unexpected_admission_arm
 
-// Covers: ST-01, ST-02, ST-07, SI-17, SI-19, SI-20, IC-04, PCN-CACHE-ONLY-MODE, BRANCH-CATALOGUE-INIT-OR-REINSTALL-PRESERVING-OVERRIDES-SUCCESS
+// Covers: ST-01, ST-02, ST-07, SI-17, SI-19, SI-20, IC-04, PCN-CACHE-ONLY-MODE, BRANCH-CATALOGUE-INIT-OR-REINSTALL-PRESERVING-OVERRIDES-SUCCESS@v2
 // Contract: InitializeOrReinstall initializes absent defaults and onboarding overrides, records initial consents (including shown-not-acted AccountLink and FirstRunClosureDoublingDisclosure), and on reinstall preserves every existing is_user_override == true row untouched.
 // Arrange: initial install, user override on UpstreamFallbackAllowed = false, followed by reinstall proposing default UpstreamFallbackAllowed = true and onboarding override UpstreamFallbackAllowed = true plus new default PinLiveProjectArtifacts = true.
 // Act: execute initial install, update UpstreamFallbackAllowed, then execute reinstall and read effective settings and consent trace.
@@ -404,7 +404,6 @@ fn initialize_and_reinstall_preserves_existing_user_overrides_and_records_consen
         });
     let disclosure =
         build_consent_trace_input(ConsentTraceInputConstructorParamsOverrides::default());
-    let guard = arm_catalogue_telemetry();
 
     // Act
     let init_out = poll_ready(execute_settings_catalogue(
@@ -424,7 +423,6 @@ fn initialize_and_reinstall_preserves_existing_user_overrides_and_records_consen
         }),
     ))
     .expect("initial install must succeed");
-    let captured = guard.finish();
 
     poll_ready(execute_settings_catalogue(
         &deps,
@@ -489,19 +487,6 @@ fn initialize_and_reinstall_preserves_existing_user_overrides_and_records_consen
     .expect("read consent trace");
 
     // Assert
-    assert!(
-        captured
-            .spans
-            .iter()
-            .any(|s| s.name == SETTINGS_CATALOGUE_SPAN_NAME)
-    );
-    assert!(
-        captured
-            .events
-            .iter()
-            .any(|e| e.field("outcome") == Some("ok")
-                && e.field("operation") == Some("initialize_or_reinstall"))
-    );
     let SettingsCatalogueOutcome::Initialized(init_receipt) = init_out else {
         panic!("expected Initialized");
     };

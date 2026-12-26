@@ -49,7 +49,7 @@ fn expected_invalid_spelling_error() -> SettingsCatalogueError {
     })
 }
 
-/// Covers: ST-04, IC-04, XA-01, BRANCH-CLOSED-SET-ORDER
+/// Covers: ST-04@v2, IC-04, XA-01, BRANCH-CLOSED-SET-ORDER
 /// Contract: ALL across all four closed-set document-codec identifiers is strictly ascending in derived Ord and nonzero wire_code order matching BTreeSet iteration, and validated value objects compare deterministically via Ord.
 /// Arrange: ALL arrays for SettingsDocumentKind, SettingsDocumentV1Field, SettingsDocumentEntryField, and SettingsDocumentCeilingPreset, plus ordered pairs of ceilings, timestamps, and metadata.
 /// Act: insert each ALL slice into a BTreeSet, inspect adjacent Ord and wire_code pairs, and compare value objects.
@@ -135,7 +135,7 @@ fn closed_set_identifiers_and_value_objects_order_deterministically() {
     assert!(m1 < m2);
 } // closed_set_identifiers_and_value_objects_order_deterministically
 
-/// Covers: ST-03, ST-04, IC-04, XA-01, BRANCH-IDENTIFIER-SPELLING-WIRE-CODE-AND-PRESET-BYTES, BRANCH-IDENTIFIER-ADMISSION-VALID, BRANCH-IDENTIFIER-ADMISSION-UNKNOWN
+/// Covers: ST-03@v2, ST-04@v2, IC-04, XA-01, BRANCH-IDENTIFIER-SPELLING-WIRE-CODE-AND-PRESET-BYTES, BRANCH-IDENTIFIER-ADMISSION-VALID, BRANCH-IDENTIFIER-ADMISSION-UNKNOWN
 /// Contract: every closed-set document-codec identifier maps exhaustively to distinct snake-case names and nonzero wire codes 1..=N, preset max_bytes matches exact bounds, valid names/codes admit via try_from_* and TryFrom, and invalid names or zero/out-of-range codes fail closed with InvalidIdentifierSpelling.
 /// Arrange: all variants across the four identifier enums plus invalid text and wire-code edge cases (0 and N+1).
 /// Act: query name(), wire_code(), max_bytes(), try_from_name(), try_from_wire_code(), TryFrom<&str>, and TryFrom<u8>.
@@ -299,7 +299,7 @@ fn identifier_spellings_wire_codes_presets_and_admissions_enforce_closed_sets() 
     assert_eq!(expected_err.context(), None);
 } // identifier_spellings_wire_codes_presets_and_admissions_enforce_closed_sets
 
-/// Covers: ST-03, XA-01, BRANCH-DOCUMENT-CEILING-BELOW-MINIMUM, BRANCH-DOCUMENT-CEILING-EXCEEDS-MAXIMUM, BRANCH-DOCUMENT-CEILING-VALID
+/// Covers: ST-03@v2, XA-01, BRANCH-DOCUMENT-CEILING-BELOW-MINIMUM, BRANCH-DOCUMENT-CEILING-EXCEEDS-MAXIMUM, BRANCH-DOCUMENT-CEILING-VALID
 /// Contract: SettingsDocumentByteCeiling refuses max_bytes < 256 with BoundBelowMinimum and > 1_048_576 with BoundExceedsMaximum, while admitting 256..=1_048_576 via try_new and infallibly via from_pre_parse_intake_bounds and from_preset.
 /// Arrange: out-of-range values 0, 255, 1_048_577, u32::MAX, boundary valid values 256, 65_536, 1_048_576, and PreParseIntakeBoundsConfig.
 /// Act: invoke try_new, from_pre_parse_intake_bounds, and from_preset.
@@ -383,7 +383,7 @@ fn document_byte_ceiling_enforces_min_max_bounds_and_infallible_constructors() {
     assert_eq!(from_preset.max_bytes(), STANDARD_SETTINGS_DOCUMENT_BYTES);
 } // document_byte_ceiling_enforces_min_max_bounds_and_infallible_constructors
 
-/// Covers: ST-03, XA-01, BRANCH-DOCUMENT-TIMESTAMP-ZERO-REFUSED, BRANCH-DOCUMENT-TIMESTAMP-VALID
+/// Covers: ST-03@v2, XA-01, BRANCH-DOCUMENT-TIMESTAMP-ZERO-REFUSED, BRANCH-DOCUMENT-TIMESTAMP-VALID
 /// Contract: SettingsDocumentTimestamp refuses 0_u64 with UnexpectedFieldType and admits >= 1 via try_new and from_nonzero.
 /// Arrange: 0_u64, 1_u64, u64::MAX, and NonZeroU64(1).
 /// Act: construct via try_new and from_nonzero and read unix_millis() and nonzero_unix_millis().
@@ -429,7 +429,7 @@ fn document_timestamp_refuses_zero_and_admits_nonzero_values() {
     assert_eq!(from_max.unix_millis(), u64::MAX);
 } // document_timestamp_refuses_zero_and_admits_nonzero_values
 
-/// Covers: ST-03, ST-04, IC-04, XA-01, BRANCH-ADMITTED-DOCUMENT-INSPECTION-AND-PARTS
+/// Covers: ST-03@v2, ST-04@v2, IC-04, XA-01, BRANCH-ADMITTED-DOCUMENT-INSPECTION-AND-PARTS
 /// Contract: AdmittedSettingsDocument and AdmittedSettingsDocumentParts are Send + Sync + 'static, expose read-only metadata/snapshot/store-roots/flags/has_presence_nonce without consuming held SingleUseWrapper, format descriptor-only Debug without leaking nonce bytes, and move every field via into_parts().
 /// Arrange: AdmittedSettingsDocument carrying a custom 32-byte PresenceConfirmationNonce marker and non-default policy flags.
 /// Act: inspect accessors, format Debug, test mock_import_settings_document against ImportSettingsDocumentFn, and consume via into_parts().

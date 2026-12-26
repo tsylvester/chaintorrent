@@ -42,7 +42,7 @@ pub struct ValidatedSettingsBackupIdParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: ST-03, ST-04, IC-04, BRANCH-BACKUP-ID-ZERO-REFUSED, BRANCH-BACKUP-ID-VALID-NEXT-AND-KEYS
+/// // Covers: ST-03@v2, ST-04, IC-04, BRANCH-BACKUP-ID-ZERO-REFUSED, BRANCH-BACKUP-ID-VALID-NEXT-AND-KEYS
 /// // Contract: SettingsBackupId refuses 0_u64, admits >= 1 via try_new and from_nonzero, advances monotonically via checked_next, and encodes disjoint Bytes64Key manifest and chunk keys.
 /// // Arrange: 0_u64, NonZeroU64(7), and StorageSchemaVersion::V1.
 /// // Act: construct via try_new and from_nonzero, call checked_next, encode manifest and chunk keys, and format via Display.
@@ -121,7 +121,7 @@ pub struct ValidatedConsentTraceEventIdParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: ST-03, ST-05, SI-19, SI-20, BRANCH-CONSENT-EVENT-ID-ZERO-SEQUENCE-REFUSED, BRANCH-CONSENT-EVENT-ID-VALID-AND-STORAGE-KEY
+/// // Covers: ST-03@v2, ST-05, SI-19, SI-20, BRANCH-CONSENT-EVENT-ID-ZERO-SEQUENCE-REFUSED, BRANCH-CONSENT-EVENT-ID-VALID-AND-STORAGE-KEY
 /// // Contract: ConsentTraceEventId refuses sequence == 0, admits >= 1 via try_new and from_validated, and encodes chronological ConsentTraceEntry Bytes64Key keys.
 /// // Arrange: a valid SettingsDocumentTimestamp, sequence 0, and NonZeroU64(3).
 /// // Act: construct via try_new and from_validated, encode storage key, and format via Display.
@@ -219,7 +219,7 @@ pub struct ConsentTraceInputConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: ST-03, ST-05, SI-19, SI-20, PCN-CACHE-ONLY-MODE, BRANCH-CONSENT-TRACE-INPUT-RESERVED-ACCOUNT-LINK-ACTED-REFUSED, BRANCH-CONSENT-TRACE-INPUT-COHERENCE-REFUSED, BRANCH-CONSENT-TRACE-INPUT-VALID
+/// // Covers: ST-03@v2, ST-05, SI-19, SI-20, PCN-CACHE-ONLY-MODE, BRANCH-CONSENT-TRACE-INPUT-RESERVED-ACCOUNT-LINK-ACTED-REFUSED, BRANCH-CONSENT-TRACE-INPUT-COHERENCE-REFUSED, BRANCH-CONSENT-TRACE-INPUT-VALID
 /// // Contract: ConsentTraceInput::try_new admits coherent consent inputs (including shown-not-acted AccountLink), refuses acted AccountLink with ReservedUnavailableConsentItem, and refuses setting/scope/value-domain mismatches.
 /// // Arrange: valid shown-not-acted AccountLink input, invalid acted AccountLink input, and mismatched setting/value-domain input.
 /// // Act: invoke ConsentTraceInput::try_new on all three candidates.

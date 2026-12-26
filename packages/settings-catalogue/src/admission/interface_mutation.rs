@@ -72,7 +72,7 @@ pub struct SettingsAdmissionPolicyContextConstructorParams {
     pub current_rqbit_endpoint_present: bool,
     /// Active pairwise-distinct six-store-root `ST-02` set.
     pub current_store_roots: ValidatedStoreRootSet,
-    /// Optional stage idempotency key propagated into `SettingsCatalogueFailureContext` and telemetry.
+    /// Optional stage idempotency key propagated into `SettingsCatalogueFailureContext`.
     pub stage_idempotency_key: Option<StageIdempotencyKey>,
     /// Optional lease fencing token propagated into `SettingsCatalogueFailureContext`.
     pub fencing_token: Option<FencingToken>,
@@ -111,13 +111,13 @@ pub struct ValidatedSettingsAdmissionPolicyContextParams {
     pub current_rqbit_endpoint_present: bool,
     /// Active pairwise-distinct six-store-root `ST-02` set.
     pub current_store_roots: ValidatedStoreRootSet,
-    /// Optional stage idempotency key propagated into `SettingsCatalogueFailureContext` and telemetry.
+    /// Optional stage idempotency key propagated into `SettingsCatalogueFailureContext`.
     pub stage_idempotency_key: Option<StageIdempotencyKey>,
     /// Optional lease fencing token propagated into `SettingsCatalogueFailureContext`.
     pub fencing_token: Option<FencingToken>,
 }
 
-/// Validated baseline policy context against which proposed mutations and snapshots are evaluated (`ST-01`, `ST-02`, `ST-03`, `SI-20`, `PCN-CACHE-ONLY-MODE`).
+/// Validated baseline policy context against which proposed mutations and snapshots are evaluated (`ST-01`, `ST-02`, `ST-03@v2`, `SI-20`, `PCN-CACHE-ONLY-MODE`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SettingsAdmissionPolicyContext {
     pub(super) deployment_is_priced: bool,
@@ -206,7 +206,7 @@ pub struct ValidatedSettingsAdmissionCallerParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: ST-03, XA-01, XA-02, BRANCH-CALLER-CONSTRUCTION, BRANCH-CALLER-SURFACE-AND-PRESENCE-RECOVERY
+/// // Covers: ST-03@v2, XA-01, XA-02, BRANCH-CALLER-CONSTRUCTION, BRANCH-CALLER-SURFACE-AND-PRESENCE-RECOVERY
 /// // Contract: SettingsAdmissionCaller exposes read-only surface, authority tier, principal, confirmation surface, and presence-nonce inspection accessors alongside consuming into_presence_nonce() recovery preserving held SingleUseWrapper unconsumed.
 /// // Arrange: a 32-byte PresenceConfirmationNonce SingleUseWrapper wrapped inside a ValidatedPresenceConfirmationNonce and a ControlPrincipalWithPresence caller plus an AnyLocalCaller without a nonce.
 /// // Act: inspect all read-only accessors and extract the nonce by move via into_presence_nonce().
@@ -420,7 +420,7 @@ pub struct AdmittedSettingsMutationParts {
 /// # Examples
 ///
 /// ```
-/// // Covers: ST-01, ST-02, ST-03, XA-02, SI-20, PCN-CACHE-ONLY-MODE, BRANCH-ADMIT-SUCCESS
+/// // Covers: ST-01, ST-02, ST-03@v2, XA-02, SI-20, PCN-CACHE-ONLY-MODE, BRANCH-ADMIT-SUCCESS@v2
 /// // Contract: admit_settings_mutation admits a valid single-setting update from an authenticated control principal, returning effective store roots, restart/migration flags, and preserving any handed presence nonce unconsumed.
 /// // Arrange: a valid SettingsAdmissionPolicyContext over six distinct POSIX store roots, a ControlPrincipalWithPresence caller carrying a 32-byte PresenceConfirmationNonce, and a SingleUpdate setting UpstreamFallbackAllowed to false.
 /// // Act: call admit_settings_mutation and inspect the returned AdmittedSettingsMutation accessors and into_parts().

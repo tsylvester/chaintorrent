@@ -3756,8 +3756,6 @@ dependencies = [
  "seed-host-port",
  "serde_json",
  "storage-port",
- "telemetry-capture",
- "tracing",
  "transport-port",
  "wallet-port",
 ]

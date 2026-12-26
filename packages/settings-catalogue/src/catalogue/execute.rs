@@ -1,15 +1,11 @@
-//! Sole primary four-slot async entrypoint [`execute_settings_catalogue`] with direct secret-free `tracing`
-//! span and outcome instrumentation (`ST-01`–`ST-08`, `SI-17`, `SI-19`, `SI-20`, `IC-04`, `RO-05`, `RO-07`, `PCN-CACHE-ONLY-MODE`).
-
-use std::time::Instant;
+//! Sole primary four-slot async entrypoint [`execute_settings_catalogue`] (`ST-01`–`ST-08`, `SI-17`, `SI-19`, `SI-20`, `IC-04`, `RO-05@v2`, `RO-07`, `XA-10@v3`, `PCN-CACHE-ONLY-MODE`).
 
 use clock_port::declaration::{ClockTimestampForm, ClockTimestampView};
 use ipc_port::declaration::IpcCallerAuthorityTier;
 use protocol_products::deployment_identity::PrincipalIdReceiptParams;
-use tracing::Instrument;
 
 use crate::admission::ProposedSettingTarget;
-use crate::declaration::{SettingIdentifier, SettingsSurfaceIdentifier};
+use crate::declaration::SettingIdentifier;
 use crate::document_codec::{
     SettingsDocumentTimestamp, SettingsDocumentTimestampConstructorParams,
 };
@@ -18,9 +14,8 @@ use crate::error::{
 };
 
 use super::interface::{
-    SETTINGS_CATALOGUE_SPAN_NAME, SettingsCatalogueDeps, SettingsCatalogueFuture,
-    SettingsCatalogueOperationKind, SettingsCatalogueOutcome, SettingsCatalogueParams,
-    SettingsCataloguePayload, SettingsCatalogueReturn,
+    SettingsCatalogueDeps, SettingsCatalogueFuture, SettingsCatalogueOutcome,
+    SettingsCatalogueParams, SettingsCataloguePayload, SettingsCatalogueReturn,
 };
 use super::ops_consent::{handle_read_consent_trace, handle_record_consent_trace};
 use super::ops_documents::{handle_export_settings, handle_import_settings, handle_restore_backup};
@@ -31,19 +26,6 @@ use super::ops_read_and_init::{
     handle_read_effective_settings,
 };
 use super::storage_ops::StorageExecContext;
-
-fn encode_hex_prefix(bytes: &[u8]) -> String {
-    const HEX: &[u8; 16] = b"0123456789abcdef";
-    let take_len = bytes.len().min(8);
-    let mut out = String::with_capacity(take_len.saturating_mul(2));
-    for &b in &bytes[..take_len] {
-        let hi = usize::from(b >> 4);
-        let lo = usize::from(b & 0x0F);
-        out.push(char::from(HEX[hi]));
-        out.push(char::from(HEX[lo]));
-    }
-    out
-}
 
 fn payload_setting_hint(payload: &SettingsCataloguePayload) -> Option<SettingIdentifier> {
     match payload {
@@ -64,74 +46,6 @@ fn payload_setting_hint(payload: &SettingsCataloguePayload) -> Option<SettingIde
         | SettingsCataloguePayload::RestoreBackup(_)
         | SettingsCataloguePayload::RecordConsentTrace(_)
         | SettingsCataloguePayload::ReadConsentTrace(_) => None,
-    }
-}
-
-fn emit_outcome_telemetry(
-    operation: SettingsCatalogueOperationKind,
-    surface: SettingsSurfaceIdentifier,
-    started: Instant,
-    result: &SettingsCatalogueReturn,
-) {
-    let duration_micros = u64::try_from(started.elapsed().as_micros()).unwrap_or(u64::MAX);
-    match result {
-        Ok(
-            SettingsCatalogueOutcome::Updated(receipt) | SettingsCatalogueOutcome::Reset(receipt),
-        ) => {
-            let backup_id = receipt
-                .pre_apply_backup_id
-                .map_or_else(|| "none".to_owned(), |id| id.to_string());
-            tracing::info!(
-                target: "settings_catalogue::catalogue",
-                outcome = "ok",
-                operation = operation.name(),
-                surface = surface.name(),
-                duration_micros = duration_micros,
-                setting = receipt.setting.name(),
-                scope = receipt.scope.name(),
-                apply_mode = receipt.apply_mode.name(),
-                backup_id = %backup_id,
-                "settings_catalogue_operation_succeeded"
-            );
-        }
-        Ok(
-            SettingsCatalogueOutcome::Schema(_)
-            | SettingsCatalogueOutcome::EffectiveSettings(_)
-            | SettingsCatalogueOutcome::Initialized(_)
-            | SettingsCatalogueOutcome::Exported(_)
-            | SettingsCatalogueOutcome::Imported(_)
-            | SettingsCatalogueOutcome::RestoredBackup(_)
-            | SettingsCatalogueOutcome::StoreRootMigrationPrepared(_)
-            | SettingsCatalogueOutcome::ConsentTraceRecorded(_)
-            | SettingsCatalogueOutcome::ConsentTrace(_),
-        ) => {
-            tracing::info!(
-                target: "settings_catalogue::catalogue",
-                outcome = "ok",
-                operation = operation.name(),
-                surface = surface.name(),
-                duration_micros = duration_micros,
-                "settings_catalogue_operation_succeeded"
-            );
-        }
-        Err(err) => {
-            let storage_disposition = err
-                .storage_disposition()
-                .map(|d| d.name())
-                .unwrap_or("none");
-            tracing::warn!(
-                target: "settings_catalogue::catalogue",
-                outcome = "err",
-                operation = operation.name(),
-                surface = surface.name(),
-                duration_micros = duration_micros,
-                refusal_kind = err.kind().name(),
-                capability = err.capability().name(),
-                recovery_action = err.recovery_action().name(),
-                storage_disposition = storage_disposition,
-                "settings_catalogue_operation_refused"
-            );
-        }
     }
 }
 
@@ -305,13 +219,13 @@ async fn run_settings_catalogue(
 }
 
 /// Sole primary four-slot async entrypoint executing all eleven transactional `settings-catalogue`
-/// operations over [`storage_port::call`] with caller-supplied `clock-port` timestamps and direct
-/// secret-free `tracing` instrumentation (`ST-01`–`ST-08`, `SI-17`, `SI-19`, `SI-20`, `IC-04`, `RO-05`, `RO-07`, `PCN-CACHE-ONLY-MODE`).
+/// operations over [`storage_port::call`] with caller-supplied `clock-port` timestamps and zero
+/// telemetry reporting (`ST-01`–`ST-08`, `SI-17`, `SI-19`, `SI-20`, `IC-04`, `RO-05@v2`, `RO-07`, `XA-10@v3`, `PCN-CACHE-ONLY-MODE`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: ST-01, ST-05, IC-04, BRANCH-CATALOGUE-QUERY-SCHEMA-IDENTICAL
+/// // Covers: ST-01, ST-05, IC-04, BRANCH-CATALOGUE-QUERY-SCHEMA-IDENTICAL@v2
 /// // Contract: execute_settings_catalogue returns identical 70-setting schema views across Cli and Desktop surfaces with zero storage calls.
 /// // Arrange: production SettingsCatalogueDeps (empty StorageCallDeps) and SettingsCatalogueParams for Cli and Desktop surfaces.
 /// // Act: poll execute_settings_catalogue with QuerySchema on both surfaces.
@@ -503,27 +417,5 @@ pub fn execute_settings_catalogue<'a>(
     params: SettingsCatalogueParams,
     payload: SettingsCataloguePayload,
 ) -> SettingsCatalogueFuture<'a> {
-    let operation = payload.operation_kind();
-    let surface = params.surface;
-    let run_key = encode_hex_prefix(params.idempotency_key.correlation_id());
-    let stage_id = encode_hex_prefix(params.idempotency_key.stage_identity_digest());
-    let span = tracing::info_span!(
-        target: "settings_catalogue::catalogue",
-        SETTINGS_CATALOGUE_SPAN_NAME,
-        run_key = %run_key,
-        stage_id = %stage_id,
-        member_id = params.storage_identifier.name(),
-        surface = surface.name(),
-        operation = operation.name(),
-        schema_version = params.schema_version.name(),
-    );
-    let started = Instant::now();
-    Box::pin(
-        async move {
-            let result = run_settings_catalogue(deps, params, payload).await;
-            emit_outcome_telemetry(operation, surface, started, &result);
-            result
-        }
-        .instrument(span),
-    )
+    Box::pin(run_settings_catalogue(deps, params, payload))
 }

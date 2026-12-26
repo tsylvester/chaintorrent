@@ -1,5 +1,5 @@
 //! Reusable `test-support` `*Overrides` structs, `build_*` builders, stateful `InMemoryStoragePort` +
-//! `ClockPortSubstitute`/`call_clock` wiring, and standalone function mock re-exports for [`super`].
+//! `ClockPortSubstitute`/`read_clock` wiring, and standalone function mock re-exports for [`super`].
 
 #![allow(clippy::expect_used)]
 

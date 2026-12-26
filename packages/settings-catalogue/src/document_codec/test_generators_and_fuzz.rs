@@ -18,7 +18,7 @@ use super::{
 const SEEDED_PROPTEST_CASES: u32 = 24;
 const FIXED_TEST_SEED: [u8; 32] = [0x6E_u8; 32];
 
-/// Covers: ST-03, ST-04, ST-08, IC-04, XA-01, BRANCH-IMPORT-SUCCESS, BRANCH-IMPORT-EMPTY-OR-CEILING-EXCEEDED, BRANCH-IMPORT-SCHEMA-VERSION-INVALID-OR-UNSUPPORTED, BRANCH-IMPORT-SECRET-SCAN-OR-DEPTH-REFUSED, BRANCH-IMPORT-ENTRY-KEY-REFUSED, BRANCH-IMPORT-MALFORMED-JSON-OR-NON-OBJECT-ROOT
+/// Covers: ST-03@v2, ST-04@v2, ST-08, IC-04, XA-01, BRANCH-IMPORT-SUCCESS@v2, BRANCH-IMPORT-EMPTY-OR-CEILING-EXCEEDED@v2, BRANCH-IMPORT-SCHEMA-VERSION-INVALID-OR-UNSUPPORTED@v2, BRANCH-IMPORT-SECRET-SCAN-OR-DEPTH-REFUSED@v2, BRANCH-IMPORT-ENTRY-KEY-REFUSED@v2, BRANCH-IMPORT-MALFORMED-JSON-OR-NON-OBJECT-ROOT@v2
 /// Contract: every seeded sample from arb_valid_settings_document_bytes is admitted, every sample from the five malformed/oversized/unsupported-version/secret/forbidden-or-fixed generators is refused fail-closed with zero panics, and every persisted regression fixture plus document_codec_fuzz_seed_corpus entry replays deterministically.
 /// Arrange: fixed ChaCha TestRunner over all six proptest generators, document_codec_fuzz_seed_corpus(), and persisted regression fixtures.
 /// Act: drive each generator and replay every corpus and regression payload through import_settings_document.

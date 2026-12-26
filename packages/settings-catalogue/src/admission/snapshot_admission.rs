@@ -15,7 +15,7 @@ impl AdmittedSettingsSnapshot {
     /// # Examples
     ///
     /// ```
-    /// // Covers: ST-01, ST-02, ST-03, ST-08, SI-19, SI-20, PCN-CACHE-ONLY-MODE, BRANCH-ADMITTED-SNAPSHOT-TRY-NEW-VALID, BRANCH-ADMITTED-SNAPSHOT-TRY-NEW-REFUSED
+    /// // Covers: ST-01, ST-02, ST-03@v2, ST-08, SI-19, SI-20, PCN-CACHE-ONLY-MODE, BRANCH-ADMITTED-SNAPSHOT-TRY-NEW-VALID, BRANCH-ADMITTED-SNAPSHOT-TRY-NEW-REFUSED
     /// // Contract: AdmittedSettingsSnapshot::try_new validates non-empty persisted snapshots without requiring XA-02 presence or RootDeviceOnly mutator authority, admitting valid mutable entries and refusing empty snapshots fail-closed attributed to params.surface.
     /// // Arrange: a valid SettingsAdmissionPolicyContext on DeviceRole::Reader with six distinct POSIX store roots, a non-empty mutable entry map, and an empty entry map.
     /// // Act: invoke AdmittedSettingsSnapshot::try_new on both valid and empty parameter bundles.

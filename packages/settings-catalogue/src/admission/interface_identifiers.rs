@@ -254,7 +254,7 @@ pub enum ValidatedPairingAntiGrindingPair {
 /// # Examples
 ///
 /// ```
-/// // Covers: ST-01, ST-03, ST-08, XA-01, FF-04, LC-03, LC-11, S40, X31, X33, XA-11, BRANCH-KEY-CLASSIFY-CEILING-EXCEEDED, BRANCH-KEY-CLASSIFY-FORBIDDEN-SETTING, BRANCH-KEY-CLASSIFY-PROTOCOL-FIXED, BRANCH-KEY-CLASSIFY-SECRET-PATTERN, BRANCH-KEY-CLASSIFY-DECLARED-SETTING, BRANCH-KEY-CLASSIFY-UNKNOWN, BRANCH-KEY-CLASSIFY-TARGET-KIND-PROJECTION
+/// // Covers: ST-01, ST-03@v2, ST-08, XA-01, FF-04, LC-03, LC-11, S40, X31, X33, XA-11, BRANCH-KEY-CLASSIFY-CEILING-EXCEEDED, BRANCH-KEY-CLASSIFY-FORBIDDEN-SETTING, BRANCH-KEY-CLASSIFY-PROTOCOL-FIXED, BRANCH-KEY-CLASSIFY-SECRET-PATTERN, BRANCH-KEY-CLASSIFY-DECLARED-SETTING, BRANCH-KEY-CLASSIFY-UNKNOWN, BRANCH-KEY-CLASSIFY-TARGET-KIND-PROJECTION
 /// // Contract: SettingsAdmissionKeyClassification::classify checks key byte ceiling first, then forbidden settings, protocol-fixed fields, secret patterns, declared settings, and unknown keys, with target_kind projecting bijectively.
 /// // Arrange: one oversized key, one forbidden setting name, one protocol-fixed field name, one secret key name, one declared setting name, and one unrecognized key.
 /// // Act: classify each key via SettingsAdmissionKeyClassification::classify and project target_kind().

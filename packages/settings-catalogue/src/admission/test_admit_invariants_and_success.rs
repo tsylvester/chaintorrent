@@ -1,4 +1,4 @@
-//! Unit tests for `admit_settings_mutation` domain/tier/member-set/store-root/composition/`PCN-CACHE-ONLY-MODE` invariants, telemetry capture, and full admission success in [`super`].
+//! Unit tests for `admit_settings_mutation` domain/tier/member-set/store-root/composition/`PCN-CACHE-ONLY-MODE` invariants and full admission success in [`super`].
 
 #![allow(clippy::expect_used)]
 
@@ -8,7 +8,6 @@ use firewall_port::declaration::FirewallPortMappingPolicy;
 use ipc_port::declaration::IpcCallerAuthorityTier;
 use platform_paths_port::declaration::{PathSyntaxKind, StoreRootKind};
 use protocol_products::deployment_identity::SettlementTierIdentifier;
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 use wallet_port::declaration::WalletIdentifier;
 
 use crate::declaration::{
@@ -33,11 +32,11 @@ use super::{
     mock_admit_settings_mutation,
 };
 
-/// Covers: ST-01, ST-02, ST-03, SI-20, LC-03, XA-11, PCN-CACHE-ONLY-MODE, BRANCH-ADMIT-VALUE-DOMAIN-MISMATCH-REFUSED, BRANCH-ADMIT-LOOSER-SETTLEMENT-TIER-REFUSED, BRANCH-ADMIT-EMPTY-MEMBER-SET-REFUSED, BRANCH-ADMIT-COINCIDING-STORE-ROOTS-REFUSED, BRANCH-ADMIT-INCOMPATIBLE-COMPOSITION-POLICY-REFUSED, BRANCH-ADMIT-CACHE-ONLY-MODE-CONFLICT-REFUSED
-/// Contract: admit_settings_mutation refuses domain mismatches, looser local settlement tiers, empty required member sets, coinciding store roots, incompatible cross-setting compositions, and all four PCN-CACHE-ONLY-MODE conflicts, emitting refusal telemetry and returning any caller presence nonce unconsumed.
+/// Covers: ST-01, ST-02, ST-03@v2, SI-20, LC-03, XA-11, PCN-CACHE-ONLY-MODE, BRANCH-ADMIT-VALUE-DOMAIN-MISMATCH-REFUSED@v2, BRANCH-ADMIT-LOOSER-SETTLEMENT-TIER-REFUSED@v2, BRANCH-ADMIT-EMPTY-MEMBER-SET-REFUSED@v2, BRANCH-ADMIT-COINCIDING-STORE-ROOTS-REFUSED@v2, BRANCH-ADMIT-INCOMPATIBLE-COMPOSITION-POLICY-REFUSED@v2, BRANCH-ADMIT-CACHE-ONLY-MODE-CONFLICT-REFUSED@v2
+/// Contract: admit_settings_mutation refuses domain mismatches, looser local settlement tiers, empty required member sets, coinciding store roots, incompatible cross-setting compositions, and all four PCN-CACHE-ONLY-MODE conflicts, returning any caller presence nonce unconsumed.
 /// Arrange: payloads triggering each invariant failure one by one.
 /// Act: invoke admit_settings_mutation on every invalid mutation.
-/// Assert: exact whole SettingsCatalogueError equality, refusal telemetry on coinciding roots, and exact unconsumed presence nonce recovery hold for every case.
+/// Assert: exact whole SettingsCatalogueError equality and exact unconsumed presence nonce recovery hold for every case.
 #[test]
 fn admit_refuses_domain_tier_empty_set_coinciding_roots_composition_and_cache_only_conflicts() {
     // Arrange
@@ -134,7 +133,7 @@ fn admit_refuses_domain_tier_empty_set_coinciding_roots_composition_and_cache_on
     );
     assert_default_nonce_recovered_intact(empty_set_err);
 
-    // Act & Assert: 4. Coinciding store roots (with telemetry capture verifying refusal event + enriched context)
+    // Act & Assert: 4. Coinciding store roots
     let default_ctx = build_settings_admission_policy_context(
         SettingsAdmissionPolicyContextConstructorParamsOverrides::default(),
     );
@@ -142,10 +141,6 @@ fn admit_refuses_domain_tier_empty_set_coinciding_roots_composition_and_cache_on
         .current_store_roots()
         .get(StoreRootKind::Config)
         .clone();
-    let guard = arm(ArmCaptureParams {
-        targets: vec!["settings_catalogue::admission".to_owned()],
-        max_records: 32,
-    });
     let coinciding_err = admit_settings_mutation(
         &deps,
         build_settings_admission_params(SettingsAdmissionParamsOverrides {
@@ -158,7 +153,6 @@ fn admit_refuses_domain_tier_empty_set_coinciding_roots_composition_and_cache_on
         }),
     )
     .expect_err("coinciding store roots must be refused");
-    let coinciding_rec = guard.finish();
     assert_eq!(
         coinciding_err,
         expected_admit_local_error(
@@ -172,15 +166,6 @@ fn admit_refuses_domain_tier_empty_set_coinciding_roots_composition_and_cache_on
             },
             true,
         )
-    );
-    assert_eq!(coinciding_rec.events.len(), 1);
-    assert_eq!(
-        coinciding_rec.events[0].field("message"),
-        Some("settings_admission_refused")
-    );
-    assert_eq!(
-        coinciding_rec.events[0].field("refusal_kind"),
-        Some("coinciding_store_roots")
     );
     assert_default_nonce_recovered_intact(coinciding_err);
 
@@ -335,13 +320,13 @@ fn admit_refuses_domain_tier_empty_set_coinciding_roots_composition_and_cache_on
     }
 } // admit_refuses_domain_tier_empty_set_coinciding_roots_composition_and_cache_only_conflicts
 
-/// Covers: ST-01, ST-02, ST-03, XA-02, SI-20, PCN-CACHE-ONLY-MODE, BRANCH-ADMIT-SUCCESS
-/// Contract: admit_settings_mutation (matching AdmitSettingsMutationFn) admits valid single updates, store-root repointings, atomic two-root swaps in FullSnapshot, full snapshots, and narrowed untrusted boundary bytes, setting restart/migration flags accurately, preserving unconsumed presence nonces, and emitting secret-free tracing spans and success events; mock_admit_settings_mutation returns built defaults matching AdmitSettingsMutationFn.
-/// Arrange: valid SingleUpdate (repointing PlaintextCasRoot -> migration job), atomic FullSnapshot swapping Config and Temporary roots, valid representative FullSnapshot, and valid UntrustedBoundaryBytes plus armed telemetry capture.
+/// Covers: ST-01, ST-02, ST-03@v2, XA-02, SI-20, PCN-CACHE-ONLY-MODE, BRANCH-ADMIT-SUCCESS@v2
+/// Contract: admit_settings_mutation (matching AdmitSettingsMutationFn) admits valid single updates, store-root repointings, atomic two-root swaps in FullSnapshot, full snapshots, and narrowed untrusted boundary bytes, setting restart/migration flags accurately and preserving unconsumed presence nonces; mock_admit_settings_mutation returns built defaults matching AdmitSettingsMutationFn.
+/// Arrange: valid SingleUpdate (repointing PlaintextCasRoot -> migration job), atomic FullSnapshot swapping Config and Temporary roots, valid representative FullSnapshot, and valid UntrustedBoundaryBytes.
 /// Act: invoke admit_settings_mutation and verify mock_admit_settings_mutation separately.
-/// Assert: all return Ok with exact effective store roots, authority tier, restart/migration flags, unconsumed presence nonce, and exact recorded telemetry span and success event fields.
+/// Assert: all return Ok with exact effective store roots, authority tier, restart/migration flags, and unconsumed presence nonce.
 #[test]
-fn admit_succeeds_for_repointing_full_snapshot_and_untrusted_bytes_with_telemetry() {
+fn admit_succeeds_for_repointing_full_snapshot_and_untrusted_bytes() {
     // Arrange
     let prod_fn: AdmitSettingsMutationFn = admit_settings_mutation;
     let mock_fn: AdmitSettingsMutationFn = mock_admit_settings_mutation;
@@ -380,11 +365,7 @@ fn admit_succeeds_for_repointing_full_snapshot_and_untrusted_bytes_with_telemetr
         SettingValue::StoreRootPath(old_config.clone()),
     );
 
-    // Act: repoint PlaintextCasRoot under armed telemetry capture
-    let guard = arm(ArmCaptureParams {
-        targets: vec!["settings_catalogue::admission".to_owned()],
-        max_records: 32,
-    });
+    // Act: repoint PlaintextCasRoot
     let repointed = prod_fn(
         &deps,
         build_settings_admission_params(SettingsAdmissionParamsOverrides::default()),
@@ -394,7 +375,6 @@ fn admit_succeeds_for_repointing_full_snapshot_and_untrusted_bytes_with_telemetr
         }),
     )
     .expect("repointing PlaintextCasRoot to distinct path must succeed");
-    let captured = guard.finish();
 
     let swapped = admit_settings_mutation(
         &deps,
@@ -448,24 +428,6 @@ fn admit_succeeds_for_repointing_full_snapshot_and_untrusted_bytes_with_telemetr
         &new_cas_path
     );
     assert!(repointed.into_parts().presence_nonce.is_some());
-    assert_eq!(captured.spans.len(), 1);
-    assert_eq!(captured.spans[0].name, "admit_settings_mutation");
-    assert_eq!(captured.spans[0].field("stage"), Some("settings_admission"));
-    assert_eq!(captured.spans[0].field("surface"), Some("cli"));
-    assert_eq!(captured.events.len(), 1);
-    assert_eq!(captured.events[0].level, tracing::Level::INFO);
-    assert_eq!(
-        captured.events[0].field("message"),
-        Some("settings_admission_succeeded")
-    );
-    assert_eq!(
-        captured.events[0].field("requires_migration_job"),
-        Some("true")
-    );
-    assert_eq!(
-        captured.events[0].parent_span_id,
-        Some(captured.spans[0].id)
-    );
 
     assert_eq!(
         swapped.effective_store_roots().get(StoreRootKind::Config),
@@ -509,4 +471,4 @@ fn admit_succeeds_for_repointing_full_snapshot_and_untrusted_bytes_with_telemetr
         mock_admitted.outcome(),
         AdmittedSettingsMutationOutcome::SingleUpdate(_)
     ));
-} // admit_succeeds_for_repointing_full_snapshot_and_untrusted_bytes_with_telemetry
+} // admit_succeeds_for_repointing_full_snapshot_and_untrusted_bytes

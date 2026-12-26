@@ -36,7 +36,7 @@ fn assert_strictly_ascending<T: Copy + Ord + std::fmt::Debug>(all: &[T]) {
     }
 }
 
-/// Covers: ST-01, ST-03, ST-08, XA-01, BRANCH-CLOSED-SET-ORDER
+/// Covers: ST-01, ST-03@v2, ST-08, XA-01, BRANCH-CLOSED-SET-ORDER
 /// Contract: every unit closed set's ALL array is strictly ascending in derived Ord and matches BTreeSet iteration order, and parameterized closed-set enums order deterministically by variant then fields.
 /// Arrange: ALL slices of all seven unit closed sets plus representative variants and field-varying pairs of the four parameterized closed-set enums.
 /// Act: compare adjacent ALL pairs, collect into BTreeSet, and compare parameterized enum variants and same-variant field values.
@@ -134,7 +134,7 @@ fn closed_set_identifiers_and_parameterized_sums_have_canonical_order() {
     );
 } // closed_set_identifiers_and_parameterized_sums_have_canonical_order
 
-/// Covers: ST-03, LC-03, XA-02, XA-11, BRANCH-ADMISSION-IDENTIFIER-SPELLING
+/// Covers: ST-03@v2, LC-03, XA-02, XA-11, BRANCH-ADMISSION-IDENTIFIER-SPELLING
 /// Contract: every closed admission identifier variant maps to its distinct canonical snake-case spelling and exact upstream projection.
 /// Arrange: every variant across all seven closed admission identifier enums.
 /// Act: invoke name() and each type's domain projection method across every variant.
@@ -262,7 +262,7 @@ fn admission_identifiers_expose_canonical_spellings_and_projections() {
     );
 } // admission_identifiers_expose_canonical_spellings_and_projections
 
-/// Covers: ST-03, ST-08, BRANCH-SECRET-KEY-PATTERN-PROJECTION
+/// Covers: ST-03@v2, ST-08, BRANCH-SECRET-KEY-PATTERN-PROJECTION
 /// Contract: SecretKeyPatternKind projects HolderSeed, WrappingKey, IssuanceSecret to CustodyProtected, DecryptedCredential and PieceGroupKey to MemoryOnly, and generic secret tokens to (None, None).
 /// Arrange: all eleven SecretKeyPatternKind variants.
 /// Act: evaluate (secret_material_kind(), custody_class()) for each variant.
@@ -314,7 +314,7 @@ fn secret_key_pattern_projects_material_kind_and_custody_class() {
     }
 } // secret_key_pattern_projects_material_kind_and_custody_class
 
-/// Covers: ST-01, ST-03, ST-08, XA-01, FF-04, LC-03, LC-11, S40, X31, X33, XA-11, BRANCH-KEY-CLASSIFY-CEILING-EXCEEDED, BRANCH-KEY-CLASSIFY-FORBIDDEN-SETTING, BRANCH-KEY-CLASSIFY-PROTOCOL-FIXED, BRANCH-KEY-CLASSIFY-SECRET-PATTERN, BRANCH-KEY-CLASSIFY-DECLARED-SETTING, BRANCH-KEY-CLASSIFY-UNKNOWN, BRANCH-KEY-CLASSIFY-TARGET-KIND-PROJECTION
+/// Covers: ST-01, ST-03@v2, ST-08, XA-01, FF-04, LC-03, LC-11, S40, X31, X33, XA-11, BRANCH-KEY-CLASSIFY-CEILING-EXCEEDED, BRANCH-KEY-CLASSIFY-FORBIDDEN-SETTING, BRANCH-KEY-CLASSIFY-PROTOCOL-FIXED, BRANCH-KEY-CLASSIFY-SECRET-PATTERN, BRANCH-KEY-CLASSIFY-DECLARED-SETTING, BRANCH-KEY-CLASSIFY-UNKNOWN, BRANCH-KEY-CLASSIFY-TARGET-KIND-PROJECTION
 /// Contract: SettingsAdmissionKeyClassification::classify checks key byte ceiling first, then classifies every forbidden setting, protocol-fixed field, SecretMaterialKind/SecretKeyPatternKind token, declared setting, and unknown/empty key, with bijective target_kind projection.
 /// Arrange: oversized key, all 14 ForbiddenSettingKind names, all 7 ProtocolFixedFieldKind names, all 16 SecretMaterialKind names, all 11 SecretKeyPatternKind names plus compound secret keys, all 70 SettingIdentifier names, and empty/unknown keys.
 /// Act: classify every key via SettingsAdmissionKeyClassification::classify and call target_kind().

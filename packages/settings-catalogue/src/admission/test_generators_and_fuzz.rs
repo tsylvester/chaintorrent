@@ -18,7 +18,7 @@ use super::{
 const SEEDED_PROPTEST_CASES: u32 = 24;
 const FIXED_TEST_SEED: [u8; 32] = [0x4D_u8; 32];
 
-/// Covers: ST-01, ST-02, ST-03, ST-08, XA-01, XA-02, BRANCH-ADMIT-SUCCESS, BRANCH-ADMIT-RAW-BYTES-CEILING-OR-PARSE-REFUSED, BRANCH-ADMIT-FORBIDDEN-SETTING-REFUSED, BRANCH-ADMIT-PROTOCOL-FIXED-OVERRIDE-REFUSED, BRANCH-STORE-ROOT-PATH-INVALID-SYNTAX-OR-TRAVERSAL, BRANCH-STORE-ROOT-SET-COINCIDING-PAIR-REFUSED
+/// Covers: ST-01, ST-02, ST-03@v2, ST-08, XA-01, XA-02, BRANCH-ADMIT-SUCCESS@v2, BRANCH-ADMIT-RAW-BYTES-CEILING-OR-PARSE-REFUSED@v2, BRANCH-ADMIT-FORBIDDEN-SETTING-REFUSED@v2, BRANCH-ADMIT-PROTOCOL-FIXED-OVERRIDE-REFUSED@v2, BRANCH-STORE-ROOT-PATH-INVALID-SYNTAX-OR-TRAVERSAL, BRANCH-STORE-ROOT-SET-COINCIDING-PAIR-REFUSED
 /// Contract: every seeded sample from arb_valid_settings_admission_bytes is admitted, every sample from the malformed key/path/coinciding-set/forbidden/boundary generators is refused fail-closed with zero panics, and every persisted regression fixture plus admission_fuzz_seed_corpus entry replays deterministically.
 /// Arrange: fixed ChaCha TestRunner over all six proptest generators, admission_fuzz_seed_corpus(), and persisted regression fixtures.
 /// Act: drive each generator and replay every corpus and regression input through classify, try_new, and admit_settings_mutation.

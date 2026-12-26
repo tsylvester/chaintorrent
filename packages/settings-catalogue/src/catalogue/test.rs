@@ -22,7 +22,6 @@ use storage_port::declaration::{
     SingleUseStorageCheckpointTicket, SingleUseStorageCheckpointTicketConstructorParams,
     StorageCheckpointForm, StorageRootIdentifier, StorageSchemaVersion, StorageTableId,
 };
-use telemetry_capture::capture::{ArmCaptureParams, CaptureGuard, arm};
 
 use crate::declaration::{SettingIdentifier, SettingsSurfaceIdentifier};
 use crate::error::{
@@ -44,13 +43,6 @@ pub(super) fn poll_ready<F: Future>(fut: F) -> F::Output {
         Poll::Ready(out) => out,
         Poll::Pending => panic!("in-memory settings-catalogue future must resolve immediately"),
     }
-}
-
-pub(super) fn arm_catalogue_telemetry() -> CaptureGuard {
-    arm(ArmCaptureParams {
-        targets: vec!["settings_catalogue::catalogue".to_owned()],
-        max_records: 64,
-    })
 }
 
 pub(super) fn default_presence_nonce_wrapper() -> SingleUseWrapper {

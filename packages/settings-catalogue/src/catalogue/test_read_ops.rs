@@ -23,7 +23,7 @@ use super::{
     execute_settings_catalogue,
 };
 
-// Covers: ST-01, ST-05, ST-06, ST-08, SI-19, SI-20, IC-04, RO-07, PCN-CACHE-ONLY-MODE, BRANCH-CATALOGUE-QUERY-SCHEMA-IDENTICAL
+// Covers: ST-01, ST-05, ST-06, ST-08, SI-19, SI-20, IC-04, RO-07, PCN-CACHE-ONLY-MODE, BRANCH-CATALOGUE-QUERY-SCHEMA-IDENTICAL@v2
 // Contract: QuerySchema returns identical schema metadata across Cli, Desktop, VscodeExtension, and Ipc with zero storage calls, all 70 declared settings, all 10 consent items including reserved unavailable AccountLink, all 6 ST-02 store roots, and deterministic category/exposure filtering.
 // Arrange: QuerySchema requests (unfiltered and filtered by category=Paths and exposure=InstallAndSettings) across all four surfaces.
 // Act: invoke execute_settings_catalogue across all four SettingsSurfaceIdentifier values.
@@ -102,7 +102,7 @@ fn query_schema_returns_identical_views_across_all_four_surfaces() {
     }));
 } // query_schema_returns_identical_views_across_all_four_surfaces
 
-// Covers: ST-01, ST-05, ST-06, ST-07, IC-04, RO-05, RO-07, PCN-CACHE-ONLY-MODE, BRANCH-CATALOGUE-READ-EFFECTIVE-SETTINGS-SUCCESS
+// Covers: ST-01, ST-05, ST-06, ST-07, IC-04, RO-05@v2, RO-07, PCN-CACHE-ONLY-MODE, BRANCH-CATALOGUE-READ-EFFECTIVE-SETTINGS-SUCCESS@v2
 // Contract: ReadEffectiveSettings merges persisted overrides over catalogue defaults, filters by optional filter_settings, computes accurate RO-07 bandwidth/idle-CPU and restart/store-root diagnostics, and returns identical views across all four surfaces.
 // Arrange: store with persisted SeedingUploadBandwidthLimit (1_048_576 B/s) and SeedingIdleCpuLimit (25%).
 // Act: call ReadEffectiveSettings unfiltered across all four surfaces and filtered to SeedingUploadBandwidthLimit.

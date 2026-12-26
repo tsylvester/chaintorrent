@@ -1,4 +1,4 @@
-//! Unit tests for `EncodedSettingsDocument::try_new`, secret-free scanning during encode, byte-ceiling enforcement, and telemetry capture in [`super`].
+//! Unit tests for `EncodedSettingsDocument::try_new`, secret-free scanning during encode, and byte-ceiling enforcement in [`super`].
 
 #![allow(clippy::expect_used)]
 
@@ -7,7 +7,6 @@ use std::collections::BTreeMap;
 use boundary_wrappers::secret_wrapper::{SecretCustodyClass, SecretMaterialKind};
 use platform_paths_port::declaration::{PathSyntaxKind, StoreRootKind};
 use serde_json::{Value, json};
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::admission::{
     AdmittedSettingsSnapshotOverrides, SettingValue, ValidatedStoreRootPath,
@@ -27,18 +26,14 @@ use super::{
     build_settings_document_byte_ceiling, build_settings_document_timestamp,
 };
 
-/// Covers: ST-03, ST-04, BRANCH-ENCODE-EMPTY-SNAPSHOT-REFUSED
-/// Contract: encoding an empty snapshot entries vector refuses fail-closed with EmptyDocument attributed to params.surface and emits a secret-free tracing refusal event.
-/// Arrange: valid metadata, ceiling, SettingsSurfaceIdentifier::Desktop, empty entries vector, and armed telemetry capture.
+/// Covers: ST-03@v2, ST-04@v2, BRANCH-ENCODE-EMPTY-SNAPSHOT-REFUSED@v2
+/// Contract: encoding an empty snapshot entries vector refuses fail-closed with EmptyDocument attributed to params.surface.
+/// Arrange: valid metadata, ceiling, SettingsSurfaceIdentifier::Desktop, and empty entries vector.
 /// Act: invoke encode_entries_json with empty entries.
-/// Assert: returns exact whole EmptyDocument SettingsCatalogueError attributed to Desktop and captures the warning refusal event inside the encode span.
+/// Assert: returns exact whole EmptyDocument SettingsCatalogueError attributed to Desktop.
 #[test]
-fn encode_refuses_empty_snapshot_with_surface_attribution_and_telemetry() {
+fn encode_refuses_empty_snapshot_with_surface_attribution() {
     // Arrange
-    let guard = arm(ArmCaptureParams {
-        targets: vec!["settings_catalogue::document_codec".to_owned()],
-        max_records: 16,
-    });
     let timestamp = build_settings_document_timestamp(Default::default());
     let ceiling = build_settings_document_byte_ceiling(Default::default());
 
@@ -52,7 +47,6 @@ fn encode_refuses_empty_snapshot_with_surface_attribution_and_telemetry() {
         Vec::new(),
     )
     .expect_err("empty entries must be refused");
-    let captured = guard.finish();
 
     // Assert
     assert_eq!(
@@ -69,26 +63,13 @@ fn encode_refuses_empty_snapshot_with_surface_attribution_and_telemetry() {
             false,
         )
     );
-    assert_eq!(captured.spans.len(), 1);
-    assert_eq!(captured.spans[0].name, "encode_settings_document");
-    assert_eq!(captured.events.len(), 1);
-    assert_eq!(captured.events[0].level, tracing::Level::WARN);
-    assert_eq!(
-        captured.events[0].parent_span_id,
-        Some(captured.spans[0].id)
-    );
-    assert_eq!(
-        captured.events[0].field("refusal_kind"),
-        Some("document_parse_failure")
-    );
-    assert_eq!(captured.events[0].field("surface"), Some("desktop"));
-} // encode_refuses_empty_snapshot_with_surface_attribution_and_telemetry
+} // encode_refuses_empty_snapshot_with_surface_attribution
 
-/// Covers: ST-04, ST-08, BRANCH-ENCODE-SECRET-SCAN-OR-SERIALIZE-REFUSED
-/// Contract: EncodedSettingsDocument::try_new and the bounded iterative scanner refuse PEM private-key markers, HTTP(S) authority '@' credentials, and secret object keys with SecretMaterialRefused, and refuse JSON depth > 16 or node count > 16_384 with SerializationFailed, emitting secret-free tracing refusal events.
+/// Covers: ST-04@v2, ST-08, BRANCH-ENCODE-SECRET-SCAN-OR-SERIALIZE-REFUSED@v2
+/// Contract: EncodedSettingsDocument::try_new and the bounded iterative scanner refuse PEM private-key markers, HTTP(S) authority '@' credentials, and secret object keys with SecretMaterialRefused, and refuse JSON depth > 16 or node count > 16_384 with SerializationFailed.
 /// Arrange: admitted snapshots carrying PEM marker and HTTP(S) '@' credential in store-root paths, plus internal entry payloads carrying secret object keys, depth 18 nesting, and > 16_384 nodes.
-/// Act: invoke EncodedSettingsDocument::try_new and encode_entries_json under telemetry capture.
-/// Assert: exact whole SecretMaterialRefused and SerializationFailed errors attributed to params.surface with zero raw secret strings in captured telemetry.
+/// Act: invoke EncodedSettingsDocument::try_new and encode_entries_json.
+/// Assert: exact whole SecretMaterialRefused and SerializationFailed errors attributed to params.surface with zero raw secret strings in error text.
 #[test]
 fn encode_refuses_embedded_secrets_and_depth_or_node_budget_overflow() {
     // Arrange: PEM private-key marker inside an admitted store-root path
@@ -106,11 +87,6 @@ fn encode_refuses_embedded_secrets_and_depth_or_node_budget_overflow() {
     );
     let pem_snapshot = build_admitted_settings_snapshot(AdmittedSettingsSnapshotOverrides {
         entries: Some(pem_entries),
-    });
-
-    let guard = arm(ArmCaptureParams {
-        targets: vec!["settings_catalogue::document_codec".to_owned()],
-        max_records: 32,
     });
 
     // Act: PEM marker via public EncodedSettingsDocument::try_new
@@ -190,8 +166,6 @@ fn encode_refuses_embedded_secrets_and_depth_or_node_budget_overflow() {
     )
     .expect_err("node count overflow must be refused");
 
-    let captured = guard.finish();
-
     // Assert
     assert_eq!(
         pem_err,
@@ -251,21 +225,19 @@ fn encode_refuses_embedded_secrets_and_depth_or_node_budget_overflow() {
     );
     assert_eq!(node_err, depth_err);
 
-    assert_eq!(captured.events.len(), 5);
-    for event in &captured.events {
-        assert_eq!(event.level, tracing::Level::WARN);
-        let debug_event = format!("{event:?}");
-        assert!(!debug_event.contains("topsecret"));
-        assert!(!debug_event.contains(pem_marker));
-        assert!(!debug_event.contains("deadbeef"));
+    for err in [&pem_err, &url_err, &secret_key_err] {
+        let rendered = err.to_string();
+        assert!(!rendered.contains("topsecret"));
+        assert!(!rendered.contains(pem_marker));
+        assert!(!rendered.contains("deadbeef"));
     }
 } // encode_refuses_embedded_secrets_and_depth_or_node_budget_overflow
 
-/// Covers: ST-03, ST-04, XA-01, BRANCH-ENCODE-CEILING-EXCEEDED
-/// Contract: EncodedSettingsDocument::try_new refuses serialized JSON exceeding params.max_document_bytes with DocumentCeilingExceeded carrying exact actual_bytes and max_bytes and emits a secret-free tracing refusal event.
-/// Arrange: full multi-category representative snapshot paired with Minimum256B ceiling and armed telemetry capture.
+/// Covers: ST-03@v2, ST-04@v2, XA-01, BRANCH-ENCODE-CEILING-EXCEEDED@v2
+/// Contract: EncodedSettingsDocument::try_new refuses serialized JSON exceeding params.max_document_bytes with DocumentCeilingExceeded carrying exact actual_bytes and max_bytes.
+/// Arrange: full multi-category representative snapshot paired with Minimum256B ceiling.
 /// Act: invoke EncodedSettingsDocument::try_new.
-/// Assert: returns DocumentCeilingExceeded with max_bytes == 256 and actual_bytes > 256 attributed to Desktop, and captures warning event carrying ceiling metadata.
+/// Assert: returns DocumentCeilingExceeded with max_bytes == 256 and actual_bytes > 256 attributed to Desktop.
 #[test]
 fn encode_refuses_document_exceeding_configured_ceiling() {
     // Arrange
@@ -280,11 +252,6 @@ fn encode_refuses_document_exceeding_configured_ceiling() {
     let expected_actual_bytes = full_encoded.as_bytes().len();
     assert!(expected_actual_bytes > usize::try_from(ceiling.max_bytes()).expect("fits"));
 
-    let guard = arm(ArmCaptureParams {
-        targets: vec!["settings_catalogue::document_codec".to_owned()],
-        max_records: 16,
-    });
-
     // Act
     let err = EncodedSettingsDocument::try_new(build_encoded_settings_document_constructor_params(
         EncodedSettingsDocumentConstructorParamsOverrides {
@@ -294,7 +261,6 @@ fn encode_refuses_document_exceeding_configured_ceiling() {
         },
     ))
     .expect_err("snapshot exceeding 256 B ceiling must be refused");
-    let captured = guard.finish();
 
     // Assert
     assert_eq!(
@@ -311,26 +277,15 @@ fn encode_refuses_document_exceeding_configured_ceiling() {
             false,
         )
     );
-    assert_eq!(captured.events.len(), 1);
-    assert_eq!(captured.events[0].level, tracing::Level::WARN);
-    assert_eq!(
-        captured.events[0].field("refusal_kind"),
-        Some("document_ceiling_exceeded")
-    );
-    assert_eq!(
-        captured.events[0].field("byte_length"),
-        Some(expected_actual_bytes.to_string().as_str())
-    );
-    assert_eq!(captured.events[0].field("max_bytes"), Some("256"));
 } // encode_refuses_document_exceeding_configured_ceiling
 
-/// Covers: ST-04, IC-04, XA-01, BRANCH-ENCODE-SUCCESS
-/// Contract: EncodedSettingsDocument::try_new produces deterministic canonical secret-free V1 JSON with ascending SettingIdentifier keys rendered via name(), exposes metadata/ceiling/count/str/bytes/consuming accessors, and emits a secret-free info tracing event.
-/// Arrange: valid multi-category snapshot, Backup document kind, Standard64KiB ceiling, and armed telemetry capture.
-/// Act: encode twice to verify determinism, parse output keys, call every accessor, and check captured telemetry.
-/// Assert: both encodings match byte-for-byte, keys appear in strictly ascending SettingIdentifier order, accessors agree, and info event carries schema_version, document_kind, surface, entry_count, and byte_length.
+/// Covers: ST-04@v2, IC-04, XA-01, BRANCH-ENCODE-SUCCESS@v2
+/// Contract: EncodedSettingsDocument::try_new produces deterministic canonical secret-free V1 JSON with ascending SettingIdentifier keys rendered via name() and exposes metadata/ceiling/count/str/bytes/consuming accessors.
+/// Arrange: valid multi-category snapshot, Backup document kind, and Standard64KiB ceiling.
+/// Act: encode twice to verify determinism, parse output keys, and call every accessor.
+/// Assert: both encodings match byte-for-byte, keys appear in strictly ascending SettingIdentifier order, and accessors agree.
 #[test]
-fn encode_succeeds_deterministically_with_ascending_keys_and_telemetry() {
+fn encode_succeeds_deterministically_with_ascending_keys() {
     // Arrange
     let params = build_encoded_settings_document_constructor_params(
         EncodedSettingsDocumentConstructorParamsOverrides {
@@ -351,16 +306,10 @@ fn encode_succeeds_deterministically_with_ascending_keys_and_telemetry() {
         .map(|id| id.name())
         .collect();
 
-    let guard = arm(ArmCaptureParams {
-        targets: vec!["settings_catalogue::document_codec".to_owned()],
-        max_records: 16,
-    });
-
     // Act
     let first =
         EncodedSettingsDocument::try_new(params.clone()).expect("first encode must succeed");
     let second = EncodedSettingsDocument::try_new(params).expect("second encode must succeed");
-    let captured = guard.finish();
 
     let parsed: Value =
         serde_json::from_str(first.as_str()).expect("encoded document must be valid JSON");
@@ -386,23 +335,4 @@ fn encode_succeeds_deterministically_with_ascending_keys_and_telemetry() {
     assert_eq!(parsed["document_kind"].as_str(), Some("backup"));
     assert_eq!(first.into_json_string(), cloned_str);
     assert_eq!(second.into_bytes(), cloned_bytes);
-
-    assert_eq!(captured.spans.len(), 2);
-    assert_eq!(captured.events.len(), 2);
-    assert_eq!(captured.events[0].level, tracing::Level::INFO);
-    assert_eq!(
-        captured.events[0].field("message"),
-        Some("settings_document_encoded")
-    );
-    assert_eq!(captured.events[0].field("schema_version"), Some("v1"));
-    assert_eq!(captured.events[0].field("document_kind"), Some("backup"));
-    assert_eq!(captured.events[0].field("surface"), Some("cli"));
-    assert_eq!(
-        captured.events[0].field("entry_count"),
-        Some(expected_keys.len().to_string().as_str())
-    );
-    assert_eq!(
-        captured.events[0].field("byte_length"),
-        Some(cloned_bytes.len().to_string().as_str())
-    );
-} // encode_succeeds_deterministically_with_ascending_keys_and_telemetry
+} // encode_succeeds_deterministically_with_ascending_keys

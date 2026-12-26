@@ -48,8 +48,8 @@ use crate::error::{
 
 use super::mock_deps::build_settings_storage_declaration;
 use super::test::{
-    arm_catalogue_telemetry, assert_default_nonce_recovered, default_presence_nonce_wrapper,
-    expected_catalogue_local_error, params_with_presence, poll_ready, step_idempotency_key,
+    assert_default_nonce_recovered, default_presence_nonce_wrapper, expected_catalogue_local_error,
+    params_with_presence, poll_ready, step_idempotency_key,
 };
 use super::{
     SETTINGS_CATALOGUE_FINGERPRINT_CUSTOMIZATION, SETTINGS_CATALOGUE_FINGERPRINT_KEY,
@@ -132,10 +132,10 @@ fn seed_raw_settings_row(
     .expect("raw row seed must commit");
 }
 
-// Covers: ST-03, IC-04, RO-05, BRANCH-CATALOGUE-STORAGE-ERROR-PROPAGATED
+// Covers: ST-03@v2, IC-04, RO-05@v2, BRANCH-CATALOGUE-STORAGE-ERROR-PROPAGATED@v2
 // Contract: storage-port failures propagate unchanged inside SettingsCatalogueErrorCause::Storage preserving opaque StorageSubstituteMemberError downcasting, Error::source chain, table_id context, and pre-custody single-use recovery.
 // Arrange: InMemoryStoragePort configured in OuterEdgePreCustodyFailure(PreEffectFailure, StoreUnavailable).
-// Act: invoke ReadEffectiveSettings and UpdateSetting (with presence nonce) under armed telemetry capture.
+// Act: invoke ReadEffectiveSettings and UpdateSetting (with presence nonce).
 // Assert: both return whole expected StorageFailure SettingsCatalogueError whose downcast_storage_member_source::<StorageSubstituteMemberError>() returns OuterEdgePreCustody(StoreUnavailable), Error::source() is Some, table_id is Some(Settings), and UpdateSetting recovers the presence nonce intact.
 #[test]
 fn storage_port_errors_propagate_opaque_member_source_and_pre_custody_recovery() {
@@ -263,7 +263,6 @@ fn storage_port_errors_propagate_opaque_member_source_and_pre_custody_recovery()
                 ),
             ),
         });
-    let guard = arm_catalogue_telemetry();
 
     // Act
     let read_err = poll_ready(execute_settings_catalogue(
@@ -280,7 +279,6 @@ fn storage_port_errors_propagate_opaque_member_source_and_pre_custody_recovery()
         SettingsCataloguePayload::UpdateSetting(build_update_setting_request(Default::default())),
     ))
     .expect_err("faulted storage write must fail");
-    let captured = guard.finish();
 
     // Assert
     assert_eq!(read_err, expected_read_err);
@@ -302,18 +300,9 @@ fn storage_port_errors_propagate_opaque_member_source_and_pre_custody_recovery()
         );
     }
     assert_default_nonce_recovered(write_err);
-    assert_eq!(
-        captured
-            .events
-            .iter()
-            .filter(|e| e.field("outcome") == Some("err")
-                && e.field("storage_disposition") == Some("pre_effect_failure"))
-            .count(),
-        2
-    );
 } // storage_port_errors_propagate_opaque_member_source_and_pre_custody_recovery
 
-// Covers: ST-03, ST-04, ST-08, BRANCH-CATALOGUE-STORED-ROW-CORRUPT-OR-FORBIDDEN-REFUSED
+// Covers: ST-03@v2, ST-04, ST-08, BRANCH-CATALOGUE-STORED-ROW-CORRUPT-OR-FORBIDDEN-REFUSED@v2
 // Contract: corrupt JSON, secret-bearing strings, or corrupt backup manifests in StorageTableId::Settings refuse fail-closed without echoing raw stored bytes or silently overwriting backups.
 // Arrange: ActiveSettingEntry keys seeded with malformed JSON and a secret-bearing PEM payload, plus a BackupManifest key seeded with corrupt JSON ahead of UpdateSetting.
 // Act: invoke ReadEffectiveSettings on the first two stores and UpdateSetting on the corrupt-manifest store.

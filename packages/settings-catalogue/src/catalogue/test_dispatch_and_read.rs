@@ -17,21 +17,20 @@ use crate::error::{
 };
 
 use super::test::{
-    arm_catalogue_telemetry, assert_default_nonce_recovered, default_presence_nonce_wrapper,
-    expected_catalogue_local_error, poll_ready,
+    assert_default_nonce_recovered, default_presence_nonce_wrapper, expected_catalogue_local_error,
+    poll_ready,
 };
 use super::{
-    SETTINGS_CATALOGUE_SPAN_NAME, SettingsCatalogueParamsOverrides, SettingsCataloguePayload,
-    build_query_schema_request, build_read_effective_settings_request,
-    build_settings_catalogue_deps, build_settings_catalogue_params, build_update_setting_request,
-    execute_settings_catalogue,
+    SettingsCatalogueParamsOverrides, SettingsCataloguePayload, build_query_schema_request,
+    build_read_effective_settings_request, build_settings_catalogue_deps,
+    build_settings_catalogue_params, build_update_setting_request, execute_settings_catalogue,
 };
 
-// Covers: ST-03, BRANCH-CATALOGUE-INVALID-CLOCK-TIMESTAMP-REFUSED
-// Contract: execute_settings_catalogue refuses Monotonic clock products and regressed WallClock timestamps ahead of any storage call, emits a secret-free tracing refusal event inside SETTINGS_CATALOGUE_SPAN_NAME, and recovers any handed presence_proof by move.
+// Covers: ST-03@v2, XA-10@v3, BRANCH-CATALOGUE-INVALID-CLOCK-TIMESTAMP-REFUSED@v2
+// Contract: execute_settings_catalogue refuses Monotonic clock products and regressed WallClock timestamps ahead of any storage call and recovers any handed presence_proof by move.
 // Arrange: a Monotonic ClockTimestampProduct and a WallClock timestamp preceding idempotency_key.issued_at_unix_millis(), both carrying a PresenceConfirmationNonce.
-// Act: invoke execute_settings_catalogue under armed telemetry capture.
-// Assert: both return whole DocumentParseFailure(UnexpectedFieldType) SettingsCatalogueError, preserve the presence nonce intact, and record the span and refusal event.
+// Act: invoke execute_settings_catalogue for both invalid timestamps.
+// Assert: both return whole DocumentParseFailure(UnexpectedFieldType) SettingsCatalogueError and preserve the presence nonce intact.
 #[test]
 fn invalid_or_regressed_clock_timestamp_refused_preserving_single_use_proof() {
     // Arrange
@@ -52,7 +51,6 @@ fn invalid_or_regressed_clock_timestamp_refused_preserving_single_use_proof() {
         })
         .expect("regressed wall clock"),
     ];
-    let guard = arm_catalogue_telemetry();
 
     // Act & Assert
     for ts in bad_timestamps {
@@ -91,27 +89,9 @@ fn invalid_or_regressed_clock_timestamp_refused_preserving_single_use_proof() {
         );
         assert_default_nonce_recovered(err);
     }
-    let captured = guard.finish();
-    assert_eq!(
-        captured
-            .spans
-            .iter()
-            .filter(|s| s.name == SETTINGS_CATALOGUE_SPAN_NAME)
-            .count(),
-        2
-    );
-    assert_eq!(
-        captured
-            .events
-            .iter()
-            .filter(|e| e.field("outcome") == Some("err")
-                && e.field("refusal_kind") == Some("document_parse_failure"))
-            .count(),
-        2
-    );
 } // invalid_or_regressed_clock_timestamp_refused_preserving_single_use_proof
 
-// Covers: ST-03, BRANCH-CATALOGUE-READ-ONLY-UNEXPECTED-SINGLE-USE-PROOF-REFUSED
+// Covers: ST-03@v2, BRANCH-CATALOGUE-READ-ONLY-UNEXPECTED-SINGLE-USE-PROOF-REFUSED@v2
 // Contract: read-only operations refuse carrying any move-only single-use proof fail-closed and return it intact by move.
 // Arrange: QuerySchema, ReadEffectiveSettings, ExportSettings, and ReadConsentTrace payloads with a PresenceConfirmationNonce.
 // Act: invoke execute_settings_catalogue for each read-only payload.
@@ -167,7 +147,7 @@ fn read_only_operations_refuse_unexpected_single_use_proof_without_dropping_it()
     }
 } // read_only_operations_refuse_unexpected_single_use_proof_without_dropping_it
 
-// Covers: ST-03, ST-05, BRANCH-CATALOGUE-CONTROL-PRINCIPAL-REQUIRED-REFUSED
+// Covers: ST-03@v2, ST-05, BRANCH-CATALOGUE-CONTROL-PRINCIPAL-REQUIRED-REFUSED@v2
 // Contract: execute_settings_catalogue refuses AnyLocalCaller, missing principal, and PrincipalIdFormDescriptor mismatch ahead of storage calls while recovering any single-use proof by move.
 // Arrange: AnyLocalCaller, ControlPrincipal with None principal, and EvmBytes20 principal_id_form with a ProtocolBytes64 PrincipalId.
 // Act: invoke execute_settings_catalogue for each unauthenticated caller configuration.

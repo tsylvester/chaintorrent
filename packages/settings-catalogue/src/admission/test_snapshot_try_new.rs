@@ -92,7 +92,7 @@ fn try_single_entry_snapshot(
     try_snapshot_with_entries(entries, policy_context, surface)
 }
 
-/// Covers: ST-01, ST-02, ST-03, ST-08, SI-19, SI-20, PCN-CACHE-ONLY-MODE, BRANCH-ADMITTED-SNAPSHOT-TRY-NEW-REFUSED
+/// Covers: ST-01, ST-02, ST-03@v2, ST-08, SI-19, SI-20, PCN-CACHE-ONLY-MODE, BRANCH-ADMITTED-SNAPSHOT-TRY-NEW-REFUSED
 /// Contract: AdmittedSettingsSnapshot::try_new refuses empty snapshots, non-mutable settings (ConsentWebsiteAccountLink and PrivacyFirstRunDisclosureReplay), value-domain mismatches, empty required member sets, looser local settlement tiers, coinciding or syntax-mismatched ST-02 store roots, incompatible composition policies, and PCN-CACHE-ONLY-MODE conflicts fail-closed, attributing every refusal to params.surface and params.policy_context correlation metadata.
 /// Arrange: AdmittedSettingsSnapshotConstructorParams cases triggering every pure snapshot invariant refusal with surface Desktop and explicit StageIdempotencyKey + FencingToken correlation metadata.
 /// Act: call AdmittedSettingsSnapshot::try_new on each invalid snapshot.
@@ -427,7 +427,7 @@ fn admitted_snapshot_try_new_refuses_every_invariant_violation_with_attributed_c
     }
 } // admitted_snapshot_try_new_refuses_every_invariant_violation_with_attributed_context
 
-/// Covers: ST-01, ST-02, ST-03, SI-20, PCN-CACHE-ONLY-MODE, BRANCH-ADMITTED-SNAPSHOT-TRY-NEW-VALID
+/// Covers: ST-01, ST-02, ST-03@v2, SI-20, PCN-CACHE-ONLY-MODE, BRANCH-ADMITTED-SNAPSHOT-TRY-NEW-VALID
 /// Contract: AdmittedSettingsSnapshot::try_new admits non-empty valid persisted snapshots without requiring XA-02 mutation local-presence or RootDeviceOnly mutator authority, including representative multi-category snapshots, RootDeviceOnly settings read on a DeviceRole::Reader context, and atomic multi-root swaps.
 /// Arrange: default representative constructor params, a Reader policy context with RootDeviceOnly IdentityDevicePairingAction, and an atomic Config/Temporary store-root swap.
 /// Act: invoke AdmittedSettingsSnapshot::try_new on all three valid snapshots.

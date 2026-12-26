@@ -25,7 +25,7 @@ use super::{
     build_settings_admission_policy_context, build_validated_device_pairing_policy,
 };
 
-/// Covers: ST-03, XA-02, BRANCH-ADMIT-CONTROL-PRINCIPAL-REQUIRED, BRANCH-ADMIT-LOCAL-PRESENCE-REQUIRED, BRANCH-ADMIT-ROOT-DEVICE-ONLY-REFUSED
+/// Covers: ST-03@v2, XA-02, BRANCH-ADMIT-CONTROL-PRINCIPAL-REQUIRED@v2, BRANCH-ADMIT-LOCAL-PRESENCE-REQUIRED@v2, BRANCH-ADMIT-ROOT-DEVICE-ONLY-REFUSED@v2
 /// Contract: admit_settings_mutation refuses AnyLocalCaller or missing principal with ControlPrincipalRequired, refuses presence-required updates and FullSnapshot lacking daemon presence confirmation with LocalPresenceRequired, and refuses RootDeviceOnly settings on Reader devices with RootDeviceOnlySetting.
 /// Arrange: AnyLocalCaller, ControlPrincipal without presence nonce targeting a presence-required setting and a FullSnapshot, and a Reader policy context targeting IdentityDevicePairingAction.
 /// Act: invoke admit_settings_mutation across all three authority/exposure cases.

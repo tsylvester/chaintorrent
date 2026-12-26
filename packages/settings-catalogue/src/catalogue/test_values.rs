@@ -26,7 +26,7 @@ use super::{
     ValidatedConsentTraceEventIdParams, ValidatedSettingsBackupIdParams,
 };
 
-// Covers: ST-03, ST-04, ST-05, SI-19, SI-20, IC-04, BRANCH-BACKUP-ID-ZERO-REFUSED, BRANCH-BACKUP-ID-VALID-NEXT-AND-KEYS, BRANCH-CONSENT-EVENT-ID-ZERO-SEQUENCE-REFUSED, BRANCH-CONSENT-EVENT-ID-VALID-AND-STORAGE-KEY
+// Covers: ST-03@v2, ST-04, ST-05, SI-19, SI-20, IC-04, BRANCH-BACKUP-ID-ZERO-REFUSED, BRANCH-BACKUP-ID-VALID-NEXT-AND-KEYS, BRANCH-CONSENT-EVENT-ID-ZERO-SEQUENCE-REFUSED, BRANCH-CONSENT-EVENT-ID-VALID-AND-STORAGE-KEY
 // Contract: SettingsBackupId and ConsentTraceEventId refuse zero values, admit non-zero values, handle u64::MAX checked_next overflow as None, and encode disjoint chronological Bytes64Key storage keys.
 // Arrange: 0, 1, u64::MAX backup ids and 0, 1, 2 consent event sequences with two distinct timestamps.
 // Act: construct via try_new and infallible constructors, call checked_next(), encode storage keys, and format Display.
@@ -122,7 +122,7 @@ fn backup_and_consent_event_ids_validate_and_encode_sorted_storage_keys() {
     assert!(k1 < k2);
 } // backup_and_consent_event_ids_validate_and_encode_sorted_storage_keys
 
-// Covers: ST-03, ST-05, SI-19, SI-20, PCN-CACHE-ONLY-MODE, BRANCH-CONSENT-TRACE-INPUT-RESERVED-ACCOUNT-LINK-ACTED-REFUSED, BRANCH-CONSENT-TRACE-INPUT-COHERENCE-REFUSED, BRANCH-CONSENT-TRACE-INPUT-VALID
+// Covers: ST-03@v2, ST-05, SI-19, SI-20, PCN-CACHE-ONLY-MODE, BRANCH-CONSENT-TRACE-INPUT-RESERVED-ACCOUNT-LINK-ACTED-REFUSED, BRANCH-CONSENT-TRACE-INPUT-COHERENCE-REFUSED, BRANCH-CONSENT-TRACE-INPUT-VALID
 // Contract: ConsentTraceInput::try_new refuses acted AccountLink, refuses setting/scope/value-domain mismatches and values on unlinked consent items, and admits valid linked and unlinked consent inputs.
 // Arrange: acted AccountLink, shown-not-acted AccountLink, unlinked CustodyUserPresence with and without value, mismatched linked setting, mismatched scope, mismatched value domain, and valid CacheOnlyMode consent.
 // Act: invoke ConsentTraceInput::try_new across all cases.

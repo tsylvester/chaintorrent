@@ -24,7 +24,7 @@ pub struct ValidatedStoreRootPathConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: ST-02, ST-03, BRANCH-STORE-ROOT-PATH-VALID-NORMALIZED, BRANCH-STORE-ROOT-PATH-INVALID-SYNTAX-OR-TRAVERSAL
+/// // Covers: ST-02, ST-03@v2, BRANCH-STORE-ROOT-PATH-VALID-NORMALIZED, BRANCH-STORE-ROOT-PATH-INVALID-SYNTAX-OR-TRAVERSAL
 /// // Contract: ValidatedStoreRootPath admits valid absolute paths with canonical normalized_key and refuses traversal segments.
 /// // Arrange: a valid POSIX path "/var/chaintorrent//cas/" and a traversal path "/var/chaintorrent/../cas".
 /// // Act: call ValidatedStoreRootPath::try_new on both candidates.

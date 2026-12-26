@@ -43,7 +43,7 @@ fn expected_store_root_path_err(root: StoreRootKind) -> SettingsCatalogueError {
     })
 }
 
-/// Covers: ST-02, ST-03, XA-01, BRANCH-STORE-ROOT-PATH-LENGTH-OUT-OF-BOUNDS
+/// Covers: ST-02, ST-03@v2, XA-01, BRANCH-STORE-ROOT-PATH-LENGTH-OUT-OF-BOUNDS
 /// Contract: ValidatedStoreRootPath::try_new refuses empty paths and paths exceeding MAX_STORE_ROOT_PATH_BYTES with InvalidStoreRootPath attributed to the root's SettingIdentifier.
 /// Arrange: empty raw_path and 4097-byte raw_path targeting StoreRootKind::PlaintextCas.
 /// Act: invoke ValidatedStoreRootPath::try_new on both candidates.
@@ -71,7 +71,7 @@ fn store_root_path_refuses_empty_and_over_ceiling_lengths() {
     }
 } // store_root_path_refuses_empty_and_over_ceiling_lengths
 
-/// Covers: ST-02, ST-03, BRANCH-STORE-ROOT-PATH-INVALID-SYNTAX-OR-TRAVERSAL, BRANCH-STORE-ROOT-PATH-VALID-NORMALIZED
+/// Covers: ST-02, ST-03@v2, BRANCH-STORE-ROOT-PATH-INVALID-SYNTAX-OR-TRAVERSAL, BRANCH-STORE-ROOT-PATH-VALID-NORMALIZED
 /// Contract: ValidatedStoreRootPath::try_new refuses control bytes, whitespace padding, traversal segments, bare filesystem roots, and syntax mismatches, while admitting short and long absolute POSIX/Windows/UNC paths with canonical normalized keys.
 /// Arrange: table of invalid POSIX/Windows path candidates and valid POSIX, Windows drive, and Windows UNC candidates.
 /// Act: invoke ValidatedStoreRootPath::try_new across all invalid and valid cases.
@@ -160,7 +160,7 @@ fn store_root_path_enforces_syntax_traversal_and_canonical_normalization() {
     }
 } // store_root_path_enforces_syntax_traversal_and_canonical_normalization
 
-/// Covers: ST-02, ST-03, BRANCH-STORE-ROOT-SET-INCOMPLETE-OR-SYNTAX-MISMATCH, BRANCH-STORE-ROOT-SET-COINCIDING-PAIR-REFUSED, BRANCH-STORE-ROOT-SET-VALID-DISTINCT
+/// Covers: ST-02, ST-03@v2, BRANCH-STORE-ROOT-SET-INCOMPLETE-OR-SYNTAX-MISMATCH, BRANCH-STORE-ROOT-SET-COINCIDING-PAIR-REFUSED, BRANCH-STORE-ROOT-SET-VALID-DISTINCT
 /// Contract: ValidatedStoreRootSet refuses missing roots, mixed path_syntax, and normalized coinciding pairs in ascending DistinctStoreRootPair order, while admitting six distinct roots and supporting total get/path_for_setting/with_updated_root.
 /// Arrange: an incomplete 5-root map, a syntax-mismatched root, a case-folded Windows coinciding pair, and a valid six-root POSIX set.
 /// Act: invoke try_new, with_updated_root, path_syntax, get, and path_for_setting.

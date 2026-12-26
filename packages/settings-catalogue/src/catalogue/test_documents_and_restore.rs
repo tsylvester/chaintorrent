@@ -21,19 +21,19 @@ use crate::error::{
 };
 
 use super::test::{
-    arm_catalogue_telemetry, assert_default_nonce_recovered, assert_migration_ticket_recovered,
-    default_migration_ticket, default_presence_nonce_wrapper, expected_catalogue_local_error,
-    params_with_presence, poll_ready,
+    assert_default_nonce_recovered, assert_migration_ticket_recovered, default_migration_ticket,
+    default_presence_nonce_wrapper, expected_catalogue_local_error, params_with_presence,
+    poll_ready,
 };
 use super::{
-    ExportSettingsRequest, ImportSettingsRequestOverrides, SETTINGS_CATALOGUE_SPAN_NAME,
-    SettingsCatalogueOutcome, SettingsCatalogueParamsOverrides, SettingsCataloguePayload,
-    UpdateSettingRequestOverrides, build_export_settings_request, build_import_settings_request,
+    ExportSettingsRequest, ImportSettingsRequestOverrides, SettingsCatalogueOutcome,
+    SettingsCatalogueParamsOverrides, SettingsCataloguePayload, UpdateSettingRequestOverrides,
+    build_export_settings_request, build_import_settings_request,
     build_read_effective_settings_request, build_settings_catalogue_deps,
     build_settings_catalogue_params, build_update_setting_request, execute_settings_catalogue,
 };
 
-// Covers: ST-03, ST-04, ST-08, BRANCH-CATALOGUE-EXPORT-EMPTY-OR-ENCODE-REFUSED
+// Covers: ST-03@v2, ST-04, ST-08, BRANCH-CATALOGUE-EXPORT-EMPTY-OR-ENCODE-REFUSED@v2
 // Contract: ExportSettings refuses empty persisted storage and byte-ceiling overflows fail-closed with zero storage writes.
 // Arrange: empty store for empty-export check, then a multi-setting store exported under Minimum256B ceiling.
 // Act: invoke ExportSettings on empty store and under Minimum256B ceiling.
@@ -155,7 +155,7 @@ fn export_settings_refuses_empty_store_and_ceiling_exceeded() {
     );
 } // export_settings_refuses_empty_store_and_ceiling_exceeded
 
-// Covers: ST-04, ST-05, ST-08, IC-04, BRANCH-CATALOGUE-EXPORT-SUCCESS
+// Covers: ST-04, ST-05, ST-08, IC-04, BRANCH-CATALOGUE-EXPORT-SUCCESS@v2
 // Contract: ExportSettings emits an identical secret-free V1 Export JSON document across Cli, Desktop, VscodeExtension, and Ipc stamped with the validated ClockTimestampProduct timestamp.
 // Arrange: store with persisted UpstreamFallbackAllowed = false.
 // Act: invoke ExportSettings across all four surfaces with identical timestamp_product.
@@ -213,7 +213,7 @@ fn export_settings_produces_identical_secret_free_v1_json_across_surfaces() {
     assert!(docs[0].as_str().contains("upstream_fallback_allowed"));
 } // export_settings_produces_identical_secret_free_v1_json_across_surfaces
 
-// Covers: ST-03, ST-04, ST-05, ST-08, IC-04, BRANCH-CATALOGUE-IMPORT-PRESENCE-OR-DOCUMENT-CODEC-REFUSED
+// Covers: ST-03@v2, ST-04, ST-05, ST-08, IC-04, BRANCH-CATALOGUE-IMPORT-PRESENCE-OR-DOCUMENT-CODEC-REFUSED@v2
 // Contract: ImportSettings enforces ControlPrincipalWithLocalPresence and delegates pre-parse ceiling, secret-scan, version, and admission checks to import_document ahead of any storage call, preserving single-use proofs by move.
 // Arrange: ImportSettings lacking presence, ImportSettings with StoreRootMigrationTicket, and ImportSettings with secret-bearing JSON bytes.
 // Act: invoke execute_settings_catalogue for each invalid case.
@@ -336,10 +336,10 @@ fn import_settings_refuses_missing_presence_wrong_ticket_and_secret_payloads() {
     assert_default_nonce_recovered(err3);
 } // import_settings_refuses_missing_presence_wrong_ticket_and_secret_payloads
 
-// Covers: ST-03, ST-04, ST-05, ST-08, IC-04, BRANCH-CATALOGUE-IMPORT-BACKUP-APPLY-AND-TRACE-SUCCESS
-// Contract: ImportSettings persists a pre-apply backup when existing rows are present, upserts all admitted entries with is_user_override == true, appends an ImportSettings consent_trace row, and emits telemetry.
+// Covers: ST-03@v2, ST-04, ST-05, ST-08, IC-04, BRANCH-CATALOGUE-IMPORT-BACKUP-APPLY-AND-TRACE-SUCCESS@v2
+// Contract: ImportSettings persists a pre-apply backup when existing rows are present, upserts all admitted entries with is_user_override == true, and appends an ImportSettings consent_trace row.
 // Arrange: store with existing PinLiveProjectArtifacts = true, plus exported JSON containing UpstreamFallbackAllowed = false.
-// Act: export from source store, then import into target store under armed telemetry capture.
+// Act: export from source store, then import into target store.
 // Assert: target receipt reports pre_apply_backup_id Some(1), restored_from_backup_id None, applied_entry_count == 1, and effective settings hold both rows.
 #[test]
 fn import_settings_creates_pre_apply_backup_applies_entries_and_records_trace() {
@@ -387,7 +387,6 @@ fn import_settings_creates_pre_apply_backup_applies_entries_and_records_trace() 
         )),
     ))
     .expect("target pre-existing update");
-    let guard = arm_catalogue_telemetry();
 
     // Act
     let imported = poll_ready(execute_settings_catalogue(
@@ -404,7 +403,6 @@ fn import_settings_creates_pre_apply_backup_applies_entries_and_records_trace() 
         )),
     ))
     .expect("import must succeed");
-    let captured = guard.finish();
     let effective = poll_ready(execute_settings_catalogue(
         &target,
         build_settings_catalogue_params(Default::default()),
@@ -422,15 +420,6 @@ fn import_settings_creates_pre_apply_backup_applies_entries_and_records_trace() 
     assert_eq!(receipt.restored_from_backup_id, None);
     assert_eq!(receipt.applied_entry_count, 1);
     assert_eq!(receipt.removed_override_count, 0);
-    assert!(
-        captured
-            .spans
-            .iter()
-            .any(|s| s.name == SETTINGS_CATALOGUE_SPAN_NAME)
-    );
-    assert!(captured.events.iter().any(
-        |e| e.field("outcome") == Some("ok") && e.field("operation") == Some("import_settings")
-    ));
     let SettingsCatalogueOutcome::EffectiveSettings(view) = effective else {
         panic!("expected EffectiveSettings");
     };

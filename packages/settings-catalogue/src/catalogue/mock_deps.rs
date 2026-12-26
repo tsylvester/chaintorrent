@@ -1,20 +1,19 @@
 //! Reusable `test-support` four-slot dependency/parameter builders (`SettingsCatalogueDepsOverrides`,
 //! `build_settings_catalogue_deps`, `SettingsCatalogueParamsOverrides`, `build_settings_catalogue_params`)
-//! wiring stateful `InMemoryStoragePort` + `ClockPortSubstitute`/`call_clock`, and standalone function mock
+//! wiring stateful `InMemoryStoragePort` + `ClockPortSubstitute`/`read_clock`, and standalone function mock
 //! [`mock_execute_settings_catalogue`] for [`super`].
 
 #![allow(clippy::expect_used)]
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
-use std::task::{Context, Poll, Waker};
 
 use boundary_wrappers::idempotency_primitives::{
     ExecutionStageIdempotencyKey, ExecutionStageIdempotencyKeyConstructorParamsOverrides,
     FencingToken, build_execution_stage_idempotency_key,
 };
 use clock_port::call::{
-    CallClockDeps, CallClockParams, CallClockPayload, WiredClockMember, call_clock,
+    CallClockDeps, CallClockParams, CallClockPayload, WiredClockMember, read_clock,
 };
 use clock_port::declaration::{
     ClockAuthorityScope, ClockIdentifier, ClockRequestForm, ClockRequestProduct, ClockRequestView,
@@ -133,7 +132,7 @@ pub(super) fn build_settings_storage_declaration() -> StorageDeclaration {
     .expect("settings-catalogue six-root StorageDeclaration satisfies all declaration invariants")
 }
 
-/// Samples a real `WallClock` [`ClockTimestampProduct`] from [`clock_port::port_substitute::ClockPortSubstitute`] through [`call_clock`].
+/// Samples a real `WallClock` [`ClockTimestampProduct`] from [`clock_port::port_substitute::ClockPortSubstitute`] through synchronous no-deadline [`read_clock`].
 pub(super) fn sample_wall_clock_timestamp_via_substitute(
     wall_unix_millis: u64,
     idempotency_key: ExecutionStageIdempotencyKey,
@@ -157,7 +156,7 @@ pub(super) fn sample_wall_clock_timestamp_via_substitute(
         view: ClockRequestView::WallClockSample,
     })
     .expect("WallClockSample encodes infallibly");
-    let mut fut = call_clock(
+    read_clock(
         &call_deps,
         CallClockParams {
             identifier: ClockIdentifier::OsClock,
@@ -170,15 +169,8 @@ pub(super) fn sample_wall_clock_timestamp_via_substitute(
             idempotency_key: idempotency_key.into_stage_idempotency_key(),
             envelope: ClockInvocationEnvelope::Fresh(request),
         },
-    );
-    let mut cx = Context::from_waker(Waker::noop());
-    let ready = match fut.as_mut().poll(&mut cx) {
-        Poll::Ready(result) => Some(result),
-        Poll::Pending => None,
-    };
-    ready
-        .expect("ClockPortSubstitute future must resolve immediately")
-        .expect("ClockPortSubstitute WallClockSample must succeed")
+    )
+    .expect("ClockPortSubstitute WallClockSample must succeed")
 }
 
 /// Optional field overrides for [`build_settings_catalogue_deps`].
@@ -266,7 +258,7 @@ pub struct SettingsCatalogueParamsOverrides {
 }
 
 /// Builds valid move-only [`SettingsCatalogueParams`] sampling a `WallClock` [`ClockTimestampProduct`] through
-/// [`clock_port::port_substitute::ClockPortSubstitute`] and [`call_clock`] aligned with `idempotency_key` and `policy_context`.
+/// [`clock_port::port_substitute::ClockPortSubstitute`] and synchronous [`read_clock`] aligned with `idempotency_key` and `policy_context`.
 #[must_use]
 pub fn build_settings_catalogue_params(
     overrides: SettingsCatalogueParamsOverrides,

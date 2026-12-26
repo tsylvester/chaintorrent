@@ -25,16 +25,16 @@ use crate::error::{
 };
 
 use super::test::{
-    arm_catalogue_telemetry, assert_default_nonce_recovered, assert_migration_ticket_recovered,
-    default_migration_ticket, default_presence_nonce_wrapper, expected_catalogue_local_error,
-    params_with_presence, poll_ready, step_idempotency_key,
+    assert_default_nonce_recovered, assert_migration_ticket_recovered, default_migration_ticket,
+    default_presence_nonce_wrapper, expected_catalogue_local_error, params_with_presence,
+    poll_ready, step_idempotency_key,
 };
 use super::{
-    PrepareStoreRootMigrationPlanRequestOverrides, SETTINGS_CATALOGUE_SPAN_NAME,
-    SettingsCatalogueOutcome, SettingsCatalogueParams, SettingsCatalogueParamsOverrides,
-    SettingsCataloguePayload, build_prepare_store_root_migration_plan_request,
-    build_read_consent_trace_request, build_settings_catalogue_deps,
-    build_settings_catalogue_params, build_update_setting_request, execute_settings_catalogue,
+    PrepareStoreRootMigrationPlanRequestOverrides, SettingsCatalogueOutcome,
+    SettingsCatalogueParams, SettingsCatalogueParamsOverrides, SettingsCataloguePayload,
+    build_prepare_store_root_migration_plan_request, build_read_consent_trace_request,
+    build_settings_catalogue_deps, build_settings_catalogue_params, build_update_setting_request,
+    execute_settings_catalogue,
 };
 
 fn params_with_migration_ticket(
@@ -59,7 +59,7 @@ fn params_with_migration_ticket(
     })
 }
 
-// Covers: ST-02, ST-03, BRANCH-CATALOGUE-MIGRATION-NON-STORE-ROOT-OR-SAME-PATH-REFUSED
+// Covers: ST-02, ST-03@v2, BRANCH-CATALOGUE-MIGRATION-NON-STORE-ROOT-OR-SAME-PATH-REFUSED@v2
 // Contract: PrepareStoreRootMigrationPlan refuses non-store-root settings, identical target paths, all-zero checkpoint ids, and contradictory outer fencing tokens ahead of storage calls while recovering single-use proofs by move.
 // Arrange: requests targeting (a) UpstreamFallbackAllowed, (b) current PlaintextCasRoot path, (c) zero checkpoint_id_bytes64, and (d) mismatched outer fencing_token.
 // Act: invoke execute_settings_catalogue for each case.
@@ -230,7 +230,7 @@ fn migration_plan_refuses_non_store_root_same_path_zero_checkpoint_and_fencing_m
     assert_migration_ticket_recovered(err_fencing, StorageRootIdentifier::PlaintextCas);
 } // migration_plan_refuses_non_store_root_same_path_zero_checkpoint_and_fencing_mismatch
 
-// Covers: ST-02, ST-03, BRANCH-CATALOGUE-MIGRATION-COINCIDING-ROOTS-REFUSED
+// Covers: ST-02, ST-03@v2, BRANCH-CATALOGUE-MIGRATION-COINCIDING-ROOTS-REFUSED@v2
 // Contract: PrepareStoreRootMigrationPlan refuses target paths coinciding with any of the other five ST-02 store roots ahead of any backup or checkpoint call while recovering the migration ticket by move.
 // Arrange: PlaintextCasRoot migration targeting the current JobStore path.
 // Act: invoke execute_settings_catalogue.
@@ -300,7 +300,7 @@ fn migration_plan_refuses_coinciding_store_roots_preserving_ticket() {
     assert_migration_ticket_recovered(err, StorageRootIdentifier::PlaintextCas);
 } // migration_plan_refuses_coinciding_store_roots_preserving_ticket
 
-// Covers: ST-02, ST-03, ST-05, BRANCH-CATALOGUE-MIGRATION-TICKET-MISSING-OR-MISMATCHED-REFUSED
+// Covers: ST-02, ST-03@v2, ST-05, BRANCH-CATALOGUE-MIGRATION-TICKET-MISSING-OR-MISMATCHED-REFUSED@v2
 // Contract: PrepareStoreRootMigrationPlan refuses missing XA-02 presence, missing ticket, wrong proof variant (PresenceConfirmationNonce), and wrong-root migration tickets without consuming the proof.
 // Arrange: (a) ControlPrincipal without presence, (b) ControlPrincipalWithLocalPresence with None proof, (c) PresenceConfirmationNonce proof, and (d) JobStore ticket for PlaintextCasRoot migration.
 // Act: invoke execute_settings_catalogue for all four cases.
@@ -442,10 +442,10 @@ fn migration_plan_refuses_missing_or_mismatched_migration_ticket() {
     assert_migration_ticket_recovered(err4, StorageRootIdentifier::JobStore);
 } // migration_plan_refuses_missing_or_mismatched_migration_ticket
 
-// Covers: ST-02, ST-03, ST-04, ST-05, SI-17, BRANCH-CATALOGUE-MIGRATION-PLAN-PREPARED-SUCCESS
+// Covers: ST-02, ST-03@v2, ST-04, ST-05, SI-17, BRANCH-CATALOGUE-MIGRATION-PLAN-PREPARED-SUCCESS@v2
 // Contract: PrepareStoreRootMigrationPlan persists a pre-migration backup when rows exist, executes PrepareMigration through storage-port consuming the migration ticket, appends a RepointStoreRoot consent_trace row, and returns paired CommitMigration/RollbackCheckpoint forms and relocation_mode.
 // Arrange: store with one persisted setting, plus valid PrepareStoreRootMigrationPlan requests for PlaintextCasRoot (OnlineMigrationJob) and TemporaryRoot (table-free fallback + RequiresDaemonRestart).
-// Act: invoke execute_settings_catalogue for both store roots under armed telemetry capture, then read consent_trace.
+// Act: invoke execute_settings_catalogue for both store roots, then read consent_trace.
 // Assert: both return StoreRootMigrationPrepared with matching checkpoint forms, non-None pre_migration_backup_id, durable RepointStoreRoot consent_trace rows, and correct requires_daemon_restart flags.
 #[test]
 fn migration_plan_prepares_checkpoint_backup_and_repoint_consent_trace() {
@@ -463,7 +463,6 @@ fn migration_plan_prepares_checkpoint_backup_and_repoint_consent_trace() {
             path_syntax: Some(PathSyntaxKind::PosixAbsolute),
             raw_path: Some("/var/lib/chaintorrent/tmp_relocated".to_owned()),
         });
-    let guard = arm_catalogue_telemetry();
 
     // Act
     let out_cas = poll_ready(execute_settings_catalogue(
@@ -498,7 +497,6 @@ fn migration_plan_prepares_checkpoint_backup_and_repoint_consent_trace() {
         ),
     ))
     .expect("TemporaryRoot migration plan must succeed via settings fallback schemas");
-    let captured = guard.finish();
     let trace_out = poll_ready(execute_settings_catalogue(
         &deps,
         build_settings_catalogue_params(Default::default()),
@@ -509,22 +507,6 @@ fn migration_plan_prepares_checkpoint_backup_and_repoint_consent_trace() {
     .expect("read consent trace");
 
     // Assert
-    assert_eq!(
-        captured
-            .spans
-            .iter()
-            .filter(|s| s.name == SETTINGS_CATALOGUE_SPAN_NAME)
-            .count(),
-        2
-    );
-    assert!(
-        captured
-            .events
-            .iter()
-            .any(|e| e.field("outcome") == Some("ok")
-                && e.field("operation") == Some("prepare_store_root_migration_plan"))
-    );
-
     let SettingsCatalogueOutcome::StoreRootMigrationPrepared(plan_cas) = out_cas else {
         panic!("expected StoreRootMigrationPrepared");
     };

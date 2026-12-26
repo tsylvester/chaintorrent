@@ -55,7 +55,7 @@ fn params_with_ticket(
     })
 }
 
-// Covers: ST-03, ST-05, ST-08, SI-19, SI-20, BRANCH-CATALOGUE-RECORD-CONSENT-TRACE-REFUSED
+// Covers: ST-03@v2, ST-05, ST-08, SI-19, SI-20, BRANCH-CATALOGUE-RECORD-CONSENT-TRACE-REFUSED@v2
 // Contract: RecordConsentTrace refuses StoreRootMigrationTicket proofs, empty or oversized batches, presence-required acted consents lacking XA-02 presence, and invalid presence nonces ahead of storage writes while preserving single-use proofs by move.
 // Arrange: StoreRootMigrationTicket proof, empty batch, 17-entry batch, acted CacheOnlyMode consent lacking presence, and all-zero presence nonce.
 // Act: invoke execute_settings_catalogue for each invalid case.
@@ -257,7 +257,7 @@ fn record_consent_trace_refuses_ticket_empty_oversize_and_missing_presence() {
     );
 } // record_consent_trace_refuses_ticket_empty_oversize_and_missing_presence
 
-// Covers: ST-03, ST-05, SI-19, SI-20, RO-05, PCN-CACHE-ONLY-MODE, BRANCH-CATALOGUE-RECORD-CONSENT-TRACE-SUCCESS, BRANCH-CATALOGUE-READ-CONSENT-TRACE-LIMIT-REFUSED, BRANCH-CATALOGUE-READ-CONSENT-TRACE-SUCCESS
+// Covers: ST-03@v2, ST-05, SI-19, SI-20, RO-05@v2, PCN-CACHE-ONLY-MODE, BRANCH-CATALOGUE-RECORD-CONSENT-TRACE-SUCCESS@v2, BRANCH-CATALOGUE-READ-CONSENT-TRACE-LIMIT-REFUSED@v2, BRANCH-CATALOGUE-READ-CONSENT-TRACE-SUCCESS@v2
 // Contract: RecordConsentTrace atomically persists PCN-CACHE-ONLY-MODE, FirstRunClosureDoublingDisclosure, and shown-not-acted AccountLink rows; ReadConsentTrace refuses out-of-bounds max_records and returns identical chronologically sorted, filtered, and truncated views across all four surfaces.
 // Arrange: 3 consent inputs recorded in one atomic batch, then ReadConsentTrace with max_records 0, 257, unfiltered across all four surfaces, filtered by AccountLink, and paginated with max_records = 2.
 // Act: invoke RecordConsentTrace and ReadConsentTrace calls.

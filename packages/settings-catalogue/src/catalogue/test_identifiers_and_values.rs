@@ -102,7 +102,7 @@ fn closed_set_identifiers_and_value_objects_obey_strict_ascending_order() {
     assert!(d1 < d2);
 } // closed_set_identifiers_and_value_objects_obey_strict_ascending_order
 
-// Covers: ST-01, ST-03, ST-05, IC-04, BRANCH-CATALOGUE-IDENTIFIER-SPELLING-WIRE-CODE-AND-PROJECTIONS, BRANCH-CATALOGUE-IDENTIFIER-ADMISSION-VALID, BRANCH-CATALOGUE-IDENTIFIER-ADMISSION-UNKNOWN
+// Covers: ST-01, ST-03@v2, ST-05, IC-04, BRANCH-CATALOGUE-IDENTIFIER-SPELLING-WIRE-CODE-AND-PROJECTIONS, BRANCH-CATALOGUE-IDENTIFIER-ADMISSION-VALID, BRANCH-CATALOGUE-IDENTIFIER-ADMISSION-UNKNOWN
 // Contract: all three closed catalogue identifiers round-trip canonical names and nonzero wire codes, project read-only, baseline IPC authority, target table, and payload/outcome operation_kind accurately, and refuse invalid spellings or wire codes.
 // Arrange: every variant of SettingsCatalogueOperationKind, SettingsStorageRecordVersion, SettingsStorageKeyNamespace, SettingsCataloguePayload, and SettingsCatalogueOutcome plus invalid names/wire codes.
 // Act: invoke name(), wire_code(), try_from_name(), TryFrom<&str>, try_from_wire_code(), TryFrom<u8>, projections, and operation_kind().

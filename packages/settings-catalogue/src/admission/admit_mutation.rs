@@ -1,4 +1,4 @@
-//! Primary fail-closed pre-effect entrypoint [`admit_settings_mutation`] with direct secret-free `tracing` instrumentation and move-only single-use nonce recovery in [`super`].
+//! Primary fail-closed pre-effect entrypoint [`admit_settings_mutation`] with move-only single-use nonce recovery in [`super`].
 
 use std::collections::BTreeMap;
 
@@ -95,17 +95,7 @@ fn finalize_refusal(
     surface: SettingsSurfaceIdentifier,
     nonce: Option<SingleUseWrapper>,
 ) -> SettingsCatalogueError {
-    let finalized = enrich_error_context(err, policy, surface, nonce);
-    tracing::warn!(
-        target: "settings_catalogue::admission",
-        stage = "settings_admission",
-        surface = surface.name(),
-        refusal_kind = finalized.kind().name(),
-        capability = finalized.capability().name(),
-        recovery_action = finalized.recovery_action().name(),
-        "settings_admission_refused"
-    );
-    finalized
+    enrich_error_context(err, policy, surface, nonce)
 }
 
 fn build_context(
@@ -245,21 +235,13 @@ fn verify_caller_authority(
     Ok(())
 }
 
-/// Primary fail-closed pre-effect settings admission entrypoint matching [`super::AdmitSettingsMutationFn`] (`ST-01`, `ST-02`, `ST-03`, `ST-08`, `SI-19`, `SI-20`, `XA-01`, `XA-02`, `LC-03`, `LC-11`, `FF-04`, `S40`, `X31`, `X33`, `XA-11`, `PCN-CACHE-ONLY-MODE`).
+/// Primary fail-closed pre-effect settings admission entrypoint matching [`super::AdmitSettingsMutationFn`] (`ST-01`, `ST-02`, `ST-03@v2`, `ST-08`, `SI-19`, `SI-20`, `XA-01`, `XA-02`, `LC-03`, `LC-11`, `FF-04`, `S40`, `X31`, `X33`, `XA-11`, `PCN-CACHE-ONLY-MODE`).
 pub fn admit_settings_mutation(
     _deps: &SettingsAdmissionDeps,
     mut params: SettingsAdmissionParams,
     payload: SettingsAdmissionPayload,
 ) -> SettingsAdmissionReturn {
     let surface = params.caller.surface();
-    let span = tracing::info_span!(
-        target: "settings_catalogue::admission",
-        "admit_settings_mutation",
-        stage = "settings_admission",
-        surface = surface.name(),
-        authority_tier = params.caller.authority_tier().name(),
-    );
-    let _entered = span.enter();
 
     let narrowed = match narrow_payload(payload, &params.policy_context, surface) {
         Ok(n) => n,
@@ -399,17 +381,6 @@ pub fn admit_settings_mutation(
     } else {
         AdmittedSettingsMutationOutcome::FullSnapshot(AdmittedSettingsSnapshot { entries: updates })
     };
-
-    tracing::info!(
-        target: "settings_catalogue::admission",
-        stage = "settings_admission",
-        surface = surface.name(),
-        required_authority_tier = required_authority_tier.name(),
-        requires_daemon_restart,
-        requires_migration_job,
-        effective_cache_only_mode,
-        "settings_admission_succeeded"
-    );
 
     Ok(AdmittedSettingsMutation {
         outcome,

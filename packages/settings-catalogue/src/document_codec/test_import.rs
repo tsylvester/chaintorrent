@@ -10,7 +10,6 @@ use boundary_wrappers::idempotency_primitives::{
 };
 use boundary_wrappers::secret_wrapper::{SecretCustodyClass, SecretMaterialKind};
 use serde_json::{Value, json};
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::{
     ForbiddenSettingKind, ProtocolFixedFieldKind, SettingsDocumentVersion,
@@ -30,11 +29,11 @@ use super::{
     invalidate_import_settings_document_payload,
 };
 
-/// Covers: ST-03, XA-01, BRANCH-IMPORT-EMPTY-OR-CEILING-EXCEEDED
-/// Contract: import_settings_document refuses 0-byte payloads with EmptyDocument and over-ceiling bytes with DocumentCeilingExceeded strictly before JSON parsing, preserving caller surface, correlation fields, and unconsumed SingleUseWrapper nonce, while emitting secret-free telemetry.
-/// Arrange: empty byte vector and 257-byte payload against Minimum256B ceiling with correlation tokens and armed telemetry capture.
+/// Covers: ST-03@v2, XA-01, BRANCH-IMPORT-EMPTY-OR-CEILING-EXCEEDED@v2
+/// Contract: import_settings_document refuses 0-byte payloads with EmptyDocument and over-ceiling bytes with DocumentCeilingExceeded strictly before JSON parsing, preserving caller surface, correlation fields, and unconsumed SingleUseWrapper nonce.
+/// Arrange: empty byte vector and 257-byte payload against Minimum256B ceiling with correlation tokens.
 /// Act: call import_settings_document on both payloads.
-/// Assert: exact whole EmptyDocument and DocumentCeilingExceeded errors, intact presence nonce recovery, and captured warn events.
+/// Assert: exact whole EmptyDocument and DocumentCeilingExceeded errors and intact presence nonce recovery.
 #[test]
 fn import_refuses_empty_and_over_ceiling_bytes_before_parsing() {
     // Arrange
@@ -46,11 +45,6 @@ fn import_refuses_empty_and_over_ceiling_bytes_before_parsing() {
         preset: SettingsDocumentCeilingPreset::Minimum256B,
     });
     let oversized = vec![b'{'; 257];
-
-    let guard = arm(ArmCaptureParams {
-        targets: vec!["settings_catalogue::document_codec".to_owned()],
-        max_records: 16,
-    });
 
     // Act
     let mut empty_params =
@@ -72,8 +66,6 @@ fn import_refuses_empty_and_over_ceiling_bytes_before_parsing() {
         ImportSettingsDocumentPayload::UntrustedBytes(oversized),
     )
     .expect_err("over-ceiling bytes must be refused before serde_json");
-
-    let captured = guard.finish();
 
     // Assert
     assert_eq!(
@@ -107,33 +99,17 @@ fn import_refuses_empty_and_over_ceiling_bytes_before_parsing() {
         )
     );
     assert_default_nonce_recovered_intact(over_err);
-
-    assert_eq!(captured.events.len(), 2);
-    assert_eq!(captured.events[0].level, tracing::Level::WARN);
-    assert_eq!(
-        captured.events[0].field("refusal_kind"),
-        Some("document_parse_failure")
-    );
-    assert_eq!(captured.events[1].level, tracing::Level::WARN);
-    assert_eq!(
-        captured.events[1].field("refusal_kind"),
-        Some("document_ceiling_exceeded")
-    );
 } // import_refuses_empty_and_over_ceiling_bytes_before_parsing
 
-/// Covers: ST-03, XA-01, BRANCH-IMPORT-MALFORMED-JSON-OR-NON-OBJECT-ROOT
+/// Covers: ST-03@v2, XA-01, BRANCH-IMPORT-MALFORMED-JSON-OR-NON-OBJECT-ROOT@v2
 /// Contract: import_settings_document refuses malformed JSON syntax and non-object roots without echoing raw untrusted JSON text, preserving unconsumed SingleUseWrapper nonce intact.
-/// Arrange: broken JSON carrying a secret marker string, JSON array bytes, and JSON scalar UntrustedJson under armed telemetry capture.
+/// Arrange: broken JSON carrying a secret marker string, JSON array bytes, and JSON scalar UntrustedJson.
 /// Act: invoke import_settings_document on all three inputs.
-/// Assert: exact MalformedJsonSyntax and NonObjectRoot errors, intact nonce recovery, and zero secret marker in error text or telemetry.
+/// Assert: exact MalformedJsonSyntax and NonObjectRoot errors, intact nonce recovery, and zero secret marker in error text.
 #[test]
 fn import_refuses_malformed_json_and_non_object_roots_without_echoing_payload() {
     // Arrange
     let deps = build_import_settings_document_deps(ImportSettingsDocumentDepsOverrides::default());
-    let guard = arm(ArmCaptureParams {
-        targets: vec!["settings_catalogue::document_codec".to_owned()],
-        max_records: 16,
-    });
 
     // Act
     let syntax_err = import_settings_document(
@@ -154,7 +130,6 @@ fn import_refuses_malformed_json_and_non_object_roots_without_echoing_payload() 
         ImportSettingsDocumentPayload::UntrustedJson(Value::Bool(true)),
     )
     .expect_err("scalar root must fail");
-    let captured = guard.finish();
 
     // Assert
     let syntax_display = syntax_err.to_string();
@@ -192,14 +167,9 @@ fn import_refuses_malformed_json_and_non_object_roots_without_echoing_payload() 
         );
         assert_default_nonce_recovered_intact(err);
     }
-
-    assert_eq!(captured.events.len(), 3);
-    for event in &captured.events {
-        assert!(!format!("{event:?}").contains("RAW_SECRET_PAYLOAD_999"));
-    }
 } // import_refuses_malformed_json_and_non_object_roots_without_echoing_payload
 
-/// Covers: ST-03, ST-04, ST-08, XA-01, BRANCH-IMPORT-ENVELOPE-UNEXPECTED-KEY-REFUSED
+/// Covers: ST-03@v2, ST-04@v2, ST-08, XA-01, BRANCH-IMPORT-ENVELOPE-UNEXPECTED-KEY-REFUSED@v2
 /// Contract: unexpected root envelope keys classify via SettingsAdmissionKeyClassification::classify into SecretMaterialRefused, ForbiddenSetting, ProtocolFixedOverride, or UnexpectedFieldType while preserving the presence nonce.
 /// Arrange: four corrupted V1 envelopes adding one secret key, one forbidden setting, one protocol-fixed field, and one unknown root field.
 /// Act: call import_settings_document on each envelope.
@@ -267,7 +237,7 @@ fn import_classifies_unexpected_root_envelope_keys_by_security_cause() {
     }
 } // import_classifies_unexpected_root_envelope_keys_by_security_cause
 
-/// Covers: IC-04, ST-04, XA-01, BRANCH-IMPORT-SCHEMA-VERSION-INVALID-OR-UNSUPPORTED
+/// Covers: IC-04, ST-04@v2, XA-01, BRANCH-IMPORT-SCHEMA-VERSION-INVALID-OR-UNSUPPORTED@v2
 /// Contract: missing or non-string schema_version refuses as MissingRequiredField/UnexpectedFieldType and unrecognized version strings refuse as UnsupportedDocumentVersion { highest_supported: V1 } without echoing version text, preserving presence nonce.
 /// Arrange: V1 envelope with missing schema_version, numeric schema_version, and unsupported "v99_SECRET_VER" string.
 /// Act: call import_settings_document on each payload.
@@ -362,7 +332,7 @@ fn import_refuses_missing_non_string_and_unsupported_schema_versions() {
     assert_default_nonce_recovered_intact(unsupported_err);
 } // import_refuses_missing_non_string_and_unsupported_schema_versions
 
-/// Covers: IC-04, ST-04, XA-01, BRANCH-IMPORT-METADATA-KIND-OR-TIMESTAMP-REFUSED
+/// Covers: IC-04, ST-04@v2, XA-01, BRANCH-IMPORT-METADATA-KIND-OR-TIMESTAMP-REFUSED@v2
 /// Contract: missing/non-string/unknown/mismatched document_kind and missing/non-u64/zero exported_at_unix_millis refuse fail-closed while preserving presence nonce.
 /// Arrange: payloads violating each document_kind and exported_at_unix_millis rule plus expected_kind mismatch.
 /// Act: invoke import_settings_document on every metadata failure case.

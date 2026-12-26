@@ -1,4 +1,4 @@
-//! Primary four-slot standalone entrypoint [`import_settings_document`] enforcing pre-parse byte ceilings, V1 envelope narrowing, bounded secret-free scanning, per-entry value narrowing, full settings admission, move-only `SingleUseWrapper` presence-nonce preservation, and direct secret-free `tracing` telemetry (`ST-03`, `ST-04`, `ST-08`, `IC-04`, `XA-01`).
+//! Primary four-slot standalone entrypoint [`import_settings_document`] enforcing pre-parse byte ceilings, V1 envelope narrowing, bounded secret-free scanning, per-entry value narrowing, full settings admission, and move-only `SingleUseWrapper` presence-nonce preservation (`ST-03@v2`, `ST-04@v2`, `ST-08`, `IC-04`, `XA-01`).
 
 use std::collections::BTreeMap;
 
@@ -34,18 +34,6 @@ struct ImportCorrelation {
     fencing_token: Option<FencingToken>,
 }
 
-fn emit_import_refusal_event(surface: SettingsSurfaceIdentifier, err: &SettingsCatalogueError) {
-    tracing::warn!(
-        target: "settings_catalogue::document_codec",
-        stage = "document_codec",
-        surface = surface.name(),
-        refusal_kind = err.kind().name(),
-        capability = err.capability().name(),
-        recovery_action = err.recovery_action().name(),
-        "settings_document_import_refused"
-    );
-}
-
 fn build_local_refusal(
     corr: ImportCorrelation,
     setting: Option<SettingIdentifier>,
@@ -69,14 +57,12 @@ fn build_local_refusal(
             fencing_token: corr.fencing_token,
         },
     ));
-    let err = SettingsCatalogueError::from_local_refusal(LocalRefusalSettingsErrorParams {
+    SettingsCatalogueError::from_local_refusal(LocalRefusalSettingsErrorParams {
         cause,
         context,
         unconsumed_single_use_input: presence_nonce
             .map(SettingsSingleUseRecoveryInput::PresenceConfirmationNonce),
-    });
-    emit_import_refusal_event(corr.surface, &err);
-    err
+    })
 }
 
 fn classify_unexpected_field_cause(key: &str) -> SettingsLocalRefusalCause {
@@ -428,7 +414,7 @@ fn wrap_value_narrowing_error(
     let unconsumed_single_use_input = parts
         .unconsumed_single_use_input
         .or_else(|| presence_nonce.map(SettingsSingleUseRecoveryInput::PresenceConfirmationNonce));
-    let finalized = match parts.cause.classify_cause() {
+    match parts.cause.classify_cause() {
         SettingsClassifiedErrorCause::Local(local) => {
             SettingsCatalogueError::from_local_refusal(LocalRefusalSettingsErrorParams {
                 cause: local,
@@ -442,12 +428,10 @@ fn wrap_value_narrowing_error(
                 context,
             })
         }
-    };
-    emit_import_refusal_event(corr.surface, &finalized);
-    finalized
+    }
 }
 
-/// Primary four-slot standalone entrypoint matching [`super::ImportSettingsDocumentFn`] enforcing pre-parse byte ceilings, additive-versioned JSON envelope narrowing, secret-free scanning, and full settings admission (`ST-03`, `ST-04`, `ST-08`, `IC-04`, `XA-01`).
+/// Primary four-slot standalone entrypoint matching [`super::ImportSettingsDocumentFn`] enforcing pre-parse byte ceilings, additive-versioned JSON envelope narrowing, secret-free scanning, and full settings admission (`ST-03@v2`, `ST-04@v2`, `ST-08`, `IC-04`, `XA-01`).
 pub fn import_settings_document(
     deps: &ImportSettingsDocumentDeps,
     params: ImportSettingsDocumentParams,
@@ -461,14 +445,6 @@ pub fn import_settings_document(
             .stage_idempotency_key(),
         fencing_token: params.admission_params.policy_context.fencing_token(),
     };
-
-    let span = tracing::info_span!(
-        target: "settings_catalogue::document_codec",
-        "import_settings_document",
-        stage = "document_codec",
-        surface = corr.surface.name(),
-    );
-    let _entered = span.enter();
 
     let root = match parse_payload_root(payload, params.max_document_bytes.max_bytes()) {
         Ok(root) => root,
@@ -518,17 +494,11 @@ pub fn import_settings_document(
         entries,
         extra_targets: Vec::new(),
     };
-    let admitted_mutation = match (deps.admit_settings_mutation)(
+    let admitted_mutation = (deps.admit_settings_mutation)(
         &deps.admission_deps,
         params.admission_params,
         SettingsAdmissionPayload::FullSnapshot(proposed_snapshot),
-    ) {
-        Ok(admitted) => admitted,
-        Err(err) => {
-            emit_import_refusal_event(corr.surface, &err);
-            return Err(err);
-        }
-    };
+    )?;
 
     let parts = admitted_mutation.into_parts();
     let snapshot = match parts.outcome {
@@ -545,17 +515,6 @@ pub fn import_settings_document(
             ));
         }
     };
-
-    let entry_count = snapshot.entries().len();
-    tracing::info!(
-        target: "settings_catalogue::document_codec",
-        stage = "document_codec",
-        schema_version = metadata.schema_version.name(),
-        document_kind = metadata.document_kind.name(),
-        surface = corr.surface.name(),
-        entry_count,
-        "settings_document_imported"
-    );
 
     Ok(AdmittedSettingsDocument {
         metadata,

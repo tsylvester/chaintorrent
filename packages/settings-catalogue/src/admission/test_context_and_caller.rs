@@ -45,7 +45,7 @@ use super::{
 
 use super::test::{assert_send_sync_static, expected_setting_local_error};
 
-/// Covers: ST-01, ST-03, BRANCH-POLICY-CONTEXT-INVALID-PRICED-TIER, BRANCH-POLICY-CONTEXT-VALID
+/// Covers: ST-01, ST-03@v2, BRANCH-POLICY-CONTEXT-INVALID-PRICED-TIER, BRANCH-POLICY-CONTEXT-VALID
 /// Contract: SettingsAdmissionPolicyContext::try_new refuses Included on priced deployments with LooserLocalSettlementTier while admitting valid priced/unpriced contexts and infallible from_validated construction.
 /// Arrange: priced context with Included minimum tier, valid priced context with Soft tier, and ValidatedDeploymentTierFloor::Priced(Hard).
 /// Act: invoke try_new and from_validated and inspect accessors.
@@ -108,7 +108,7 @@ fn policy_context_refuses_included_on_priced_and_admits_valid_floors() {
     );
 } // policy_context_refuses_included_on_priced_and_admits_valid_floors
 
-/// Covers: ST-03, ST-08, XA-02, BRANCH-PRESENCE-NONCE-SECRET-MATERIAL-REFUSED, BRANCH-PRESENCE-NONCE-INVALID-FORM-OR-ZERO, BRANCH-PRESENCE-NONCE-VALID
+/// Covers: ST-03@v2, ST-08, XA-02, BRANCH-PRESENCE-NONCE-SECRET-MATERIAL-REFUSED, BRANCH-PRESENCE-NONCE-INVALID-FORM-OR-ZERO, BRANCH-PRESENCE-NONCE-VALID
 /// Contract: ValidatedPresenceConfirmationNonce::try_new refuses secret-backed wrappers as SecretMaterialRefused and wrong-kind/out-of-range/all-zero nonces as LocalPresenceRequired while preserving the handed SingleUseWrapper unconsumed by move, and admits non-zero 32..=64-byte PresenceConfirmationNonce wrappers with descriptor-only Debug/Display.
 /// Arrange: a Secret-backed SingleUseWrapper, a SignedIntent wrapper, a 16-byte nonce wrapper, an all-zero 32-byte nonce wrapper, and a valid 32-byte non-zero nonce wrapper carrying marker ASCII bytes.
 /// Act: invoke try_new on each wrapper, inspect recovered inputs on refusal, and inspect form_descriptor/Debug/Display/into_single_use_wrapper on valid admission.
@@ -357,7 +357,7 @@ fn admission_caller_constructors_preserve_authority_and_hide_nonce_bytes() {
     assert!(debug_text.contains("SettingsAdmissionCaller"));
 } // admission_caller_constructors_preserve_authority_and_hide_nonce_bytes
 
-/// Covers: ST-03, XA-01, XA-02, BRANCH-CALLER-SURFACE-AND-PRESENCE-RECOVERY
+/// Covers: ST-03@v2, XA-01, XA-02, BRANCH-CALLER-SURFACE-AND-PRESENCE-RECOVERY
 /// Contract: SettingsAdmissionCaller::{surface, authority_tier, principal, confirmation_surface, has_presence_nonce} expose invoking metadata without reading nonce bytes, and into_presence_nonce(self) moves any held SingleUseWrapper (raw or validated) out intact without consuming or committing it (returning None when absent).
 /// Arrange: callers built via from_raw (with and without presence nonce) and from_validated (ControlPrincipalWithPresence, ControlPrincipal, and AnyLocalCaller) carrying known 32-byte nonce payloads.
 /// Act: inspect every read-only accessor on each caller, then call into_presence_nonce(self) and inspect recovered bytes non-consumingly via inspect_for_receipt.

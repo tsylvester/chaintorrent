@@ -24,7 +24,7 @@ use super::{
     build_update_setting_request, execute_settings_catalogue,
 };
 
-// Covers: ST-03, ST-04, ST-05, ST-08, SI-17, BRANCH-CATALOGUE-RESTORE-BACKUP-MISSING-MALFORMED-OR-VERSION-REFUSED
+// Covers: ST-03@v2, ST-04, ST-05, ST-08, SI-17, BRANCH-CATALOGUE-RESTORE-BACKUP-MISSING-MALFORMED-OR-VERSION-REFUSED@v2
 // Contract: RestoreBackup enforces ControlPrincipalWithLocalPresence and refuses missing backup manifests with BackupRestoreRefused(BackupNotFound) ahead of any active settings mutation, preserving single-use proofs by move.
 // Arrange: RestoreBackup lacking presence and RestoreBackup targeting non-existent SettingsBackupId(99).
 // Act: invoke execute_settings_catalogue for both cases.
@@ -100,7 +100,7 @@ fn restore_backup_refuses_missing_presence_and_missing_backup() {
     assert_default_nonce_recovered(err2);
 } // restore_backup_refuses_missing_presence_and_missing_backup
 
-// Covers: ST-04, ST-05, SI-17, IC-04, BRANCH-CATALOGUE-RESTORE-BACKUP-EXACT-SUCCESS
+// Covers: ST-04, ST-05, SI-17, IC-04, BRANCH-CATALOGUE-RESTORE-BACKUP-EXACT-SUCCESS@v2
 // Contract: RestoreBackup reassembles the stored backup snapshot, persists a pre-restore safety backup, deletes active settings absent from the backup, and restores the exact prior setting values.
 // Arrange: update UpstreamFallbackAllowed = false, then add PinLiveProjectArtifacts = false (creating backup #1 holding only UpstreamFallbackAllowed = false), then restore backup #1.
 // Act: execute the updates and RestoreBackup(backup #1), then read effective settings.

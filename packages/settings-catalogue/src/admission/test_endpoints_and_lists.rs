@@ -39,7 +39,7 @@ use super::{
     build_validated_tracker_url_list_constructor_params,
 };
 
-/// Covers: ST-03, ST-08, XA-01, XA-11, BRANCH-ENDPOINT-URL-SECRET-CREDENTIALS-REFUSED, BRANCH-ENDPOINT-URL-INVALID-OR-OUT-OF-BOUNDS, BRANCH-ENDPOINT-URL-VALID
+/// Covers: ST-03@v2, ST-08, XA-01, XA-11, BRANCH-ENDPOINT-URL-SECRET-CREDENTIALS-REFUSED, BRANCH-ENDPOINT-URL-INVALID-OR-OUT-OF-BOUNDS, BRANCH-ENDPOINT-URL-VALID
 /// Contract: HTTPS, loopback HTTP, and service endpoint URLs refuse authority userinfo credentials as SecretMaterialRefused, refuse invalid schemes/hosts/privileged ports/lengths/fragments/control bytes as InvalidEndpointOrRegistryUrl, and admit valid endpoints via try_new and infallible typed-params constructors.
 /// Arrange: credential-bearing URLs, invalid remote/loopback/service URLs, valid URLs, and infallible typed-params structs.
 /// Act: invoke try_new and infallible constructors across all three URL types.
@@ -224,7 +224,7 @@ fn endpoint_urls_refuse_credentials_and_malformed_inputs_and_admit_valid_endpoin
     );
 } // endpoint_urls_refuse_credentials_and_malformed_inputs_and_admit_valid_endpoints
 
-/// Covers: ST-03, ST-08, XA-01, BRANCH-QUORUM-RPC-LIST-INVALID, BRANCH-QUORUM-RPC-LIST-VALID, BRANCH-TRACKER-LIST-INVALID, BRANCH-TRACKER-LIST-VALID, BRANCH-SCHEDULE-LIST-INVALID, BRANCH-SCHEDULE-LIST-VALID, BRANCH-FIREWALL-PORT-RANGE-INVALID, BRANCH-FIREWALL-PORT-RANGE-VALID
+/// Covers: ST-03@v2, ST-08, XA-01, BRANCH-QUORUM-RPC-LIST-INVALID, BRANCH-QUORUM-RPC-LIST-VALID, BRANCH-TRACKER-LIST-INVALID, BRANCH-TRACKER-LIST-VALID, BRANCH-SCHEDULE-LIST-INVALID, BRANCH-SCHEDULE-LIST-VALID, BRANCH-FIREWALL-PORT-RANGE-INVALID, BRANCH-FIREWALL-PORT-RANGE-VALID
 /// Contract: RPC lists enforce 3..=16 distinct sorted HTTPS endpoints, tracker lists enforce 0..=32 distinct sorted URLs, schedule lists enforce 0..=16 strictly ascending non-overlapping windows, and firewall port ranges enforce 1..=64 span with exact mode projection.
 /// Arrange: invalid and valid inputs for RPC list, tracker list, schedule list, and firewall port range/selection.
 /// Act: invoke try_new and infallible constructors/projectors across all four types.
