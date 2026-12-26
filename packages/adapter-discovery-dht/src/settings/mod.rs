@@ -92,3 +92,471 @@
 //!   Dependency: none. Outcome: returns `Err(DhtDiscoverySettingsRefusal::BackoffCeilingBelowInitialDelay { initial_millis, ceiling_millis })`.
 //! - `BRANCH-ADMIT-SETTINGS-ADMITTED`: Condition: `payload` is a bounded JSON object with zero unknown keys, valid field types, admitted `schema_version`, `bootstrap_nodes`, and `udp_bind_scope`, in-bounds `query_fan_out`, `max_concurrent_lookups`, `max_candidates_per_query`, `udp_bind_port`, `max_udp_datagram_bytes`, `call_deadline_millis`, `retry_initial_backoff_millis`, `retry_backoff_ceiling_millis`, and `max_retry_attempts`, and `retry_backoff_ceiling_millis >= retry_initial_backoff_millis` (applying declared defaults for any omitted optional fields). Decision: constructs `DhtDiscoverySettings` bound to `DiscoveryIdentifier::Dht` with all private fields validated (`XA-01`, `SW-02@v3`, `XA-10@v3`).
 //!   Dependency: `DhtDiscoverySettingsSchemaVersion::try_from_name`, `DhtBootstrapNode::try_from_endpoint`, `DhtUdpBindScope::try_from_name`, `DiscoveryPerSourceCandidateLimit::from_non_zero_u8` / `DiscoveryPerSourceCandidateLimit::MAX` from [`discovery_port::declaration`]. Outcome: returns `Ok(DhtDiscoverySettings)`.
+
+mod impls;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admission;
+#[cfg(test)]
+mod test_proptest;
+
+use std::collections::BTreeSet;
+use std::io;
+use std::num::NonZeroU8;
+
+use discovery_port::declaration::{
+    DiscoveryPerSourceCandidateLimit, MAX_CANDIDATES_PER_SOURCE_LIMIT,
+    MIN_CANDIDATES_PER_SOURCE_LIMIT, NonZeroU8PerSourceCandidateLimitParams,
+};
+
+pub use self::interface::{
+    AdmitDhtDiscoverySettingsDeps, AdmitDhtDiscoverySettingsFn, AdmitDhtDiscoverySettingsParams,
+    AdmitDhtDiscoverySettingsReturn, DEFAULT_BOOTSTRAP_ENDPOINTS, DEFAULT_CALL_DEADLINE_MILLIS,
+    DEFAULT_MAX_CANDIDATES_PER_QUERY, DEFAULT_MAX_CONCURRENT_LOOKUPS, DEFAULT_MAX_RETRY_ATTEMPTS,
+    DEFAULT_MAX_UDP_DATAGRAM_BYTES, DEFAULT_QUERY_FAN_OUT, DEFAULT_RETRY_BACKOFF_CEILING_MILLIS,
+    DEFAULT_RETRY_INITIAL_BACKOFF_MILLIS, DEFAULT_UDP_BIND_PORT, DhtBootstrapNode,
+    DhtDiscoverySettingField, DhtDiscoverySettings, DhtDiscoverySettingsRefusal,
+    DhtDiscoverySettingsSchemaVersion, DhtUdpBindScope, MAX_BOOTSTRAP_NODES,
+    MAX_CALL_DEADLINE_MILLIS, MAX_MAX_CONCURRENT_LOOKUPS, MAX_MAX_RETRY_ATTEMPTS,
+    MAX_QUERY_FAN_OUT, MAX_RETRY_BACKOFF_CEILING_MILLIS, MAX_RETRY_INITIAL_BACKOFF_MILLIS,
+    MAX_SETTINGS_DOCUMENT_BYTES, MAX_SETTINGS_DOCUMENT_KEYS, MAX_SETTINGS_STRING_BYTES,
+    MAX_UDP_BIND_PORT, MAX_UDP_DATAGRAM_BYTES, MIN_BOOTSTRAP_NODES, MIN_CALL_DEADLINE_MILLIS,
+    MIN_EXPLICIT_UDP_BIND_PORT, MIN_MAX_CONCURRENT_LOOKUPS, MIN_MAX_RETRY_ATTEMPTS,
+    MIN_QUERY_FAN_OUT, MIN_RETRY_BACKOFF_CEILING_MILLIS, MIN_RETRY_INITIAL_BACKOFF_MILLIS,
+    MIN_UDP_DATAGRAM_BYTES,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AdmitDhtDiscoverySettingsDepsOverrides, AdmitDhtDiscoverySettingsParamsOverrides,
+    DhtBootstrapNodeOverrides, DhtDiscoverySettingsOverrides, DhtDiscoverySettingsRegressionCase,
+    build_admit_dht_discovery_settings_deps, build_admit_dht_discovery_settings_params,
+    build_dht_bootstrap_node, build_dht_discovery_settings,
+    build_valid_dht_discovery_settings_json, persisted_dht_discovery_settings_regression_cases,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    DhtDiscoverySettingsFuzzSeedCorpus, DhtDiscoverySettingsFuzzSeedEntry,
+    arb_malformed_dht_discovery_settings_json, arb_valid_dht_discovery_settings_json,
+    build_dht_discovery_settings_fuzz_seed_corpus, settings_proptest_config,
+};
+
+struct SerializedByteCounter {
+    bytes: usize,
+}
+
+impl io::Write for SerializedByteCounter {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.bytes = self.bytes.saturating_add(buf.len());
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+fn measure_serialized_json_bytes(payload: &serde_json::Value) -> usize {
+    let mut counter = SerializedByteCounter { bytes: 0 };
+    let _ = serde_json::to_writer(&mut counter, payload);
+    counter.bytes
+}
+
+fn require_bounded_str(
+    value: &serde_json::Value,
+    field: DhtDiscoverySettingField,
+) -> Result<&str, DhtDiscoverySettingsRefusal> {
+    let Some(text) = value.as_str() else {
+        return Err(DhtDiscoverySettingsRefusal::InvalidFieldType { field });
+    };
+    if text.len() > MAX_SETTINGS_STRING_BYTES {
+        return Err(DhtDiscoverySettingsRefusal::InvalidFieldType { field });
+    }
+    Ok(text)
+}
+
+fn require_u64(
+    value: &serde_json::Value,
+    field: DhtDiscoverySettingField,
+) -> Result<u64, DhtDiscoverySettingsRefusal> {
+    value
+        .as_u64()
+        .ok_or(DhtDiscoverySettingsRefusal::InvalidFieldType { field })
+}
+
+fn admit_bootstrap_nodes(
+    value: &serde_json::Value,
+) -> Result<Vec<DhtBootstrapNode>, DhtDiscoverySettingsRefusal> {
+    let Some(entries) = value.as_array() else {
+        return Err(DhtDiscoverySettingsRefusal::InvalidFieldType {
+            field: DhtDiscoverySettingField::BootstrapNodes,
+        });
+    };
+    let mut raw_endpoints = Vec::with_capacity(entries.len());
+    for entry in entries {
+        let Some(text) = entry.as_str() else {
+            return Err(DhtDiscoverySettingsRefusal::InvalidFieldType {
+                field: DhtDiscoverySettingField::BootstrapNodes,
+            });
+        };
+        raw_endpoints.push(text);
+    }
+    if raw_endpoints.is_empty() {
+        return Err(DhtDiscoverySettingsRefusal::EmptyBootstrapNodes);
+    }
+    if raw_endpoints.len() > MAX_BOOTSTRAP_NODES {
+        return Err(DhtDiscoverySettingsRefusal::TooManyBootstrapNodes {
+            actual_count: raw_endpoints.len(),
+            max_count: MAX_BOOTSTRAP_NODES,
+        });
+    }
+    let mut nodes = Vec::with_capacity(raw_endpoints.len());
+    for (index, endpoint) in raw_endpoints.into_iter().enumerate() {
+        nodes.push(DhtBootstrapNode::try_from_endpoint(endpoint, index)?);
+    }
+    Ok(nodes)
+}
+
+fn admit_max_candidates_per_query(
+    value: &serde_json::Value,
+) -> Result<DiscoveryPerSourceCandidateLimit, DhtDiscoverySettingsRefusal> {
+    let actual = require_u64(value, DhtDiscoverySettingField::MaxCandidatesPerQuery)?;
+    let out_of_bounds = || DhtDiscoverySettingsRefusal::MaxCandidatesPerQueryOutOfBounds {
+        actual,
+        min: MIN_CANDIDATES_PER_SOURCE_LIMIT,
+        max: MAX_CANDIDATES_PER_SOURCE_LIMIT,
+    };
+    let actual_usize = usize::try_from(actual).map_err(|_| out_of_bounds())?;
+    if !(MIN_CANDIDATES_PER_SOURCE_LIMIT..=MAX_CANDIDATES_PER_SOURCE_LIMIT).contains(&actual_usize)
+    {
+        return Err(out_of_bounds());
+    }
+    if actual_usize == MAX_CANDIDATES_PER_SOURCE_LIMIT {
+        return Ok(DiscoveryPerSourceCandidateLimit::MAX);
+    }
+    let narrowed_u8 = u8::try_from(actual_usize).map_err(|_| out_of_bounds())?;
+    let Some(non_zero) = NonZeroU8::new(narrowed_u8) else {
+        return Err(out_of_bounds());
+    };
+    Ok(DiscoveryPerSourceCandidateLimit::from_non_zero_u8(
+        NonZeroU8PerSourceCandidateLimitParams { limit: non_zero },
+    ))
+}
+
+fn admit_optional_u8_bound(
+    map: &serde_json::Map<String, serde_json::Value>,
+    field: DhtDiscoverySettingField,
+    default_value: u8,
+    min: u8,
+    max: u8,
+    on_out_of_bounds: fn(u64, u8, u8) -> DhtDiscoverySettingsRefusal,
+) -> Result<u8, DhtDiscoverySettingsRefusal> {
+    let Some(value) = map.get(field.name()) else {
+        return Ok(default_value);
+    };
+    let actual = require_u64(value, field)?;
+    if !(u64::from(min)..=u64::from(max)).contains(&actual) {
+        return Err(on_out_of_bounds(actual, min, max));
+    }
+    u8::try_from(actual).map_err(|_| on_out_of_bounds(actual, min, max))
+}
+
+fn admit_optional_u64_bound(
+    map: &serde_json::Map<String, serde_json::Value>,
+    field: DhtDiscoverySettingField,
+    default_value: u64,
+    min_millis: u64,
+    max_millis: u64,
+    on_out_of_bounds: fn(u64, u64, u64) -> DhtDiscoverySettingsRefusal,
+) -> Result<u64, DhtDiscoverySettingsRefusal> {
+    let Some(value) = map.get(field.name()) else {
+        return Ok(default_value);
+    };
+    let actual_millis = require_u64(value, field)?;
+    if !(min_millis..=max_millis).contains(&actual_millis) {
+        return Err(on_out_of_bounds(actual_millis, min_millis, max_millis));
+    }
+    Ok(actual_millis)
+}
+
+/// Narrows an untrusted [`serde_json::Value`] configuration document into validated
+/// [`DhtDiscoverySettings`] bound to `DiscoveryIdentifier::Dht` with zero network, socket, or clock I/O.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, SW-02@v3, XA-10@v3, BRANCH-ADMIT-SETTINGS-ADMITTED, BRANCH-ADMIT-SETTINGS-BACKOFF-CEILING-BELOW-INITIAL, BRANCH-ADMIT-SETTINGS-UNKNOWN-KEY
+/// // Contract: admit_dht_discovery_settings admits valid documents with defaults for omitted fields, preserves explicit overrides, and refuses unknown keys or inverted backoff windows.
+/// // Arrange: fieldless deps/params, an empty JSON object, an explicit JSON object, an object with an unknown key, and an object with inverted backoff bounds.
+/// // Act: invoke admit_dht_discovery_settings on all four documents.
+/// // Assert: empty object equals DhtDiscoverySettings::defaults(), explicit overrides are preserved, unknown key fails with UnknownSettingKey, and inverted backoff fails with BackoffCeilingBelowInitialDelay.
+/// use adapter_discovery_dht::settings::{
+///     AdmitDhtDiscoverySettingsDeps, AdmitDhtDiscoverySettingsParams, DhtDiscoverySettings,
+///     DhtDiscoverySettingsRefusal, DhtUdpBindScope, admit_dht_discovery_settings,
+/// };
+/// use discovery_port::declaration::DiscoveryIdentifier;
+///
+/// // Arrange
+/// let deps = AdmitDhtDiscoverySettingsDeps {};
+/// let params = AdmitDhtDiscoverySettingsParams {};
+/// let empty_doc = serde_json::json!({});
+/// let explicit_doc = serde_json::json!({
+///     "schema_version": "v1",
+///     "bootstrap_nodes": ["127.0.0.1:6881"],
+///     "query_fan_out": 4,
+///     "udp_bind_scope": "loopback_only",
+///     "udp_bind_port": 6881
+/// });
+/// let unknown_doc = serde_json::json!({ "extra_key": true });
+/// let inverted_doc = serde_json::json!({
+///     "retry_initial_backoff_millis": 1000,
+///     "retry_backoff_ceiling_millis": 500
+/// });
+///
+/// // Act
+/// let defaulted = admit_dht_discovery_settings(&deps, params, empty_doc)?;
+/// let explicit = admit_dht_discovery_settings(&deps, params, explicit_doc)?;
+/// let unknown_err = admit_dht_discovery_settings(&deps, params, unknown_doc);
+/// let inverted_err = admit_dht_discovery_settings(&deps, params, inverted_doc);
+///
+/// // Assert
+/// assert_eq!(defaulted, DhtDiscoverySettings::defaults());
+/// assert_eq!(explicit.member_identifier(), DiscoveryIdentifier::Dht);
+/// assert_eq!(explicit.query_fan_out(), 4);
+/// assert_eq!(explicit.udp_bind_scope(), DhtUdpBindScope::LoopbackOnly);
+/// assert_eq!(explicit.udp_bind_port(), 6881);
+/// assert_eq!(
+///     unknown_err,
+///     Err(DhtDiscoverySettingsRefusal::UnknownSettingKey {
+///         key: "extra_key".to_owned(),
+///     })
+/// );
+/// assert_eq!(
+///     inverted_err,
+///     Err(DhtDiscoverySettingsRefusal::BackoffCeilingBelowInitialDelay {
+///         initial_millis: 1000,
+///         ceiling_millis: 500,
+///     })
+/// );
+/// # Ok::<(), DhtDiscoverySettingsRefusal>(())
+/// ```
+pub fn admit_dht_discovery_settings(
+    deps: &AdmitDhtDiscoverySettingsDeps,
+    params: AdmitDhtDiscoverySettingsParams,
+    payload: serde_json::Value,
+) -> AdmitDhtDiscoverySettingsReturn {
+    let AdmitDhtDiscoverySettingsDeps {} = *deps;
+    let AdmitDhtDiscoverySettingsParams {} = params;
+
+    let actual_bytes = measure_serialized_json_bytes(&payload);
+    if actual_bytes > MAX_SETTINGS_DOCUMENT_BYTES {
+        return Err(DhtDiscoverySettingsRefusal::DocumentExceedsSizeLimit {
+            actual_bytes,
+            max_bytes: MAX_SETTINGS_DOCUMENT_BYTES,
+        });
+    }
+
+    let serde_json::Value::Object(map) = payload else {
+        return Err(DhtDiscoverySettingsRefusal::DocumentNotObject);
+    };
+
+    if map.len() > MAX_SETTINGS_DOCUMENT_KEYS {
+        return Err(DhtDiscoverySettingsRefusal::TooManyDocumentKeys {
+            actual_keys: map.len(),
+            max_keys: MAX_SETTINGS_DOCUMENT_KEYS,
+        });
+    }
+
+    let sorted_keys: BTreeSet<&str> = map.keys().map(String::as_str).collect();
+    for key in sorted_keys {
+        let _recognized = DhtDiscoverySettingField::try_from_name(key)?;
+    }
+
+    let defaults = DhtDiscoverySettings::defaults();
+
+    let schema_version = match map.get(DhtDiscoverySettingField::SchemaVersion.name()) {
+        Some(value) => {
+            let text = require_bounded_str(value, DhtDiscoverySettingField::SchemaVersion)?;
+            DhtDiscoverySettingsSchemaVersion::try_from_name(text)?
+        }
+        None => defaults.schema_version,
+    };
+
+    let bootstrap_nodes = match map.get(DhtDiscoverySettingField::BootstrapNodes.name()) {
+        Some(value) => admit_bootstrap_nodes(value)?,
+        None => defaults.bootstrap_nodes,
+    };
+
+    let query_fan_out = admit_optional_u8_bound(
+        &map,
+        DhtDiscoverySettingField::QueryFanOut,
+        defaults.query_fan_out,
+        MIN_QUERY_FAN_OUT,
+        MAX_QUERY_FAN_OUT,
+        |actual, min, max| DhtDiscoverySettingsRefusal::QueryFanOutOutOfBounds { actual, min, max },
+    )?;
+
+    let max_concurrent_lookups = admit_optional_u8_bound(
+        &map,
+        DhtDiscoverySettingField::MaxConcurrentLookups,
+        defaults.max_concurrent_lookups,
+        MIN_MAX_CONCURRENT_LOOKUPS,
+        MAX_MAX_CONCURRENT_LOOKUPS,
+        |actual, min, max| DhtDiscoverySettingsRefusal::MaxConcurrentLookupsOutOfBounds {
+            actual,
+            min,
+            max,
+        },
+    )?;
+
+    let max_candidates_per_query =
+        match map.get(DhtDiscoverySettingField::MaxCandidatesPerQuery.name()) {
+            Some(value) => admit_max_candidates_per_query(value)?,
+            None => defaults.max_candidates_per_query,
+        };
+
+    let udp_bind_scope = match map.get(DhtDiscoverySettingField::UdpBindScope.name()) {
+        Some(value) => {
+            let text = require_bounded_str(value, DhtDiscoverySettingField::UdpBindScope)?;
+            DhtUdpBindScope::try_from_name(text)?
+        }
+        None => defaults.udp_bind_scope,
+    };
+
+    let udp_bind_port = match map.get(DhtDiscoverySettingField::UdpBindPort.name()) {
+        Some(value) => {
+            let actual = require_u64(value, DhtDiscoverySettingField::UdpBindPort)?;
+            if actual != 0
+                && !(u64::from(MIN_EXPLICIT_UDP_BIND_PORT)..=u64::from(MAX_UDP_BIND_PORT))
+                    .contains(&actual)
+            {
+                return Err(DhtDiscoverySettingsRefusal::UdpBindPortOutOfBounds {
+                    actual,
+                    min_explicit: MIN_EXPLICIT_UDP_BIND_PORT,
+                    max: MAX_UDP_BIND_PORT,
+                });
+            }
+            u16::try_from(actual).map_err(|_| {
+                DhtDiscoverySettingsRefusal::UdpBindPortOutOfBounds {
+                    actual,
+                    min_explicit: MIN_EXPLICIT_UDP_BIND_PORT,
+                    max: MAX_UDP_BIND_PORT,
+                }
+            })?
+        }
+        None => defaults.udp_bind_port,
+    };
+
+    let max_udp_datagram_bytes = match map.get(DhtDiscoverySettingField::MaxUdpDatagramBytes.name())
+    {
+        Some(value) => {
+            let actual = require_u64(value, DhtDiscoverySettingField::MaxUdpDatagramBytes)?;
+            if !(u64::from(MIN_UDP_DATAGRAM_BYTES)..=u64::from(MAX_UDP_DATAGRAM_BYTES))
+                .contains(&actual)
+            {
+                return Err(
+                    DhtDiscoverySettingsRefusal::MaxUdpDatagramBytesOutOfBounds {
+                        actual,
+                        min: MIN_UDP_DATAGRAM_BYTES,
+                        max: MAX_UDP_DATAGRAM_BYTES,
+                    },
+                );
+            }
+            u16::try_from(actual).map_err(|_| {
+                DhtDiscoverySettingsRefusal::MaxUdpDatagramBytesOutOfBounds {
+                    actual,
+                    min: MIN_UDP_DATAGRAM_BYTES,
+                    max: MAX_UDP_DATAGRAM_BYTES,
+                }
+            })?
+        }
+        None => defaults.max_udp_datagram_bytes,
+    };
+
+    let call_deadline_millis = admit_optional_u64_bound(
+        &map,
+        DhtDiscoverySettingField::CallDeadlineMillis,
+        defaults.call_deadline_millis,
+        MIN_CALL_DEADLINE_MILLIS,
+        MAX_CALL_DEADLINE_MILLIS,
+        |actual_millis, min_millis, max_millis| {
+            DhtDiscoverySettingsRefusal::CallDeadlineOutOfBounds {
+                actual_millis,
+                min_millis,
+                max_millis,
+            }
+        },
+    )?;
+
+    let retry_initial_backoff_millis = admit_optional_u64_bound(
+        &map,
+        DhtDiscoverySettingField::RetryInitialBackoffMillis,
+        defaults.retry_initial_backoff_millis,
+        MIN_RETRY_INITIAL_BACKOFF_MILLIS,
+        MAX_RETRY_INITIAL_BACKOFF_MILLIS,
+        |actual_millis, min_millis, max_millis| {
+            DhtDiscoverySettingsRefusal::RetryInitialBackoffOutOfBounds {
+                actual_millis,
+                min_millis,
+                max_millis,
+            }
+        },
+    )?;
+
+    let retry_backoff_ceiling_millis = admit_optional_u64_bound(
+        &map,
+        DhtDiscoverySettingField::RetryBackoffCeilingMillis,
+        defaults.retry_backoff_ceiling_millis,
+        MIN_RETRY_BACKOFF_CEILING_MILLIS,
+        MAX_RETRY_BACKOFF_CEILING_MILLIS,
+        |actual_millis, min_millis, max_millis| {
+            DhtDiscoverySettingsRefusal::RetryBackoffCeilingOutOfBounds {
+                actual_millis,
+                min_millis,
+                max_millis,
+            }
+        },
+    )?;
+
+    let max_retry_attempts = admit_optional_u8_bound(
+        &map,
+        DhtDiscoverySettingField::MaxRetryAttempts,
+        defaults.max_retry_attempts,
+        MIN_MAX_RETRY_ATTEMPTS,
+        MAX_MAX_RETRY_ATTEMPTS,
+        |actual, min, max| DhtDiscoverySettingsRefusal::MaxRetryAttemptsOutOfBounds {
+            actual,
+            min,
+            max,
+        },
+    )?;
+
+    if retry_backoff_ceiling_millis < retry_initial_backoff_millis {
+        return Err(
+            DhtDiscoverySettingsRefusal::BackoffCeilingBelowInitialDelay {
+                initial_millis: retry_initial_backoff_millis,
+                ceiling_millis: retry_backoff_ceiling_millis,
+            },
+        );
+    }
+
+    Ok(DhtDiscoverySettings {
+        schema_version,
+        bootstrap_nodes,
+        query_fan_out,
+        max_concurrent_lookups,
+        max_candidates_per_query,
+        udp_bind_scope,
+        udp_bind_port,
+        max_udp_datagram_bytes,
+        call_deadline_millis,
+        retry_initial_backoff_millis,
+        retry_backoff_ceiling_millis,
+        max_retry_attempts,
+    })
+}
