@@ -44,7 +44,7 @@ const fn assert_error_bounds<
 >() {
 }
 
-/// Covers: CR-05, BRANCH-PRODUCER-CONTRACT-ALL-SAMPLES-VERIFIED
+/// Covers: CR-05@v3, BRANCH-PRODUCER-CONTRACT-ALL-SAMPLES-VERIFIED
 /// Contract: run_entropy_producer_contract and mock_run_entropy_producer_contract satisfy EntropyProducerContractFn, verify lower-bound, upper-bound, and seeded interior FreshDraw samples across full, narrowed, and singleton member declarations through accept_entropy, call_entropy, EntropyDrawProduct::decode_receipt, and canonical descriptor-only diagnostics, and tally verified_sample_count via checked addition.
 /// Arrange: EntropyProducerContractFn bindings to run_entropy_producer_contract and mock_run_entropy_producer_contract, conformant suspending TestEntropyMemberPort instances for full [1, 4096], narrowed [16, 64], and singleton [24, 24] declarations, and built EntropyContractParams and EntropyContractPayload fixtures.
 /// Act: poll run_entropy_producer_contract across full (default 8 interior samples), narrowed (4 interior samples), and singleton (4 requested interior samples, 0 distinct interior widths) configurations, and poll mock_run_entropy_producer_contract.
@@ -158,7 +158,7 @@ fn producer_contract_verifies_boundary_and_seeded_interior_samples_across_full_n
     );
 } // producer_contract_verifies_boundary_and_seeded_interior_samples_across_full_narrowed_and_singleton_bounds
 
-/// Covers: CR-05, BRANCH-PRODUCER-CONTRACT-SAMPLE-COUNT-EXCEEDS-MAXIMUM, BRANCH-PRODUCER-CONTRACT-CALL-ERROR, BRANCH-PRODUCER-CONTRACT-OUTPUT-FORM-MISMATCH, BRANCH-PRODUCER-CONTRACT-RECEIPT-CONFORMANCE-FAILURE
+/// Covers: CR-05@v3, BRANCH-PRODUCER-CONTRACT-SAMPLE-COUNT-EXCEEDS-MAXIMUM, BRANCH-PRODUCER-CONTRACT-CALL-ERROR, BRANCH-PRODUCER-CONTRACT-OUTPUT-FORM-MISMATCH, BRANCH-PRODUCER-CONTRACT-RECEIPT-CONFORMANCE-FAILURE
 /// Contract: run_entropy_producer_contract rejects interior_sample_count > 64 prior to invocation, wraps call_entropy failures with their failing draw_byte_length in CallInvocation, rejects mismatched output form descriptors with OutputFormMismatch, and surfaces receipt-decoder failures in DrawReceiptConformance.
 /// Arrange: four faulty or out-of-bounds producer contract configurations built via build_entropy_call_deps, build_entropy_contract_params, and build_entropy_contract_payload covering interior_sample_count 65, member failure at 4096 bytes, mismatched 16-byte output form for 1-byte draw, and truncated 3-byte draw receipt header for 1-byte draw.
 /// Act: poll run_entropy_producer_contract on each configuration.
@@ -332,7 +332,7 @@ fn render_non_canonical_product_display(
     }
 }
 
-/// Covers: CR-05, BRANCH-PRODUCER-CONTRACT-REQUEST-SAMPLE-ENCODING-FAILURE, BRANCH-PRODUCER-CONTRACT-UNEXPECTED-COMPOSITION-REFUSAL, BRANCH-PRODUCER-CONTRACT-NON-CANONICAL-DIAGNOSTIC
+/// Covers: CR-05@v3, BRANCH-PRODUCER-CONTRACT-REQUEST-SAMPLE-ENCODING-FAILURE, BRANCH-PRODUCER-CONTRACT-UNEXPECTED-COMPOSITION-REFUSAL, BRANCH-PRODUCER-CONTRACT-NON-CANONICAL-DIAGNOSTIC
 /// Contract: producer contract execution aborts with RequestSampleEncoding before member invocation when request sample encoding fails, surfaces UnexpectedCompositionRefusal before member invocation when accept_entropy rejects a sample against narrowed member bounds, and returns NonCanonicalDescriptorDiagnostic without leaking secret bytes when product or view diagnostic summaries deviate from canonical form-descriptor-only output.
 /// Arrange: narrowed [16, 64] EntropyDeclaration with a registered TestEntropyMemberPort, built EntropyContractParams and idempotency key, out-of-range sample width [0] for encoding failure, outside-declared-bounds sample width [8] for composition refusal, and admitted sample width [16] paired with a non-canonical diagnostic renderer.
 /// Act: poll execute_entropy_producer_contract across the encoding-failure, composition-refusal, and non-canonical-diagnostic execution payloads.
@@ -453,7 +453,7 @@ struct ProducerErrorTraitCase {
     expects_source: bool,
 }
 
-/// Covers: CR-05, BRANCH-PRODUCER-CONTRACT-ERROR-DISPLAY-SECRET-FREE, BRANCH-PRODUCER-CONTRACT-ERROR-SOURCE-DELEGATE, BRANCH-PRODUCER-CONTRACT-ERROR-SOURCE-LOCAL
+/// Covers: CR-05@v3, BRANCH-PRODUCER-CONTRACT-ERROR-DISPLAY-SECRET-FREE, BRANCH-PRODUCER-CONTRACT-ERROR-SOURCE-DELEGATE, BRANCH-PRODUCER-CONTRACT-ERROR-SOURCE-LOCAL
 /// Contract: EntropyProducerContractErrorReturn formats every variant with secret-free Display diagnostics, returns Some(&(dyn Error + 'static)) from Error::source on RequestSampleEncoding, UnexpectedCompositionRefusal, CallInvocation, and DrawReceiptConformance, returns None on InteriorSampleCountExceedsMaximum, OutputFormMismatch, and NonCanonicalDescriptorDiagnostic, and satisfies Debug + Eq + Error + Send + Sync + 'static.
 /// Arrange: seven-row ProducerErrorTraitCase table covering every closed EntropyProducerContractErrorReturn variant constructed from builders.
 /// Act: format each variant through std::fmt::Display and inspect std::error::Error::source.

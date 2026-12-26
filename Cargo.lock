@@ -1880,8 +1880,6 @@ dependencies = [
  "boundary-wrappers",
  "proptest",
  "subtle",
- "telemetry-capture",
- "tracing",
 ]
 
 [[package]]

@@ -34,7 +34,7 @@ const fn assert_error_bounds<
 >() {
 }
 
-/// Covers: CR-05, BRANCH-CONSUMER-CONTRACT-BOUNDARY-ACCEPTED-BY-FOLD, BRANCH-CONSUMER-CONTRACT-BOUNDARY-ACCEPTED-BY-MEMBER, BRANCH-CONSUMER-CONTRACT-UNEXPECTED-BOUNDARY-ERROR, BRANCH-CONSUMER-CONTRACT-MALFORMED-ENCODING-ACCEPTED, BRANCH-CONSUMER-CONTRACT-UNEXPECTED-MALFORMED-DISPOSITION
+/// Covers: CR-05@v3, BRANCH-CONSUMER-CONTRACT-BOUNDARY-ACCEPTED-BY-FOLD, BRANCH-CONSUMER-CONTRACT-BOUNDARY-ACCEPTED-BY-MEMBER, BRANCH-CONSUMER-CONTRACT-UNEXPECTED-BOUNDARY-ERROR, BRANCH-CONSUMER-CONTRACT-MALFORMED-ENCODING-ACCEPTED, BRANCH-CONSUMER-CONTRACT-UNEXPECTED-MALFORMED-DISPOSITION
 /// Contract: consumer contract verification detects missing pre-run fold refusals as BoundaryAcceptedByFold, drops secret outputs and reports BoundaryAcceptedByMember when a member accepts an out-of-bounds receipt, reports UnexpectedBoundaryError when a member refuses an out-of-bounds receipt with a non-ValueRefusal disposition or wrong refusal detail, drops secret outputs and reports MalformedEncodingAccepted when a member accepts a corrupt canonical request frame, and reports UnexpectedMalformedDisposition when a member rejects a corrupt request frame with a non-ValueRefusal disposition.
 /// Arrange: narrowed [16, 64] EntropyDeclaration, built EntropyContractParams (0 interior samples) and EntropyContractPayload, an admitted 32-byte BoundaryRefusalFixture for fold-acceptance detection, and four faulty TestEntropyMemberPort configurations covering AcceptOutOfBoundsBoundary, BoundaryErrorWithPreEffectDisposition, AcceptMalformedEncoding, and MalformedErrorWithPreEffectDisposition.
 /// Act: poll execute_entropy_consumer_contract on the admitted boundary fixture and poll run_entropy_consumer_contract on each faulty port configuration.
@@ -281,7 +281,7 @@ struct ConsumerErrorTraitCase {
     expects_source: bool,
 }
 
-/// Covers: CR-05, BRANCH-CONSUMER-CONTRACT-ERROR-DISPLAY-SECRET-FREE, BRANCH-CONSUMER-CONTRACT-ERROR-SOURCE-DELEGATE, BRANCH-CONSUMER-CONTRACT-ERROR-SOURCE-LOCAL
+/// Covers: CR-05@v3, BRANCH-CONSUMER-CONTRACT-ERROR-DISPLAY-SECRET-FREE, BRANCH-CONSUMER-CONTRACT-ERROR-SOURCE-DELEGATE, BRANCH-CONSUMER-CONTRACT-ERROR-SOURCE-LOCAL
 /// Contract: EntropyConsumerContractErrorReturn formats all eleven variants with secret-free Display diagnostics, returns Some(&(dyn Error + 'static)) from Error::source on the six delegating variants (FixturePreparation, UnexpectedCompositionRefusal, AcceptedSampleCall, AcceptedSampleReceiptDecode, UnexpectedBoundaryError, UnexpectedMalformedDisposition), returns None on the five local variants (InteriorSampleCountExceedsMaximum, AcceptedSampleOutputFormMismatch, BoundaryAcceptedByFold, BoundaryAcceptedByMember, MalformedEncodingAccepted), and satisfies Debug + Eq + Error + Send + Sync + 'static.
 /// Arrange: eleven-row ConsumerErrorTraitCase table covering every closed EntropyConsumerContractErrorReturn variant constructed from builders.
 /// Act: format each variant through std::fmt::Display and inspect std::error::Error::source.

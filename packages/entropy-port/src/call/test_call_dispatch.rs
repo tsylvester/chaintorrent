@@ -1,17 +1,12 @@
-//! Unit tests proving [`super::call_entropy`] dispatch, error fidelity, and scoped `tracing` span and outcome-event telemetry across `BRANCH-CALL-UNSELECTED-IDENTIFIER@v2`, `BRANCH-CALL-DISPATCH-MEMBER-SUCCESS@v2`, and `BRANCH-CALL-DISPATCH-MEMBER-ERROR@v2`.
+//! Unit tests proving [`super::call_entropy`] dispatch and error fidelity across `BRANCH-CALL-UNSELECTED-IDENTIFIER@v4`, `BRANCH-CALL-DISPATCH-MEMBER-SUCCESS@v4`, and `BRANCH-CALL-DISPATCH-MEMBER-ERROR@v4`.
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::task::{Context, Poll, Waker};
 
-use boundary_wrappers::idempotency_primitives::{
-    CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
-    StageIdempotencyKeyConstructorParamsOverrides, build_stage_idempotency_key,
-};
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
 };
-use tracing::Level;
 
 use crate::declaration::{
     EncodeEntropyDrawParamsOverrides, EncodeEntropyRequestParamsOverrides,
@@ -30,14 +25,12 @@ use crate::error::{
     build_entropy_member_source_params, build_entropy_refusal_params,
 };
 use crate::port::{
-    EntropyInvocationEnvelope, EntropyPortParamsOverrides, EntropyPortPayload,
-    EntropyPortPayloadOverrides, build_entropy_port_params, build_entropy_port_payload,
+    EntropyInvocationEnvelope, EntropyPortParamsOverrides, EntropyPortPayloadOverrides,
+    build_entropy_port_params, build_entropy_port_payload,
 };
 
 use super::call_entropy;
-use super::interface::{
-    ENTROPY_CALL_SPAN_NAME, EntropyCallDeps, EntropyCallFn, EntropyCallParams, EntropyMemberMap,
-};
+use super::interface::{EntropyCallFn, EntropyMemberMap};
 use super::mock::{
     EntropyCallDepsOverrides, EntropyCallParamsOverrides, build_entropy_call_deps,
     build_entropy_call_params,
@@ -45,127 +38,14 @@ use super::mock::{
 use super::test::{
     TestEntropyMemberPort, TestMemberFault, TestMemberRngError, poll_future_to_completion,
 };
-use super::test_telemetry::{CallTelemetrySubscriber, with_call_telemetry};
 
-struct ExpectedWarnCallTelemetry {
-    label: &'static str,
-    error: EntropyError,
-    cause_kind: EntropyCauseKind,
-    member_source: Option<TestMemberRngError>,
-    span_transitions: usize,
-    request_draw_byte_length: u64,
-    disposition: &'static str,
-    refusal_detail: &'static str,
-    expected_slot: Option<&'static str>,
-}
-
-fn assert_recorded_call_span(
-    subscriber: &CallTelemetrySubscriber,
-    expected_transitions: usize,
-    label: &str,
-) -> u64 {
-    let spans = subscriber.spans.lock().expect("spans mutex not poisoned");
-    assert_eq!(spans.len(), 1, "{label}");
-    let (&span_id, span) = spans.iter().next().expect("recorded call span");
-    assert_eq!(span.name, ENTROPY_CALL_SPAN_NAME, "{label}");
-    assert_eq!(span.level, Level::INFO, "{label}");
-    assert_eq!(span.enter_count, expected_transitions, "{label}");
-    assert_eq!(span.exit_count, expected_transitions, "{label}");
-    assert!(span.fields.debug_fields.is_empty(), "{label}");
-    let stack_empty = subscriber
-        .active_stack
-        .lock()
-        .expect("active_stack mutex not poisoned")
-        .is_empty();
-    assert!(stack_empty, "{label}");
-    span_id
-}
-
-fn invoke_and_assert_warn_call_telemetry(
-    deps: &EntropyCallDeps,
-    params: EntropyCallParams,
-    payload: EntropyPortPayload,
-    subscriber: &Arc<CallTelemetrySubscriber>,
-    expected: &ExpectedWarnCallTelemetry,
-) {
-    // Act
-    let outcome = with_call_telemetry(subscriber, || {
-        poll_future_to_completion(call_entropy(deps, params, payload))
-    });
-
-    // Assert
-    let label = expected.label;
-    let actual_error = outcome.expect_err(label);
-    assert_eq!(actual_error, expected.error, "{label}");
-    assert_eq!(actual_error.cause_kind(), expected.cause_kind, "{label}");
-    assert_eq!(
-        actual_error.downcast_member_source::<TestMemberRngError>(),
-        expected.member_source.as_ref(),
-        "{label}"
-    );
-    let span_id = assert_recorded_call_span(subscriber, expected.span_transitions, label);
-
-    let events = subscriber.events.lock().expect("events mutex not poisoned");
-    assert_eq!(events.len(), 1, "{label}");
-    let event = &events[0];
-    let event_strs = &event.fields.str_fields;
-    let event_u64s = &event.fields.u64_fields;
-    assert_eq!(event.level, Level::WARN, "{label}");
-    assert_eq!(event.parent_span_id, Some(span_id), "{label}");
-    assert!(event_u64s.contains_key("duration_micros"), "{label}");
-    assert_eq!(
-        event_u64s.get("request_draw_byte_length").copied(),
-        Some(expected.request_draw_byte_length),
-        "{label}"
-    );
-    for (field, expected_val) in [
-        ("outcome", Some("err")),
-        ("request_form", Some("fresh_draw")),
-        ("disposition", Some(expected.disposition)),
-        ("refusal_detail", Some(expected.refusal_detail)),
-        ("expected_slot", expected.expected_slot),
-    ] {
-        assert_eq!(
-            event_strs.get(field).map(String::as_str),
-            expected_val,
-            "{label}: {field}"
-        );
-    }
-    assert!(event.fields.debug_fields.is_empty(), "{label}");
-}
-
-fn assert_span_correlation_fields(
-    subscriber: &CallTelemetrySubscriber,
-    scope_prefix: &str,
-    correlation_hex_byte: &str,
-    digest_hex_byte: &str,
-) {
-    let expected_run_key = correlation_hex_byte.repeat(CORRELATION_ID_BYTE_LENGTH);
-    let expected_stage_id = format!(
-        "{scope_prefix}:{}",
-        digest_hex_byte.repeat(STAGE_IDENTITY_DIGEST_BYTE_LENGTH)
-    );
-    let spans = subscriber.spans.lock().expect("spans mutex not poisoned");
-    let span = spans.values().next().expect("recorded call span");
-    let span_strs = &span.fields.str_fields;
-    assert_eq!(
-        span_strs.get("run_key").map(String::as_str),
-        Some(expected_run_key.as_str())
-    );
-    assert_eq!(
-        span_strs.get("stage_id").map(String::as_str),
-        Some(expected_stage_id.as_str())
-    );
-    assert_eq!(span_strs.get("member_id").map(String::as_str), Some("os"));
-}
-
-/// Covers: CR-05, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
-/// Contract: when params.identifier is absent from deps.members, call_entropy enters the "entropy_port.call" info span carrying secret-free (run_key, stage_id, member_id) correlation fields, refuses dispatch before any port call with PreEffectFailure UnselectedIdentifier, and emits a secret-free structured warn event carrying duration_micros, closed request form descriptor fields, and canonical disposition/refusal_detail spellings.
-/// Arrange: empty EntropyCallDeps, 48-byte Os EntropyCallParams, 48-byte StageExecution EntropyPortPayload with 0xAB correlation_id and 0xCD stage_identity_digest, a scoped CallTelemetrySubscriber, and ExpectedWarnCallTelemetry for PreEffectFailure UnselectedIdentifier { identifier: Os }.
-/// Act: evaluate call_entropy inside with_call_telemetry (scoped thread-local capture over the process-global Interest::always() thread-routing subscriber) and poll the returned EntropyCallFuture to completion (dropping the instrumented future inside the capture scope).
-/// Assert: outcome equals Err(PreEffectFailure, UnselectedIdentifier { identifier: Os }) with RefusalDetail cause_kind and None downcast_member_source, one "entropy_port.call" INFO span is entered and exited twice across single poll and Instrumented drop with empty active span stack, lowercase-hex (run_key, stage_id), member_id "os", and zero Debug fields, and one child WARN event carries outcome "err", duration_micros, request_form "fresh_draw", request_draw_byte_length 48, disposition "pre_effect_failure", refusal_detail "unselected_identifier", no expected_slot, and zero Debug fields.
+/// Covers: CR-05@v3, BRANCH-CALL-UNSELECTED-IDENTIFIER@v4
+/// Contract: when params.identifier is absent from deps.members, call_entropy refuses dispatch before any port call with PreEffectFailure UnselectedIdentifier.
+/// Arrange: empty EntropyCallDeps, 48-byte Os EntropyCallParams, and 48-byte EntropyPortPayload.
+/// Act: evaluate call_entropy and poll the returned EntropyCallFuture to completion.
+/// Assert: outcome equals Err(PreEffectFailure, UnselectedIdentifier { identifier: Os }) with RefusalDetail cause_kind and None downcast_member_source.
 #[test]
-fn call_entropy_refuses_unselected_identifier_and_emits_warn_telemetry_in_span() {
+fn call_entropy_refuses_unselected_identifier_before_port_invocation() {
     // Arrange
     let empty_deps =
         build_entropy_call_deps(EntropyMemberMap::new(), EntropyCallDepsOverrides::default());
@@ -176,14 +56,6 @@ fn call_entropy_refuses_unselected_identifier_and_emits_warn_telemetry_in_span()
         })),
     });
     let payload = build_entropy_port_payload(EntropyPortPayloadOverrides {
-        idempotency_key: Some(build_stage_idempotency_key(
-            StageIdempotencyKeyConstructorParamsOverrides {
-                scope_kind: Some(IdempotencyScopeKind::StageExecution),
-                correlation_id: Some([0xAB_u8; CORRELATION_ID_BYTE_LENGTH]),
-                stage_identity_digest: Some([0xCD_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH]),
-                ..Default::default()
-            },
-        )),
         envelope: Some(EntropyInvocationEnvelope::Fresh(build_entropy_input(
             EntropyInputOverrides {
                 request: Some(build_entropy_request_product(
@@ -198,41 +70,37 @@ fn call_entropy_refuses_unselected_identifier_and_emits_warn_telemetry_in_span()
                 )),
             },
         ))),
+        ..Default::default()
     });
-    let subscriber = CallTelemetrySubscriber::new();
-    let expected = ExpectedWarnCallTelemetry {
-        label: "BRANCH-CALL-UNSELECTED-IDENTIFIER@v2:unselected-os",
-        error: EntropyError::from_refusal_detail(build_entropy_refusal_params(
-            EntropyRefusalParamsOverrides {
-                disposition: Some(EntropyDisposition::PreEffectFailure),
-                detail: Some(EntropyRefusalDetail::UnselectedIdentifier {
-                    identifier: EntropyIdentifier::Os,
-                }),
-            },
-        )),
-        cause_kind: EntropyCauseKind::RefusalDetail,
-        member_source: None,
-        span_transitions: 2,
-        request_draw_byte_length: 48,
-        disposition: "pre_effect_failure",
-        refusal_detail: "unselected_identifier",
-        expected_slot: None,
-    };
+    let expected_error = EntropyError::from_refusal_detail(build_entropy_refusal_params(
+        EntropyRefusalParamsOverrides {
+            disposition: Some(EntropyDisposition::PreEffectFailure),
+            detail: Some(EntropyRefusalDetail::UnselectedIdentifier {
+                identifier: EntropyIdentifier::Os,
+            }),
+        },
+    ));
 
     // Act
-    invoke_and_assert_warn_call_telemetry(&empty_deps, params, payload, &subscriber, &expected);
+    let outcome = poll_future_to_completion(call_entropy(&empty_deps, params, payload));
 
     // Assert
-    assert_span_correlation_fields(&subscriber, "stage_execution", "ab", "cd");
-} // call_entropy_refuses_unselected_identifier_and_emits_warn_telemetry_in_span
+    let actual_error = outcome.expect_err("unselected Os identifier must be refused");
+    assert_eq!(actual_error, expected_error);
+    assert_eq!(actual_error.cause_kind(), EntropyCauseKind::RefusalDetail);
+    assert_eq!(
+        actual_error.downcast_member_source::<TestMemberRngError>(),
+        None
+    );
+} // call_entropy_refuses_unselected_identifier_before_port_invocation
 
-/// Covers: CR-05, BRANCH-CALL-DISPATCH-MEMBER-SUCCESS@v2
-/// Contract: when params.identifier resolves a registered IEntropyPort member whose invoke returns Ok(output), call_entropy attaches the "entropy_port.call" info span across .await via tracing::Instrument::instrument with zero span guard held across suspension, projects params.plan_params into EntropyPortParams, emits a secret-free structured info event carrying duration_micros and closed request/output form descriptors, and forwards EntropyOutput intact.
-/// Arrange: EntropyCallFn bound to call_entropy, a suspending TestEntropyMemberPort (fill_byte 0x7E) registered under Os, 24-byte Os EntropyCallParams, 24-byte InnerFamilyCall EntropyPortPayload with 0x12 correlation_id and 0x34 stage_identity_digest, and a scoped CallTelemetrySubscriber.
-/// Act: inside with_call_telemetry (scoped thread-local capture over the process-global Interest::always() thread-routing subscriber), poll call_entropy once to Poll::Pending (recording span enter/exit counts and active span stack at suspension), poll a second time to Poll::Ready, and drop the instrumented future.
-/// Assert: first poll yields Pending with enter_count 1, exit_count 1, and empty active span stack; second poll yields Ready(Ok(expected_output)) with 24-byte EntropyOutputForms and projected 24-byte EntropyPortParams recorded once on the member; one "entropy_port.call" INFO span finishes with enter_count 3, exit_count 3, and empty active span stack across two polls and Instrumented drop, carrying lowercase-hex (run_key, stage_id), member_id "os", and zero Debug fields; and one child INFO event carries outcome "ok", duration_micros, request_form "fresh_draw", request_draw_byte_length 24, output_form "secret_random_bytes", output_draw_byte_length 24, zero Debug fields, and zero raw secret bytes.
+/// Covers: CR-05@v3, BRANCH-CALL-DISPATCH-MEMBER-SUCCESS@v4
+/// Contract: when params.identifier resolves a registered IEntropyPort member whose invoke returns Ok(output), call_entropy projects params.plan_params into EntropyPortParams without relaying params.identifier, polls across suspension, and forwards EntropyOutput intact.
+/// Arrange: EntropyCallFn bound to call_entropy, a suspending TestEntropyMemberPort (fill_byte 0x7E) registered under Os, 24-byte Os EntropyCallParams, and 24-byte EntropyPortPayload.
+/// Act: poll call_entropy once to Poll::Pending and poll a second time to Poll::Ready.
+/// Assert: first poll yields Pending; second poll yields Ready(Ok(expected_output)) with 24-byte EntropyOutputForms and projected 24-byte EntropyPortParams recorded once on the member.
 #[test]
-fn call_entropy_dispatches_selected_member_across_await_and_emits_info_telemetry_in_span() {
+fn call_entropy_dispatches_selected_member_across_await_and_forwards_output_intact() {
     // Arrange
     let call_fn: EntropyCallFn = call_entropy;
     let member_port = Arc::new(TestEntropyMemberPort::new(
@@ -254,14 +122,6 @@ fn call_entropy_dispatches_selected_member_across_await_and_emits_info_telemetry
         plan_params: Some(plan_params),
     });
     let payload = build_entropy_port_payload(EntropyPortPayloadOverrides {
-        idempotency_key: Some(build_stage_idempotency_key(
-            StageIdempotencyKeyConstructorParamsOverrides {
-                scope_kind: Some(IdempotencyScopeKind::InnerFamilyCall),
-                correlation_id: Some([0x12_u8; CORRELATION_ID_BYTE_LENGTH]),
-                stage_identity_digest: Some([0x34_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH]),
-                ..Default::default()
-            },
-        )),
         envelope: Some(EntropyInvocationEnvelope::Fresh(build_entropy_input(
             EntropyInputOverrides {
                 request: Some(build_entropy_request_product(
@@ -276,48 +136,17 @@ fn call_entropy_dispatches_selected_member_across_await_and_emits_info_telemetry
                 )),
             },
         ))),
+        ..Default::default()
     });
-    let subscriber = CallTelemetrySubscriber::new();
-
-    struct SuspensionPollObservation {
-        first_was_pending: bool,
-        enter_count_at_yield: usize,
-        exit_count_at_yield: usize,
-        stack_empty_at_yield: bool,
-        second_poll: Poll<crate::port::EntropyPortReturn>,
-    }
 
     // Act
-    let observation = with_call_telemetry(&subscriber, || {
-        let mut cx = Context::from_waker(Waker::noop());
-        let mut future = call_fn(&deps, params, payload);
-        let first_was_pending = matches!(future.as_mut().poll(&mut cx), Poll::Pending);
-        let (enter_count_at_yield, exit_count_at_yield) = {
-            let spans = subscriber.spans.lock().expect("spans mutex not poisoned");
-            let span = spans.values().next().expect("recorded call span at yield");
-            (span.enter_count, span.exit_count)
-        };
-        let stack_empty_at_yield = subscriber
-            .active_stack
-            .lock()
-            .expect("active_stack mutex not poisoned")
-            .is_empty();
-        let second_poll = future.as_mut().poll(&mut cx);
-        SuspensionPollObservation {
-            first_was_pending,
-            enter_count_at_yield,
-            exit_count_at_yield,
-            stack_empty_at_yield,
-            second_poll,
-        }
-    });
+    let mut cx = Context::from_waker(Waker::noop());
+    let mut future = call_fn(&deps, params, payload);
+    let first_was_pending = matches!(future.as_mut().poll(&mut cx), Poll::Pending);
+    let second_poll = future.as_mut().poll(&mut cx);
 
     // Assert
-    assert!(observation.first_was_pending);
-    assert_eq!(observation.enter_count_at_yield, 1);
-    assert_eq!(observation.exit_count_at_yield, 1);
-    assert!(observation.stack_empty_at_yield);
-    let second_poll = observation.second_poll;
+    assert!(first_was_pending);
     let expected_draw_form =
         build_entropy_draw_form_descriptor(EntropyDrawFormDescriptorOverrides {
             draw_byte_length: Some(24),
@@ -358,121 +187,73 @@ fn call_entropy_dispatches_selected_member_across_await_and_emits_info_telemetry
             plan_params: Some(plan_params),
         }))
     );
+} // call_entropy_dispatches_selected_member_across_await_and_forwards_output_intact
 
-    let span_id =
-        assert_recorded_call_span(&subscriber, 3, "BRANCH-CALL-DISPATCH-MEMBER-SUCCESS@v2");
-    assert_span_correlation_fields(&subscriber, "inner_family_call", "12", "34");
-
-    let events = subscriber.events.lock().expect("events mutex not poisoned");
-    assert_eq!(events.len(), 1);
-    let event = &events[0];
-    let event_strs = &event.fields.str_fields;
-    let event_u64s = &event.fields.u64_fields;
-    assert_eq!(event.level, Level::INFO);
-    assert_eq!(event.parent_span_id, Some(span_id));
-    assert!(event_u64s.contains_key("duration_micros"));
-    for (field, val) in [
-        ("outcome", "ok"),
-        ("request_form", "fresh_draw"),
-        ("output_form", "secret_random_bytes"),
-    ] {
-        assert_eq!(event_strs.get(field).map(String::as_str), Some(val));
-    }
-    for (field, expected_len) in [
-        ("request_draw_byte_length", 24_u64),
-        ("output_draw_byte_length", 24_u64),
-    ] {
-        assert_eq!(event_u64s.get(field).copied(), Some(expected_len));
-    }
-    assert!(event.fields.debug_fields.is_empty());
-    for recorded_value in event_strs.values() {
-        assert!(!recorded_value.contains("~~~~"));
-    }
-} // call_entropy_dispatches_selected_member_across_await_and_emits_info_telemetry_in_span
-
-struct MemberErrorTelemetryCase {
+struct MemberErrorDispatchCase {
+    label: &'static str,
     fault: TestMemberFault,
-    expected: ExpectedWarnCallTelemetry,
+    error: EntropyError,
+    cause_kind: EntropyCauseKind,
+    member_source: Option<TestMemberRngError>,
 }
 
-/// Covers: CR-05, BRANCH-CALL-DISPATCH-MEMBER-ERROR@v2
-/// Contract: when the selected IEntropyPort member resolves to Err(error), call_entropy emits a secret-free structured warn event inside the "entropy_port.call" info span carrying duration_micros, closed request form descriptor fields, EntropyDisposition::name, EntropyRefusalDetail::kind_name (or "member_source"), and EntropySlot::name where applicable (never Debug/Display text), and forwards EntropyError intact preserving opaque member-source recovery.
-/// Arrange: three-row MemberErrorTelemetryCase table covering PreEffectFailure with opaque TestMemberRngError::OsPoolNotSeeded, ValueRefusal with ReceiptFormRefusal { expected_slot: Request }, and PreEffectFailure with LiveLeaseConflict, paired per row with a suspending TestEntropyMemberPort, 32-byte built EntropyCallParams and EntropyPortPayload, and a fresh scoped CallTelemetrySubscriber.
-/// Act: for each row, evaluate call_entropy inside with_call_telemetry (scoped thread-local capture over the process-global Interest::always() thread-routing subscriber) and poll the returned EntropyCallFuture to completion (dropping the instrumented future inside the capture scope).
-/// Assert: each row resolves to Err equal to expected.error with matching cause_kind and downcast_member_source recovery, records one "entropy_port.call" INFO span (entered and exited 3 times across two polls and Instrumented drop with empty active span stack and zero Debug fields), and records one child WARN event carrying outcome "err", duration_micros, request_form "fresh_draw", request_draw_byte_length 32, expected disposition/refusal_detail/expected_slot spellings, zero Debug fields, and zero member-error Display/Debug text.
+/// Covers: CR-05@v3, BRANCH-CALL-DISPATCH-MEMBER-ERROR@v4
+/// Contract: when the selected IEntropyPort member resolves to Err(error), call_entropy forwards EntropyError intact across ValueRefusal and PreEffectFailure dispositions while preserving opaque member-source type recovery.
+/// Arrange: three-row MemberErrorDispatchCase table covering PreEffectFailure with opaque TestMemberRngError::OsPoolNotSeeded, ValueRefusal with ReceiptFormRefusal { expected_slot: Request }, and PreEffectFailure with LiveLeaseConflict, paired per row with a suspending TestEntropyMemberPort and 32-byte built EntropyCallParams and EntropyPortPayload.
+/// Act: for each row, evaluate call_entropy and poll the returned EntropyCallFuture to completion.
+/// Assert: each row resolves to Err equal to expected.error with matching cause_kind and downcast_member_source recovery.
 #[test]
-fn call_entropy_surfaces_member_errors_intact_and_emits_structured_warn_telemetry_in_span() {
+fn call_entropy_surfaces_member_errors_intact_preserving_opaque_sources() {
     // Arrange
     let cases = [
-        MemberErrorTelemetryCase {
+        MemberErrorDispatchCase {
+            label: "BRANCH-CALL-DISPATCH-MEMBER-ERROR@v4:opaque-member-source",
             fault: TestMemberFault::FailOnWidthWithSource {
                 trigger_width: 32,
                 source: TestMemberRngError::OsPoolNotSeeded,
             },
-            expected: ExpectedWarnCallTelemetry {
-                label: "BRANCH-CALL-DISPATCH-MEMBER-ERROR@v2:opaque-member-source",
-                error: EntropyError::from_member_source(build_entropy_member_source_params(
-                    TestMemberRngError::OsPoolNotSeeded,
-                    EntropyMemberSourceParamsOverrides {
-                        disposition: Some(EntropyDisposition::PreEffectFailure),
-                    },
-                )),
-                cause_kind: EntropyCauseKind::MemberSource,
-                member_source: Some(TestMemberRngError::OsPoolNotSeeded),
-                span_transitions: 3,
-                request_draw_byte_length: 32,
-                disposition: "pre_effect_failure",
-                refusal_detail: "member_source",
-                expected_slot: None,
-            },
+            error: EntropyError::from_member_source(build_entropy_member_source_params(
+                TestMemberRngError::OsPoolNotSeeded,
+                EntropyMemberSourceParamsOverrides {
+                    disposition: Some(EntropyDisposition::PreEffectFailure),
+                },
+            )),
+            cause_kind: EntropyCauseKind::MemberSource,
+            member_source: Some(TestMemberRngError::OsPoolNotSeeded),
         },
-        MemberErrorTelemetryCase {
+        MemberErrorDispatchCase {
+            label: "BRANCH-CALL-DISPATCH-MEMBER-ERROR@v4:receipt-form-refusal-request-slot",
             fault: TestMemberFault::AlwaysFailWithRefusal {
                 disposition: EntropyDisposition::ValueRefusal,
                 detail: EntropyRefusalDetail::ReceiptFormRefusal {
                     expected_slot: EntropySlot::Request,
                 },
             },
-            expected: ExpectedWarnCallTelemetry {
-                label: "BRANCH-CALL-DISPATCH-MEMBER-ERROR@v2:receipt-form-refusal-request-slot",
-                error: EntropyError::from_refusal_detail(build_entropy_refusal_params(
-                    EntropyRefusalParamsOverrides {
-                        disposition: Some(EntropyDisposition::ValueRefusal),
-                        detail: Some(EntropyRefusalDetail::ReceiptFormRefusal {
-                            expected_slot: EntropySlot::Request,
-                        }),
-                    },
-                )),
-                cause_kind: EntropyCauseKind::RefusalDetail,
-                member_source: None,
-                span_transitions: 3,
-                request_draw_byte_length: 32,
-                disposition: "value_refusal",
-                refusal_detail: "receipt_form_refusal",
-                expected_slot: Some("request"),
-            },
+            error: EntropyError::from_refusal_detail(build_entropy_refusal_params(
+                EntropyRefusalParamsOverrides {
+                    disposition: Some(EntropyDisposition::ValueRefusal),
+                    detail: Some(EntropyRefusalDetail::ReceiptFormRefusal {
+                        expected_slot: EntropySlot::Request,
+                    }),
+                },
+            )),
+            cause_kind: EntropyCauseKind::RefusalDetail,
+            member_source: None,
         },
-        MemberErrorTelemetryCase {
+        MemberErrorDispatchCase {
+            label: "BRANCH-CALL-DISPATCH-MEMBER-ERROR@v4:live-lease-conflict",
             fault: TestMemberFault::AlwaysFailWithRefusal {
                 disposition: EntropyDisposition::PreEffectFailure,
                 detail: EntropyRefusalDetail::LiveLeaseConflict,
             },
-            expected: ExpectedWarnCallTelemetry {
-                label: "BRANCH-CALL-DISPATCH-MEMBER-ERROR@v2:live-lease-conflict-no-slot",
-                error: EntropyError::from_refusal_detail(build_entropy_refusal_params(
-                    EntropyRefusalParamsOverrides {
-                        disposition: Some(EntropyDisposition::PreEffectFailure),
-                        detail: Some(EntropyRefusalDetail::LiveLeaseConflict),
-                    },
-                )),
-                cause_kind: EntropyCauseKind::RefusalDetail,
-                member_source: None,
-                span_transitions: 3,
-                request_draw_byte_length: 32,
-                disposition: "pre_effect_failure",
-                refusal_detail: "live_lease_conflict",
-                expected_slot: None,
-            },
+            error: EntropyError::from_refusal_detail(build_entropy_refusal_params(
+                EntropyRefusalParamsOverrides {
+                    disposition: Some(EntropyDisposition::PreEffectFailure),
+                    detail: Some(EntropyRefusalDetail::LiveLeaseConflict),
+                },
+            )),
+            cause_kind: EntropyCauseKind::RefusalDetail,
+            member_source: None,
         },
     ];
 
@@ -489,17 +270,19 @@ fn call_entropy_surfaces_member_errors_intact_and_emits_structured_warn_telemetr
         let deps = build_entropy_call_deps(members, EntropyCallDepsOverrides::default());
         let params = build_entropy_call_params(EntropyCallParamsOverrides::default());
         let payload = build_entropy_port_payload(EntropyPortPayloadOverrides::default());
-        let subscriber = CallTelemetrySubscriber::new();
 
         // Act
-        invoke_and_assert_warn_call_telemetry(&deps, params, payload, &subscriber, &case.expected);
+        let outcome = poll_future_to_completion(call_entropy(&deps, params, payload));
 
         // Assert
-        let label = case.expected.label;
-        let events = subscriber.events.lock().expect("events mutex not poisoned");
-        for value in events[0].fields.str_fields.values() {
-            assert!(!value.contains("os entropy pool"), "{label}");
-            assert!(!value.contains("OsPoolNotSeeded"), "{label}");
-        }
+        let label = case.label;
+        let actual_error = outcome.expect_err(label);
+        assert_eq!(actual_error, case.error, "{label}");
+        assert_eq!(actual_error.cause_kind(), case.cause_kind, "{label}");
+        assert_eq!(
+            actual_error.downcast_member_source::<TestMemberRngError>(),
+            case.member_source.as_ref(),
+            "{label}"
+        );
     }
-} // call_entropy_surfaces_member_errors_intact_and_emits_structured_warn_telemetry_in_span
+} // call_entropy_surfaces_member_errors_intact_preserving_opaque_sources

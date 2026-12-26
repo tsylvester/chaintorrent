@@ -329,7 +329,7 @@ pub(super) fn poll_future_to_completion<T>(
     panic!("sendable test future did not resolve within 32 polls")
 }
 
-/// Covers: CR-05, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS-ONLY
+/// Covers: CR-05@v3, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS-ONLY
 /// Contract: EntropyCallDeps renders sorted registered EntropyIdentifier keys alone via Debug without requiring Debug on IEntropyPort or exposing member internals, clones cleanly, and pairs with EntropyCallParams, build_entropy_call_deps, build_entropy_call_params, and mock_call_entropy satisfying EntropyCallFn.
 /// Arrange: an IEntropyPort implementer without Debug registered under EntropyIdentifier::Os in populated EntropyCallDeps, empty EntropyCallDeps, default and 64-byte overridden EntropyCallParams, default EntropyPortPayload, and EntropyCallFn bound to mock_call_entropy.
 /// Act: format cloned populated and empty EntropyCallDeps with Debug, insert default and overridden EntropyCallParams into a BTreeSet, and poll mock_call_entropy via EntropyCallFn.

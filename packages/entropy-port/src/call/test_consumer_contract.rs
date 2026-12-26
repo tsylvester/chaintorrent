@@ -33,7 +33,7 @@ use super::test::{
     TestEntropyMemberPort, TestMemberFault, TestMemberRngError, poll_future_to_completion,
 };
 
-/// Covers: CR-05, BRANCH-CONSUMER-CONTRACT-ALL-CASES-VERIFIED
+/// Covers: CR-05@v3, BRANCH-CONSUMER-CONTRACT-ALL-CASES-VERIFIED
 /// Contract: run_entropy_consumer_contract and mock_run_entropy_consumer_contract satisfy EntropyConsumerContractFn, verify accepted FreshDraw samples across min/max/interior bounds, pre-run and receipt ValueRefusal ReceiptFormRefusal { expected_slot: Request } just outside bounds and on cross-slot mismatches, and ValueRefusal on persisted regression and seeded malformed canonical request encodings, tallying all three counts via checked addition.
 /// Arrange: EntropyConsumerContractFn bindings to run_entropy_consumer_contract and mock_run_entropy_consumer_contract, conformant TestEntropyMemberPort instances for full [1, 4096], narrowed [32, 64] (excluding width 16), and singleton [24, 24] declarations, and built EntropyContractParams and EntropyContractPayload fixtures.
 /// Act: poll run_entropy_consumer_contract across full (default 8 interior samples), narrowed (4 interior samples), and singleton (0 interior samples) configurations, and poll mock_run_entropy_consumer_contract.
@@ -151,7 +151,7 @@ fn consumer_contract_verifies_accepted_samples_boundary_refusals_and_malformed_e
     );
 } // consumer_contract_verifies_accepted_samples_boundary_refusals_and_malformed_encodings_across_bounds
 
-/// Covers: CR-05, BRANCH-CONSUMER-CONTRACT-SAMPLE-COUNT-EXCEEDS-MAXIMUM, BRANCH-CONSUMER-CONTRACT-ACCEPTED-SAMPLE-CALL-ERROR, BRANCH-CONSUMER-CONTRACT-ACCEPTED-OUTPUT-FORM-MISMATCH, BRANCH-CONSUMER-CONTRACT-ACCEPTED-RECEIPT-DECODE-FAILURE
+/// Covers: CR-05@v3, BRANCH-CONSUMER-CONTRACT-SAMPLE-COUNT-EXCEEDS-MAXIMUM, BRANCH-CONSUMER-CONTRACT-ACCEPTED-SAMPLE-CALL-ERROR, BRANCH-CONSUMER-CONTRACT-ACCEPTED-OUTPUT-FORM-MISMATCH, BRANCH-CONSUMER-CONTRACT-ACCEPTED-RECEIPT-DECODE-FAILURE
 /// Contract: run_entropy_consumer_contract rejects interior_sample_count > 64 prior to fixture construction or member calls, surfaces call_entropy errors on accepted samples as AcceptedSampleCall preserving opaque sources, rejects mismatched accepted-sample output forms as AcceptedSampleOutputFormMismatch, and surfaces accepted-sample draw receipt decode failures as AcceptedSampleReceiptDecode.
 /// Arrange: built EntropyContractPayload and four configurations covering interior_sample_count 65, accepted-sample member error at 4096B, mismatched 16B output form for 1B draw, and truncated 3B draw receipt header for 1B draw.
 /// Act: poll run_entropy_consumer_contract on all four configurations.
@@ -320,7 +320,7 @@ fn consumer_contract_refuses_excessive_sample_count_and_accepted_sample_call_for
     );
 } // consumer_contract_refuses_excessive_sample_count_and_accepted_sample_call_form_and_decode_failures
 
-/// Covers: CR-05, BRANCH-CONSUMER-CONTRACT-FIXTURE-PREPARATION-FAILURE, BRANCH-CONSUMER-CONTRACT-UNEXPECTED-COMPOSITION-REFUSAL
+/// Covers: CR-05@v3, BRANCH-CONSUMER-CONTRACT-FIXTURE-PREPARATION-FAILURE, BRANCH-CONSUMER-CONTRACT-UNEXPECTED-COMPOSITION-REFUSAL
 /// Contract: consumer contract execution aborts with FixturePreparation before member invocation when encoding an accepted sample fails, and surfaces UnexpectedCompositionRefusal before member invocation when accept_entropy refuses a sample against narrowed member bounds.
 /// Arrange: narrowed [16, 64] EntropyDeclaration with a registered TestEntropyMemberPort, built EntropyContractParams and idempotency key, out-of-range accepted_widths [0] for fixture preparation failure, and outside-declared-bounds accepted_widths [8] for composition refusal.
 /// Act: poll execute_entropy_consumer_contract on both execution payloads.

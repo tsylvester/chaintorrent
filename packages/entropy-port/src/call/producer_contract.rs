@@ -216,7 +216,7 @@ pub(super) fn execute_entropy_producer_contract<'a>(
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-PRODUCER-CONTRACT-ALL-SAMPLES-VERIFIED, BRANCH-PRODUCER-CONTRACT-SAMPLE-COUNT-EXCEEDS-MAXIMUM
+/// // Covers: CR-05@v3, BRANCH-PRODUCER-CONTRACT-ALL-SAMPLES-VERIFIED, BRANCH-PRODUCER-CONTRACT-SAMPLE-COUNT-EXCEEDS-MAXIMUM
 /// // Contract: run_entropy_producer_contract verifies emitted secret draw products across boundary and seeded interior widths and refuses interior_sample_count > MAX_ENTROPY_CONTRACT_INTERIOR_SAMPLE_COUNT.
 /// // Arrange: a conformant IEntropyPort registered under Os in EntropyCallDeps, default EntropyContractParams (8 interior samples), oversized EntropyContractParams (65 interior samples), and default EntropyContractPayload.
 /// // Act: poll run_entropy_producer_contract on the default params and on the oversized params.

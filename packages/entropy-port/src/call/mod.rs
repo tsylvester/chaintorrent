@@ -205,30 +205,17 @@ mod test_consumer_contract;
 mod test_consumer_contract_refusals;
 #[cfg(test)]
 mod test_producer_contract;
-#[cfg(test)]
-mod test_telemetry;
 
-use std::fmt::Write;
 use std::sync::Arc;
-use std::time::Instant;
 
-use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
-use tracing::Instrument;
-
-use crate::declaration::{
-    EntropyDrawFormDescriptor, EntropyIdentifier, EntropyInputForms, EntropyOutputForms,
-    EntropyRequestFormDescriptor,
-};
+use crate::declaration::EntropyIdentifier;
 use crate::error::{EntropyDisposition, EntropyError, EntropyRefusalDetail, EntropyRefusalParams};
-use crate::port::{
-    EntropyCallFuture, EntropyInvocationEnvelope, EntropyPortParams, EntropyPortPayload,
-};
+use crate::port::{EntropyCallFuture, EntropyPortParams, EntropyPortPayload};
 
 #[cfg(any(test, feature = "test-support"))]
 pub use self::consumer_contract::run_entropy_consumer_contract;
 pub use self::interface::{
-    ENTROPY_CALL_SPAN_NAME, EntropyCallDeps, EntropyCallFn, EntropyCallParams, EntropyCallReturn,
-    EntropyMemberMap,
+    EntropyCallDeps, EntropyCallFn, EntropyCallParams, EntropyCallReturn, EntropyMemberMap,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::interface::{
@@ -260,139 +247,39 @@ impl std::fmt::Debug for EntropyCallDeps {
     }
 }
 
-fn encode_lowercase_hex(bytes: &[u8]) -> String {
-    let mut hex = String::with_capacity(bytes.len().saturating_mul(2));
-    for &byte in bytes {
-        let _ = write!(hex, "{byte:02x}");
-    }
-    hex
-}
-
-fn build_entropy_call_span(
-    idempotency_key: &StageIdempotencyKey,
-    identifier: EntropyIdentifier,
-) -> tracing::Span {
-    let run_key = encode_lowercase_hex(idempotency_key.correlation_id());
-    let stage_digest_hex = encode_lowercase_hex(idempotency_key.stage_identity_digest());
-    let stage_id = format!("{}:{stage_digest_hex}", idempotency_key.scope_kind().name());
-    let member_id = identifier.name();
-    tracing::info_span!(
-        ENTROPY_CALL_SPAN_NAME,
-        run_key = run_key.as_str(),
-        stage_id = stage_id.as_str(),
-        member_id = member_id,
-    )
-}
-
-const fn request_form_kind_name(form: EntropyRequestFormDescriptor) -> &'static str {
-    match form {
-        EntropyRequestFormDescriptor::FreshDraw { .. } => "fresh_draw",
-    }
-}
-
-const fn output_form_kind_name(form: EntropyDrawFormDescriptor) -> &'static str {
-    match form {
-        EntropyDrawFormDescriptor::SecretRandomBytes { .. } => "secret_random_bytes",
-    }
-}
-
-fn emit_entropy_call_ok_event(
-    duration_micros: u64,
-    input_forms: EntropyInputForms,
-    output_forms: EntropyOutputForms,
-) {
-    let request_form = request_form_kind_name(input_forms.request);
-    let request_draw_byte_length =
-        u64::try_from(input_forms.request.draw_byte_length()).unwrap_or(u64::MAX);
-    let output_form = output_form_kind_name(output_forms.random_bytes);
-    let output_draw_byte_length =
-        u64::try_from(output_forms.random_bytes.draw_byte_length()).unwrap_or(u64::MAX);
-    tracing::info!(
-        outcome = "ok",
-        duration_micros = duration_micros,
-        request_form = request_form,
-        request_draw_byte_length = request_draw_byte_length,
-        output_form = output_form,
-        output_draw_byte_length = output_draw_byte_length,
-    );
-}
-
-fn emit_entropy_call_error_event(
-    error: &EntropyError,
-    duration_micros: u64,
-    input_forms: EntropyInputForms,
-) {
-    let request_form = request_form_kind_name(input_forms.request);
-    let request_draw_byte_length =
-        u64::try_from(input_forms.request.draw_byte_length()).unwrap_or(u64::MAX);
-    let disposition = error.disposition().name();
-    let refusal_detail = match error.refusal_detail() {
-        Some(detail) => detail.kind_name(),
-        None => error.cause_kind().name(),
-    };
-    let expected_slot = match error.refusal_detail() {
-        Some(EntropyRefusalDetail::ReceiptFormRefusal { expected_slot }) => Some(*expected_slot),
-        Some(
-            EntropyRefusalDetail::UnselectedIdentifier { .. }
-            | EntropyRefusalDetail::ReplayedFailure { .. }
-            | EntropyRefusalDetail::LiveLeaseConflict
-            | EntropyRefusalDetail::KeyPayloadMismatch
-            | EntropyRefusalDetail::AlreadyClaimedSingleUseOutput,
-        )
-        | None => None,
-    };
-    match expected_slot {
-        Some(slot) => {
-            tracing::warn!(
-                outcome = "err",
-                duration_micros = duration_micros,
-                request_form = request_form,
-                request_draw_byte_length = request_draw_byte_length,
-                disposition = disposition,
-                refusal_detail = refusal_detail,
-                expected_slot = slot.name(),
-            );
-        }
-        None => {
-            tracing::warn!(
-                outcome = "err",
-                duration_micros = duration_micros,
-                request_form = request_form,
-                request_draw_byte_length = request_draw_byte_length,
-                disposition = disposition,
-                refusal_detail = refusal_detail,
-            );
-        }
-    }
-}
-
-/// Dispatches an operating-system entropy draw request to the member registered under `params.identifier` inside an [`ENTROPY_CALL_SPAN_NAME`] `tracing` span, emitting secret-free structured outcome telemetry on every return path.
+/// Dispatches an operating-system entropy draw request to the member registered under `params.identifier`, refusing unselected identifiers before any port call and forwarding member outcomes intact.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, BRANCH-CALL-DISPATCH-MEMBER-SUCCESS@v2, BRANCH-CALL-DISPATCH-MEMBER-ERROR@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
+/// // Covers: CR-05@v3, BRANCH-CALL-DISPATCH-MEMBER-SUCCESS@v4, BRANCH-CALL-DISPATCH-MEMBER-ERROR@v4, BRANCH-CALL-UNSELECTED-IDENTIFIER@v4
 /// // Contract: call_entropy forwards EntropyOutput intact on selected member success, forwards EntropyError intact on selected member refusal, and refuses missing member registrations with PreEffectFailure UnselectedIdentifier.
-/// // Arrange: populated EntropyCallDeps registering an Os member that admits 32-byte requests and refuses other widths with ValueRefusal ReceiptFormRefusal, empty EntropyCallDeps, 32-byte and 16-byte EntropyCallParams, and built EntropyPortPayload instances.
+/// // Arrange: populated EntropyCallDeps registering an Os member that admits 32-byte requests and refuses other widths with ValueRefusal ReceiptFormRefusal, empty EntropyCallDeps, 32-byte and 16-byte EntropyCallParams, and EntropyPortPayload instances.
 /// // Act: poll call_entropy on 32-byte populated dispatch, 16-byte mismatched populated dispatch, and 32-byte empty-deps dispatch.
-/// // Assert: 32-byte dispatch returns Ok(default EntropyOutput); 16-byte dispatch returns Err(ValueRefusal, ReceiptFormRefusal { expected_slot: Request }); empty-deps dispatch returns Err(PreEffectFailure, UnselectedIdentifier { identifier: Os }).
+/// // Assert: 32-byte dispatch returns Ok with 32-byte EntropyOutputForms; 16-byte dispatch returns Err(ValueRefusal, ReceiptFormRefusal { expected_slot: Request }); empty-deps dispatch returns Err(PreEffectFailure, UnselectedIdentifier { identifier: Os }).
 /// use std::sync::Arc;
 /// use std::task::{Context, Poll, Waker};
-/// use entropy_port::call::{
-///     EntropyCallDepsOverrides, EntropyCallParamsOverrides, EntropyMemberMap,
-///     build_entropy_call_deps, build_entropy_call_params, call_entropy,
+/// use boundary_wrappers::idempotency_primitives::{
+///     CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+///     StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
 /// };
+/// use boundary_wrappers::secret_wrapper::{
+///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
+/// };
+/// use entropy_port::call::{EntropyCallDeps, EntropyCallParams, EntropyMemberMap, call_entropy};
 /// use entropy_port::declaration::{
-///     EntropyIdentifier, EntropyOutputOverrides, EntropyPlanParamsOverrides,
-///     build_entropy_output, build_entropy_plan_params,
+///     EncodeEntropyDrawParams, EncodeEntropyRequestParams, EntropyDrawFormDescriptor,
+///     EntropyDrawProduct, EntropyDrawView, EntropyIdentifier, EntropyInput, EntropyOutput,
+///     EntropyOutputForms, EntropyPlanParams, EntropyRequestFormDescriptor, EntropyRequestProduct,
+///     EntropyRequestView,
 /// };
 /// use entropy_port::error::{
-///     EntropyDisposition, EntropyError, EntropyRefusalDetail, EntropyRefusalParamsOverrides,
-///     EntropySlot, build_entropy_refusal_params,
+///     EntropyDisposition, EntropyError, EntropyMemberSourceParams, EntropyRefusalDetail,
+///     EntropyRefusalParams, EntropySlot,
 /// };
 /// use entropy_port::port::{
-///     EntropyCallFuture, EntropyPortParams, EntropyPortPayload, EntropyPortPayloadOverrides,
-///     IEntropyPort, build_entropy_port_payload,
+///     EntropyCallFuture, EntropyInvocationEnvelope, EntropyPortParams, EntropyPortPayload,
+///     IEntropyPort,
 /// };
 ///
 /// struct ThirtyTwoByteOnlyMember;
@@ -403,38 +290,100 @@ fn emit_entropy_call_error_event(
 ///         params: EntropyPortParams,
 ///         _payload: EntropyPortPayload,
 ///     ) -> EntropyCallFuture<'a> {
-///         if params.plan_params.draw_byte_length != 32 {
-///             return Box::pin(std::future::ready(Err(EntropyError::from_refusal_detail(
-///                 build_entropy_refusal_params(EntropyRefusalParamsOverrides {
-///                     disposition: Some(EntropyDisposition::ValueRefusal),
-///                     detail: Some(EntropyRefusalDetail::ReceiptFormRefusal {
+///         Box::pin(async move {
+///             if params.plan_params.draw_byte_length != 32 {
+///                 return Err(EntropyError::from_refusal_detail(EntropyRefusalParams {
+///                     disposition: EntropyDisposition::ValueRefusal,
+///                     detail: EntropyRefusalDetail::ReceiptFormRefusal {
 ///                         expected_slot: EntropySlot::Request,
-///                     }),
-///                 }),
-///             ))));
-///         }
-///         Box::pin(std::future::ready(Ok(build_entropy_output(
-///             EntropyOutputOverrides::default(),
-///         ))))
+///                     },
+///                 }));
+///             }
+///             let random_bytes = SecretWrapper::try_new(SecretWrapperConstructorParams {
+///                 form_descriptor: SecretFormDescriptor::EntropyDraw {
+///                     declared_byte_length: 32,
+///                 },
+///                 secret_bytes: vec![0xA5_u8; 32],
+///             })
+///             .map_err(|source| {
+///                 EntropyError::from_member_source(EntropyMemberSourceParams {
+///                     disposition: EntropyDisposition::PreEffectFailure,
+///                     source,
+///                 })
+///             })?;
+///             let product = EntropyDrawProduct::encode(EncodeEntropyDrawParams {
+///                 form_descriptor: EntropyDrawFormDescriptor::SecretRandomBytes {
+///                     draw_byte_length: 32,
+///                 },
+///                 view: EntropyDrawView { random_bytes },
+///             })
+///             .map_err(|source| {
+///                 EntropyError::from_member_source(EntropyMemberSourceParams {
+///                     disposition: EntropyDisposition::PreEffectFailure,
+///                     source,
+///                 })
+///             })?;
+///             Ok(EntropyOutput {
+///                 random_bytes: product,
+///             })
+///         })
 ///     }
 /// }
 ///
 /// // Arrange
 /// let mut members = EntropyMemberMap::new();
 /// members.insert(EntropyIdentifier::Os, Arc::new(ThirtyTwoByteOnlyMember));
-/// let populated_deps = build_entropy_call_deps(members, EntropyCallDepsOverrides::default());
-/// let empty_deps =
-///     build_entropy_call_deps(EntropyMemberMap::new(), EntropyCallDepsOverrides::default());
-/// let params_32 = build_entropy_call_params(EntropyCallParamsOverrides::default());
-/// let params_16 = build_entropy_call_params(EntropyCallParamsOverrides {
-///     plan_params: Some(build_entropy_plan_params(EntropyPlanParamsOverrides {
-///         draw_byte_length: Some(16),
-///     })),
-///     ..Default::default()
-/// });
-/// let payload_ok = build_entropy_port_payload(EntropyPortPayloadOverrides::default());
-/// let payload_refused = build_entropy_port_payload(EntropyPortPayloadOverrides::default());
-/// let payload_unselected = build_entropy_port_payload(EntropyPortPayloadOverrides::default());
+/// let populated_deps = EntropyCallDeps { members };
+/// let empty_deps = EntropyCallDeps {
+///     members: EntropyMemberMap::new(),
+/// };
+/// let params_32 = EntropyCallParams {
+///     identifier: EntropyIdentifier::Os,
+///     plan_params: EntropyPlanParams {
+///         draw_byte_length: 32,
+///     },
+/// };
+/// let params_16 = EntropyCallParams {
+///     identifier: EntropyIdentifier::Os,
+///     plan_params: EntropyPlanParams {
+///         draw_byte_length: 16,
+///     },
+/// };
+/// let make_payload = || -> Result<EntropyPortPayload, EntropyError> {
+///     let idempotency_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///         scope_kind: IdempotencyScopeKind::StageExecution,
+///         correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///         stage_identity_digest: [0x22_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///         issued_at_unix_millis: 1_700_000_000_000,
+///     })
+///     .map_err(|source| {
+///         EntropyError::from_member_source(EntropyMemberSourceParams {
+///             disposition: EntropyDisposition::PreEffectFailure,
+///             source,
+///         })
+///     })?;
+///     let request = EntropyRequestProduct::encode(EncodeEntropyRequestParams {
+///         form_descriptor: EntropyRequestFormDescriptor::FreshDraw {
+///             draw_byte_length: 32,
+///         },
+///         view: EntropyRequestView {
+///             draw_byte_length: 32,
+///         },
+///     })
+///     .map_err(|source| {
+///         EntropyError::from_member_source(EntropyMemberSourceParams {
+///             disposition: EntropyDisposition::ValueRefusal,
+///             source,
+///         })
+///     })?;
+///     Ok(EntropyPortPayload {
+///         idempotency_key,
+///         envelope: EntropyInvocationEnvelope::Fresh(EntropyInput { request }),
+///     })
+/// };
+/// let payload_ok = make_payload()?;
+/// let payload_refused = make_payload()?;
+/// let payload_unselected = make_payload()?;
 ///
 /// // Act
 /// let mut cx = Context::from_waker(Waker::noop());
@@ -449,32 +398,54 @@ fn emit_entropy_call_error_event(
 ///     .poll(&mut cx);
 ///
 /// // Assert
-/// assert_eq!(
-///     ok_poll,
-///     Poll::Ready(Ok(build_entropy_output(EntropyOutputOverrides::default())))
-/// );
-/// assert_eq!(
-///     refused_poll,
-///     Poll::Ready(Err(EntropyError::from_refusal_detail(
-///         build_entropy_refusal_params(EntropyRefusalParamsOverrides {
-///             disposition: Some(EntropyDisposition::ValueRefusal),
-///             detail: Some(EntropyRefusalDetail::ReceiptFormRefusal {
-///                 expected_slot: EntropySlot::Request,
-///             }),
-///         })
-///     )))
-/// );
-/// assert_eq!(
-///     unselected_poll,
-///     Poll::Ready(Err(EntropyError::from_refusal_detail(
-///         build_entropy_refusal_params(EntropyRefusalParamsOverrides {
-///             disposition: Some(EntropyDisposition::PreEffectFailure),
-///             detail: Some(EntropyRefusalDetail::UnselectedIdentifier {
-///                 identifier: EntropyIdentifier::Os,
-///             }),
-///         })
-///     )))
-/// );
+/// let expected_output_forms = EntropyOutputForms {
+///     random_bytes: EntropyDrawFormDescriptor::SecretRandomBytes {
+///         draw_byte_length: 32,
+///     },
+/// };
+/// match ok_poll {
+///     Poll::Ready(Ok(output)) => {
+///         assert_eq!(output.output_forms(), expected_output_forms);
+///     }
+///     Poll::Ready(Err(error)) => return Err(error),
+///     Poll::Pending => {
+///         return Err(EntropyError::from_refusal_detail(EntropyRefusalParams {
+///             disposition: EntropyDisposition::PreEffectFailure,
+///             detail: EntropyRefusalDetail::LiveLeaseConflict,
+///         }));
+///     }
+/// }
+/// let expected_refused = EntropyError::from_refusal_detail(EntropyRefusalParams {
+///     disposition: EntropyDisposition::ValueRefusal,
+///     detail: EntropyRefusalDetail::ReceiptFormRefusal {
+///         expected_slot: EntropySlot::Request,
+///     },
+/// });
+/// match refused_poll {
+///     Poll::Ready(Err(error)) => assert_eq!(error, expected_refused),
+///     Poll::Ready(Ok(_)) | Poll::Pending => {
+///         return Err(EntropyError::from_refusal_detail(EntropyRefusalParams {
+///             disposition: EntropyDisposition::PreEffectFailure,
+///             detail: EntropyRefusalDetail::LiveLeaseConflict,
+///         }));
+///     }
+/// }
+/// let expected_unselected = EntropyError::from_refusal_detail(EntropyRefusalParams {
+///     disposition: EntropyDisposition::PreEffectFailure,
+///     detail: EntropyRefusalDetail::UnselectedIdentifier {
+///         identifier: EntropyIdentifier::Os,
+///     },
+/// });
+/// match unselected_poll {
+///     Poll::Ready(Err(error)) => assert_eq!(error, expected_unselected),
+///     Poll::Ready(Ok(_)) | Poll::Pending => {
+///         return Err(EntropyError::from_refusal_detail(EntropyRefusalParams {
+///             disposition: EntropyDisposition::PreEffectFailure,
+///             detail: EntropyRefusalDetail::LiveLeaseConflict,
+///         }));
+///     }
+/// }
+/// Ok::<(), EntropyError>(())
 /// ```
 #[must_use]
 pub fn call_entropy<'a>(
@@ -482,39 +453,18 @@ pub fn call_entropy<'a>(
     params: EntropyCallParams,
     payload: EntropyPortPayload,
 ) -> EntropyCallFuture<'a> {
-    let span = build_entropy_call_span(&payload.idempotency_key, params.identifier);
-    let EntropyInvocationEnvelope::Fresh(ref input) = payload.envelope;
-    let input_forms = input.input_forms();
-    let selected_member = deps.members.get(&params.identifier).map(Arc::as_ref);
-    Box::pin(
-        async move {
-            let started_at = Instant::now();
-            let outcome = match selected_member {
-                None => Err(EntropyError::from_refusal_detail(EntropyRefusalParams {
-                    disposition: EntropyDisposition::PreEffectFailure,
-                    detail: EntropyRefusalDetail::UnselectedIdentifier {
-                        identifier: params.identifier,
-                    },
-                })),
-                Some(member) => {
-                    let port_params = EntropyPortParams {
-                        plan_params: params.plan_params,
-                    };
-                    member.invoke(port_params, payload).await
-                }
-            };
-            let duration_micros =
-                u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX);
-            match &outcome {
-                Ok(output) => {
-                    emit_entropy_call_ok_event(duration_micros, input_forms, output.output_forms());
-                }
-                Err(error) => {
-                    emit_entropy_call_error_event(error, duration_micros, input_forms);
-                }
-            }
-            outcome
-        }
-        .instrument(span),
-    )
+    let Some(member) = deps.members.get(&params.identifier).map(Arc::as_ref) else {
+        return Box::pin(std::future::ready(Err(EntropyError::from_refusal_detail(
+            EntropyRefusalParams {
+                disposition: EntropyDisposition::PreEffectFailure,
+                detail: EntropyRefusalDetail::UnselectedIdentifier {
+                    identifier: params.identifier,
+                },
+            },
+        ))));
+    };
+    let port_params = EntropyPortParams {
+        plan_params: params.plan_params,
+    };
+    member.invoke(port_params, payload)
 }
