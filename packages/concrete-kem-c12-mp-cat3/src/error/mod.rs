@@ -1,0 +1,1 @@
+//! Plan-only concrete error module for `concrete-kem-c12-mp-cat3` over [`crate::declaration`], [`entropy_port::error`], [`hashing_port::error`], [`kdf_port::error`], [`kem_port::declaration`], and [`kem_port::error`].

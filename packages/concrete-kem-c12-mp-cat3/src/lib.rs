@@ -2,3 +2,8 @@
 //!
 //! Owns strict zero-setting configuration admission refusing extra configuration keys, the static Category 3 `[MP12]` `Module-LWE` `C12-MP` member declaration (`KemIdentifier::C12MpCat3`, `IdentityScope::Asset`, supply-independent `O(1)` capsule geometry, unbounded-hop `reissue`, fixed inner `entropy-port`, `hashing-port`, and `kdf-port` selections, and zero pairing or hash-to-scalar collaborator dependency), and uniquely owned thread-safe `C12MpCat3Error` preserving inner `EntropyError`, `HashingError`, and `KdfError` failures unchanged and supporting single-use move recovery with zero vendor or algebraic-capability type leakage.
 //! Exposes the thin pure-Rust `IKemPort` (`setup`, `issue`, `reissue`, `encapsulate`, and `decapsulate`) concrete implementation delegating structured-lattice ring/NTT, discrete Gaussian, `[MP12]` gadget-trapdoor, and Category 3 `C12-MP` operations to `lattice-capability/c12_mp_kem` (trapdoor `T_0` `R_Z`-erased setup, compact `e_{rest}` credentials reconstructing `a_head`, supply-independent `O(1)` sidecar capsules, constant-invariant 1D integer Gaussian coset `reissue` across unbounded resales, and 0-byte `FO` check) over injected `entropy-port`, `hashing-port`, and `kdf-port` calls, verified against `kem-port` `test-support` producer and consumer contract test runners and benchmarked via `criterion`.
+
+pub mod concrete;
+pub mod declaration;
+pub mod error;
+pub mod settings;
