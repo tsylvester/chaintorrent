@@ -1,0 +1,43 @@
+[package]
+name = "adapter-ipc-unix-socket"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "boundary-wrappers/test-support",
+    "canonical-codec/test-support",
+    "entropy-port/test-support",
+    "ipc-port/test-support",
+    "protocol-products/test-support",
+    "dep:proptest",
+]
+
+[dependencies]
+boundary-wrappers = { path = "../boundary-wrappers" }
+canonical-codec = { path = "../canonical-codec" }
+entropy-port = { path = "../entropy-port" }
+ipc-port = { path = "../ipc-port" }
+proptest = { workspace = true, optional = true }
+protocol-products = { path = "../protocol-products" }
+serde_json.workspace = true
+subtle.workspace = true
+tokio = { workspace = true, features = ["io-util", "net", "rt", "time"] }
+tracing.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
+canonical-codec = { path = "../canonical-codec", features = ["test-support"] }
+entropy-port = { path = "../entropy-port", features = ["test-support"] }
+ipc-port = { path = "../ipc-port", features = ["test-support"] }
+proptest.workspace = true
+protocol-products = { path = "../protocol-products", features = ["test-support"] }
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
+tokio = { workspace = true, features = ["io-util", "net", "rt", "time", "test-util"] }
