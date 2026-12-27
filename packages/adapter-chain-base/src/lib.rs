@@ -10,6 +10,9 @@ pub(crate) mod abi_bindings;
 pub mod adapter;
 pub(crate) mod archive_decoder;
 pub mod error;
+#[cfg(feature = "test-support")]
+pub mod rpc_transport;
+#[cfg(not(feature = "test-support"))]
 pub(crate) mod rpc_transport;
 pub mod service_declaration;
 pub mod settings;

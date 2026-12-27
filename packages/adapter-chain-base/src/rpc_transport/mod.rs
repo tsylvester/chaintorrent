@@ -38,16 +38,16 @@
 //!   - `BaseJsonRpcResponse` (`Clone`, `Debug`, `PartialEq`, `Eq`; private `request_id: u64`, `result_json: serde_json::Value`, `observed_wall_clock_unix_millis: u64`, `attempts_made: u8`, `endpoint_role: BaseEndpointRole`, `endpoint_index: usize`):
 //!     Constructed exclusively after pre-parse ceiling enforcement, JSON-RPC `2.0` envelope validation, `request_id` correlation, and `XA-06@v3` freshness verification, exposing typed getters.
 //!   - `BaseTlsChannelPolicy` (`Clone`, `Debug`, `PartialEq`, `Eq`; private `profile_form: TlsProfileDescriptorFormDescriptor`, `profile_view: TlsProfileDescriptorView`):
-//!     Constructed solely via `BaseTlsChannelPolicy::try_from_settings(settings: &BaseChainAdapterSettings) -> BaseTlsChannelPolicyReturn` (`Result<Self, BaseChainErrorDetail>`), re-validating `settings.tls_profile().decode_receipt(TlsProfileDescriptorReceiptParams { accepted_form: settings.tls_profile_form() })` over [`protocol_products::key_commitment`] and verifying `0x11ED` primary, `0x11ED`/`0x11EC` floor, `0x1302` cipher, `classical_only_ecdhe_enabled == false`, `kyber_draft_enabled == false`, `fips203_ek_validation_required == true`, `hedged_encapsulation_rng_required == true`, and `zero_rtt_early_data_enabled == false` (`XA-11@v2`).
+//!     Constructed solely via `BaseTlsChannelPolicy::try_from_settings(settings: &BaseChainAdapterSettings) -> BaseTlsChannelPolicyReturn` (`Result<Self, Box<BaseChainErrorDetail>>`), re-validating `settings.tls_profile().decode_receipt(TlsProfileDescriptorReceiptParams { accepted_form: settings.tls_profile_form() })` over [`protocol_products::key_commitment`] and verifying `0x11ED` primary, `0x11ED`/`0x11EC` floor, `0x1302` cipher, `classical_only_ecdhe_enabled == false`, `kyber_draft_enabled == false`, `fips203_ek_validation_required == true`, `hedged_encapsulation_rng_required == true`, and `zero_rtt_early_data_enabled == false` (`XA-11@v2`).
 //!   - `BaseRpcTransportConfig` (`Clone`, `Debug`, `PartialEq`, `Eq`; private `settings: BaseChainAdapterSettings`, `tls_policy: BaseTlsChannelPolicy`, `freshness_window_bounds: FreshnessWindowBounds`, `retry_backoff_bounds: Option<RetryBackoffBounds>`):
-//!     Constructed solely from admitted [`crate::settings`] via `BaseRpcTransportConfig::try_new(settings: BaseChainAdapterSettings) -> BaseRpcTransportConfigReturn` (`Result<Self, BaseChainErrorDetail>`), binding `BaseTlsChannelPolicy` (`XA-11@v2`), `FreshnessWindowBounds` from `call_deadline_millis` (`XA-06@v3`), and `RetryBackoffBounds` when `max_retry_attempts >= 1` (`XA-10@v3`), and resolving endpoint URLs by `(BaseEndpointRole, endpoint_index)`.
+//!     Constructed solely from admitted [`crate::settings`] via `BaseRpcTransportConfig::try_new(settings: BaseChainAdapterSettings) -> BaseRpcTransportConfigReturn` (`Result<Self, Box<BaseChainErrorDetail>>`), binding `BaseTlsChannelPolicy` (`XA-11@v2`), `FreshnessWindowBounds` from `call_deadline_millis` (`XA-06@v3`), and `RetryBackoffBounds` when `max_retry_attempts >= 1` (`XA-10@v3`), and resolving endpoint URLs by `(BaseEndpointRole, endpoint_index)`.
 //! - Pure response-decoding, HTTP-status classification, and TLS-verdict classification functions (reusable by unit tests and the fuzz target without live sockets):
 //!   - `DecodeJsonRpcResponseParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`; `pub endpoint_role: BaseEndpointRole`, `pub expected_request_id: u64`, `pub max_response_bytes: usize`, `pub attempts_made: u8`, `pub http_status_code: Option<BaseHttpStatusCode>`).
-//!   - `decode_json_rpc_response_bytes(params: DecodeJsonRpcResponseParams, raw_bytes: &[u8]) -> DecodeJsonRpcResponseReturn` (`Result<serde_json::Value, BaseChainErrorDetail>`):
+//!   - `decode_json_rpc_response_bytes(params: DecodeJsonRpcResponseParams, raw_bytes: &[u8]) -> DecodeJsonRpcResponseReturn` (`Result<serde_json::Value, Box<BaseChainErrorDetail>>`):
 //!     Enforces `params.max_response_bytes` in `1..=MAX_RPC_RESPONSE_BYTES` and `raw_bytes.len() <= params.max_response_bytes` strictly before `serde_json::from_slice`, validates iterative JSON depth (`<= MAX_RPC_RESPONSE_JSON_DEPTH`), object key count (`<= MAX_RPC_RESPONSE_OBJECT_KEYS`), and string length (`<= MAX_RPC_RESPONSE_STRING_BYTES`), checks root JSON object, `"jsonrpc" == "2.0"`, exact matching unsigned integer `"id" == params.expected_request_id`, and mutual exclusion of `"result"` and `"error"`, mapping JSON-RPC error objects to `BaseChainErrorDetail::RpcTransport { reason: BaseRpcTransportReason::JsonRpcProtocolError, json_rpc_code: Some(code), .. }` (`XA-01@v2`).
-//!   - `classify_http_status(endpoint_role: BaseEndpointRole, status_code: u16, attempts_made: u8) -> ClassifyHttpStatusReturn` (`Result<(BaseHttpStatusCode, BaseHttpRetryDisposition), BaseChainErrorDetail>`):
+//!   - `classify_http_status(endpoint_role: BaseEndpointRole, status_code: u16, attempts_made: u8) -> ClassifyHttpStatusReturn` (`Result<(BaseHttpStatusCode, BaseHttpRetryDisposition), Box<BaseChainErrorDetail>>`):
 //!     Validates `BaseHttpStatusCode::try_new(status_code)` (`100..=599`) and classifies `200..=299` as `AcceptedSuccess`, `408`/`425`/`429`/`500..=599` as `TransientRetryable`, and all remaining `100..=599` codes as `TerminalClientRejection` (`XA-10@v3`).
-//!   - `classify_tls_negotiation(endpoint_role: BaseEndpointRole, verdict: BaseTlsNegotiationVerdict) -> ClassifyTlsNegotiationReturn` (`Result<(), BaseChainErrorDetail>`):
+//!   - `classify_tls_negotiation(endpoint_role: BaseEndpointRole, verdict: BaseTlsNegotiationVerdict) -> ClassifyTlsNegotiationReturn` (`Result<(), Box<BaseChainErrorDetail>>`):
 //!     Admits `AdmittedPqHybrid` and maps every rejection verdict 1-to-1 into `BaseChainErrorDetail::TlsHandshake { endpoint_role, reason }` (`XA-11@v2`).
 //! - Internal dynamically dispatchable wire-exchange seam `IBaseRpcWireExchange: Send + Sync` (isolating private `alloy` `2.5.0` / `hyper` / `rustls` `0-RTT`-disabled TLS 1.3 HTTPS POST transport in production from deterministic scripted fixtures in tests without leaking vendor types):
 //!   - `BaseRpcWireRequestParams` (`Clone`, `Debug`, `PartialEq`, `Eq`; `pub endpoint_role: BaseEndpointRole`, `pub endpoint_url: HttpsRpcEndpointUrl`, `pub tls_policy: BaseTlsChannelPolicy`, `pub call_deadline_millis: u64`, `pub max_response_bytes: usize`).
@@ -55,7 +55,7 @@
 //!   - `BaseRpcWireFault` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`; closed sum `TlsRefused(BaseTlsNegotiationVerdict)`, `ConnectionRefused`, `CallDeadlineExpired`, `ResponseOversized`).
 //!   - `BaseRpcWireExchangeReturn` (`Result<BaseRpcWireResponse, BaseRpcWireFault>`) and `BaseRpcWireExchangeFuture<'a>` (`std::pin::Pin<Box<dyn std::future::Future<Output = BaseRpcWireExchangeReturn> + Send + 'a>>`).
 //!   - `IBaseRpcWireExchange::send_json_rpc_post<'a>(&'a self, params: BaseRpcWireRequestParams, body_bytes: Vec<u8>) -> BaseRpcWireExchangeFuture<'a>` (cancel-safe on drop, holding zero lock guards across `.await`).
-//! - Primary four-slot package-visible transport execution entrypoint (`execute_base_json_rpc`, function-pointer alias `ExecuteBaseJsonRpcFn`, return `ExecuteBaseJsonRpcFuture<'a>` resolving to `ExecuteBaseJsonRpcReturn = Result<BaseJsonRpcResponse, BaseChainErrorDetail>`):
+//! - Primary four-slot package-visible transport execution entrypoint (`execute_base_json_rpc`, function-pointer alias `ExecuteBaseJsonRpcFn`, return `ExecuteBaseJsonRpcFuture<'a>` resolving to `ExecuteBaseJsonRpcReturn = Result<BaseJsonRpcResponse, Box<BaseChainErrorDetail>>`):
 //!   - `BaseRpcTransportDeps` (`Debug`, omitting `Default` and `Clone`; holding `pub clock_deps: CallClockDeps` from [`clock_port::call`] and `pub wire_exchange: Box<dyn IBaseRpcWireExchange>`).
 //!   - `BaseRpcTransportParams` (`Clone`, `Debug`, `PartialEq`, `Eq`, omitting `Default`; holding `pub config: BaseRpcTransportConfig`, `pub clock_identifier: ClockIdentifier`, `pub clock_read_authority: ClockAuthorityScope`, `pub clock_wait_authority: ClockAuthorityScope`, `pub endpoint_index: usize`, `pub max_response_bytes: usize`).
 //!   - `BaseRpcTransportPayload` (`Clone`, `Debug`, `PartialEq`, `Eq`, omitting `Default`; holding `pub request: BaseJsonRpcRequest`, `pub clock_invocation_template: CallClockPayload` from [`clock_port::call`] supplying the `Copy` correlation `idempotency_key` without adding foreign crate edges, and `pub retry_jitter_millis_per_attempt: Vec<u64>`).
@@ -119,3 +119,62 @@
 //!   Outcome: completes bounded retry backoff and retries, or resolves to `Err(BaseChainErrorDetail::Clock { operation: ClockOperationKind::RetryBackoffWait, source })` on wait failure.
 //! - `BRANCH-EXEC-RETRY-BUDGET-EXHAUSTED`: Condition: a transient wire fault (`ConnectionRefused` or `CallDeadlineExpired`) or `TransientRetryable` HTTP status occurs when `attempt == max_retry_attempts` (including `max_retry_attempts == 0` on the single permitted attempt). Decision: halts immediately upon exhausting the configured retry budget without exceeding `max_retry_attempts` (`XA-10@v3`). Dependency: `IBaseRpcWireExchange::send_json_rpc_post` and `classify_http_status`. Outcome: resolves to `Err(BaseChainErrorDetail::RpcTransport { endpoint_role, reason: BaseRpcTransportReason::RetryBudgetExhausted, attempts_made, http_status_code, json_rpc_code: None })` when `max_retry_attempts >= 1`, or the observed `ConnectionRefused` / `CallDeadlineExpired` / `HttpStatusRejected` reason when `max_retry_attempts == 0`.
 //! - `BRANCH-EXEC-SUCCESS`: Condition: `send_json_rpc_post` completes with `AdmittedPqHybrid` TLS, `AcceptedSuccess` HTTP status, valid decoded JSON-RPC `2.0` `"result"` matching `request.request_id()`, and synchronous completion `read_clock` (`FreshnessWindowCheck`) returns `ClockFreshnessVerdict::FreshWithinWindow`. Decision: assembles `BaseJsonRpcResponse` with `observed_wall_clock_unix_millis`, `attempts_made`, `endpoint_role`, and `endpoint_index` (`XA-01@v2`, `XA-06@v3`, `XA-10@v3`, `XA-11@v2`). Dependency: `IBaseRpcWireExchange::send_json_rpc_post`, `classify_tls_negotiation`, `classify_http_status`, `decode_json_rpc_response_bytes`, and `read_clock` from [`clock_port::call`]. Outcome: resolves to `Ok(BaseJsonRpcResponse)`.
+
+mod execute;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+mod policy_and_decode;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_decode;
+#[cfg(test)]
+mod test_execute;
+#[cfg(test)]
+mod test_execute_retry;
+
+pub use self::execute::execute_base_json_rpc;
+pub use self::interface::{
+    BaseHttpRetryDisposition, BaseHttpRetryDispositionAdmissionReturn, BaseJsonRpcMethod,
+    BaseJsonRpcMethodAdmissionReturn, BaseJsonRpcRequest, BaseJsonRpcRequestConstructorParams,
+    BaseJsonRpcRequestReturn, BaseJsonRpcResponse, BaseRpcBlockTag, BaseRpcBlockTagAdmissionReturn,
+    BaseRpcTransportConfig, BaseRpcTransportConfigReturn, BaseRpcTransportDeps,
+    BaseRpcTransportDomain, BaseRpcTransportDomainAdmissionReturn, BaseRpcTransportDomainError,
+    BaseRpcTransportParams, BaseRpcTransportPayload, BaseRpcWireExchangeFuture,
+    BaseRpcWireExchangeReturn, BaseRpcWireFault, BaseRpcWireRequestParams, BaseRpcWireResponse,
+    BaseTlsChannelPolicy, BaseTlsChannelPolicyReturn, BaseTlsNegotiationVerdict,
+    BaseTlsNegotiationVerdictAdmissionReturn, ClassifyHttpStatusReturn,
+    ClassifyTlsNegotiationReturn, DecodeJsonRpcResponseParams, DecodeJsonRpcResponseReturn,
+    ExecuteBaseJsonRpcFn, ExecuteBaseJsonRpcFuture, ExecuteBaseJsonRpcReturn, IBaseRpcWireExchange,
+    JSON_RPC_VERSION_LITERAL, MAX_FUZZ_INPUT_BYTES, MAX_RPC_REQUEST_PARAMS_BYTES,
+    MAX_RPC_RESPONSE_BYTES, MAX_RPC_RESPONSE_JSON_DEPTH, MAX_RPC_RESPONSE_OBJECT_KEYS,
+    MAX_RPC_RESPONSE_STRING_BYTES,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{BaseRpcResponseBytesStrategy, BaseRpcTransportFuzzRegressionCase};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    BaseJsonRpcRequestConstructorParamsOverrides, BaseRpcTransportConfigOverrides,
+    BaseRpcTransportDepsOverrides, BaseRpcTransportFuzzRegressionCaseOverrides,
+    BaseRpcTransportParamsOverrides, BaseRpcTransportPayloadOverrides,
+    BaseRpcWireRequestParamsOverrides, BaseRpcWireResponseOverrides, DEFAULT_TEST_RPC_REQUEST_ID,
+    DecodeJsonRpcResponseParamsOverrides, RecordedRpcWireCall, ScriptedBaseRpcWireExchange,
+    build_base_json_rpc_request, build_base_json_rpc_request_constructor_params,
+    build_base_rpc_transport_config, build_base_rpc_transport_deps,
+    build_base_rpc_transport_fuzz_regression_case, build_base_rpc_transport_params,
+    build_base_rpc_transport_payload, build_base_rpc_wire_request_params,
+    build_base_rpc_wire_response, build_decode_json_rpc_response_params,
+    mock_execute_base_json_rpc,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_malformed_json_rpc_response_bytes, arb_valid_json_rpc_response_bytes,
+    base_rpc_transport_fuzz_regression_cases,
+};
+pub use self::policy_and_decode::{
+    classify_http_status, classify_tls_negotiation, decode_json_rpc_response_bytes,
+};
