@@ -144,3 +144,34 @@
 //!   Decision: compares `operation`, `capability_layer`, `recovery_action`, `stage_idempotency_key`, disposition, and `cause` structurally (comparing `ChainFormsError` by `PartialEq` under `#[cfg(any(test, feature = "test-support"))]` and by `(disposition, context, refusal_detail)` in production builds), and compares `unconsumed_single_use_inputs` by `Vec<SingleUseFormDescriptor>` in production builds or constant-time `SingleUseWrapper` slice equality under `#[cfg(any(test, feature = "test-support"))]`.
 //!   Dependency: `SingleUseWrapper::form_descriptor` (or `SingleUseWrapper::eq` under `test-support`) and inner error equality/inspectors.
 //!   Outcome: returns `true` when all compared fields match and `false` otherwise.
+
+mod diagnostics;
+mod identifiers;
+mod interface;
+mod member_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_diagnostics_and_equality;
+#[cfg(test)]
+mod test_error_lifecycle;
+
+pub use self::interface::{
+    AuthorityBindingRejectionReason, AuthorityBindingRejectionReasonAdmissionReturn,
+    DidAnchorRejectionReason, DidAnchorRejectionReasonAdmissionReturn,
+    PublisherAuthorityErrorDomain, PublisherAuthorityErrorDomainAdmissionReturn,
+    PublisherAuthorityErrorIdentifierRefusal, PublisherAuthorityFailureCategory,
+    PublisherAuthorityFailureCategoryAdmissionReturn, PublisherAuthorityIdentityCause,
+    PublisherAuthorityIdentityError, PublisherAuthorityIdentityErrorOutcome,
+    PublisherAuthorityIdentityErrorParams, PublisherAuthorityIdentityErrorRecoverySplit,
+    PublisherAuthorityInnerPortFamily, PublisherAuthorityInnerPortFamilyAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    PublisherAuthorityIdentityErrorParamsOverrides,
+    PublisherAuthorityIdentityErrorRecoverySplitOverrides,
+    build_publisher_authority_identity_error, build_publisher_authority_identity_error_params,
+    build_publisher_authority_identity_error_recovery_split,
+};
