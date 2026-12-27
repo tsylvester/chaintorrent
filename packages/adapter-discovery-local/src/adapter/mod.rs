@@ -110,3 +110,275 @@
     doc = "",
     doc = "Also cross-references [`telemetry_capture::capture`] for `#[cfg(test)]` telemetry assertions via `telemetry-capture` (`[dev-dependencies]`, `features = [\"test-support\"]`)."
 )]
+
+mod interface;
+mod invoke;
+mod invoke_accept;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_invoke;
+mod wire;
+
+use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
+
+use clock_port::declaration::{
+    ClockAuthorityScope, ClockIdentifier, ClockOperationKind, ClockRequestForm, RetryBackoffBounds,
+    RetryBackoffBoundsParams,
+};
+use clock_port::error::{
+    ClockDisposition, ClockError, ClockErrorCause, ClockErrorConstructorParams, ClockProductSlot,
+    ClockRefusalDetail,
+};
+use discovery_port::declaration::DiscoveryDeclaration;
+
+use crate::declaration::{
+    LocalDiscoveryDeclaration, LocalDiscoveryDeclarationError, LocalDiscoveryDeclarationScopeKind,
+};
+use crate::error::{
+    ClockDependencyErrorParams, DeclarationInvariantErrorParams, LocalDiscoveryError,
+    LocalDiscoverySocketErrorKind, LocalDiscoverySocketPhase, SocketIoErrorParams,
+};
+use crate::settings::LocalInterfaceScope;
+
+#[cfg(test)]
+use self::interface::TestSocketFaultMode;
+
+pub use self::interface::{
+    LOCAL_DISCOVERY_DEFAULT_MDNS_PORT, LOCAL_DISCOVERY_TRACING_TARGET,
+    LOCAL_DISCOVERY_UDP_PROTOCOL_MAGIC, LOCAL_DISCOVERY_UDP_PROTOCOL_VERSION,
+    LocalDiscoveryAdapter, LocalDiscoveryAdapterConstructorParams, LocalDiscoveryAdapterReturn,
+    LocalDiscoverySocketBinding, LocalDiscoverySocketBindingParams,
+    LocalDiscoverySocketBindingReturn, MAX_LOCAL_DISCOVERY_DATAGRAM_BYTES,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    LocalDiscoveryAdapterConstructorParamsOverrides, LocalDiscoverySocketBindingParamsOverrides,
+    build_local_discovery_adapter, build_local_discovery_adapter_constructor_params,
+    build_local_discovery_socket_binding, build_local_discovery_socket_binding_params,
+};
+
+const MDNS_MULTICAST_IPV4: Ipv4Addr = Ipv4Addr::new(224, 0, 0, 251);
+
+impl LocalDiscoverySocketBinding {
+    /// Validates and constructs a [`LocalDiscoverySocketBinding`] enforcing matching IP families,
+    /// non-zero `target_addr.port()`, and loopback confinement under `LocalInterfaceScope::LoopbackOnly`
+    /// (`SW-02@v3`, `XA-04@v4`).
+    pub fn try_new(params: LocalDiscoverySocketBindingParams) -> LocalDiscoverySocketBindingReturn {
+        if params.bind_addr.is_ipv4() != params.target_addr.is_ipv4()
+            || params.target_addr.port() == 0
+        {
+            return Err(LocalDiscoveryError::from_socket_io(SocketIoErrorParams {
+                phase: LocalDiscoverySocketPhase::Bind,
+                io_kind: LocalDiscoverySocketErrorKind::AddressNotAvailable,
+                raw_os_code: None,
+            }));
+        }
+        if params.interface_scope == LocalInterfaceScope::LoopbackOnly
+            && (!params.bind_addr.ip().is_loopback() || !params.target_addr.ip().is_loopback())
+        {
+            return Err(LocalDiscoveryError::from_socket_io(SocketIoErrorParams {
+                phase: LocalDiscoverySocketPhase::Bind,
+                io_kind: LocalDiscoverySocketErrorKind::AddressNotAvailable,
+                raw_os_code: None,
+            }));
+        }
+        Ok(Self {
+            bind_addr: params.bind_addr,
+            target_addr: params.target_addr,
+        })
+    }
+
+    /// Returns the infallible canonical LAN socket binding for any closed [`LocalInterfaceScope`].
+    #[must_use]
+    pub const fn for_interface_scope(scope: LocalInterfaceScope) -> Self {
+        match scope {
+            LocalInterfaceScope::LoopbackOnly => Self {
+                bind_addr: SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 0)),
+                target_addr: SocketAddr::V4(SocketAddrV4::new(
+                    Ipv4Addr::LOCALHOST,
+                    LOCAL_DISCOVERY_DEFAULT_MDNS_PORT,
+                )),
+            },
+            LocalInterfaceScope::PrivateLanInterfaces | LocalInterfaceScope::AllLocalInterfaces => {
+                Self {
+                    bind_addr: SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, 0)),
+                    target_addr: SocketAddr::V4(SocketAddrV4::new(
+                        MDNS_MULTICAST_IPV4,
+                        LOCAL_DISCOVERY_DEFAULT_MDNS_PORT,
+                    )),
+                }
+            }
+        }
+    }
+
+    /// Returns the validated local UDP bind address.
+    #[must_use]
+    pub const fn bind_addr(&self) -> SocketAddr {
+        self.bind_addr
+    }
+
+    /// Returns the validated remote LAN/multicast/loopback UDP target address.
+    #[must_use]
+    pub const fn target_addr(&self) -> SocketAddr {
+        self.target_addr
+    }
+}
+
+impl LocalDiscoveryAdapter {
+    /// Validates and constructs a post-fold [`LocalDiscoveryAdapter`] enforcing `SettingsScoped`
+    /// declaration narrowing, least-authority `clock-port` wiring (`MonotonicReadOnly` for `0`
+    /// retries, `MonotonicReadAndWait` for `> 0` retries), and `LoopbackOnly` socket confinement
+    /// (`SW-02@v3`, `XA-04@v4`, `XA-10@v3`).
+    pub fn try_new(params: LocalDiscoveryAdapterConstructorParams) -> LocalDiscoveryAdapterReturn {
+        if params.declaration.scope_kind() != LocalDiscoveryDeclarationScopeKind::SettingsScoped {
+            return Err(LocalDiscoveryError::from_declaration_error(
+                DeclarationInvariantErrorParams {
+                    source: LocalDiscoveryDeclarationError::ScopeBoundsMismatch {
+                        scope_kind: params.declaration.scope_kind(),
+                    },
+                },
+            ));
+        }
+
+        let Some(wired_clock) = params.clock_deps.members.get(&params.clock_identifier) else {
+            let clock_err = ClockError::new(ClockErrorConstructorParams {
+                disposition: ClockDisposition::ValueRefusal,
+                cause: ClockErrorCause::RefusalDetail(ClockRefusalDetail::UnselectedIdentifier {
+                    identifier: params.clock_identifier,
+                }),
+            });
+            return Err(LocalDiscoveryError::from_clock_error(
+                ClockDependencyErrorParams {
+                    operation: ClockOperationKind::MonotonicSample,
+                    source: clock_err,
+                },
+            ));
+        };
+
+        let retry_bounds = if params.declaration.max_retry_attempts() == 0 {
+            let has_scope = wired_clock
+                .declaration
+                .granted_authority_scope()
+                .permits_scope(ClockAuthorityScope::MonotonicReadOnly);
+            let accepts_sample = wired_clock
+                .declaration
+                .accepts_request_form(ClockRequestForm::MonotonicSample);
+            if !has_scope || !accepts_sample {
+                let clock_err = ClockError::new(ClockErrorConstructorParams {
+                    disposition: ClockDisposition::ValueRefusal,
+                    cause: ClockErrorCause::RefusalDetail(ClockRefusalDetail::ReceiptFormRefusal {
+                        expected_slot: ClockProductSlot::RequestInput,
+                    }),
+                });
+                return Err(LocalDiscoveryError::from_clock_error(
+                    ClockDependencyErrorParams {
+                        operation: ClockOperationKind::MonotonicSample,
+                        source: clock_err,
+                    },
+                ));
+            }
+            None
+        } else {
+            let bounds = RetryBackoffBounds::try_new(RetryBackoffBoundsParams {
+                base_delay_millis: params.declaration.retry_initial_backoff_millis(),
+                max_ceiling_millis: params.declaration.retry_backoff_ceiling_millis(),
+                max_attempts: u32::from(params.declaration.max_retry_attempts()),
+            })
+            .map_err(|decl_err| {
+                let clock_err = ClockError::new(ClockErrorConstructorParams {
+                    disposition: ClockDisposition::ValueRefusal,
+                    cause: ClockErrorCause::from_member_error(decl_err),
+                });
+                LocalDiscoveryError::from_clock_error(ClockDependencyErrorParams {
+                    operation: ClockOperationKind::RetryBackoffWait,
+                    source: clock_err,
+                })
+            })?;
+            let has_scope = wired_clock
+                .declaration
+                .granted_authority_scope()
+                .permits_scope(ClockAuthorityScope::MonotonicReadAndWait);
+            let accepts_sample = wired_clock
+                .declaration
+                .accepts_request_form(ClockRequestForm::MonotonicSample);
+            let accepts_retry = wired_clock
+                .declaration
+                .accepts_request_form(ClockRequestForm::RetryBackoffWait(bounds));
+            if !has_scope || !accepts_sample || !accepts_retry {
+                let clock_err = ClockError::new(ClockErrorConstructorParams {
+                    disposition: ClockDisposition::ValueRefusal,
+                    cause: ClockErrorCause::RefusalDetail(ClockRefusalDetail::ReceiptFormRefusal {
+                        expected_slot: ClockProductSlot::RequestInput,
+                    }),
+                });
+                return Err(LocalDiscoveryError::from_clock_error(
+                    ClockDependencyErrorParams {
+                        operation: ClockOperationKind::RetryBackoffWait,
+                        source: clock_err,
+                    },
+                ));
+            }
+            Some(bounds)
+        };
+
+        if params.declaration.interface_scope() == LocalInterfaceScope::LoopbackOnly
+            && (!params.socket_binding.bind_addr().ip().is_loopback()
+                || !params.socket_binding.target_addr().ip().is_loopback())
+        {
+            return Err(LocalDiscoveryError::from_socket_io(SocketIoErrorParams {
+                phase: LocalDiscoverySocketPhase::Bind,
+                io_kind: LocalDiscoverySocketErrorKind::AddressNotAvailable,
+                raw_os_code: None,
+            }));
+        }
+
+        Ok(Self {
+            declaration: params.declaration,
+            clock_deps: params.clock_deps,
+            clock_identifier: params.clock_identifier,
+            retry_bounds,
+            socket_binding: params.socket_binding,
+            #[cfg(test)]
+            test_socket_fault: std::sync::Mutex::new(None),
+        })
+    }
+
+    /// Borrows the admitted [`LocalDiscoveryDeclaration`].
+    #[must_use]
+    pub const fn declaration(&self) -> &LocalDiscoveryDeclaration {
+        &self.declaration
+    }
+
+    /// Borrows the underlying `discovery-port` [`DiscoveryDeclaration`].
+    #[must_use]
+    pub const fn member_declaration(&self) -> &DiscoveryDeclaration {
+        self.declaration.member_declaration()
+    }
+
+    /// Returns the pre-wired [`ClockIdentifier`].
+    #[must_use]
+    pub const fn clock_identifier(&self) -> ClockIdentifier {
+        self.clock_identifier
+    }
+
+    /// Returns the validated [`LocalDiscoverySocketBinding`].
+    #[must_use]
+    pub const fn socket_binding(&self) -> LocalDiscoverySocketBinding {
+        self.socket_binding
+    }
+
+    #[cfg(test)]
+    fn set_test_socket_fault(&self, fault: Option<TestSocketFaultMode>) {
+        let mut guard = self
+            .test_socket_fault
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        *guard = fault;
+    }
+}
