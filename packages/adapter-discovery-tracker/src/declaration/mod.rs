@@ -33,3 +33,134 @@
 //!   Binds `primary_output_codec: TRACKER_PRIMARY_OUTPUT_CODEC` (`SwarmCodecKind::FieldFrame`), `additional_output_codecs` from `TRACKER_SUPPORTED_OUTPUT_CODECS` (`FieldFrame` and `EvmAbi`), `max_candidates_per_query: payload.settings.max_candidates_per_query()`, `effect_posture: TRACKER_EFFECT_POSTURE` (`DiscoveryEffectPosture::ReadOnlyNonIrreversible`), and `crash_repetition: TRACKER_CRASH_REPETITION` (`DiscoveryCrashRepetition::SafeIdempotentRetry`), delegating to `DiscoveryDeclaration::from_spec` from [`discovery_port::declaration`] (setting `can_raise_post_admission_failure == true`).
 //!   Dependency: `TrackerDiscoverySettings::max_candidates_per_query` from [`crate::settings`], `DiscoveryDeclaration::from_spec` from [`discovery_port::declaration`].
 //!   Outcome: returns `DiscoveryDeclaration` with `identifier() == DiscoveryIdentifier::Tracker`, `inner_service_expectation() == &DiscoveryInnerServiceExpectation::None`, `effect_posture() == DiscoveryEffectPosture::ReadOnlyNonIrreversible`, `crash_repetition() == DiscoveryCrashRepetition::SafeIdempotentRetry`, `can_raise_post_admission_failure() == true`, `emission_policy() == CandidatePeerPolicy::ObservedUnfiltered`, `accepted_query_forms()` containing exactly the `12` `BitTorrentV1` variants of `TRACKER_ACCEPTED_QUERY_FORMS` (inheriting `CommitmentSchemeId` from `DiscoveryInputSlot::LocatorQuery` into `DiscoveryMemberOutputForm::ObservedUnfiltered` and refusing all `12` `MerkleStreamNative` variants), `supported_output_codecs()` containing both `SwarmCodecKind::FieldFrame` and `SwarmCodecKind::EvmAbi`, and `max_candidates_per_query() == payload.settings.max_candidates_per_query().get()`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+use std::collections::BTreeSet;
+
+use discovery_port::declaration::{
+    DiscoveryDeclaration, DiscoveryDeclarationSpecParams, DiscoveryDeclaredMember,
+};
+
+pub use self::interface::{
+    TRACKER_ACCEPTED_QUERY_FORMS, TRACKER_CRASH_REPETITION, TRACKER_DISCOVERY_IDENTIFIER,
+    TRACKER_EFFECT_POSTURE, TRACKER_EMISSION_POLICY, TRACKER_PRIMARY_ACCEPTED_QUERY_FORM,
+    TRACKER_PRIMARY_OUTPUT_CODEC, TRACKER_SUPPORTED_OUTPUT_CODECS, TrackerDiscoveryDeclarationDeps,
+    TrackerDiscoveryDeclarationFn, TrackerDiscoveryDeclarationParams,
+    TrackerDiscoveryDeclarationPayload, TrackerDiscoveryDeclarationReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    TrackerDiscoveryDeclarationDepsOverrides, TrackerDiscoveryDeclarationParamsOverrides,
+    TrackerDiscoveryDeclarationPayloadOverrides, build_default_tracker_discovery_declaration,
+    build_tracker_discovery_declaration_deps, build_tracker_discovery_declaration_params,
+    build_tracker_discovery_declaration_payload, mock_build_tracker_discovery_declaration,
+};
+
+/// Constructs the validated pre-fold static [`DiscoveryDeclaration`] for
+/// `DiscoveryIdentifier::Tracker` strictly from admitted
+/// [`TrackerDiscoverySettings`](crate::settings::TrackerDiscoverySettings) and static protocol
+/// constants with zero network, socket, clock, transport-engine, or sibling adapter handles.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SW-02@v2, BRANCH-TRACKER-DECLARATION-CONSTRUCT
+/// // Contract: build_tracker_discovery_declaration produces a Tracker DiscoveryDeclaration with ObservedUnfiltered emission, ReadOnlyNonIrreversible/SafeIdempotentRetry posture, zero inner service expectations, all 12 BitTorrentV1 query forms, zero MerkleStreamNative query forms, both output codecs, and max_candidates_per_query equal to settings.
+/// // Arrange: fieldless deps/params, admitted settings capped at 32 candidates, one BitTorrentV1 query form, and one MerkleStreamNative query form.
+/// // Act: invoke build_tracker_discovery_declaration and evaluate accepts_query_form on both query forms.
+/// // Assert: declaration binds DiscoveryIdentifier::Tracker, DiscoveryInnerServiceExpectation::None, 12 accepted BitTorrentV1 query forms, 2 output codecs, max_candidates_per_query == 32, accepts the BitTorrentV1 form, and refuses the MerkleStreamNative form.
+/// use adapter_discovery_tracker::declaration::{
+///     TRACKER_ACCEPTED_QUERY_FORMS, TRACKER_PRIMARY_ACCEPTED_QUERY_FORM,
+///     TrackerDiscoveryDeclarationDeps, TrackerDiscoveryDeclarationParams,
+///     TrackerDiscoveryDeclarationPayload, build_tracker_discovery_declaration,
+/// };
+/// use adapter_discovery_tracker::settings::{
+///     AdmitTrackerDiscoverySettingsDeps, AdmitTrackerDiscoverySettingsParams,
+///     TrackerDiscoverySettingsRefusal, admit_tracker_discovery_settings,
+/// };
+/// use discovery_port::declaration::{
+///     DiscoveryCrashRepetition, DiscoveryEffectPosture, DiscoveryIdentifier,
+///     DiscoveryInnerServiceExpectation, DiscoveryLocatorQueryForm,
+/// };
+/// use protocol_products::merkle_commitment::CommitmentSchemeId;
+/// use protocol_products::swarm_locators::{
+///     CandidatePeerPolicy, SwarmCodecKind, SwarmLocatorKind,
+/// };
+///
+/// // Arrange
+/// let settings_deps = AdmitTrackerDiscoverySettingsDeps {};
+/// let settings_params = AdmitTrackerDiscoverySettingsParams {};
+/// let settings = admit_tracker_discovery_settings(
+///     &settings_deps,
+///     settings_params,
+///     serde_json::json!({ "max_candidates_per_query": 32 }),
+/// )?;
+/// let deps = TrackerDiscoveryDeclarationDeps {};
+/// let params = TrackerDiscoveryDeclarationParams {};
+/// let payload = TrackerDiscoveryDeclarationPayload { settings };
+/// let native_form = DiscoveryLocatorQueryForm::RootOnly {
+///     locator_kind: SwarmLocatorKind::MerkleStreamNative,
+///     scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///     codec_kind: SwarmCodecKind::FieldFrame,
+/// };
+///
+/// // Act
+/// let declaration = build_tracker_discovery_declaration(&deps, params, payload);
+/// let accepts_bt_v1 = declaration.accepts_query_form(TRACKER_PRIMARY_ACCEPTED_QUERY_FORM);
+/// let accepts_native = declaration.accepts_query_form(native_form);
+///
+/// // Assert
+/// assert_eq!(declaration.identifier(), DiscoveryIdentifier::Tracker);
+/// assert_eq!(
+///     declaration.inner_service_expectation(),
+///     &DiscoveryInnerServiceExpectation::None
+/// );
+/// assert_eq!(
+///     declaration.effect_posture(),
+///     DiscoveryEffectPosture::ReadOnlyNonIrreversible
+/// );
+/// assert_eq!(
+///     declaration.crash_repetition(),
+///     DiscoveryCrashRepetition::SafeIdempotentRetry
+/// );
+/// assert!(declaration.can_raise_post_admission_failure());
+/// assert_eq!(
+///     declaration.emission_policy(),
+///     CandidatePeerPolicy::ObservedUnfiltered
+/// );
+/// assert_eq!(
+///     declaration.accepted_query_forms().len(),
+///     TRACKER_ACCEPTED_QUERY_FORMS.len()
+/// );
+/// assert_eq!(declaration.supported_output_codecs().len(), 2);
+/// assert_eq!(declaration.max_candidates_per_query(), 32);
+/// assert!(accepts_bt_v1);
+/// assert!(!accepts_native);
+/// # Ok::<(), TrackerDiscoverySettingsRefusal>(())
+/// ```
+#[must_use]
+pub fn build_tracker_discovery_declaration(
+    deps: &TrackerDiscoveryDeclarationDeps,
+    params: TrackerDiscoveryDeclarationParams,
+    payload: TrackerDiscoveryDeclarationPayload,
+) -> TrackerDiscoveryDeclarationReturn {
+    let TrackerDiscoveryDeclarationDeps {} = *deps;
+    let TrackerDiscoveryDeclarationParams {} = params;
+
+    DiscoveryDeclaration::from_spec(DiscoveryDeclarationSpecParams {
+        member: DiscoveryDeclaredMember::Tracker,
+        primary_accepted_query_form: TRACKER_PRIMARY_ACCEPTED_QUERY_FORM,
+        additional_accepted_query_forms: BTreeSet::from(TRACKER_ACCEPTED_QUERY_FORMS),
+        emission_policy: TRACKER_EMISSION_POLICY,
+        primary_output_codec: TRACKER_PRIMARY_OUTPUT_CODEC,
+        additional_output_codecs: BTreeSet::from(TRACKER_SUPPORTED_OUTPUT_CODECS),
+        max_candidates_per_query: payload.settings.max_candidates_per_query(),
+        effect_posture: TRACKER_EFFECT_POSTURE,
+        crash_repetition: TRACKER_CRASH_REPETITION,
+    })
+}
