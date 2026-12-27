@@ -272,6 +272,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "adapter-submission-relayer"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "canonical-codec",
+ "chain-forms-port",
+ "chain-port",
+ "clock-port",
+ "concrete-chain-forms-evm",
+ "concrete-chain-forms-pq",
+ "concrete-signature-ml-dsa-87",
+ "concrete-signature-p256",
+ "concrete-signature-secp256k1",
+ "idempotency-store-port",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "signature-port",
+ "submission-port",
+ "telemetry-capture",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "aead"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

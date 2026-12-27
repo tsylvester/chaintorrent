@@ -16,6 +16,7 @@ members = [
     "packages/adapter-seed-host-owned",
     "packages/adapter-storage-redb",
     "packages/adapter-submission-paymaster",
+    "packages/adapter-submission-relayer",
     "packages/artifact-verifier-port",
     "packages/at-rest-cipher-port",
     "packages/boundary-wrappers",

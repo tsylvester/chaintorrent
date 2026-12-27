@@ -1,0 +1,58 @@
+[package]
+name = "adapter-submission-relayer"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "boundary-wrappers/test-support",
+    "canonical-codec/test-support",
+    "chain-forms-port/test-support",
+    "chain-port/test-support",
+    "clock-port/test-support",
+    "idempotency-store-port/test-support",
+    "protocol-products/test-support",
+    "signature-port/test-support",
+    "submission-port/test-support",
+    "dep:proptest",
+]
+
+[dependencies]
+boundary-wrappers = { path = "../boundary-wrappers" }
+canonical-codec = { path = "../canonical-codec" }
+chain-forms-port = { path = "../chain-forms-port" }
+chain-port = { path = "../chain-port" }
+clock-port = { path = "../clock-port" }
+idempotency-store-port = { path = "../idempotency-store-port" }
+proptest = { workspace = true, optional = true }
+protocol-products = { path = "../protocol-products" }
+serde_json.workspace = true
+signature-port = { path = "../signature-port" }
+submission-port = { path = "../submission-port" }
+tokio = { workspace = true, features = ["io-util", "net", "rt", "time"] }
+tracing.workspace = true
+
+[dev-dependencies]
+boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
+canonical-codec = { path = "../canonical-codec", features = ["test-support"] }
+chain-forms-port = { path = "../chain-forms-port", features = ["test-support"] }
+chain-port = { path = "../chain-port", features = ["test-support"] }
+clock-port = { path = "../clock-port", features = ["test-support"] }
+concrete-chain-forms-evm = { path = "../concrete-chain-forms-evm" }
+concrete-chain-forms-pq = { path = "../concrete-chain-forms-pq" }
+concrete-signature-ml-dsa-87 = { path = "../concrete-signature-ml-dsa-87" }
+concrete-signature-p256 = { path = "../concrete-signature-p256" }
+concrete-signature-secp256k1 = { path = "../concrete-signature-secp256k1" }
+idempotency-store-port = { path = "../idempotency-store-port", features = ["test-support"] }
+proptest.workspace = true
+protocol-products = { path = "../protocol-products", features = ["test-support"] }
+signature-port = { path = "../signature-port", features = ["test-support"] }
+submission-port = { path = "../submission-port", features = ["test-support"] }
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
+tokio = { workspace = true, features = ["io-util", "net", "rt", "time", "test-util"] }
