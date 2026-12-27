@@ -92,3 +92,301 @@
 //!   Decision: delegates infallibly to `SystemdLifecycleDeclaration::from_validated(settings)` (`SI-06@v2`, `IC-03@v2`).
 //!   Dependency: `SystemdLifecycleDeclaration::from_validated`.
 //!   Outcome: returns the settings-narrowed Linux `systemd` `SystemdLifecycleDeclaration`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+use std::collections::BTreeSet;
+
+use lifecycle_port::declaration::{
+    LifecycleCrashRepetitionBehavior, LifecycleHostPlatform, LifecycleIdentifier,
+    LifecycleLockScope, LifecycleLockScopeAdmission, LifecycleMemberDeclaration,
+    LifecycleMemberDeclarationParams, LifecycleMemberFinalityProfile, LifecycleOperationKind,
+    LifecyclePrincipalWidthAdmission, LifecyclePrivilegeScope, LifecyclePrivilegeScopeAdmission,
+};
+
+use crate::settings::SystemdLifecycleSettings;
+
+fn build_member_declaration(
+    privilege_admission: LifecyclePrivilegeScopeAdmission,
+    lock_admission: LifecycleLockScopeAdmission,
+) -> LifecycleMemberDeclaration {
+    LifecycleMemberDeclaration::new(LifecycleMemberDeclarationParams {
+        identifier: SYSTEMD_DECLARATION_IDENTIFIER,
+        host_platform: SYSTEMD_DECLARATION_HOST_PLATFORM,
+        privilege_admission,
+        lock_admission,
+        principal_admission: SYSTEMD_DECLARATION_PRINCIPAL_ADMISSION,
+        finality_profile: SYSTEMD_DECLARATION_FINALITY_PROFILE,
+        crash_repeating_primary_mutations: BTreeSet::from(
+            SYSTEMD_CRASH_REPEATING_PRIMARY_MUTATIONS,
+        ),
+    })
+}
+
+impl SystemdLifecycleDeclaration {
+    /// Constructs the full static Linux `systemd` member declaration across both privilege scopes and both lock scopes (`SI-06@v2`, `IC-03@v2`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: SI-06@v2, IC-03@v2, BRANCH-STATIC-DECLARATION-FULL-CAPABILITY, BRANCH-DECLARATION-CRASH-REPETITION-RESTART, BRANCH-DECLARATION-CRASH-REPETITION-DEDUPLICATED
+    /// // Contract: SystemdLifecycleDeclaration::static_declaration admits full Linux systemd capabilities with RestartService as the sole crash-repeating mutation.
+    /// // Arrange: static_declaration entrypoint.
+    /// // Act: construct static_declaration and query identifier, host_platform, inner-family flag, and crash repetition.
+    /// // Assert: Linux/Systemd invariants hold, RestartService returns MayRepeatAfterCrash, and StartService returns DeduplicatedByServiceState.
+    /// use adapter_lifecycle_systemd::declaration::SystemdLifecycleDeclaration;
+    /// use lifecycle_port::declaration::{
+    ///     LifecycleCrashRepetitionBehavior, LifecycleHostPlatform, LifecycleIdentifier,
+    ///     LifecycleOperationKind,
+    /// };
+    ///
+    /// // Arrange
+    /// let declaration = SystemdLifecycleDeclaration::static_declaration();
+    ///
+    /// // Act
+    /// let restart_behavior =
+    ///     declaration.crash_repetition_for_operation(LifecycleOperationKind::RestartService);
+    /// let start_behavior =
+    ///     declaration.crash_repetition_for_operation(LifecycleOperationKind::StartService);
+    ///
+    /// // Assert
+    /// assert_eq!(declaration.identifier(), LifecycleIdentifier::Systemd);
+    /// assert_eq!(declaration.host_platform(), LifecycleHostPlatform::Linux);
+    /// assert!(!declaration.has_inner_family_selections());
+    /// assert_eq!(
+    ///     restart_behavior,
+    ///     LifecycleCrashRepetitionBehavior::MayRepeatAfterCrash
+    /// );
+    /// assert_eq!(
+    ///     start_behavior,
+    ///     LifecycleCrashRepetitionBehavior::DeduplicatedByServiceState
+    /// );
+    /// ```
+    #[must_use]
+    pub fn static_declaration() -> Self {
+        let privilege_admission = SYSTEMD_DECLARATION_PRIVILEGE_ADMISSION;
+        let lock_admission = SYSTEMD_DECLARATION_LOCK_ADMISSION;
+        let member_declaration = build_member_declaration(privilege_admission, lock_admission);
+        Self {
+            privilege_admission,
+            lock_admission,
+            member_declaration,
+        }
+    }
+
+    /// Narrows the Linux `systemd` member declaration infallibly from validated [`SystemdLifecycleSettings`] (`SI-06@v2`, `IC-03@v2`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: SI-06@v2, IC-03@v2, BRANCH-FROM-VALIDATED-PRIVILEGE-USER-ONLY, BRANCH-FROM-VALIDATED-LOCK-USER-PRINCIPAL-ONLY
+    /// // Contract: SystemdLifecycleDeclaration::from_validated narrows privilege and lock admissions to the validated settings subsets.
+    /// // Arrange: default v1 SystemdLifecycleSettings admitted via admit_systemd_lifecycle_settings_bytes.
+    /// // Act: construct SystemdLifecycleDeclaration::from_validated(&settings).
+    /// // Assert: privilege_admission is UserPersistentOnly and lock_admission is UserPrincipalSingleInstanceOnly.
+    /// use adapter_lifecycle_systemd::declaration::SystemdLifecycleDeclaration;
+    /// use adapter_lifecycle_systemd::settings::{
+    ///     AdmitSystemdLifecycleSettingsBytesDeps, AdmitSystemdLifecycleSettingsBytesParams,
+    ///     SystemdLifecycleSettingsError, admit_systemd_lifecycle_settings_bytes,
+    /// };
+    /// use lifecycle_port::declaration::{
+    ///     LifecycleLockScopeAdmission, LifecyclePrivilegeScopeAdmission,
+    /// };
+    ///
+    /// // Arrange
+    /// let settings = admit_systemd_lifecycle_settings_bytes(
+    ///     &AdmitSystemdLifecycleSettingsBytesDeps {},
+    ///     AdmitSystemdLifecycleSettingsBytesParams {},
+    ///     br#"{"schema_version":"v1"}"#,
+    /// )?;
+    ///
+    /// // Act
+    /// let declaration = SystemdLifecycleDeclaration::from_validated(&settings);
+    ///
+    /// // Assert
+    /// assert_eq!(
+    ///     declaration.privilege_admission(),
+    ///     LifecyclePrivilegeScopeAdmission::UserPersistentOnly
+    /// );
+    /// assert_eq!(
+    ///     declaration.lock_admission(),
+    ///     LifecycleLockScopeAdmission::UserPrincipalSingleInstanceOnly
+    /// );
+    /// # Ok::<(), SystemdLifecycleSettingsError>(())
+    /// ```
+    #[must_use]
+    pub fn from_validated(settings: &SystemdLifecycleSettings) -> Self {
+        let has_system = settings
+            .allowed_privilege_scopes()
+            .contains(&LifecyclePrivilegeScope::SystemElevated);
+        let has_user = settings
+            .allowed_privilege_scopes()
+            .contains(&LifecyclePrivilegeScope::UserPersistent);
+        let privilege_admission = if has_system && has_user {
+            LifecyclePrivilegeScopeAdmission::SystemElevatedAndUserPersistent
+        } else if has_system {
+            LifecyclePrivilegeScopeAdmission::SystemElevatedOnly
+        } else {
+            LifecyclePrivilegeScopeAdmission::UserPersistentOnly
+        };
+
+        let has_machine = settings
+            .allowed_lock_scopes()
+            .contains(&LifecycleLockScope::MachineSingleInstance);
+        let has_user_principal = settings
+            .allowed_lock_scopes()
+            .contains(&LifecycleLockScope::UserPrincipalSingleInstance);
+        let lock_admission = if has_machine && has_user_principal {
+            LifecycleLockScopeAdmission::MachineAndUserPrincipalSingleInstance
+        } else if has_machine {
+            LifecycleLockScopeAdmission::MachineSingleInstanceOnly
+        } else {
+            LifecycleLockScopeAdmission::UserPrincipalSingleInstanceOnly
+        };
+
+        let member_declaration = build_member_declaration(privilege_admission, lock_admission);
+        Self {
+            privilege_admission,
+            lock_admission,
+            member_declaration,
+        }
+    }
+
+    /// Borrows the sealed [`LifecycleMemberDeclaration`].
+    #[must_use]
+    pub const fn member_declaration(&self) -> &LifecycleMemberDeclaration {
+        &self.member_declaration
+    }
+
+    /// Consumes this wrapper and returns the owned [`LifecycleMemberDeclaration`].
+    #[must_use]
+    pub fn into_member_declaration(self) -> LifecycleMemberDeclaration {
+        self.member_declaration
+    }
+
+    /// Returns the fixed member identifier (`LifecycleIdentifier::Systemd`).
+    #[must_use]
+    pub const fn identifier(&self) -> LifecycleIdentifier {
+        self.member_declaration.identifier()
+    }
+
+    /// Returns the fixed host platform (`LifecycleHostPlatform::Linux`).
+    #[must_use]
+    pub const fn host_platform(&self) -> LifecycleHostPlatform {
+        self.member_declaration.host_platform()
+    }
+
+    /// Returns the sealed privilege-scope admission subset.
+    #[must_use]
+    pub const fn privilege_admission(&self) -> LifecyclePrivilegeScopeAdmission {
+        self.privilege_admission
+    }
+
+    /// Returns the sealed single-instance lock-scope admission subset.
+    #[must_use]
+    pub const fn lock_admission(&self) -> LifecycleLockScopeAdmission {
+        self.lock_admission
+    }
+
+    /// Returns the fixed principal-width admission (`EvmBytes20AndProtocolBytes64`).
+    #[must_use]
+    pub const fn principal_admission(&self) -> LifecyclePrincipalWidthAdmission {
+        SYSTEMD_DECLARATION_PRINCIPAL_ADMISSION
+    }
+
+    /// Returns the fixed member finality profile (`CompensableAndResumable`).
+    #[must_use]
+    pub const fn finality_profile(&self) -> LifecycleMemberFinalityProfile {
+        SYSTEMD_DECLARATION_FINALITY_PROFILE
+    }
+
+    /// Returns whether this adapter selects inner stage families (`false`).
+    #[must_use]
+    pub const fn has_inner_family_selections(&self) -> bool {
+        self.member_declaration.has_inner_family_selections()
+    }
+
+    /// Returns the crash-repetition classification for `operation` (`MayRepeatAfterCrash` for `RestartService`, `DeduplicatedByServiceState` otherwise).
+    #[must_use]
+    pub fn crash_repetition_for_operation(
+        &self,
+        operation: LifecycleOperationKind,
+    ) -> LifecycleCrashRepetitionBehavior {
+        self.member_declaration
+            .crash_repetition_for_operation(operation)
+    }
+}
+
+/// Constructs either the full static or settings-narrowed Linux `systemd` [`SystemdLifecycleDeclaration`] (`SI-06@v2`, `IC-03@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-06@v2, IC-03@v2, BRANCH-DECLARE-STATIC-WHEN-SETTINGS-ABSENT, BRANCH-DECLARE-NARROWED-FROM-VALIDATED-SETTINGS, BRANCH-DECLARATION-ACCESSORS-AND-PROJECTIONS
+/// // Contract: declare_systemd_lifecycle returns the full static declaration when settings is None and the narrowed declaration when settings is Some.
+/// // Arrange: fieldless deps/params, None payload, and Some(&settings) payload admitted from minimal v1 JSON.
+/// // Act: invoke declare_systemd_lifecycle with both payloads.
+/// // Assert: None yields SystemElevatedAndUserPersistent and Some yields UserPersistentOnly matching from_validated.
+/// use adapter_lifecycle_systemd::declaration::{
+///     DeclareSystemdLifecycleDeps, DeclareSystemdLifecycleParams, DeclareSystemdLifecyclePayload,
+///     SystemdLifecycleDeclaration, declare_systemd_lifecycle,
+/// };
+/// use adapter_lifecycle_systemd::settings::{
+///     AdmitSystemdLifecycleSettingsBytesDeps, AdmitSystemdLifecycleSettingsBytesParams,
+///     SystemdLifecycleSettingsError, admit_systemd_lifecycle_settings_bytes,
+/// };
+/// use lifecycle_port::declaration::LifecyclePrivilegeScopeAdmission;
+///
+/// // Arrange
+/// let deps = DeclareSystemdLifecycleDeps {};
+/// let params = DeclareSystemdLifecycleParams {};
+/// let settings = admit_systemd_lifecycle_settings_bytes(
+///     &AdmitSystemdLifecycleSettingsBytesDeps {},
+///     AdmitSystemdLifecycleSettingsBytesParams {},
+///     br#"{"schema_version":"v1"}"#,
+/// )?;
+///
+/// // Act
+/// let full = declare_systemd_lifecycle(&deps, params, DeclareSystemdLifecyclePayload { settings: None });
+/// let narrowed = declare_systemd_lifecycle(
+///     &deps,
+///     params,
+///     DeclareSystemdLifecyclePayload {
+///         settings: Some(&settings),
+///     },
+/// );
+///
+/// // Assert
+/// assert_eq!(
+///     full.privilege_admission(),
+///     LifecyclePrivilegeScopeAdmission::SystemElevatedAndUserPersistent
+/// );
+/// assert_eq!(
+///     narrowed.privilege_admission(),
+///     LifecyclePrivilegeScopeAdmission::UserPersistentOnly
+/// );
+/// assert_eq!(
+///     narrowed.into_member_declaration(),
+///     SystemdLifecycleDeclaration::from_validated(&settings).into_member_declaration()
+/// );
+/// # Ok::<(), SystemdLifecycleSettingsError>(())
+/// ```
+#[must_use]
+pub fn declare_systemd_lifecycle(
+    _deps: &DeclareSystemdLifecycleDeps,
+    _params: DeclareSystemdLifecycleParams,
+    payload: DeclareSystemdLifecyclePayload<'_>,
+) -> SystemdLifecycleDeclarationReturn {
+    match payload.settings {
+        None => SystemdLifecycleDeclaration::static_declaration(),
+        Some(settings) => SystemdLifecycleDeclaration::from_validated(settings),
+    }
+}
