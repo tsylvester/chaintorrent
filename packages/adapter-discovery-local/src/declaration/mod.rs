@@ -89,3 +89,183 @@
 //! - `BRANCH-DECLARE-SETTINGS-SCOPED-VALID`: Condition: `payload` is `DeclareLocalDiscoveryPayload::SettingsScoped(settings)`.
 //!   Decision: constructs the static full-capability declaration and monotonically narrows it via `narrow_for_settings(&settings)` to the admitted `interface_scope`, `max_candidates_per_query`, `call_deadline_millis`, `retry_initial_backoff_millis`, `retry_backoff_ceiling_millis`, and `max_retry_attempts` (`SW-02@v2`). Dependency: `DiscoveryDeclaration::try_new` from [`discovery_port::declaration`], `LocalDiscoveryDeclaration::narrow_for_settings`, `LocalDiscoverySettings` accessors from [`crate::settings`].
 //!   Outcome: returns `Ok(DeclareLocalDiscoverySuccessReturn { declaration })` with `declaration.scope_kind() == LocalDiscoveryDeclarationScopeKind::SettingsScoped` (or propagates `Err(LocalDiscoveryDeclarationError::DiscoveryDeclaration(source))` unchanged).
+
+mod error_fmt;
+mod impls;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_declaration;
+
+use discovery_port::declaration::MAX_CANDIDATES_PER_SOURCE_LIMIT;
+
+use crate::settings::{
+    LocalInterfaceScope, MAX_CALL_DEADLINE_MILLIS, MAX_MAX_RETRY_ATTEMPTS,
+    MAX_RETRY_BACKOFF_CEILING_MILLIS, MAX_RETRY_INITIAL_BACKOFF_MILLIS,
+};
+
+pub use self::interface::{
+    DeclareLocalDiscoveryDeps, DeclareLocalDiscoveryFn, DeclareLocalDiscoveryParams,
+    DeclareLocalDiscoveryPayload, DeclareLocalDiscoveryReturn, DeclareLocalDiscoverySuccessReturn,
+    LOCAL_DISCOVERY_ACCEPTED_QUERY_FORMS_COUNT, LOCAL_DISCOVERY_MAX_CANDIDATES_PER_QUERY_CEILING,
+    LOCAL_DISCOVERY_SUPPORTED_OUTPUT_CODECS_COUNT, LocalDiscoveryDeclaration,
+    LocalDiscoveryDeclarationConstructorParams, LocalDiscoveryDeclarationDomain,
+    LocalDiscoveryDeclarationDomainAdmissionReturn, LocalDiscoveryDeclarationError,
+    LocalDiscoveryDeclarationReturn, LocalDiscoveryDeclarationScopeKind,
+    LocalDiscoveryDeclarationScopeKindAdmissionReturn, LocalDiscoveryPlanAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DeclareLocalDiscoveryDepsOverrides, DeclareLocalDiscoveryParamsOverrides,
+    DeclareLocalDiscoverySuccessReturnOverrides,
+    LocalDiscoveryDeclarationConstructorParamsOverrides, LocalDiscoveryDeclarationOverrides,
+    arb_local_discovery_declaration, build_declare_local_discovery_deps,
+    build_declare_local_discovery_params, build_declare_local_discovery_success_return,
+    build_local_discovery_declaration, build_local_discovery_declaration_constructor_params,
+    mock_declare_local_discovery,
+};
+
+fn build_static_full_capability_declaration() -> LocalDiscoveryDeclarationReturn {
+    let member_declaration =
+        self::impls::build_local_member_declaration(MAX_CANDIDATES_PER_SOURCE_LIMIT)?;
+    LocalDiscoveryDeclaration::try_new(LocalDiscoveryDeclarationConstructorParams {
+        scope_kind: LocalDiscoveryDeclarationScopeKind::StaticFullCapability,
+        member_declaration,
+        interface_scope: LocalInterfaceScope::AllLocalInterfaces,
+        call_deadline_millis: MAX_CALL_DEADLINE_MILLIS,
+        retry_initial_backoff_millis: MAX_RETRY_INITIAL_BACKOFF_MILLIS,
+        retry_backoff_ceiling_millis: MAX_RETRY_BACKOFF_CEILING_MILLIS,
+        max_retry_attempts: MAX_MAX_RETRY_ATTEMPTS,
+    })
+}
+
+/// Constructs a static full-capability or settings-narrowed [`LocalDiscoveryDeclaration`] for
+/// `DiscoveryIdentifier::Local` with zero inner family dependencies and zero network, socket, or
+/// clock side effects.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SW-02@v2, BRANCH-DECLARE-STATIC-FULL-CAPABILITY, BRANCH-DECLARE-SETTINGS-SCOPED-VALID, BRANCH-ADMITS-PLAN-PARAMS-VALID, BRANCH-ADMITS-PLAN-PARAMS-REFUSED
+/// // Contract: declare_local_discovery constructs both StaticFullCapability and SettingsScoped declarations and enforces per-source candidate ceilings on stage plans.
+/// // Arrange: fieldless deps/params, admitted LoopbackOnly settings capped at 32 candidates, a valid 32-candidate Local plan, and an oversized 64-candidate Local plan.
+/// // Act: invoke declare_local_discovery for static and settings-scoped payloads, then check admits_plan_params on the settings-scoped declaration.
+/// // Assert: static declaration exposes all 24 query forms and 2 codecs, settings-scoped declaration admits the 32-candidate plan and refuses the 64-candidate plan with PlanCandidatesPerSourceExceedsDeclaration.
+/// use std::collections::BTreeSet;
+/// use adapter_discovery_local::declaration::{
+///     DeclareLocalDiscoveryDeps, DeclareLocalDiscoveryParams, DeclareLocalDiscoveryPayload,
+///     LOCAL_DISCOVERY_ACCEPTED_QUERY_FORMS_COUNT, LOCAL_DISCOVERY_SUPPORTED_OUTPUT_CODECS_COUNT,
+///     LocalDiscoveryDeclarationError, LocalDiscoveryDeclarationScopeKind,
+///     declare_local_discovery,
+/// };
+/// use adapter_discovery_local::settings::{
+///     AdmitLocalDiscoverySettingsDeps, AdmitLocalDiscoverySettingsParams, LocalInterfaceScope,
+///     admit_local_discovery_settings,
+/// };
+/// use discovery_port::declaration::{
+///     DiscoveryAdmittedPeerPolicy, DiscoveryIdentifier, DiscoveryStagePlanParams,
+///     DiscoveryStagePlanParamsConstructorParams,
+/// };
+/// use protocol_products::deployment_identity::SettlementTierIdentifier;
+/// use protocol_products::swarm_locators::SwarmCodecKind;
+///
+/// // Arrange
+/// let deps = DeclareLocalDiscoveryDeps {};
+/// let params = DeclareLocalDiscoveryParams {};
+/// let settings_deps = AdmitLocalDiscoverySettingsDeps {};
+/// let settings_params = AdmitLocalDiscoverySettingsParams {};
+/// let scoped_settings = admit_local_discovery_settings(
+///     &settings_deps,
+///     settings_params,
+///     serde_json::json!({
+///         "interface_scope": "loopback_only",
+///         "max_candidates_per_query": 32
+///     }),
+/// )
+/// .expect("valid settings JSON must admit");
+/// let admitted_plan = DiscoveryStagePlanParams::try_new(
+///     DiscoveryStagePlanParamsConstructorParams {
+///         configured_sources: BTreeSet::from([DiscoveryIdentifier::Local]),
+///         admitted_peer_policy: DiscoveryAdmittedPeerPolicy::LocalNetwork,
+///         output_codec_kind: SwarmCodecKind::FieldFrame,
+///         max_candidates_per_source: 32,
+///         max_aggregated_candidates: 32,
+///         minimum_seeder_map_settlement_tier: SettlementTierIdentifier::Soft,
+///     },
+/// )?;
+/// let oversized_plan = DiscoveryStagePlanParams::try_new(
+///     DiscoveryStagePlanParamsConstructorParams {
+///         configured_sources: BTreeSet::from([DiscoveryIdentifier::Local]),
+///         admitted_peer_policy: DiscoveryAdmittedPeerPolicy::GlobalUnicast,
+///         output_codec_kind: SwarmCodecKind::EvmAbi,
+///         max_candidates_per_source: 64,
+///         max_aggregated_candidates: 64,
+///         minimum_seeder_map_settlement_tier: SettlementTierIdentifier::Soft,
+///     },
+/// )?;
+///
+/// // Act
+/// let static_out = declare_local_discovery(
+///     &deps,
+///     params,
+///     DeclareLocalDiscoveryPayload::StaticFullCapability,
+/// )?;
+/// let scoped_out = declare_local_discovery(
+///     &deps,
+///     params,
+///     DeclareLocalDiscoveryPayload::SettingsScoped(scoped_settings),
+/// )?;
+/// let plan_ok = scoped_out.declaration.admits_plan_params(&admitted_plan);
+/// let plan_err = scoped_out.declaration.admits_plan_params(&oversized_plan);
+///
+/// // Assert
+/// assert_eq!(
+///     static_out.declaration.scope_kind(),
+///     LocalDiscoveryDeclarationScopeKind::StaticFullCapability
+/// );
+/// assert_eq!(
+///     static_out.declaration.member_declaration().accepted_query_forms().len(),
+///     LOCAL_DISCOVERY_ACCEPTED_QUERY_FORMS_COUNT
+/// );
+/// assert_eq!(
+///     static_out.declaration.member_declaration().supported_output_codecs().len(),
+///     LOCAL_DISCOVERY_SUPPORTED_OUTPUT_CODECS_COUNT
+/// );
+/// assert_eq!(
+///     scoped_out.declaration.scope_kind(),
+///     LocalDiscoveryDeclarationScopeKind::SettingsScoped
+/// );
+/// assert_eq!(
+///     scoped_out.declaration.interface_scope(),
+///     LocalInterfaceScope::LoopbackOnly
+/// );
+/// assert_eq!(plan_ok, Ok(()));
+/// assert_eq!(
+///     plan_err,
+///     Err(LocalDiscoveryDeclarationError::PlanCandidatesPerSourceExceedsDeclaration {
+///         requested_limit: 64,
+///         declared_limit: 32,
+///     })
+/// );
+/// # Ok::<(), LocalDiscoveryDeclarationError>(())
+/// ```
+pub fn declare_local_discovery(
+    deps: &DeclareLocalDiscoveryDeps,
+    params: DeclareLocalDiscoveryParams,
+    payload: DeclareLocalDiscoveryPayload,
+) -> DeclareLocalDiscoveryReturn {
+    let DeclareLocalDiscoveryDeps {} = *deps;
+    let DeclareLocalDiscoveryParams {} = params;
+
+    let static_declaration = build_static_full_capability_declaration()?;
+    let declaration = match payload {
+        DeclareLocalDiscoveryPayload::StaticFullCapability => static_declaration,
+        DeclareLocalDiscoveryPayload::SettingsScoped(settings) => {
+            static_declaration.narrow_for_settings(&settings)?
+        }
+    };
+    Ok(DeclareLocalDiscoverySuccessReturn { declaration })
+}
