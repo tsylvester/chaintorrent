@@ -141,3 +141,216 @@
 //!   Decision: boxes `self.error` unchanged as `BoxedStorageMemberError` and constructs `StorageError` via `StorageError::from_post_custody_member(PostCustodyMemberStorageErrorParams { disposition: post_disposition, member_id: StorageIdentifier::Redb, source, context: params.context })` with zero runtime checks (`XA-03@v2`, `XA-04@v4`).
 //!   Dependency: `RedbStorageError::disposition`, `StorageDisposition::classify_custody`, and `StorageError::from_post_custody_member` from [`storage_port::error`].
 //!   Outcome: returns `StorageError` with `member_id() == Some(StorageIdentifier::Redb)`, `disposition()` matching `post_disposition`, intact reference downcasting via `downcast_member_source::<RedbStorageError>()`, and `has_unconsumed_single_use_inputs() == false`.
+
+mod interface;
+mod member_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_failure_and_lift;
+#[cfg(test)]
+mod test_member_error_eq_and_display;
+
+use std::error::Error;
+use std::fmt;
+
+use storage_port::declaration::StorageIdentifier;
+use storage_port::error::{
+    BoxedStorageMemberError, EmptyStorageUnconsumedInputsParams, OptionalStdErrorSource,
+    PostCustodyMemberStorageErrorParams, PreCustodyMemberStorageErrorParams,
+    StorageCustodyDisposition, StorageDisposition, StorageError, StorageFailureContext,
+    StorageUnconsumedInputs,
+};
+
+pub use self::interface::{
+    LiftRedbStorageErrorDeps, LiftRedbStorageErrorFn, LiftRedbStorageErrorParams,
+    LiftRedbStorageErrorPayload, LiftRedbStorageErrorReturn, RedbCommitPhase,
+    RedbEngineFailureKind, RedbEngineFailureStage, RedbStorageError, RedbStorageFailure,
+    RedbStorageFailureConstructionError, RedbStorageFailureParams, RedbStorageFailureParts,
+    RedbStorageFailureTryNewReturn, RedbTableInvariantViolation,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    LiftRedbStorageErrorDepsOverrides, LiftRedbStorageErrorParamsOverrides,
+    LiftRedbStorageErrorPayloadOverrides, RedbStorageFailureConstructionErrorOverrides,
+    RedbStorageFailureOverrides, RedbStorageFailureParamsOverrides,
+    RedbStorageFailurePartsOverrides, build_lift_redb_storage_error_deps,
+    build_lift_redb_storage_error_params, build_lift_redb_storage_error_payload,
+    build_redb_storage_failure, build_redb_storage_failure_construction_error,
+    build_redb_storage_failure_params, build_redb_storage_failure_parts,
+    mock_lift_redb_storage_error,
+};
+
+impl RedbStorageFailureConstructionError {
+    /// Returns the post-custody [`StorageDisposition`] that forbade carrying non-empty unconsumed single-use inputs.
+    #[must_use]
+    pub const fn disposition(&self) -> StorageDisposition {
+        self.disposition
+    }
+
+    /// Borrows the preserved [`RedbStorageError`] without consuming `self`.
+    #[must_use]
+    pub const fn error(&self) -> &RedbStorageError {
+        &self.error
+    }
+
+    /// Borrows the preserved [`StorageUnconsumedInputs`] without consuming `self`.
+    #[must_use]
+    pub const fn unconsumed_inputs(&self) -> &StorageUnconsumedInputs {
+        &self.unconsumed_inputs
+    }
+
+    /// Consumes `self` by value and moves out [`RedbStorageFailureParts`] intact (`XA-04@v4`).
+    #[must_use]
+    pub fn into_parts(self) -> RedbStorageFailureParts {
+        RedbStorageFailureParts {
+            error: self.error,
+            unconsumed_inputs: self.unconsumed_inputs,
+        }
+    }
+
+    /// Consumes `self` by value and moves out [`StorageUnconsumedInputs`] intact (`XA-04@v4`).
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> StorageUnconsumedInputs {
+        self.unconsumed_inputs
+    }
+}
+
+impl fmt::Display for RedbStorageFailureConstructionError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{} post-custody disposition {} forbids non-empty unconsumed inputs ({}): {}",
+            StorageIdentifier::Redb.name(),
+            self.disposition.name(),
+            self.unconsumed_inputs,
+            self.error
+        )
+    }
+}
+
+impl Error for RedbStorageFailureConstructionError {
+    fn source(&self) -> OptionalStdErrorSource<'_> {
+        Some(&self.error)
+    }
+}
+
+impl fmt::Display for RedbStorageFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{} (unconsumed_inputs={})",
+            self.error, self.unconsumed_inputs
+        )
+    }
+}
+
+impl RedbStorageFailure {
+    /// Constructs a move-only [`RedbStorageFailure`] enforcing pre-custody eligibility for non-empty [`StorageUnconsumedInputs`] (`XA-03@v2`, `XA-04@v4`).
+    pub fn try_new(params: RedbStorageFailureParams) -> RedbStorageFailureTryNewReturn {
+        let disposition = params.error.disposition();
+        if params.unconsumed_inputs.is_empty()
+            || disposition.admits_unconsumed_single_use_recovery()
+        {
+            Ok(Self {
+                error: params.error,
+                unconsumed_inputs: params.unconsumed_inputs,
+            })
+        } else {
+            Err(RedbStorageFailureConstructionError {
+                disposition,
+                error: params.error,
+                unconsumed_inputs: params.unconsumed_inputs,
+            })
+        }
+    }
+
+    /// Constructs a move-only [`RedbStorageFailure`] paired with empty [`StorageUnconsumedInputs`] for any [`RedbStorageError`] disposition (`XA-04@v4`).
+    #[must_use]
+    pub fn without_unconsumed_inputs(error: RedbStorageError) -> Self {
+        Self {
+            error,
+            unconsumed_inputs: StorageUnconsumedInputs::from_empty(
+                EmptyStorageUnconsumedInputsParams,
+            ),
+        }
+    }
+
+    /// Borrows the preserved [`RedbStorageError`] without consuming `self`.
+    #[must_use]
+    pub const fn error(&self) -> &RedbStorageError {
+        &self.error
+    }
+
+    /// Projects the preserved [`RedbStorageError`] onto its exact [`StorageDisposition`].
+    #[must_use]
+    pub fn disposition(&self) -> StorageDisposition {
+        self.error.disposition()
+    }
+
+    /// Returns `true` when this failure carries one or more unconsumed single-use inputs.
+    #[must_use]
+    pub fn has_unconsumed_inputs(&self) -> bool {
+        !self.unconsumed_inputs.is_empty()
+    }
+
+    /// Borrows the preserved [`StorageUnconsumedInputs`] without consuming `self`.
+    #[must_use]
+    pub const fn unconsumed_inputs(&self) -> &StorageUnconsumedInputs {
+        &self.unconsumed_inputs
+    }
+
+    /// Consumes `self` by value and moves out [`StorageUnconsumedInputs`] intact (`XA-03@v2`, `XA-04@v4`).
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> StorageUnconsumedInputs {
+        self.unconsumed_inputs
+    }
+
+    /// Consumes `self` by value and moves out [`RedbStorageFailureParts`] intact (`XA-03@v2`, `XA-04@v4`).
+    #[must_use]
+    pub fn into_parts(self) -> RedbStorageFailureParts {
+        RedbStorageFailureParts {
+            error: self.error,
+            unconsumed_inputs: self.unconsumed_inputs,
+        }
+    }
+
+    /// Lifts `self` into concrete-independent [`StorageError`] attributed to [`StorageIdentifier::Redb`] (`XA-03@v2`, `XA-04@v4`).
+    #[must_use]
+    pub fn into_storage_error(self, context: Option<StorageFailureContext>) -> StorageError {
+        let custody = self.error.disposition().classify_custody();
+        let source: BoxedStorageMemberError = Box::new(self.error);
+        match custody {
+            StorageCustodyDisposition::PreCustody(pre_disposition) => {
+                StorageError::from_pre_custody_member(PreCustodyMemberStorageErrorParams {
+                    disposition: pre_disposition,
+                    member_id: StorageIdentifier::Redb,
+                    source,
+                    context,
+                    unconsumed_single_use_inputs: self.unconsumed_inputs,
+                })
+            }
+            StorageCustodyDisposition::PostCustody(post_disposition) => {
+                StorageError::from_post_custody_member(PostCustodyMemberStorageErrorParams {
+                    disposition: post_disposition,
+                    member_id: StorageIdentifier::Redb,
+                    source,
+                    context,
+                })
+            }
+        }
+    }
+}
+
+/// Four-slot standalone lifting function delegating `payload.failure.into_storage_error(params.context)` (`XA-03@v2`, `XA-04@v4`).
+#[must_use]
+pub fn lift_redb_storage_error(
+    deps: &LiftRedbStorageErrorDeps,
+    params: LiftRedbStorageErrorParams,
+    payload: LiftRedbStorageErrorPayload,
+) -> LiftRedbStorageErrorReturn {
+    let LiftRedbStorageErrorDeps {} = deps;
+    payload.failure.into_storage_error(params.context)
+}
