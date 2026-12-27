@@ -118,3 +118,38 @@
     doc = "",
     doc = "Also cross-references [`telemetry_capture::capture`], [`clock_port::port_substitute`], and [`discovery_port::port_substitute`] for `#[cfg(test)]` telemetry and port-contract verification."
 )]
+
+mod acceptance_map;
+mod binding;
+mod interface;
+mod invoke;
+mod krpc;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_binding_and_ctor;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_invoke_and_krpc;
+#[cfg(test)]
+mod test_invoke_network;
+
+pub use self::interface::{
+    DHT_DISCOVERY_TRACING_TARGET, DHT_KRPC_COMPACT_IPV4_PEER_BYTES,
+    DHT_KRPC_COMPACT_IPV6_PEER_BYTES, DHT_KRPC_INFO_HASH_BYTES, DHT_KRPC_TRANSACTION_ID_BYTES,
+    DhtDiscoveryAdapter, DhtDiscoveryAdapterConstructorParams, DhtDiscoveryAdapterReturn,
+    DhtDiscoveryScopeBindingParams, DhtDiscoverySocketBinding, DhtDiscoverySocketBindingParams,
+    DhtDiscoverySocketBindingReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DhtDiscoveryAdapterConstructorParamsOverrides, DhtDiscoveryAdapterOverrides,
+    DhtDiscoveryScopeBindingParamsOverrides, DhtDiscoverySocketBindingOverrides,
+    DhtDiscoverySocketBindingParamsOverrides, build_dht_discovery_adapter,
+    build_dht_discovery_adapter_constructor_params, build_dht_discovery_scope_binding_params,
+    build_dht_discovery_socket_binding, build_dht_discovery_socket_binding_params,
+};
