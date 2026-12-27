@@ -99,3 +99,221 @@
 //! Branches (`#[cfg(any(test, feature = "test-support"))]` valid and shrinking malformed settings generators and regression fixtures):
 //! - `BRANCH-SETTINGS-VALID-SAMPLES-ADMITTED`: Condition: `build_valid_rqbit_settings_json` or `arb_valid_rqbit_settings_json` emits a settings document across closed identifiers, `ListenPortPolicy`, UPnP toggle combinations, peer limits, and `XA-10@v3` deadline/backoff ceilings. Decision: exercises `admit_rqbit_transport_settings` and `admit_rqbit_transport_settings_json_bytes` over every emitted document. Dependency: `admit_rqbit_transport_settings`, `admit_rqbit_transport_settings_json_bytes`. Outcome: every emitted sample returns `Ok(RqbitTransportSettings)` matching its encoded fields.
 //! - `BRANCH-SETTINGS-MALFORMED-SAMPLES-REFUSED`: Condition: `malformed_rqbit_settings_regression_fixtures` (replayed ahead of seeded generation), `arb_malformed_rqbit_settings_json`, or `arb_malformed_rqbit_settings_json_bytes` emits structurally oversized, syntactically invalid, unknown-key, wrong-type, unsupported-version, unsupported-locator, duplicate-capability, or out-of-bound settings inputs with `FileFailurePersistence` shrinking. Decision: exercises `admit_rqbit_transport_settings` and `admit_rqbit_transport_settings_json_bytes` fail-closed over every emitted malformed input (`XA-01`, `SW-01@v3`, `XA-10@v3`). Dependency: `admit_rqbit_transport_settings`, `admit_rqbit_transport_settings_json_bytes`. Outcome: every emitted sample returns `Err(RqbitTransportSettingsError)` without panicking.
+
+mod admission;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admission;
+#[cfg(test)]
+mod test_errors;
+#[cfg(test)]
+mod test_generators;
+
+pub use admission::{admit_rqbit_transport_settings, admit_rqbit_transport_settings_json_bytes};
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_malformed::*;
+
+use protocol_products::swarm_locators::SwarmLocatorKind;
+use transport_port::declaration::TransportHolderScope;
+
+impl RqbitTransportSettings {
+    /// Validates all locator-kind, listen-port, UPnP, peer-limit, and `XA-10@v3` deadline/backoff invariants.
+    pub fn try_new(
+        params: RqbitTransportSettingsConstructorParams,
+    ) -> RqbitTransportSettingsTryNewReturn {
+        for &locator_kind in params.holder_scope.allowed_locator_kinds() {
+            match locator_kind {
+                SwarmLocatorKind::BitTorrentV1 => {}
+                SwarmLocatorKind::MerkleStreamNative => {
+                    return Err(
+                        RqbitTransportSettingsError::UnsupportedLocatorKindForRqbit {
+                            locator_kind,
+                        },
+                    );
+                }
+            }
+        }
+        match params.listen_port {
+            ListenPortPolicy::RandomEphemeral => {}
+            ListenPortPolicy::FixedPort { port } => {
+                if port < MIN_FIXED_LISTEN_PORT {
+                    return Err(RqbitTransportSettingsError::FixedListenPortOutOfRange {
+                        actual_port: u64::from(port),
+                        min_port: MIN_FIXED_LISTEN_PORT,
+                        max_port: MAX_FIXED_LISTEN_PORT,
+                    });
+                }
+            }
+        }
+        if params.enable_upnp_port_mapping
+            && params.listen_interface == ListenInterfaceScope::LoopbackOnly
+        {
+            return Err(RqbitTransportSettingsError::UpnpForbiddenOnLoopbackInterface);
+        }
+        if !(MIN_PEER_CONNECTIONS_PER_OBJECT..=MAX_PEER_CONNECTIONS_PER_OBJECT)
+            .contains(&params.max_peer_connections_per_object)
+        {
+            return Err(
+                RqbitTransportSettingsError::PeerConnectionsPerObjectOutOfRange {
+                    actual: u64::from(params.max_peer_connections_per_object),
+                    min: MIN_PEER_CONNECTIONS_PER_OBJECT,
+                    max: MAX_PEER_CONNECTIONS_PER_OBJECT,
+                },
+            );
+        }
+        if !(MIN_TOTAL_PEER_CONNECTIONS..=MAX_TOTAL_PEER_CONNECTIONS)
+            .contains(&params.max_total_peer_connections)
+        {
+            return Err(
+                RqbitTransportSettingsError::TotalPeerConnectionsOutOfRange {
+                    actual: u64::from(params.max_total_peer_connections),
+                    min: MIN_TOTAL_PEER_CONNECTIONS,
+                    max: MAX_TOTAL_PEER_CONNECTIONS,
+                },
+            );
+        }
+        if params.max_total_peer_connections < params.max_peer_connections_per_object {
+            return Err(
+                RqbitTransportSettingsError::TotalPeerConnectionsBelowPerObject {
+                    per_object: params.max_peer_connections_per_object,
+                    total: params.max_total_peer_connections,
+                },
+            );
+        }
+        if !(MIN_CALL_DEADLINE_MILLIS..=MAX_CALL_DEADLINE_MILLIS)
+            .contains(&params.call_deadline_millis)
+        {
+            return Err(RqbitTransportSettingsError::CallDeadlineOutOfRange {
+                actual_millis: params.call_deadline_millis,
+                min_millis: MIN_CALL_DEADLINE_MILLIS,
+                max_millis: MAX_CALL_DEADLINE_MILLIS,
+            });
+        }
+        if !(MIN_RETRY_INITIAL_BACKOFF_MILLIS..=MAX_RETRY_INITIAL_BACKOFF_MILLIS)
+            .contains(&params.retry_initial_backoff_millis)
+        {
+            return Err(RqbitTransportSettingsError::RetryInitialBackoffOutOfRange {
+                actual_millis: params.retry_initial_backoff_millis,
+                min_millis: MIN_RETRY_INITIAL_BACKOFF_MILLIS,
+                max_millis: MAX_RETRY_INITIAL_BACKOFF_MILLIS,
+            });
+        }
+        if !(MIN_RETRY_BACKOFF_CEILING_MILLIS..=MAX_RETRY_BACKOFF_CEILING_MILLIS)
+            .contains(&params.retry_backoff_ceiling_millis)
+        {
+            return Err(RqbitTransportSettingsError::RetryBackoffCeilingOutOfRange {
+                actual_millis: params.retry_backoff_ceiling_millis,
+                min_millis: MIN_RETRY_BACKOFF_CEILING_MILLIS,
+                max_millis: MAX_RETRY_BACKOFF_CEILING_MILLIS,
+            });
+        }
+        if params.retry_backoff_ceiling_millis < params.retry_initial_backoff_millis {
+            return Err(
+                RqbitTransportSettingsError::RetryBackoffCeilingBelowInitial {
+                    initial_millis: params.retry_initial_backoff_millis,
+                    ceiling_millis: params.retry_backoff_ceiling_millis,
+                },
+            );
+        }
+        if params.retry_backoff_ceiling_millis > params.call_deadline_millis {
+            return Err(
+                RqbitTransportSettingsError::RetryBackoffCeilingExceedsCallDeadline {
+                    ceiling_millis: params.retry_backoff_ceiling_millis,
+                    deadline_millis: params.call_deadline_millis,
+                },
+            );
+        }
+        if params.max_retry_attempts > MAX_RETRY_ATTEMPTS {
+            return Err(RqbitTransportSettingsError::RetryAttemptsOutOfRange {
+                actual: u64::from(params.max_retry_attempts),
+                min: MIN_RETRY_ATTEMPTS,
+                max: MAX_RETRY_ATTEMPTS,
+            });
+        }
+
+        Ok(Self {
+            schema_version: params.schema_version,
+            holder_scope: params.holder_scope,
+            listen_interface: params.listen_interface,
+            listen_port: params.listen_port,
+            enable_upnp_port_mapping: params.enable_upnp_port_mapping,
+            max_peer_connections_per_object: params.max_peer_connections_per_object,
+            max_total_peer_connections: params.max_total_peer_connections,
+            peer_encryption_policy: params.peer_encryption_policy,
+            call_deadline_millis: params.call_deadline_millis,
+            retry_initial_backoff_millis: params.retry_initial_backoff_millis,
+            retry_backoff_ceiling_millis: params.retry_backoff_ceiling_millis,
+            max_retry_attempts: params.max_retry_attempts,
+        })
+    }
+
+    /// Admitted JSON configuration schema version.
+    pub const fn schema_version(&self) -> RqbitSettingsSchemaVersion {
+        self.schema_version
+    }
+
+    /// Holder-scoped least-authority capability envelope restricted to `SwarmLocatorKind::BitTorrentV1`.
+    pub const fn holder_scope(&self) -> &TransportHolderScope {
+        &self.holder_scope
+    }
+
+    /// Listen socket bind-interface scope.
+    pub const fn listen_interface(&self) -> ListenInterfaceScope {
+        self.listen_interface
+    }
+
+    /// Listen socket port binding policy.
+    pub const fn listen_port(&self) -> ListenPortPolicy {
+        self.listen_port
+    }
+
+    /// Whether UPnP/NAT port mapping is requested.
+    pub const fn enable_upnp_port_mapping(&self) -> bool {
+        self.enable_upnp_port_mapping
+    }
+
+    /// Maximum peer connections per swarm object.
+    pub const fn max_peer_connections_per_object(&self) -> u16 {
+        self.max_peer_connections_per_object
+    }
+
+    /// Maximum total peer connections across the transport adapter.
+    pub const fn max_total_peer_connections(&self) -> u16 {
+        self.max_total_peer_connections
+    }
+
+    /// Peer transport encryption policy.
+    pub const fn peer_encryption_policy(&self) -> PeerEncryptionPolicy {
+        self.peer_encryption_policy
+    }
+
+    /// Process-boundary call deadline in milliseconds.
+    pub const fn call_deadline_millis(&self) -> u64 {
+        self.call_deadline_millis
+    }
+
+    /// Initial exponential-backoff delay in milliseconds.
+    pub const fn retry_initial_backoff_millis(&self) -> u64 {
+        self.retry_initial_backoff_millis
+    }
+
+    /// Exponential-backoff ceiling in milliseconds.
+    pub const fn retry_backoff_ceiling_millis(&self) -> u64 {
+        self.retry_backoff_ceiling_millis
+    }
+
+    /// Maximum bounded retry attempts.
+    pub const fn max_retry_attempts(&self) -> u8 {
+        self.max_retry_attempts
+    }
+}
