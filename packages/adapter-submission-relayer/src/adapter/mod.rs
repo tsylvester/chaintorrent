@@ -148,3 +148,36 @@
     doc = "",
     doc = " Also cross-references [`telemetry_capture::capture`] for `#[cfg(test)]` telemetry assertions via `telemetry-capture` (`[dev-dependencies]`, `features = [\"test-support\"]`)."
 )]
+
+mod accounting;
+mod interface;
+mod invoke;
+mod invoke_fresh;
+mod invoke_helpers;
+mod invoke_ports;
+mod invoke_resume;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts_and_telemetry;
+#[cfg(test)]
+mod test_invoke;
+#[cfg(test)]
+mod test_invoke_faults;
+#[cfg(test)]
+mod test_telemetry;
+mod transport;
+mod wire_decode;
+mod wire_status;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_proptest::*;
+pub use wire_decode::decode_relayer_wire_response;
