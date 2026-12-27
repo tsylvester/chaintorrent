@@ -6,3 +6,8 @@
 //! confines macOS directory resolution errors privately, reports adapter operations directly
 //! via `tracing` spans and structured outcome events with zero measured durations, and is
 //! imported in production code only by composition roots.
+
+pub mod adapter;
+pub mod declaration;
+pub mod error;
+pub mod settings;
