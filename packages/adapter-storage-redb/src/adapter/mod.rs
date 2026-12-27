@@ -117,3 +117,123 @@
     doc = "",
     doc = " Also cross-references [`telemetry_capture::capture`] for `#[cfg(test)]` telemetry assertions via `telemetry-capture` (`[dev-dependencies]`, `features = [\"test-support\"]`)."
 )]
+
+mod engine_backend;
+mod fs_persist;
+mod interface;
+mod invoke_events;
+mod invoke_exec;
+mod invoke_read;
+mod invoke_stage;
+mod invoke_validate;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod row_codec;
+mod row_decode;
+mod storage_adapter;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_errors_and_branches;
+#[cfg(test)]
+mod test_telemetry;
+
+pub use self::interface::{
+    ConstructRedbStorageAdapterDeps, ConstructRedbStorageAdapterFn,
+    ConstructRedbStorageAdapterParams, ConstructRedbStorageAdapterPayload,
+    ConstructRedbStorageAdapterReturn, ConstructRedbStorageAdapterSuccessReturn,
+    REDB_STORAGE_TRACING_TARGET, RedbFilesystemBackingBinding, RedbStorageAdapterConstructorParams,
+    RedbStorageAdapterTryNewReturn, SharedFilesystemPort, map_store_root_to_filesystem_scope,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ConstructRedbStorageAdapterDepsOverrides, ConstructRedbStorageAdapterParamsOverrides,
+    ConstructRedbStorageAdapterPayloadOverrides, ConstructRedbStorageAdapterSuccessReturnOverrides,
+    RedbFilesystemBackingBindingOverrides, RedbStorageAdapterConstructorParamsOverrides,
+    build_construct_redb_storage_adapter_deps, build_construct_redb_storage_adapter_params,
+    build_construct_redb_storage_adapter_payload,
+    build_construct_redb_storage_adapter_success_return, build_redb_filesystem_backing_binding,
+    build_redb_storage_adapter, build_redb_storage_adapter_constructor_params,
+    build_redb_storage_call_deps, mock_construct_redb_storage_adapter,
+};
+pub use self::storage_adapter::RedbStorageAdapter;
+
+/// Four-slot standalone factory constructing a holder-scoped [`RedbStorageAdapter`] over injected
+/// `filesystem-port` bindings by delegating directly to [`RedbStorageAdapter::try_new`] (`ST-02`, `XA-03@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: ST-02, XA-03@v2, BRANCH-ADAPTER-NEW-VALID, BRANCH-ADAPTER-NEW-STATIC-SCOPE-REFUSED
+/// // Contract: construct_redb_storage_adapter constructs a live RedbStorageAdapter for HolderScoped declarations and refuses unnarrowed StaticFullCapability declarations with ScopeSettingsMismatch.
+/// // Arrange: default ConstructRedbStorageAdapterDeps, params, a HolderScoped payload, and a StaticFullCapability payload.
+/// // Act: invoke construct_redb_storage_adapter on both payloads.
+/// // Assert: HolderScoped succeeds with StorageIdentifier::Redb while StaticFullCapability fails with ScopeSettingsMismatch(StaticFullCapability).
+/// use adapter_storage_redb::adapter::{
+///     ConstructRedbStorageAdapterDepsOverrides, ConstructRedbStorageAdapterParams,
+///     ConstructRedbStorageAdapterPayload, ConstructRedbStorageAdapterPayloadOverrides,
+///     build_construct_redb_storage_adapter_deps, build_construct_redb_storage_adapter_payload,
+///     construct_redb_storage_adapter,
+/// };
+/// use adapter_storage_redb::declaration::{
+///     DeclareRedbStorageDeps, DeclareRedbStorageParams, DeclareRedbStoragePayload,
+///     RedbStorageDeclarationError, RedbStorageDeclarationScopeKind, declare_redb_storage,
+/// };
+/// use adapter_storage_redb::error::RedbStorageError;
+/// use storage_port::declaration::StorageIdentifier;
+///
+/// // Arrange
+/// let deps = build_construct_redb_storage_adapter_deps(
+///     ConstructRedbStorageAdapterDepsOverrides::default(),
+/// );
+/// let holder_payload = build_construct_redb_storage_adapter_payload(
+///     ConstructRedbStorageAdapterPayloadOverrides::default(),
+/// );
+/// let static_decl = declare_redb_storage(
+///     &DeclareRedbStorageDeps {},
+///     DeclareRedbStorageParams {},
+///     DeclareRedbStoragePayload::StaticFullCapability,
+/// )
+/// .expect("static declaration succeeds")
+/// .declaration;
+///
+/// // Act
+/// let constructed =
+///     construct_redb_storage_adapter(&deps, ConstructRedbStorageAdapterParams {}, holder_payload)?;
+/// let refused = construct_redb_storage_adapter(
+///     &deps,
+///     ConstructRedbStorageAdapterParams {},
+///     ConstructRedbStorageAdapterPayload {
+///         declaration: static_decl,
+///     },
+/// );
+///
+/// // Assert
+/// assert_eq!(
+///     constructed.adapter.declaration().member_id(),
+///     StorageIdentifier::Redb
+/// );
+/// assert_eq!(
+///     refused.expect_err("static scope refused"),
+///     RedbStorageError::Declaration(Box::new(
+///         RedbStorageDeclarationError::ScopeSettingsMismatch {
+///             scope_kind: RedbStorageDeclarationScopeKind::StaticFullCapability,
+///         }
+///     ))
+/// );
+/// # Ok::<(), RedbStorageError>(())
+/// ```
+pub fn construct_redb_storage_adapter(
+    deps: &ConstructRedbStorageAdapterDeps,
+    params: ConstructRedbStorageAdapterParams,
+    payload: ConstructRedbStorageAdapterPayload,
+) -> ConstructRedbStorageAdapterReturn {
+    let ConstructRedbStorageAdapterParams {} = params;
+    let adapter = RedbStorageAdapter::try_new(RedbStorageAdapterConstructorParams {
+        declaration: payload.declaration,
+        filesystem_bindings: deps.filesystem_bindings.clone(),
+    })?;
+    Ok(ConstructRedbStorageAdapterSuccessReturn { adapter })
+}
