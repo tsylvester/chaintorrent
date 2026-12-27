@@ -26,7 +26,7 @@
 //!   Rationale: validating HTTP status codes into a witness makes impossible codes (`0`, `< 100`, `>= 600`) unrepresentable inside `BaseChainErrorDetail::RpcTransport` so `BaseChainError::new` stays total and infallible on every error path.
 //! - Closed adapter failure detail `BaseChainErrorDetail` (move-only `!Clone`, `!Copy`, `Debug`, `PartialEq`, `Eq`, `Send + Sync + 'static`, zero `Arc` or `Rc`, zero raw secret bytes, exposing `pub fn kind(&self) -> BaseChainErrorKind`):
 //!   - Local adapter variants: `TlsHandshake { endpoint_role: BaseEndpointRole, reason: BaseTlsRefusalReason }` (`XA-11@v2`), `RpcTransport { endpoint_role: BaseEndpointRole, reason: BaseRpcTransportReason, attempts_made: u8, http_status_code: Option<BaseHttpStatusCode>, json_rpc_code: Option<i64> }` (`XA-10@v3`), `AbiDecode { reason: BaseAbiDecodeReason, payload_byte_length: usize }`, `ArchiveRecovery { reason: BaseArchiveRecoveryReason }`, `AccessScopeOrReceipt { slot: Option<ChainReceiptSlot> }`, and `CapabilityDrift { check: BaseCapabilityCheckKind }`.
-//!   - Inner family-port variants carrying each inner family error unchanged: `Clock { operation: ClockOperationKind, source: ClockError }` (over [`clock_port::declaration`] and [`clock_port::error`]), `Hashing(HashingError)` (over [`hashing_port::error`]), `Signature(SignatureError)` (over [`signature_port::error`]), `Envelope(EnvelopeError)` (over [`envelope_port::error`]), `DeliveryProof(DeliveryProofError)` (over [`proof_port::error`]), and `Chain(ChainError)` (over [`chain_port::error`]).
+//!   - Inner family-port variants carrying each inner family error unchanged: `Clock { operation: ClockOperationKind, source: ClockError }` (over [`clock_port::declaration`] and [`clock_port::error`]), `Hashing(HashingError)` (over [`hashing_port::error`]), `Signature(SignatureError)` (over [`signature_port::error`]), `Envelope(EnvelopeError)` (over [`envelope_port::error`]), `DeliveryProof(DeliveryProofError)` (over [`proof_port::error`]), and `Chain(Box<ChainError>)` (over [`chain_port::error`], boxed to bound enum variant stack delta).
 //! - Pointer-sized uniquely owned member error `BaseChainError` (move-only `!Clone`, `!Copy`, `Debug`, `Display`, `PartialEq`, `Eq`, `std::error::Error`, `Send + Sync + 'static`, zero `Arc` or `Rc`, zero raw secret bytes, zero `From` conversion to or from `BaseSettingsRefusal` or `ServiceDeclarationRefusal`):
 //!   - Stores private `inner: Box<BaseChainErrorInner>` (holding `operation: ChainOperation` and `detail: BaseChainErrorDetail`) so `std::mem::size_of::<BaseChainError>() == std::mem::size_of::<usize>()`.
 //!     Rationale: boxing the multi-port payload behind a uniquely owned `Box` keeps `Result<T, BaseChainError>` pointer-sized across `rpc_transport`, `abi_bindings`, `archive_decoder`, and `adapter` without silencing `clippy::result_large_err`, while preserving unique ownership, `Send + Sync + 'static`, and lossless `Error::source` downcasting.
@@ -76,3 +76,483 @@
 //!   Decision: `BaseChainError`'s `PartialEq::eq` compares `(operation, detail)` structurally (delegating to each inner family error's outer `PartialEq`), `BaseSingleUseRecoveryDisallowedError`'s `PartialEq::eq` compares `(disposition, error)` plus `recovered_input` by `(input_slot(), form_descriptor())` in non-test builds and constant-time `ChainRecoveredSingleUseInput::eq` under `#[cfg(any(test, feature = "test-support"))]`, and `Debug` / `Display` emit only canonical `name()` spellings, numeric metadata, closed form descriptors, and delegated inner-error `Display` with zero raw secret bytes and zero vendor handles (`XA-04`, `XA-10@v3`, `XA-11@v2`).
 //!   Dependency: `ChainOperation::name` from [`chain_port::declaration`], `BaseEndpointRole::name` from [`crate::settings`], `BaseCapabilityCheckKind::name` from [`crate::service_declaration`], `ClockOperationKind::name` from [`clock_port::declaration`], `ChainDisposition::name`, `ChainReceiptSlot::slot_name`, and `ChainRecoveredSingleUseInput::{input_slot, form_descriptor}` from [`chain_port::error`], and owned identifier `name()` projections.
 //!   Outcome: returns exact `bool` equality or secret-free `std::fmt::Result`.
+
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conversion;
+
+use std::fmt;
+
+use chain_port::declaration::ChainOperation;
+use chain_port::error::{
+    ChainDisposition, ChainError, ChainPostEffectDisposition, ChainPreEffectDisposition,
+    ChainRecoveredSingleUseInput, ChainValidErrorParams, ChainValidFailureEnvelope,
+};
+use chain_port::ledger_views::ChainIdentifier;
+use clock_port::error::ClockDisposition;
+use envelope_port::error::EnvelopeDisposition;
+use hashing_port::error::HashingDisposition;
+use proof_port::error::DeliveryProofDisposition;
+use signature_port::error::SignatureDisposition;
+
+use self::interface::BaseChainErrorInner;
+pub use self::interface::{
+    BaseAbiDecodeReason, BaseAbiDecodeReasonAdmissionReturn, BaseArchiveRecoveryReason,
+    BaseArchiveRecoveryReasonAdmissionReturn, BaseChainError, BaseChainErrorConstructorParams,
+    BaseChainErrorDetail, BaseChainErrorKind, BaseChainErrorKindAdmissionReturn, BaseErrorDomain,
+    BaseErrorDomainAdmissionError, BaseErrorDomainAdmissionReturn, BaseHttpStatusCode,
+    BaseHttpStatusCodeReturn, BaseIntoChainErrorParams, BaseIntoChainErrorWithRecoveryParams,
+    BaseIntoChainErrorWithRecoveryReturn, BaseRpcTransportReason,
+    BaseRpcTransportReasonAdmissionReturn, BaseSingleUseRecoveryDisallowedError,
+    BaseSingleUseRecoveryDisallowedParts, BaseTlsRefusalReason,
+    BaseTlsRefusalReasonAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    BaseChainErrorConstructorParamsOverrides, BaseHttpStatusCodeOverrides,
+    BaseIntoChainErrorParamsOverrides, BaseIntoChainErrorWithRecoveryParamsOverrides,
+    BaseSingleUseRecoveryDisallowedPartsOverrides, build_base_chain_error,
+    build_base_chain_error_constructor_params, build_base_clock_chain_error,
+    build_base_delivery_proof_chain_error, build_base_envelope_chain_error,
+    build_base_hashing_chain_error, build_base_http_status_code, build_base_inner_chain_error,
+    build_base_into_chain_error_params, build_base_into_chain_error_with_recovery_params,
+    build_base_signature_chain_error, build_base_single_use_recovery_disallowed_error,
+    build_base_single_use_recovery_disallowed_parts,
+};
+
+impl BaseChainErrorDetail {
+    /// Classifies `self` into its copyable closed [`BaseChainErrorKind`].
+    #[must_use]
+    pub const fn kind(&self) -> BaseChainErrorKind {
+        match self {
+            Self::TlsHandshake { .. } => BaseChainErrorKind::TlsHandshakeRefused,
+            Self::RpcTransport { .. } => BaseChainErrorKind::RpcTransportFailed,
+            Self::AbiDecode { .. } => BaseChainErrorKind::AbiDecodeRefused,
+            Self::ArchiveRecovery { .. } => BaseChainErrorKind::ArchiveRecoveryRefused,
+            Self::AccessScopeOrReceipt { .. } => BaseChainErrorKind::AccessScopeOrReceiptRefused,
+            Self::CapabilityDrift { .. } => BaseChainErrorKind::RuntimeCapabilityDrift,
+            Self::Clock { .. } => BaseChainErrorKind::InnerClock,
+            Self::Hashing(_) => BaseChainErrorKind::InnerHashing,
+            Self::Signature(_) => BaseChainErrorKind::InnerSignature,
+            Self::Envelope(_) => BaseChainErrorKind::InnerEnvelope,
+            Self::DeliveryProof(_) => BaseChainErrorKind::InnerDeliveryProof,
+            Self::Chain(_) => BaseChainErrorKind::InnerChain,
+        }
+    }
+}
+
+const fn map_clock_disposition(disposition: ClockDisposition) -> ChainDisposition {
+    match disposition {
+        ClockDisposition::ValueRefusal => ChainDisposition::ValueRefusal,
+        ClockDisposition::PreEffectFailure => ChainDisposition::PreEffectFailure,
+        ClockDisposition::SettledPostEffectFailure => ChainDisposition::SettledPostEffectFailure,
+        ClockDisposition::AmbiguousInFlightFailure => ChainDisposition::AmbiguousInFlightFailure,
+    }
+}
+
+const fn map_hashing_disposition(disposition: HashingDisposition) -> ChainDisposition {
+    match disposition {
+        HashingDisposition::ValueRefusal => ChainDisposition::ValueRefusal,
+        HashingDisposition::PreEffectFailure => ChainDisposition::PreEffectFailure,
+        HashingDisposition::SettledPostEffectFailure => ChainDisposition::SettledPostEffectFailure,
+        HashingDisposition::AmbiguousInFlightFailure => ChainDisposition::AmbiguousInFlightFailure,
+    }
+}
+
+const fn map_signature_disposition(disposition: SignatureDisposition) -> ChainDisposition {
+    match disposition {
+        SignatureDisposition::ValueRefusal => ChainDisposition::ValueRefusal,
+        SignatureDisposition::PreEffectFailure => ChainDisposition::PreEffectFailure,
+        SignatureDisposition::SettledPostEffectFailure => {
+            ChainDisposition::SettledPostEffectFailure
+        }
+        SignatureDisposition::AmbiguousInFlightFailure => {
+            ChainDisposition::AmbiguousInFlightFailure
+        }
+    }
+}
+
+const fn map_envelope_disposition(disposition: EnvelopeDisposition) -> ChainDisposition {
+    match disposition {
+        EnvelopeDisposition::ValueRefusal => ChainDisposition::ValueRefusal,
+        EnvelopeDisposition::PreEffectFailure => ChainDisposition::PreEffectFailure,
+        EnvelopeDisposition::SettledPostEffectFailure => ChainDisposition::SettledPostEffectFailure,
+        EnvelopeDisposition::AmbiguousInFlightFailure => ChainDisposition::AmbiguousInFlightFailure,
+    }
+}
+
+const fn map_delivery_proof_disposition(disposition: DeliveryProofDisposition) -> ChainDisposition {
+    match disposition {
+        DeliveryProofDisposition::ValueRefusal => ChainDisposition::ValueRefusal,
+        DeliveryProofDisposition::PreEffectFailure => ChainDisposition::PreEffectFailure,
+        DeliveryProofDisposition::SettledPostEffectFailure => {
+            ChainDisposition::SettledPostEffectFailure
+        }
+        DeliveryProofDisposition::AmbiguousInFlightFailure => {
+            ChainDisposition::AmbiguousInFlightFailure
+        }
+    }
+}
+
+impl BaseChainError {
+    /// Constructs a pointer-sized, uniquely owned [`BaseChainError`] infallibly.
+    #[must_use]
+    pub fn new(params: BaseChainErrorConstructorParams) -> Self {
+        Self {
+            inner: Box::new(BaseChainErrorInner {
+                operation: params.operation,
+                detail: params.detail,
+            }),
+        }
+    }
+
+    /// Returns the `IChainPort` operation during which `self` occurred.
+    #[must_use]
+    pub fn operation(&self) -> ChainOperation {
+        self.inner.operation
+    }
+
+    /// Returns the copyable closed [`BaseChainErrorKind`] classifying `self`.
+    #[must_use]
+    pub fn kind(&self) -> BaseChainErrorKind {
+        self.inner.detail.kind()
+    }
+
+    /// Borrows the underlying [`BaseChainErrorDetail`].
+    #[must_use]
+    pub fn detail(&self) -> &BaseChainErrorDetail {
+        &self.inner.detail
+    }
+
+    /// Projects the recommended concrete-independent [`ChainDisposition`] for `self`.
+    #[must_use]
+    pub fn recommended_chain_disposition(&self) -> ChainDisposition {
+        match &self.inner.detail {
+            BaseChainErrorDetail::TlsHandshake { .. }
+            | BaseChainErrorDetail::RpcTransport { .. } => ChainDisposition::PreEffectFailure,
+            BaseChainErrorDetail::AbiDecode { .. }
+            | BaseChainErrorDetail::ArchiveRecovery { .. }
+            | BaseChainErrorDetail::AccessScopeOrReceipt { .. }
+            | BaseChainErrorDetail::CapabilityDrift { .. } => ChainDisposition::ValueRefusal,
+            BaseChainErrorDetail::Clock { source, .. } => {
+                map_clock_disposition(source.disposition())
+            }
+            BaseChainErrorDetail::Hashing(source) => map_hashing_disposition(source.disposition()),
+            BaseChainErrorDetail::Signature(source) => {
+                map_signature_disposition(source.disposition())
+            }
+            BaseChainErrorDetail::Envelope(source) => {
+                map_envelope_disposition(source.disposition())
+            }
+            BaseChainErrorDetail::DeliveryProof(source) => {
+                map_delivery_proof_disposition(source.disposition())
+            }
+            BaseChainErrorDetail::Chain(source) => source.disposition(),
+        }
+    }
+
+    /// Consumes `self` and unboxes its owned [`BaseChainErrorDetail`] by move.
+    #[must_use]
+    pub fn into_detail(self) -> BaseChainErrorDetail {
+        self.inner.detail
+    }
+
+    /// Wraps `self` unchanged as opaque `Base` member source inside [`ChainError`] without single-use recovery (`XA-04`).
+    #[must_use]
+    pub fn into_chain_error(self, params: BaseIntoChainErrorParams) -> ChainError {
+        let operation = self.operation();
+        let envelope = match self.recommended_chain_disposition() {
+            ChainDisposition::ValueRefusal => ChainValidFailureEnvelope::PreEffectMember {
+                disposition: ChainPreEffectDisposition::ValueRefusal,
+                member: ChainIdentifier::Base,
+                operation,
+                source: Box::new(self),
+                recovered_input: None,
+            },
+            ChainDisposition::PreEffectFailure => ChainValidFailureEnvelope::PreEffectMember {
+                disposition: ChainPreEffectDisposition::PreEffectFailure,
+                member: ChainIdentifier::Base,
+                operation,
+                source: Box::new(self),
+                recovered_input: None,
+            },
+            ChainDisposition::SettledPostEffectFailure => {
+                ChainValidFailureEnvelope::PostEffectMember {
+                    disposition: ChainPostEffectDisposition::SettledPostEffect,
+                    member: ChainIdentifier::Base,
+                    operation,
+                    source: Box::new(self),
+                }
+            }
+            ChainDisposition::AmbiguousInFlightFailure => {
+                ChainValidFailureEnvelope::PostEffectMember {
+                    disposition: ChainPostEffectDisposition::AmbiguousInFlight,
+                    member: ChainIdentifier::Base,
+                    operation,
+                    source: Box::new(self),
+                }
+            }
+        };
+        ChainError::from_valid(ChainValidErrorParams {
+            envelope,
+            observation_context: params.observation_context,
+        })
+    }
+
+    /// Wraps `self` unchanged inside [`ChainError`] with `params.recovered_input` on pre-effect dispositions, or fails closed preserving both `self` and `params.recovered_input` (`XA-04`).
+    pub fn into_chain_error_with_recovered_input(
+        self,
+        params: BaseIntoChainErrorWithRecoveryParams,
+    ) -> BaseIntoChainErrorWithRecoveryReturn {
+        let operation = self.operation();
+        let disposition = self.recommended_chain_disposition();
+        let pre_effect_disposition = match disposition {
+            ChainDisposition::ValueRefusal => ChainPreEffectDisposition::ValueRefusal,
+            ChainDisposition::PreEffectFailure => ChainPreEffectDisposition::PreEffectFailure,
+            ChainDisposition::SettledPostEffectFailure
+            | ChainDisposition::AmbiguousInFlightFailure => {
+                return Err(BaseSingleUseRecoveryDisallowedError {
+                    disposition,
+                    error: self,
+                    recovered_input: params.recovered_input,
+                });
+            }
+        };
+        Ok(ChainError::from_valid(ChainValidErrorParams {
+            envelope: ChainValidFailureEnvelope::PreEffectMember {
+                disposition: pre_effect_disposition,
+                member: ChainIdentifier::Base,
+                operation,
+                source: Box::new(self),
+                recovered_input: Some(params.recovered_input),
+            },
+            observation_context: params.observation_context,
+        }))
+    }
+}
+
+impl PartialEq for BaseChainError {
+    fn eq(&self, other: &Self) -> bool {
+        self.inner.operation == other.inner.operation && self.inner.detail == other.inner.detail
+    }
+}
+
+impl Eq for BaseChainError {}
+
+impl fmt::Debug for BaseChainError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("BaseChainError")
+            .field("operation", &self.inner.operation.name())
+            .field("kind", &self.kind().name())
+            .field("detail", &self.inner.detail)
+            .finish()
+    }
+}
+
+impl fmt::Display for BaseChainError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let op = self.inner.operation.name();
+        match &self.inner.detail {
+            BaseChainErrorDetail::TlsHandshake {
+                endpoint_role,
+                reason,
+            } => write!(
+                f,
+                "base chain `{op}` tls handshake refused on `{}`: {}",
+                endpoint_role.name(),
+                reason.name()
+            ),
+            BaseChainErrorDetail::RpcTransport {
+                endpoint_role,
+                reason,
+                attempts_made,
+                http_status_code,
+                json_rpc_code,
+            } => {
+                write!(
+                    f,
+                    "base chain `{op}` rpc transport failed on `{}`: {} (attempts={attempts_made}",
+                    endpoint_role.name(),
+                    reason.name()
+                )?;
+                if let Some(status) = http_status_code {
+                    write!(f, ", http_status={}", status.as_u16())?;
+                }
+                if let Some(code) = json_rpc_code {
+                    write!(f, ", json_rpc_code={code}")?;
+                }
+                write!(f, ")")
+            }
+            BaseChainErrorDetail::AbiDecode {
+                reason,
+                payload_byte_length,
+            } => write!(
+                f,
+                "base chain `{op}` abi decode refused: {} (payload_bytes={payload_byte_length})",
+                reason.name()
+            ),
+            BaseChainErrorDetail::ArchiveRecovery { reason } => write!(
+                f,
+                "base chain `{op}` archive recovery refused: {}",
+                reason.name()
+            ),
+            BaseChainErrorDetail::AccessScopeOrReceipt { slot } => match slot {
+                Some(receipt_slot) => write!(
+                    f,
+                    "base chain `{op}` access scope or receipt refused at `{}`",
+                    receipt_slot.slot_name()
+                ),
+                None => write!(f, "base chain `{op}` access scope or receipt refused"),
+            },
+            BaseChainErrorDetail::CapabilityDrift { check } => write!(
+                f,
+                "base chain `{op}` runtime capability drift on `{}`",
+                check.name()
+            ),
+            BaseChainErrorDetail::Clock { operation, source } => write!(
+                f,
+                "base chain `{op}` inner clock `{}` error: {source}",
+                operation.name()
+            ),
+            BaseChainErrorDetail::Hashing(source) => {
+                write!(f, "base chain `{op}` inner hashing error: {source}")
+            }
+            BaseChainErrorDetail::Signature(source) => {
+                write!(f, "base chain `{op}` inner signature error: {source}")
+            }
+            BaseChainErrorDetail::Envelope(source) => {
+                write!(f, "base chain `{op}` inner envelope error: {source}")
+            }
+            BaseChainErrorDetail::DeliveryProof(source) => {
+                write!(f, "base chain `{op}` inner delivery proof error: {source}")
+            }
+            BaseChainErrorDetail::Chain(source) => {
+                write!(f, "base chain `{op}` inner chain error: {source}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for BaseChainError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match &self.inner.detail {
+            BaseChainErrorDetail::TlsHandshake { .. }
+            | BaseChainErrorDetail::RpcTransport { .. }
+            | BaseChainErrorDetail::AbiDecode { .. }
+            | BaseChainErrorDetail::ArchiveRecovery { .. }
+            | BaseChainErrorDetail::AccessScopeOrReceipt { .. }
+            | BaseChainErrorDetail::CapabilityDrift { .. } => None,
+            BaseChainErrorDetail::Clock { source, .. } => Some(source),
+            BaseChainErrorDetail::Hashing(source) => Some(source),
+            BaseChainErrorDetail::Signature(source) => Some(source),
+            BaseChainErrorDetail::Envelope(source) => Some(source),
+            BaseChainErrorDetail::DeliveryProof(source) => Some(source),
+            BaseChainErrorDetail::Chain(source) => Some(source.as_ref()),
+        }
+    }
+}
+
+fn recovered_inputs_equal(
+    left: &ChainRecoveredSingleUseInput,
+    right: &ChainRecoveredSingleUseInput,
+) -> bool {
+    #[cfg(any(test, feature = "test-support"))]
+    {
+        left == right
+    }
+    #[cfg(not(any(test, feature = "test-support")))]
+    {
+        left.input_slot() == right.input_slot() && left.form_descriptor() == right.form_descriptor()
+    }
+}
+
+impl PartialEq for BaseSingleUseRecoveryDisallowedParts {
+    fn eq(&self, other: &Self) -> bool {
+        self.disposition == other.disposition
+            && self.error == other.error
+            && recovered_inputs_equal(&self.recovered_input, &other.recovered_input)
+    }
+}
+
+impl Eq for BaseSingleUseRecoveryDisallowedParts {}
+
+impl BaseSingleUseRecoveryDisallowedError {
+    /// Returns the post-effect or ambiguous in-flight [`ChainDisposition`] that refused recovery.
+    #[must_use]
+    pub fn disposition(&self) -> ChainDisposition {
+        self.disposition
+    }
+
+    /// Borrows the preserved [`BaseChainError`].
+    #[must_use]
+    pub fn error(&self) -> &BaseChainError {
+        &self.error
+    }
+
+    /// Borrows the preserved move-only [`ChainRecoveredSingleUseInput`].
+    #[must_use]
+    pub fn recovered_input(&self) -> &ChainRecoveredSingleUseInput {
+        &self.recovered_input
+    }
+
+    /// Consumes `self` and returns `(disposition, error, recovered_input)` by move.
+    #[must_use]
+    pub fn into_parts(self) -> BaseSingleUseRecoveryDisallowedParts {
+        BaseSingleUseRecoveryDisallowedParts {
+            disposition: self.disposition,
+            error: self.error,
+            recovered_input: self.recovered_input,
+        }
+    }
+}
+
+impl PartialEq for BaseSingleUseRecoveryDisallowedError {
+    fn eq(&self, other: &Self) -> bool {
+        self.disposition == other.disposition
+            && self.error == other.error
+            && recovered_inputs_equal(&self.recovered_input, &other.recovered_input)
+    }
+}
+
+impl Eq for BaseSingleUseRecoveryDisallowedError {}
+
+impl fmt::Debug for BaseSingleUseRecoveryDisallowedError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("BaseSingleUseRecoveryDisallowedError")
+            .field("disposition", &self.disposition.name())
+            .field("error", &self.error)
+            .field(
+                "recovered_input_slot",
+                &self.recovered_input.input_slot().name(),
+            )
+            .field(
+                "recovered_input_form",
+                &self.recovered_input.form_descriptor(),
+            )
+            .finish()
+    }
+}
+
+impl fmt::Display for BaseSingleUseRecoveryDisallowedError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "single-use recovery disallowed for disposition `{}` on slot `{}` (form={}): {}",
+            self.disposition.name(),
+            self.recovered_input.input_slot().name(),
+            self.recovered_input.form_descriptor(),
+            self.error
+        )
+    }
+}
+
+impl std::error::Error for BaseSingleUseRecoveryDisallowedError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        Some(&self.error)
+    }
+}
