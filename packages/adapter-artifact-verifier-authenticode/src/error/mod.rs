@@ -113,3 +113,439 @@
 //!   Decision: exhaustive `match` renders closed identifier `name()` spellings, numeric bounds or Win32/OS `u32` status codes, `Authenticode{Crypto,Timestamp,Trust}Detail::name()`, `disposition().name()`, `recovery_action().name()`, and `SingleUseFormDescriptor` metadata alone (never raw secret bytes, Win32 handles, or bypass suggestions, `XA-04`), and returns `None` from `std::error::Error::source`.
 //!   Dependency: closed identifier `name()` helpers from [`artifact_verifier_port::declaration`] and [`artifact_verifier_port::error`], `Authenticode{Crypto,Timestamp,Trust}Detail::name`, `SingleUseFormDescriptor::fmt` from [`boundary_wrappers::single_use_wrapper`], and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free `Debug`/`Display` output and returns `None` from `std::error::Error::source`.
+
+mod error_fmt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_diagnostics;
+
+pub use self::interface::{
+    AuthenticodeCryptoDetail, AuthenticodeTimestampDetail, AuthenticodeTrustDetail,
+    AuthenticodeVerifierError, AuthenticodeVerifierErrorParams,
+    AuthenticodeVerifierErrorTicketSplit, AuthenticodeVerifierFailure,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AuthenticodeVerifierErrorParamsOverrides, AuthenticodeVerifierErrorTicketSplitOverrides,
+    build_authenticode_verifier_error, build_authenticode_verifier_error_params,
+    build_authenticode_verifier_error_ticket_split,
+};
+
+use artifact_verifier_port::declaration::ArtifactVerifierIdentifier;
+use artifact_verifier_port::error::{
+    ArtifactVerifierDisposition, ArtifactVerifierError, ArtifactVerifierRecoveryAction,
+    PreEffectArtifactVerifierDisposition, PreEffectMemberSourceErrorParams,
+    ValidatedArtifactVerifierErrorParams, ValidatedArtifactVerifierErrorSpec,
+};
+use boundary_wrappers::single_use_wrapper::{SingleUseFormDescriptor, SingleUseWrapper};
+
+impl AuthenticodeCryptoDetail {
+    /// All [`AuthenticodeCryptoDetail`] variants in strictly ascending `Ord` and `wire_code` order (`1_u8..=5_u8`).
+    pub const ALL: [Self; 5] = [
+        Self::MalformedPkcs7Container,
+        Self::UnsupportedDigestAlgorithm,
+        Self::InvalidCryptographicSignature,
+        Self::CertificateChainUntrusted,
+        Self::CodeSigningEkuAbsent,
+    ];
+
+    /// Returns the canonical lowercase snake-case spelling for this PKCS#7 diagnostic detail.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: SI-04@v2, S30@v2, BRANCH-CLOSED-DETAIL-ORDER-AND-METADATA
+    /// // Contract: AuthenticodeCryptoDetail exposes canonical snake-case name and nonzero wire_code in ascending ALL order.
+    /// // Arrange: AuthenticodeCryptoDetail::InvalidCryptographicSignature.
+    /// // Act: inspect name() and wire_code().
+    /// // Assert: name equals "invalid_cryptographic_signature" and wire_code equals 3_u8.
+    /// use adapter_artifact_verifier_authenticode::error::AuthenticodeCryptoDetail;
+    ///
+    /// // Arrange
+    /// let detail = AuthenticodeCryptoDetail::InvalidCryptographicSignature;
+    ///
+    /// // Act
+    /// let name = detail.name();
+    /// let wire_code = detail.wire_code();
+    ///
+    /// // Assert
+    /// assert_eq!(name, "invalid_cryptographic_signature");
+    /// assert_eq!(wire_code, 3_u8);
+    /// ```
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::MalformedPkcs7Container => "malformed_pkcs7_container",
+            Self::UnsupportedDigestAlgorithm => "unsupported_digest_algorithm",
+            Self::InvalidCryptographicSignature => "invalid_cryptographic_signature",
+            Self::CertificateChainUntrusted => "certificate_chain_untrusted",
+            Self::CodeSigningEkuAbsent => "code_signing_eku_absent",
+        }
+    }
+
+    /// Returns the distinct nonzero `u8` wire code for this PKCS#7 diagnostic detail (`0_u8` reserved).
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::MalformedPkcs7Container => 1_u8,
+            Self::UnsupportedDigestAlgorithm => 2_u8,
+            Self::InvalidCryptographicSignature => 3_u8,
+            Self::CertificateChainUntrusted => 4_u8,
+            Self::CodeSigningEkuAbsent => 5_u8,
+        }
+    }
+}
+
+impl AuthenticodeTimestampDetail {
+    /// All [`AuthenticodeTimestampDetail`] variants in strictly ascending `Ord` and `wire_code` order (`1_u8..=4_u8`).
+    pub const ALL: [Self; 4] = [
+        Self::MissingCountersignature,
+        Self::MalformedRfc3161Token,
+        Self::ImprintDigestMismatch,
+        Self::UntrustedTimestampAuthority,
+    ];
+
+    /// Returns the canonical lowercase snake-case spelling for this RFC 3161 timestamp diagnostic detail.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::MissingCountersignature => "missing_countersignature",
+            Self::MalformedRfc3161Token => "malformed_rfc3161_token",
+            Self::ImprintDigestMismatch => "imprint_digest_mismatch",
+            Self::UntrustedTimestampAuthority => "untrusted_timestamp_authority",
+        }
+    }
+
+    /// Returns the distinct nonzero `u8` wire code for this RFC 3161 timestamp diagnostic detail (`0_u8` reserved).
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::MissingCountersignature => 1_u8,
+            Self::MalformedRfc3161Token => 2_u8,
+            Self::ImprintDigestMismatch => 3_u8,
+            Self::UntrustedTimestampAuthority => 4_u8,
+        }
+    }
+}
+
+impl AuthenticodeTrustDetail {
+    /// All [`AuthenticodeTrustDetail`] variants in strictly ascending `Ord` and `wire_code` order (`1_u8..=5_u8`).
+    pub const ALL: [Self; 5] = [
+        Self::NoSignaturePresent,
+        Self::SubjectNotTrusted,
+        Self::CertificateExpiredOrNotYetValid,
+        Self::CertificateRevoked,
+        Self::BadDigest,
+    ];
+
+    /// Returns the canonical lowercase snake-case spelling for this `WinVerifyTrust` diagnostic detail.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::NoSignaturePresent => "no_signature_present",
+            Self::SubjectNotTrusted => "subject_not_trusted",
+            Self::CertificateExpiredOrNotYetValid => "certificate_expired_or_not_yet_valid",
+            Self::CertificateRevoked => "certificate_revoked",
+            Self::BadDigest => "bad_digest",
+        }
+    }
+
+    /// Returns the distinct nonzero `u8` wire code for this `WinVerifyTrust` diagnostic detail (`0_u8` reserved).
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::NoSignaturePresent => 1_u8,
+            Self::SubjectNotTrusted => 2_u8,
+            Self::CertificateExpiredOrNotYetValid => 3_u8,
+            Self::CertificateRevoked => 4_u8,
+            Self::BadDigest => 5_u8,
+        }
+    }
+}
+
+impl AuthenticodeVerifierFailure {
+    /// Classifies `self` into its closed pre-effect [`PreEffectArtifactVerifierDisposition`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: SI-04@v2, IC-02, XA-04, XA-08@v2, S30@v2, BRANCH-FAILURE-CLASSIFY-VALUE-REFUSAL, BRANCH-FAILURE-CLASSIFY-PRE-EFFECT-FAILURE
+    /// // Contract: AuthenticodeVerifierFailure classifies digest refusals as ValueRefusal/FetchAuthenticCompatibleArtifact and deadline expirations as PreEffectFailure/VerifyConfigurationAndRetry.
+    /// // Arrange: ArtifactDigestMismatch and VerificationDeadlineExceeded variants.
+    /// // Act: evaluate pre_effect_disposition(), disposition(), and recovery_action() on both.
+    /// // Assert: ArtifactDigestMismatch maps to ValueRefusal/FetchAuthenticCompatibleArtifact and VerificationDeadlineExceeded maps to PreEffectFailure/VerifyConfigurationAndRetry.
+    /// use adapter_artifact_verifier_authenticode::error::AuthenticodeVerifierFailure;
+    /// use artifact_verifier_port::error::{
+    ///     ArtifactVerifierDisposition, ArtifactVerifierRecoveryAction,
+    ///     PreEffectArtifactVerifierDisposition,
+    /// };
+    ///
+    /// // Arrange
+    /// let refusal = AuthenticodeVerifierFailure::ArtifactDigestMismatch;
+    /// let operational = AuthenticodeVerifierFailure::VerificationDeadlineExceeded {
+    ///     deadline_millis: 5_000,
+    /// };
+    ///
+    /// // Act
+    /// let refusal_class = (
+    ///     refusal.pre_effect_disposition(),
+    ///     refusal.disposition(),
+    ///     refusal.recovery_action(),
+    /// );
+    /// let operational_class = (
+    ///     operational.pre_effect_disposition(),
+    ///     operational.disposition(),
+    ///     operational.recovery_action(),
+    /// );
+    ///
+    /// // Assert
+    /// assert_eq!(
+    ///     refusal_class,
+    ///     (
+    ///         PreEffectArtifactVerifierDisposition::ValueRefusal,
+    ///         ArtifactVerifierDisposition::ValueRefusal,
+    ///         ArtifactVerifierRecoveryAction::FetchAuthenticCompatibleArtifact,
+    ///     )
+    /// );
+    /// assert_eq!(
+    ///     operational_class,
+    ///     (
+    ///         PreEffectArtifactVerifierDisposition::PreEffectFailure,
+    ///         ArtifactVerifierDisposition::PreEffectFailure,
+    ///         ArtifactVerifierRecoveryAction::VerifyConfigurationAndRetry,
+    ///     )
+    /// );
+    /// ```
+    #[must_use]
+    pub const fn pre_effect_disposition(&self) -> PreEffectArtifactVerifierDisposition {
+        match self {
+            Self::DeclarationPolicyViolation(_)
+            | Self::DeclarationReceiptInvalid(_)
+            | Self::SingleUseTicketRefused(_)
+            | Self::TargetPlatformMismatch { .. }
+            | Self::ArtifactRoleOrChannelMismatch { .. }
+            | Self::DowngradeRefused { .. }
+            | Self::ArtifactPayloadCeilingExceeded { .. }
+            | Self::SignatureOrProvenanceCeilingExceeded { .. }
+            | Self::ArtifactDigestMismatch
+            | Self::CrossSlotBindingMismatch { .. }
+            | Self::UntrustedOrRevokedSigner { .. }
+            | Self::Pkcs7StructureInvalid { .. }
+            | Self::CountersignatureTimestampInvalid { .. }
+            | Self::WinVerifyTrustRefused { .. } => {
+                PreEffectArtifactVerifierDisposition::ValueRefusal
+            }
+            Self::HostPlatformNotWindows
+            | Self::TrustProviderUnavailable { .. }
+            | Self::VerificationDeadlineExceeded { .. }
+            | Self::RevocationCheckUnavailable { .. } => {
+                PreEffectArtifactVerifierDisposition::PreEffectFailure
+            }
+        }
+    }
+
+    /// Widens `self.pre_effect_disposition()` into [`ArtifactVerifierDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> ArtifactVerifierDisposition {
+        self.pre_effect_disposition().into_disposition()
+    }
+
+    /// Classifies `self` into its closed fail-closed [`ArtifactVerifierRecoveryAction`] (`XA-04`).
+    #[must_use]
+    pub const fn recovery_action(&self) -> ArtifactVerifierRecoveryAction {
+        match self.pre_effect_disposition() {
+            PreEffectArtifactVerifierDisposition::ValueRefusal => {
+                ArtifactVerifierRecoveryAction::FetchAuthenticCompatibleArtifact
+            }
+            PreEffectArtifactVerifierDisposition::PreEffectFailure => {
+                ArtifactVerifierRecoveryAction::VerifyConfigurationAndRetry
+            }
+        }
+    }
+}
+
+impl AuthenticodeVerifierError {
+    /// Infallibly constructs an [`AuthenticodeVerifierError`] from move-only [`AuthenticodeVerifierErrorParams`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: SI-04@v2, IC-02, XA-04, XA-08@v2, S30@v2, BRANCH-ERROR-CONSTRUCT-AND-INSPECT-WITH-TICKET, BRANCH-LIFT-TO-PORT-ERROR-WITH-TICKET, BRANCH-ERROR-DIAGNOSTICS-AND-SOURCE-DIRECT
+    /// // Contract: AuthenticodeVerifierError::new seals failure and an unconsumed secret ticket, formats secret-free Display, and lifts into ArtifactVerifierError preserving downcastable member source and ticket recovery.
+    /// // Arrange: a VerificationSecret SingleUseWrapper and AuthenticodeVerifierFailure::WinVerifyTrustRefused.
+    /// // Act: construct AuthenticodeVerifierError::new, format Display, lift via into_port_error, downcast member source, and extract the ticket.
+    /// // Assert: Display omits secret bytes, downcast recovers the ticket-free AuthenticodeVerifierError, and into_unconsumed_single_use_ticket recovers Some(ticket).
+    /// use adapter_artifact_verifier_authenticode::error::{
+    ///     AuthenticodeTrustDetail, AuthenticodeVerifierError, AuthenticodeVerifierErrorParams,
+    ///     AuthenticodeVerifierFailure,
+    /// };
+    /// use artifact_verifier_port::declaration::ArtifactVerifierIdentifier;
+    /// use artifact_verifier_port::error::{
+    ///     ArtifactVerifierDisposition, ArtifactVerifierRecoveryAction,
+    /// };
+    /// use boundary_wrappers::secret_wrapper::{
+    ///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
+    /// };
+    /// use boundary_wrappers::single_use_wrapper::{
+    ///     SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper,
+    ///     SingleUseWrapperConstructorParams,
+    /// };
+    ///
+    /// // Arrange
+    /// let secret_form = SecretFormDescriptor::VerificationSecret {
+    ///     declared_byte_length: 16,
+    /// };
+    /// let secret = SecretWrapper::try_new(SecretWrapperConstructorParams {
+    ///     form_descriptor: secret_form,
+    ///     secret_bytes: b"DOC_SECRET_00001".to_vec(),
+    /// })?;
+    /// let ticket = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
+    ///     form_descriptor: SingleUseFormDescriptor::Unscoped { secret_form },
+    ///     material: SingleUseMaterial::Secret(secret),
+    /// })?;
+    /// let failure = AuthenticodeVerifierFailure::WinVerifyTrustRefused {
+    ///     trust_status_code: 0x800B_010C,
+    ///     detail: AuthenticodeTrustDetail::CertificateRevoked,
+    /// };
+    /// let expected_member = AuthenticodeVerifierError::without_ticket(failure.clone());
+    ///
+    /// // Act
+    /// let error = AuthenticodeVerifierError::new(AuthenticodeVerifierErrorParams {
+    ///     failure,
+    ///     unconsumed_single_use_ticket: Some(ticket),
+    /// });
+    /// let display = format!("{error}");
+    /// let port_error = error.into_port_error();
+    /// let downcast = port_error.downcast_member_source_ref::<AuthenticodeVerifierError>();
+    ///
+    /// // Assert
+    /// assert!(!display.contains("DOC_SECRET_00001"));
+    /// assert_eq!(
+    ///     port_error.verifier(),
+    ///     Some(ArtifactVerifierIdentifier::Authenticode)
+    /// );
+    /// assert_eq!(
+    ///     port_error.disposition(),
+    ///     ArtifactVerifierDisposition::ValueRefusal
+    /// );
+    /// assert_eq!(
+    ///     port_error.recovery_action(),
+    ///     ArtifactVerifierRecoveryAction::FetchAuthenticCompatibleArtifact
+    /// );
+    /// assert_eq!(downcast, Some(&expected_member));
+    /// assert!(port_error.into_unconsumed_single_use_ticket().is_some());
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    #[must_use]
+    pub fn new(params: AuthenticodeVerifierErrorParams) -> Self {
+        Self {
+            failure: params.failure,
+            unconsumed_single_use_ticket: params.unconsumed_single_use_ticket,
+        }
+    }
+
+    /// Infallibly constructs a ticket-free [`AuthenticodeVerifierError`].
+    #[must_use]
+    pub const fn without_ticket(failure: AuthenticodeVerifierFailure) -> Self {
+        Self {
+            failure,
+            unconsumed_single_use_ticket: None,
+        }
+    }
+
+    /// Borrows the secret-free [`AuthenticodeVerifierFailure`] cause.
+    #[must_use]
+    pub const fn failure(&self) -> &AuthenticodeVerifierFailure {
+        &self.failure
+    }
+
+    /// Returns the fixed member identifier (`ArtifactVerifierIdentifier::Authenticode`).
+    #[must_use]
+    pub const fn verifier(&self) -> ArtifactVerifierIdentifier {
+        ArtifactVerifierIdentifier::Authenticode
+    }
+
+    /// Returns the narrowed pre-effect failure disposition.
+    #[must_use]
+    pub const fn pre_effect_disposition(&self) -> PreEffectArtifactVerifierDisposition {
+        self.failure.pre_effect_disposition()
+    }
+
+    /// Returns the widened [`ArtifactVerifierDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> ArtifactVerifierDisposition {
+        self.failure.disposition()
+    }
+
+    /// Returns the closed fail-closed [`ArtifactVerifierRecoveryAction`] (`XA-04`).
+    #[must_use]
+    pub const fn recovery_action(&self) -> ArtifactVerifierRecoveryAction {
+        self.failure.recovery_action()
+    }
+
+    /// Borrows any unconsumed [`SingleUseWrapper`] ticket retained for pre-effect recovery.
+    #[must_use]
+    pub const fn unconsumed_single_use_ticket(&self) -> Option<&SingleUseWrapper> {
+        self.unconsumed_single_use_ticket.as_ref()
+    }
+
+    /// Projects the secret-free [`SingleUseFormDescriptor`] of any unconsumed ticket.
+    #[must_use]
+    pub fn unconsumed_single_use_ticket_form(&self) -> Option<SingleUseFormDescriptor> {
+        self.unconsumed_single_use_ticket
+            .as_ref()
+            .map(SingleUseWrapper::form_descriptor)
+    }
+
+    /// Consumes `self` and moves out any unconsumed [`SingleUseWrapper`] ticket by value.
+    #[must_use]
+    pub fn into_unconsumed_single_use_ticket(self) -> Option<SingleUseWrapper> {
+        self.unconsumed_single_use_ticket
+    }
+
+    /// Consumes `self` and splits out any unconsumed [`SingleUseWrapper`] while retaining the intact ticket-free [`AuthenticodeVerifierError`].
+    #[must_use]
+    pub fn split_unconsumed_single_use_ticket(self) -> AuthenticodeVerifierErrorTicketSplit {
+        let Self {
+            failure,
+            unconsumed_single_use_ticket,
+        } = self;
+        AuthenticodeVerifierErrorTicketSplit {
+            error_without_ticket: Self {
+                failure,
+                unconsumed_single_use_ticket: None,
+            },
+            unconsumed_single_use_ticket,
+        }
+    }
+
+    /// Infallibly lifts `self` into the family [`ArtifactVerifierError`] under `ArtifactVerifierIdentifier::Authenticode`, preserving opaque member-source downcasting and by-move single-use ticket recovery (`S30@v2`).
+    #[must_use]
+    pub fn into_port_error(self) -> ArtifactVerifierError {
+        let disposition = self.pre_effect_disposition();
+        let AuthenticodeVerifierErrorTicketSplit {
+            error_without_ticket,
+            unconsumed_single_use_ticket,
+        } = self.split_unconsumed_single_use_ticket();
+        ArtifactVerifierError::from_validated(ValidatedArtifactVerifierErrorParams {
+            spec: ValidatedArtifactVerifierErrorSpec::PreEffectMemberSource(
+                PreEffectMemberSourceErrorParams {
+                    disposition,
+                    verifier: ArtifactVerifierIdentifier::Authenticode,
+                    source: Box::new(error_without_ticket),
+                    unconsumed_single_use_ticket,
+                },
+            ),
+        })
+    }
+}
+
+impl From<AuthenticodeVerifierError> for ArtifactVerifierError {
+    fn from(error: AuthenticodeVerifierError) -> Self {
+        error.into_port_error()
+    }
+}
