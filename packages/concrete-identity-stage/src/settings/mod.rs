@@ -271,3 +271,72 @@
 //!   Decision: assigns `inline_count = RECOVER_ROOT_INLINE_ENVELOPE_CAP` (`256`) and computes `chunk_count = u16::try_from(overflow_count.div_ceil(usize::from(self.overflow_envelope_chunk_size)))` for checkpointed `PersistEntitlementEnvelope` (`4_u8`) backfill (`IW-05`).
 //!   Dependency: `usize::checked_sub`, `usize::div_ceil`, and `u16::try_from`.
 //!   Outcome: returns `Ok(OverflowEnvelopeChunkPlan { inline_count: RECOVER_ROOT_INLINE_ENVELOPE_CAP, overflow_count, chunk_size: self.overflow_envelope_chunk_size, chunk_count })`.
+
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod json_intake;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+mod settings_impl;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error;
+#[cfg(test)]
+mod test_json_and_proptest;
+#[cfg(test)]
+mod test_policy;
+
+pub use self::interface::{
+    ARGON2ID_MIN_MEMORY_PER_LANE_KIB, ARGON2ID_OUTPUT_BYTE_LENGTH, ARGON2ID_SALT_BYTE_LENGTH,
+    ARGON2ID_VERSION_TAG, Argon2idOverrideField, Argon2idOverrideFieldAdmissionReturn,
+    Argon2idParameterSet, Argon2idParameterSetConstructorParams, Argon2idParameterSetReturn,
+    Argon2idPresetIdentifier, Argon2idPresetIdentifierAdmissionReturn,
+    CustodyUpgradeVersionCheckParams, CustodyUpgradeVersionCheckReturn,
+    CustodyUpgradeVersionPolicy, CustodyUpgradeVersionPolicyAdmissionReturn,
+    DEFAULT_CHECKPOINT_LEASE_TTL_SECONDS, DEFAULT_MAX_OVERFLOW_ENVELOPE_CHUNKS,
+    DEFAULT_MAX_REVOCATION_VIEW_AGE_SECONDS, DEFAULT_MAX_TARGET_CUSTODY_ADAPTER_VERSION,
+    DEFAULT_MIN_CUSTODY_ADAPTER_VERSION, DEFAULT_OVERFLOW_ENVELOPE_CHUNK_SIZE,
+    DEFAULT_QUORUM_AGREEMENT_THRESHOLD, DEFAULT_QUORUM_ENDPOINT_COUNT,
+    DEFAULT_TAU_SOFT_FRESHNESS_SECONDS, HIGH_ASSURANCE_256MIB_LANES,
+    HIGH_ASSURANCE_256MIB_MEMORY_KIB, HIGH_ASSURANCE_256MIB_TIME_COST, IdentityStageSettings,
+    IdentityStageSettingsConstructorParams, IdentityStageSettingsDomain,
+    IdentityStageSettingsDomainAdmissionReturn, IdentityStageSettingsError,
+    IdentityStageSettingsField, IdentityStageSettingsFieldAdmissionReturn,
+    IdentityStageSettingsReturn, IdentityStageSettingsSchemaVersion,
+    IdentityStageSettingsSchemaVersionAdmissionReturn, LOW_RAM_19MIB_LANES,
+    LOW_RAM_19MIB_MEMORY_KIB, LOW_RAM_19MIB_TIME_COST, MAX_ARGON2ID_LANES, MAX_ARGON2ID_MEMORY_KIB,
+    MAX_ARGON2ID_MEMORY_TIME_PRODUCT_KIB, MAX_ARGON2ID_TIME_COST, MAX_CHECKPOINT_LEASE_TTL_SECONDS,
+    MAX_CUSTODY_ADAPTER_VERSION, MAX_OVERFLOW_ENVELOPE_CHUNK_SIZE, MAX_OVERFLOW_ENVELOPE_CHUNKS,
+    MAX_QUORUM_ENDPOINT_COUNT, MAX_SETTINGS_JSON_BYTES, MAX_SETTINGS_JSON_DEPTH,
+    MAX_SETTINGS_JSON_KEY_COUNT, MAX_TAU_SOFT_FRESHNESS_SECONDS, MIN_ARGON2ID_LANES,
+    MIN_ARGON2ID_MEMORY_KIB, MIN_ARGON2ID_MEMORY_TIME_PRODUCT_KIB, MIN_ARGON2ID_TIME_COST,
+    MIN_CHECKPOINT_LEASE_TTL_SECONDS, MIN_OVERFLOW_ENVELOPE_CHUNK_SIZE,
+    MIN_OVERFLOW_ENVELOPE_CHUNKS, MIN_QUORUM_AGREEMENT_THRESHOLD, MIN_QUORUM_ENDPOINT_COUNT,
+    MIN_REVOCATION_VIEW_AGE_SECONDS, MIN_TAU_SOFT_FRESHNESS_SECONDS, OverflowEnvelopeChunkPlan,
+    OverflowEnvelopeChunkPlanReturn, RECOVER_ROOT_INLINE_ENVELOPE_CAP, STANDARD_64MIB_LANES,
+    STANDARD_64MIB_MEMORY_KIB, STANDARD_64MIB_TIME_COST,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    MalformedIdentityStageSettingsJsonStrategy, SettingsRegressionCase,
+    ValidIdentityStageSettingsJsonStrategy,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Argon2idParameterSetConstructorParamsOverrides, Argon2idParameterSetOverrides,
+    CustodyUpgradeVersionCheckParamsOverrides, IdentityStageSettingsConstructorParamsOverrides,
+    IdentityStageSettingsOverrides, OverflowEnvelopeChunkPlanOverrides,
+    SettingsRegressionCaseOverrides, build_argon2id_parameter_set,
+    build_argon2id_parameter_set_constructor_params, build_custody_upgrade_version_check_params,
+    build_identity_stage_settings, build_identity_stage_settings_constructor_params,
+    build_overflow_envelope_chunk_plan, build_settings_regression_case,
+    persisted_settings_regression_cases,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_malformed_identity_stage_settings_json, arb_valid_identity_stage_settings_json,
+};
