@@ -44,3 +44,117 @@
 //!   Dependency: `SeederMapDiscoverySettings::{minimum_settlement_tier, max_candidates_per_query}` from [`crate::settings`], `SeederMapInnerChainReadExpectation::from_spec` and `DiscoveryDeclaration::from_spec` from [`discovery_port::declaration`].
 //!   Outcome: returns `DiscoveryDeclaration` with `identifier() == DiscoveryIdentifier::SeederMap`, `effect_posture() == DiscoveryEffectPosture::ReadOnlyNonIrreversible`, `crash_repetition() == DiscoveryCrashRepetition::SafeIdempotentRetry`, `can_raise_post_admission_failure() == true`, `emission_policy() == CandidatePeerPolicy::ObservedUnfiltered`, `supported_output_codecs()` containing both `SwarmCodecKind::FieldFrame` and `SwarmCodecKind::EvmAbi`, and `max_candidates_per_query() == payload.settings.max_candidates_per_query().get()`.
 //!   Its `inner_service_expectation()` carries `DiscoveryInnerServiceExpectation::SeederMapChainLocators` with `deployment_id_form() == DeploymentIdFormDescriptor::CanonicalBytes64`, `minimum_settlement_tier() == payload.settings.minimum_settlement_tier()`, `expected_chain_locator_forms()` containing all `16` deployment-scoped `SwarmLocatorForm` variants and zero `RootOnly` variants, and `supported_endpoint_kinds()` containing strictly `CandidatePeerEndpointKind::OverlayRelay`; its `accepted_query_forms()` contains exactly the `16` deployment-scoped variants of `SEEDER_MAP_ACCEPTED_QUERY_FORMS` (inheriting `CommitmentSchemeId` from `DiscoveryInputSlot::LocatorQuery` into `DiscoveryMemberOutputForm::ObservedUnfiltered` and refusing all `8` `RootOnly` variants).
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+use std::collections::BTreeSet;
+
+use discovery_port::declaration::{
+    DiscoveryDeclaration, DiscoveryDeclarationSpecParams, DiscoveryDeclaredMember,
+    SeederMapInnerChainReadExpectation, SeederMapInnerChainReadExpectationSpecParams,
+};
+
+pub use self::interface::{
+    SEEDER_MAP_ACCEPTED_QUERY_FORMS, SEEDER_MAP_CRASH_REPETITION, SEEDER_MAP_DEPLOYMENT_ID_FORM,
+    SEEDER_MAP_DISCOVERY_IDENTIFIER, SEEDER_MAP_EFFECT_POSTURE, SEEDER_MAP_EMISSION_POLICY,
+    SEEDER_MAP_EXPECTED_CHAIN_LOCATOR_FORMS, SEEDER_MAP_INNER_CHAIN_CRASH_REPETITION,
+    SEEDER_MAP_INNER_CHAIN_EFFECT_POSTURE, SEEDER_MAP_INNER_CHAIN_OPERATION,
+    SEEDER_MAP_PRIMARY_ACCEPTED_QUERY_FORM, SEEDER_MAP_PRIMARY_CHAIN_LOCATOR_FORM,
+    SEEDER_MAP_PRIMARY_OUTPUT_CODEC, SEEDER_MAP_SUPPORTED_CHAIN_IDENTIFIERS,
+    SEEDER_MAP_SUPPORTED_ENDPOINT_KINDS, SEEDER_MAP_SUPPORTED_OUTPUT_CODECS,
+    SeederMapDiscoveryDeclarationDeps, SeederMapDiscoveryDeclarationFn,
+    SeederMapDiscoveryDeclarationParams, SeederMapDiscoveryDeclarationPayload,
+    SeederMapDiscoveryDeclarationReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    SeederMapDiscoveryDeclarationDepsOverrides, SeederMapDiscoveryDeclarationParamsOverrides,
+    SeederMapDiscoveryDeclarationPayloadOverrides, build_default_seeder_map_discovery_declaration,
+    build_seeder_map_discovery_declaration_deps, build_seeder_map_discovery_declaration_params,
+    build_seeder_map_discovery_declaration_payload, mock_build_seeder_map_discovery_declaration,
+};
+
+/// Pure pre-fold static declaration producer deriving a validated [`DiscoveryDeclaration`] for
+/// [`DiscoveryIdentifier::SeederMap`](discovery_port::declaration::DiscoveryIdentifier::SeederMap)
+/// strictly from admitted [`SeederMapDiscoverySettings`](crate::settings::SeederMapDiscoverySettings)
+/// and static protocol constants (`SW-02@v2`, `BS16@v2`, `BS20@v2`, `BX09`, `BX12`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SW-02@v2, BS16@v2, BS20@v2, BX09, BX12, BRANCH-SEEDER-MAP-DECLARATION-CONSTRUCT
+/// // Contract: build_seeder_map_discovery_declaration derives a validated DiscoveryDeclaration for DiscoveryIdentifier::SeederMap with deployment-scoped chain locators, OverlayRelay-only endpoints, and settings-derived minimum_settlement_tier and max_candidates_per_query.
+/// // Arrange: fieldless deps/params and admitted default SeederMapDiscoverySettings.
+/// // Act: call build_seeder_map_discovery_declaration.
+/// // Assert: returns DiscoveryDeclaration for SeederMap with 16 deployment-scoped accepted query forms, OverlayRelay-only endpoints, Soft minimum_settlement_tier, and 64 max_candidates_per_query.
+/// use std::collections::BTreeSet;
+/// use adapter_discovery_seeder_map::declaration::{
+///     SeederMapDiscoveryDeclarationDeps, SeederMapDiscoveryDeclarationParams,
+///     SeederMapDiscoveryDeclarationPayload, build_seeder_map_discovery_declaration,
+/// };
+/// use adapter_discovery_seeder_map::settings::SeederMapDiscoverySettings;
+/// use discovery_port::declaration::{
+///     DiscoveryIdentifier, DiscoveryInnerServiceExpectation,
+/// };
+/// use protocol_products::deployment_identity::SettlementTierIdentifier;
+/// use protocol_products::swarm_locators::CandidatePeerEndpointKind;
+///
+/// // Arrange
+/// let deps = SeederMapDiscoveryDeclarationDeps {};
+/// let params = SeederMapDiscoveryDeclarationParams {};
+/// let payload = SeederMapDiscoveryDeclarationPayload {
+///     settings: SeederMapDiscoverySettings::defaults(),
+/// };
+///
+/// // Act
+/// let declaration = build_seeder_map_discovery_declaration(&deps, params, payload);
+///
+/// // Assert
+/// assert_eq!(declaration.identifier(), DiscoveryIdentifier::SeederMap);
+/// assert_eq!(declaration.accepted_query_forms().len(), 16);
+/// assert_eq!(declaration.max_candidates_per_query(), 64);
+/// assert!(matches!(
+///     declaration.inner_service_expectation(),
+///     DiscoveryInnerServiceExpectation::SeederMapChainLocators(expectation)
+///         if expectation.minimum_settlement_tier() == SettlementTierIdentifier::Soft
+///             && expectation.supported_endpoint_kinds()
+///                 == &BTreeSet::from([CandidatePeerEndpointKind::OverlayRelay])
+/// ));
+/// ```
+#[must_use]
+pub fn build_seeder_map_discovery_declaration(
+    deps: &SeederMapDiscoveryDeclarationDeps,
+    params: SeederMapDiscoveryDeclarationParams,
+    payload: SeederMapDiscoveryDeclarationPayload,
+) -> SeederMapDiscoveryDeclarationReturn {
+    let SeederMapDiscoveryDeclarationDeps {} = *deps;
+    let SeederMapDiscoveryDeclarationParams {} = params;
+
+    let expectation = SeederMapInnerChainReadExpectation::from_spec(
+        SeederMapInnerChainReadExpectationSpecParams {
+            deployment_id_form: SEEDER_MAP_DEPLOYMENT_ID_FORM,
+            minimum_settlement_tier: payload.settings.minimum_settlement_tier(),
+            primary_chain_locator_form: SEEDER_MAP_PRIMARY_CHAIN_LOCATOR_FORM,
+            additional_chain_locator_forms: SEEDER_MAP_EXPECTED_CHAIN_LOCATOR_FORMS
+                .into_iter()
+                .collect(),
+            additional_endpoint_kinds: BTreeSet::new(),
+        },
+    );
+
+    DiscoveryDeclaration::from_spec(DiscoveryDeclarationSpecParams {
+        member: DiscoveryDeclaredMember::SeederMap(expectation),
+        primary_accepted_query_form: SEEDER_MAP_PRIMARY_ACCEPTED_QUERY_FORM,
+        additional_accepted_query_forms: SEEDER_MAP_ACCEPTED_QUERY_FORMS.into_iter().collect(),
+        emission_policy: SEEDER_MAP_EMISSION_POLICY,
+        primary_output_codec: SEEDER_MAP_PRIMARY_OUTPUT_CODEC,
+        additional_output_codecs: SEEDER_MAP_SUPPORTED_OUTPUT_CODECS.into_iter().collect(),
+        max_candidates_per_query: payload.settings.max_candidates_per_query(),
+        effect_posture: SEEDER_MAP_EFFECT_POSTURE,
+        crash_repetition: SEEDER_MAP_CRASH_REPETITION,
+    })
+}
