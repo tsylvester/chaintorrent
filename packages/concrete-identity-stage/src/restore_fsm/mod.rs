@@ -210,3 +210,64 @@
 //!   Decision: advances FSM to `RestoreFsmState::ActiveSignerAudit`, computes `resulting_backup_status = transition_backup_status(BackupStatus::Unbacked, BackupLifecycleEvent::RestoreCompleted { recovery_mode: params.recovery_mode })` (`Verified` on `PreserveBindings`; `StaleNeedsRebackup(PqAnchorRotated)` on `ExplicitRotation`), and emits secret-free `RestoreFsmOutput` (`IW-05`, `CR-07`, `LC-01`, `LC-13`, `CD-04`, `SI-14`, `SI-15`, `SI-20`, `XA-02`, `XA-03`, `XA-06`, `E-UX-05`, `X33`).
 //!   Dependency: `advance_restore_fsm_state`, `evaluate_restore_entry_gate`, `parse_and_admit_recovery_bundle_json`, `verify_bundle_provenance_pre_kdf`, `unseal_recovery_bundle`, `call_hashing`, `call_chain_forms`, `verify_local_bundle_continuity`, `read_quorum_view`, `evaluate_pre_binding_gate`, `call_submission`, `IdentityStageSettings::plan_overflow_envelope_chunks`, `call_custody`, `call_idempotency_store`, `audit_active_device_signers`, `transition_backup_status`, and `SingleUseWrapper::commit`.
 //!   Outcome: resolves to `Ok(RestoreFsmOutput)`.
+
+mod crash_resume;
+mod fsm;
+mod fsm_helpers;
+mod fsm_overflow;
+mod gates;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fsm;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_crash_resume;
+#[cfg(test)]
+mod test_fsm;
+#[cfg(test)]
+mod test_fsm_stages;
+#[cfg(test)]
+mod test_fsm_success;
+#[cfg(test)]
+mod test_gates;
+
+pub use self::crash_resume::resume_interrupted_root_restore;
+pub use self::fsm::execute_root_restore_fsm;
+pub use self::gates::{
+    advance_restore_fsm_state, audit_active_device_signers, evaluate_pre_binding_gate,
+    evaluate_restore_entry_gate, verify_local_bundle_continuity,
+};
+pub use self::identifiers::{
+    PreBindingGateDecision, RESTORE_OVERFLOW_CHUNK_KEY_LABEL_PREFIX, RestoreCrashResumeOutcome,
+    RestoreEntryDecision, RestoreOverflowBackfillStatus, RestoreProfilePresence,
+    RestoreQuorumAccountSnapshot, RestoreQuorumBindingOutcome, RestoreRotationSubmissionOutcome,
+    RestoreSignerAuditDisposition,
+};
+pub use self::interface::{
+    ActiveSignerAuditParams, ActiveSignerAuditReport, ActiveSignerAuditReturn,
+    LocalContinuityCheckParams, LocalContinuityCheckReturn, LocalContinuitySummary,
+    PreBindingGateParams, PreBindingGateReturn, RestoreCrashResumeDeps, RestoreCrashResumeFuture,
+    RestoreCrashResumeOutput, RestoreCrashResumeParams, RestoreCrashResumePayload,
+    RestoreCrashResumeReturn, RestoreEntryGateParams, RestoreEntryGateReturn, RestoreFsmDeps,
+    RestoreFsmFuture, RestoreFsmOutput, RestoreFsmParams, RestoreFsmPayload, RestoreFsmReturn,
+    RestoreFsmTransitionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ActiveSignerAuditParamsOverrides, ActiveSignerAuditReportOverrides,
+    LocalContinuityCheckParamsOverrides, LocalContinuitySummaryOverrides,
+    PreBindingGateParamsOverrides, RestoreCrashResumeDepsOverrides,
+    RestoreCrashResumeOutputOverrides, RestoreCrashResumeParamsOverrides,
+    RestoreCrashResumePayloadOverrides, RestoreEntryGateParamsOverrides, RestoreFsmDepsOverrides,
+    RestoreFsmOutputOverrides, RestoreFsmParamsOverrides, RestoreFsmPayloadOverrides,
+    build_active_signer_audit_params, build_active_signer_audit_report,
+    build_local_continuity_check_params, build_local_continuity_summary,
+    build_pre_binding_gate_params, build_restore_crash_resume_deps,
+    build_restore_crash_resume_output, build_restore_crash_resume_params,
+    build_restore_crash_resume_payload, build_restore_entry_gate_params, build_restore_fsm_deps,
+    build_restore_fsm_output, build_restore_fsm_params, build_restore_fsm_payload,
+};
