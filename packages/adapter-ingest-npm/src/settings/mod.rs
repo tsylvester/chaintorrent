@@ -126,3 +126,653 @@
 //!   Decision: generates valid `V1` documents across omitted-default and explicit-field combinations admitted by `admit_npm_ingest_settings`, and generates shrinking malformed byte and JSON inputs spanning every pre-parse, schema, field-type, URL, ceiling, budget, and attestation-policy refusal branch (`XA-01`, `FF-01`, `PC-02`, `LC08`, `S30`).
 //!   Dependency: `admit_npm_ingest_settings`.
 //!   Outcome: returns `BoxedStrategy` or `Vec` of valid admitted documents or shrinking malformed inputs refused by `admit_npm_ingest_settings`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admission;
+
+use std::error::Error;
+use std::fmt::{self, Display, Formatter};
+
+use ingest_port::declaration::{
+    IngestAttestationSchemePolicy, IngestCallBudget, IngestCallBudgetConstructorParams,
+    UpstreamTarballSizeCeiling, UpstreamTarballSizeCeilingConstructorParams,
+};
+use package_host_port::declaration::{
+    CanonicalRegistryHost, CanonicalRegistryHostConstructorParams,
+};
+use serde_json::{Map, Value};
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+impl NpmIngestSettingsDomain {
+    /// All closed variants in strictly ascending `Ord` and `wire_code` order.
+    pub const ALL: [Self; 3] = [Self::Domain, Self::SchemaVersion, Self::SettingsField];
+
+    /// Returns the canonical lowercase snake-case spelling for this variant.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Domain => "domain",
+            Self::SchemaVersion => "schema_version",
+            Self::SettingsField => "settings_field",
+        }
+    }
+
+    /// Admits a boundary spelling into [`Self`], failing closed on unrecognized text.
+    pub fn try_from_name(name: &str) -> NpmIngestSettingsDomainAdmissionReturn {
+        for candidate in Self::ALL {
+            if candidate.name() == name {
+                return Ok(candidate);
+            }
+        }
+        Err(NpmIngestSettingsError::UnknownIdentifierName {
+            domain: Self::Domain,
+            unrecognized_name: name.to_owned(),
+        })
+    }
+
+    /// Returns the distinct nonzero wire code for this variant.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::Domain => 1_u8,
+            Self::SchemaVersion => 2_u8,
+            Self::SettingsField => 3_u8,
+        }
+    }
+
+    /// Admits a boundary wire code into [`Self`], refusing `0_u8` and unknown codes fail-closed.
+    pub fn try_from_wire_code(wire_code: u8) -> NpmIngestSettingsDomainAdmissionReturn {
+        match wire_code {
+            1_u8 => Ok(Self::Domain),
+            2_u8 => Ok(Self::SchemaVersion),
+            3_u8 => Ok(Self::SettingsField),
+            _ => Err(NpmIngestSettingsError::UnknownWireCode {
+                domain: Self::Domain,
+                wire_code,
+            }),
+        }
+    }
+}
+
+impl TryFrom<&str> for NpmIngestSettingsDomain {
+    type Error = NpmIngestSettingsError;
+
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        Self::try_from_name(value)
+    }
+}
+
+impl TryFrom<u8> for NpmIngestSettingsDomain {
+    type Error = NpmIngestSettingsError;
+
+    fn try_from(value: u8) -> Result<Self, Self::Error> {
+        Self::try_from_wire_code(value)
+    }
+}
+
+impl NpmIngestSettingsSchemaVersion {
+    /// All closed variants in strictly ascending `Ord` and `wire_code` order.
+    pub const ALL: [Self; 1] = [Self::V1];
+
+    /// Returns the canonical lowercase snake-case spelling for this variant.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::V1 => "v1",
+        }
+    }
+
+    /// Admits a boundary spelling into [`Self`], failing closed on unrecognized text.
+    pub fn try_from_name(name: &str) -> NpmIngestSettingsSchemaVersionAdmissionReturn {
+        for candidate in Self::ALL {
+            if candidate.name() == name {
+                return Ok(candidate);
+            }
+        }
+        Err(NpmIngestSettingsError::UnknownIdentifierName {
+            domain: NpmIngestSettingsDomain::SchemaVersion,
+            unrecognized_name: name.to_owned(),
+        })
+    }
+
+    /// Returns the distinct nonzero wire code for this variant.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::V1 => 1_u8,
+        }
+    }
+
+    /// Admits a boundary wire code into [`Self`], refusing `0_u8` and unknown codes fail-closed.
+    pub fn try_from_wire_code(wire_code: u8) -> NpmIngestSettingsSchemaVersionAdmissionReturn {
+        match wire_code {
+            1_u8 => Ok(Self::V1),
+            _ => Err(NpmIngestSettingsError::UnknownWireCode {
+                domain: NpmIngestSettingsDomain::SchemaVersion,
+                wire_code,
+            }),
+        }
+    }
+}
+
+impl TryFrom<&str> for NpmIngestSettingsSchemaVersion {
+    type Error = NpmIngestSettingsError;
+
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        Self::try_from_name(value)
+    }
+}
+
+impl TryFrom<u8> for NpmIngestSettingsSchemaVersion {
+    type Error = NpmIngestSettingsError;
+
+    fn try_from(value: u8) -> Result<Self, Self::Error> {
+        Self::try_from_wire_code(value)
+    }
+}
+
+impl NpmIngestSettingsField {
+    /// All closed variants in strictly ascending `Ord` and `wire_code` order.
+    pub const ALL: [Self; 7] = [
+        Self::SchemaVersion,
+        Self::UpstreamRegistryUrl,
+        Self::TarballCeilingBytes,
+        Self::DeadlineMillis,
+        Self::MaxRetryAttempts,
+        Self::BaseRetryBackoffMillis,
+        Self::AttestationSchemePolicy,
+    ];
+
+    /// Returns the canonical lowercase snake-case JSON key spelling for this variant.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::SchemaVersion => "schema_version",
+            Self::UpstreamRegistryUrl => "upstream_registry_url",
+            Self::TarballCeilingBytes => "tarball_ceiling_bytes",
+            Self::DeadlineMillis => "deadline_millis",
+            Self::MaxRetryAttempts => "max_retry_attempts",
+            Self::BaseRetryBackoffMillis => "base_retry_backoff_millis",
+            Self::AttestationSchemePolicy => "attestation_scheme_policy",
+        }
+    }
+
+    /// Admits a boundary JSON key spelling into [`Self`], failing closed on unrecognized keys.
+    pub fn try_from_name(name: &str) -> NpmIngestSettingsFieldAdmissionReturn {
+        for candidate in Self::ALL {
+            if candidate.name() == name {
+                return Ok(candidate);
+            }
+        }
+        Err(NpmIngestSettingsError::UnknownIdentifierName {
+            domain: NpmIngestSettingsDomain::SettingsField,
+            unrecognized_name: name.to_owned(),
+        })
+    }
+
+    /// Returns the distinct nonzero wire code for this variant.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::SchemaVersion => 1_u8,
+            Self::UpstreamRegistryUrl => 2_u8,
+            Self::TarballCeilingBytes => 3_u8,
+            Self::DeadlineMillis => 4_u8,
+            Self::MaxRetryAttempts => 5_u8,
+            Self::BaseRetryBackoffMillis => 6_u8,
+            Self::AttestationSchemePolicy => 7_u8,
+        }
+    }
+
+    /// Admits a boundary wire code into [`Self`], refusing `0_u8` and unknown codes fail-closed.
+    pub fn try_from_wire_code(wire_code: u8) -> NpmIngestSettingsFieldAdmissionReturn {
+        match wire_code {
+            1_u8 => Ok(Self::SchemaVersion),
+            2_u8 => Ok(Self::UpstreamRegistryUrl),
+            3_u8 => Ok(Self::TarballCeilingBytes),
+            4_u8 => Ok(Self::DeadlineMillis),
+            5_u8 => Ok(Self::MaxRetryAttempts),
+            6_u8 => Ok(Self::BaseRetryBackoffMillis),
+            7_u8 => Ok(Self::AttestationSchemePolicy),
+            _ => Err(NpmIngestSettingsError::UnknownWireCode {
+                domain: NpmIngestSettingsDomain::SettingsField,
+                wire_code,
+            }),
+        }
+    }
+}
+
+impl TryFrom<&str> for NpmIngestSettingsField {
+    type Error = NpmIngestSettingsError;
+
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        Self::try_from_name(value)
+    }
+}
+
+impl TryFrom<u8> for NpmIngestSettingsField {
+    type Error = NpmIngestSettingsError;
+
+    fn try_from(value: u8) -> Result<Self, Self::Error> {
+        Self::try_from_wire_code(value)
+    }
+}
+
+impl NpmIngestSettings {
+    /// Seals validated [`NpmIngestSettingsConstructorParams`] into [`Self`] (`FF-01`, `PC-02`, `LC08`, `S30`).
+    pub fn try_new(params: NpmIngestSettingsConstructorParams) -> NpmIngestSettingsReturn {
+        Ok(Self {
+            schema_version: params.schema_version,
+            upstream_registry_url: params.upstream_registry_url,
+            tarball_ceiling: params.tarball_ceiling,
+            call_budget: params.call_budget,
+            attestation_scheme_policy: params.attestation_scheme_policy,
+        })
+    }
+
+    /// Constructs [`Self`] from declared `V1` operational defaults (`FF-01`, `PC-02`, `LC08`, `S30`).
+    #[must_use]
+    pub fn defaults() -> Self {
+        let Ok(upstream_registry_url) =
+            CanonicalRegistryHost::try_new(CanonicalRegistryHostConstructorParams {
+                origin: DEFAULT_UPSTREAM_REGISTRY_URL.to_owned(),
+            })
+        else {
+            unreachable!("DEFAULT_UPSTREAM_REGISTRY_URL is a valid canonical HTTPS host");
+        };
+        let Ok(tarball_ceiling) =
+            UpstreamTarballSizeCeiling::try_new(UpstreamTarballSizeCeilingConstructorParams {
+                max_bytes: DEFAULT_TARBALL_CEILING_BYTES,
+            })
+        else {
+            unreachable!("DEFAULT_TARBALL_CEILING_BYTES is within declared bounds");
+        };
+        let Ok(call_budget) = IngestCallBudget::try_new(IngestCallBudgetConstructorParams {
+            deadline_millis: DEFAULT_INGEST_DEADLINE_MILLIS,
+            max_attempts: DEFAULT_INGEST_MAX_RETRY_ATTEMPTS,
+            base_backoff_millis: DEFAULT_INGEST_BASE_RETRY_BACKOFF_MILLIS,
+        }) else {
+            unreachable!("DEFAULT_INGEST_* call budget constants are within declared bounds");
+        };
+        Self {
+            schema_version: NpmIngestSettingsSchemaVersion::V1,
+            upstream_registry_url,
+            tarball_ceiling,
+            call_budget,
+            attestation_scheme_policy: DEFAULT_ATTESTATION_SCHEME_POLICY,
+        }
+    }
+
+    /// Returns the admitted settings schema version.
+    #[must_use]
+    pub const fn schema_version(&self) -> NpmIngestSettingsSchemaVersion {
+        self.schema_version
+    }
+
+    /// Returns the validated canonical HTTPS upstream npm registry host.
+    #[must_use]
+    pub fn upstream_registry_url(&self) -> &CanonicalRegistryHost {
+        &self.upstream_registry_url
+    }
+
+    /// Returns the validated upstream tarball byte ceiling.
+    #[must_use]
+    pub const fn tarball_ceiling(&self) -> UpstreamTarballSizeCeiling {
+        self.tarball_ceiling
+    }
+
+    /// Returns the validated process-boundary call deadline and retry budget.
+    #[must_use]
+    pub const fn call_budget(&self) -> IngestCallBudget {
+        self.call_budget
+    }
+
+    /// Returns the admitted upstream release-attestation signature-scheme policy.
+    #[must_use]
+    pub const fn attestation_scheme_policy(&self) -> IngestAttestationSchemePolicy {
+        self.attestation_scheme_policy
+    }
+}
+
+fn optional_string_field(
+    map: &Map<String, Value>,
+    field: NpmIngestSettingsField,
+    default_value: &str,
+) -> Result<String, NpmIngestSettingsError> {
+    match map.get(field.name()) {
+        None => Ok(default_value.to_owned()),
+        Some(Value::String(text)) => Ok(text.clone()),
+        Some(
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::Array(_) | Value::Object(_),
+        ) => Err(NpmIngestSettingsError::InvalidFieldType { field }),
+    }
+}
+
+fn optional_u64_field(
+    map: &Map<String, Value>,
+    field: NpmIngestSettingsField,
+    default_value: u64,
+) -> Result<u64, NpmIngestSettingsError> {
+    match map.get(field.name()) {
+        None => Ok(default_value),
+        Some(Value::Number(num)) => num
+            .as_u64()
+            .ok_or(NpmIngestSettingsError::InvalidFieldType { field }),
+        Some(
+            Value::Null | Value::Bool(_) | Value::String(_) | Value::Array(_) | Value::Object(_),
+        ) => Err(NpmIngestSettingsError::InvalidFieldType { field }),
+    }
+}
+
+/// Admits an untrusted JSON settings value or raw JSON byte buffer into a validated [`NpmIngestSettings`] (`XA-01`, `FF-01`, `PC-02`, `LC08`, `S30`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, FF-01, PC-02, LC08, S30, BRANCH-ADMIT-SETTINGS-VALID, BRANCH-ADMIT-ROOT-STRUCTURE-OR-UNKNOWN-FIELD-REFUSAL
+/// // Contract: admit_npm_ingest_settings admits valid raw JSON bytes with V1 defaults and fails closed on unknown keys.
+/// // Arrange: valid minimal V1 raw JSON bytes and raw JSON bytes carrying an unknown top-level key.
+/// // Act: call admit_npm_ingest_settings on both payloads under MAX_NPM_INGEST_SETTINGS_JSON_BYTES.
+/// // Assert: valid bytes return Ok(NpmIngestSettings::defaults()) and unknown key returns Err(UnknownSettingField).
+/// use adapter_ingest_npm::settings::{
+///     MAX_NPM_INGEST_SETTINGS_JSON_BYTES, NpmIngestSettings, NpmIngestSettingsAdmissionDeps,
+///     NpmIngestSettingsAdmissionParams, NpmIngestSettingsDocumentPayload, NpmIngestSettingsError,
+///     admit_npm_ingest_settings,
+/// };
+///
+/// // Arrange
+/// let deps = NpmIngestSettingsAdmissionDeps {};
+/// let params = NpmIngestSettingsAdmissionParams {
+///     max_json_bytes: MAX_NPM_INGEST_SETTINGS_JSON_BYTES,
+/// };
+///
+/// // Act
+/// let ok = admit_npm_ingest_settings(
+///     &deps,
+///     params,
+///     NpmIngestSettingsDocumentPayload::RawJsonBytes {
+///         raw_bytes: br#"{"schema_version":"v1"}"#.to_vec(),
+///     },
+/// )?;
+/// let err = admit_npm_ingest_settings(
+///     &deps,
+///     params,
+///     NpmIngestSettingsDocumentPayload::RawJsonBytes {
+///         raw_bytes: br#"{"schema_version":"v1","unknown_key":true}"#.to_vec(),
+///     },
+/// );
+///
+/// // Assert
+/// assert_eq!(ok, NpmIngestSettings::defaults());
+/// assert_eq!(
+///     err,
+///     Err(NpmIngestSettingsError::UnknownSettingField {
+///         field_name: "unknown_key".to_owned(),
+///     })
+/// );
+/// # Ok::<(), NpmIngestSettingsError>(())
+/// ```
+pub fn admit_npm_ingest_settings(
+    _deps: &NpmIngestSettingsAdmissionDeps,
+    params: NpmIngestSettingsAdmissionParams,
+    payload: NpmIngestSettingsDocumentPayload,
+) -> NpmIngestSettingsReturn {
+    if params.max_json_bytes == 0 || params.max_json_bytes > MAX_NPM_INGEST_SETTINGS_JSON_BYTES {
+        return Err(NpmIngestSettingsError::InvalidPreParseCeiling {
+            attempted_bytes: params.max_json_bytes,
+            max_bytes: MAX_NPM_INGEST_SETTINGS_JSON_BYTES,
+        });
+    }
+
+    let document = match payload {
+        NpmIngestSettingsDocumentPayload::JsonValue { document } => document,
+        NpmIngestSettingsDocumentPayload::RawJsonBytes { raw_bytes } => {
+            if raw_bytes.is_empty() {
+                return Err(NpmIngestSettingsError::EmptySettingsDocument);
+            }
+            if raw_bytes.len() > params.max_json_bytes {
+                return Err(
+                    NpmIngestSettingsError::SettingsDocumentExceedsPreParseCeiling {
+                        actual_bytes: raw_bytes.len(),
+                        ceiling_bytes: params.max_json_bytes,
+                    },
+                );
+            }
+            serde_json::from_slice::<Value>(&raw_bytes).map_err(|_| {
+                NpmIngestSettingsError::MalformedSettingsJson {
+                    byte_length: raw_bytes.len(),
+                }
+            })?
+        }
+    };
+
+    let map = match document {
+        Value::Object(map) => map,
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_) => {
+            return Err(NpmIngestSettingsError::SettingsDocumentNotObject);
+        }
+    };
+
+    if map.len() > MAX_NPM_INGEST_SETTINGS_JSON_FIELDS {
+        return Err(NpmIngestSettingsError::TooManySettingsFields {
+            actual_count: map.len(),
+            max_count: MAX_NPM_INGEST_SETTINGS_JSON_FIELDS,
+        });
+    }
+
+    for (key, value) in &map {
+        let field = NpmIngestSettingsField::try_from_name(key).map_err(|_| {
+            NpmIngestSettingsError::UnknownSettingField {
+                field_name: key.clone(),
+            }
+        })?;
+        match value {
+            Value::Array(_) | Value::Object(_) => {
+                return Err(NpmIngestSettingsError::NestedSettingsValueForbidden { field });
+            }
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+        }
+    }
+
+    let schema_version = match map.get(NpmIngestSettingsField::SchemaVersion.name()) {
+        None => {
+            return Err(NpmIngestSettingsError::MissingRequiredField {
+                field: NpmIngestSettingsField::SchemaVersion,
+            });
+        }
+        Some(Value::String(version_text)) => {
+            NpmIngestSettingsSchemaVersion::try_from_name(version_text).map_err(|_| {
+                NpmIngestSettingsError::UnsupportedSchemaVersion {
+                    version_name: version_text.clone(),
+                }
+            })?
+        }
+        Some(
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::Array(_) | Value::Object(_),
+        ) => {
+            return Err(NpmIngestSettingsError::InvalidFieldType {
+                field: NpmIngestSettingsField::SchemaVersion,
+            });
+        }
+    };
+
+    let upstream_registry_url_text = optional_string_field(
+        &map,
+        NpmIngestSettingsField::UpstreamRegistryUrl,
+        DEFAULT_UPSTREAM_REGISTRY_URL,
+    )?;
+    let tarball_ceiling_raw = optional_u64_field(
+        &map,
+        NpmIngestSettingsField::TarballCeilingBytes,
+        u64::from(DEFAULT_TARBALL_CEILING_BYTES),
+    )?;
+    let tarball_ceiling_bytes = u32::try_from(tarball_ceiling_raw).map_err(|_| {
+        NpmIngestSettingsError::FieldIntegerOutOfRange {
+            field: NpmIngestSettingsField::TarballCeilingBytes,
+        }
+    })?;
+    let deadline_millis = optional_u64_field(
+        &map,
+        NpmIngestSettingsField::DeadlineMillis,
+        DEFAULT_INGEST_DEADLINE_MILLIS,
+    )?;
+    let max_retry_attempts_raw = optional_u64_field(
+        &map,
+        NpmIngestSettingsField::MaxRetryAttempts,
+        u64::from(DEFAULT_INGEST_MAX_RETRY_ATTEMPTS),
+    )?;
+    let max_retry_attempts = u8::try_from(max_retry_attempts_raw).map_err(|_| {
+        NpmIngestSettingsError::FieldIntegerOutOfRange {
+            field: NpmIngestSettingsField::MaxRetryAttempts,
+        }
+    })?;
+    let base_retry_backoff_millis = optional_u64_field(
+        &map,
+        NpmIngestSettingsField::BaseRetryBackoffMillis,
+        DEFAULT_INGEST_BASE_RETRY_BACKOFF_MILLIS,
+    )?;
+    let attestation_scheme_policy_text = optional_string_field(
+        &map,
+        NpmIngestSettingsField::AttestationSchemePolicy,
+        DEFAULT_ATTESTATION_SCHEME_POLICY.name(),
+    )?;
+
+    let upstream_registry_url =
+        CanonicalRegistryHost::try_new(CanonicalRegistryHostConstructorParams {
+            origin: upstream_registry_url_text,
+        })
+        .map_err(NpmIngestSettingsError::PackageHostDeclaration)?;
+    let tarball_ceiling =
+        UpstreamTarballSizeCeiling::try_new(UpstreamTarballSizeCeilingConstructorParams {
+            max_bytes: tarball_ceiling_bytes,
+        })
+        .map_err(NpmIngestSettingsError::IngestDeclaration)?;
+    let call_budget = IngestCallBudget::try_new(IngestCallBudgetConstructorParams {
+        deadline_millis,
+        max_attempts: max_retry_attempts,
+        base_backoff_millis: base_retry_backoff_millis,
+    })
+    .map_err(NpmIngestSettingsError::IngestDeclaration)?;
+    let attestation_scheme_policy =
+        IngestAttestationSchemePolicy::try_from_name(&attestation_scheme_policy_text)
+            .map_err(NpmIngestSettingsError::IngestDeclaration)?;
+
+    NpmIngestSettings::try_new(NpmIngestSettingsConstructorParams {
+        schema_version,
+        upstream_registry_url,
+        tarball_ceiling,
+        call_budget,
+        attestation_scheme_policy,
+    })
+}
+
+impl Display for NpmIngestSettingsError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::IngestDeclaration(inner) => write!(f, "ingest declaration refusal: {inner}"),
+            Self::PackageHostDeclaration(inner) => {
+                write!(f, "package host declaration refusal: {inner}")
+            }
+            Self::UnknownIdentifierName {
+                domain,
+                unrecognized_name,
+            } => write!(
+                f,
+                "unrecognized {} identifier name '{}'",
+                domain.name(),
+                unrecognized_name
+            ),
+            Self::UnknownWireCode { domain, wire_code } => {
+                write!(f, "unrecognized {} wire code {wire_code}", domain.name())
+            }
+            Self::InvalidPreParseCeiling {
+                attempted_bytes,
+                max_bytes,
+            } => write!(
+                f,
+                "invalid pre-parse settings JSON ceiling {attempted_bytes} (expected 1..={max_bytes})"
+            ),
+            Self::EmptySettingsDocument => write!(f, "settings JSON document is empty"),
+            Self::SettingsDocumentExceedsPreParseCeiling {
+                actual_bytes,
+                ceiling_bytes,
+            } => write!(
+                f,
+                "settings JSON document length {actual_bytes} exceeds pre-parse ceiling {ceiling_bytes}"
+            ),
+            Self::MalformedSettingsJson { byte_length } => {
+                write!(f, "malformed settings JSON document ({byte_length} bytes)")
+            }
+            Self::SettingsDocumentNotObject => {
+                write!(f, "settings JSON document root must be a JSON object")
+            }
+            Self::TooManySettingsFields {
+                actual_count,
+                max_count,
+            } => write!(
+                f,
+                "settings JSON object carries {actual_count} fields (maximum {max_count})"
+            ),
+            Self::NestedSettingsValueForbidden { field } => write!(
+                f,
+                "nested JSON object or array is forbidden for settings field '{}'",
+                field.name()
+            ),
+            Self::UnknownSettingField { field_name } => {
+                write!(f, "unrecognized settings field '{field_name}'")
+            }
+            Self::MissingRequiredField { field } => {
+                write!(f, "missing required settings field '{}'", field.name())
+            }
+            Self::InvalidFieldType { field } => {
+                write!(
+                    f,
+                    "invalid JSON scalar type for settings field '{}'",
+                    field.name()
+                )
+            }
+            Self::FieldIntegerOutOfRange { field } => write!(
+                f,
+                "integer value out of target width range for settings field '{}'",
+                field.name()
+            ),
+            Self::UnsupportedSchemaVersion { version_name } => {
+                write!(
+                    f,
+                    "unsupported npm ingest settings schema version '{version_name}'"
+                )
+            }
+        }
+    }
+}
+
+impl Error for NpmIngestSettingsError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::IngestDeclaration(inner) => Some(inner),
+            Self::PackageHostDeclaration(inner) => Some(inner),
+            Self::UnknownIdentifierName { .. }
+            | Self::UnknownWireCode { .. }
+            | Self::InvalidPreParseCeiling { .. }
+            | Self::EmptySettingsDocument
+            | Self::SettingsDocumentExceedsPreParseCeiling { .. }
+            | Self::MalformedSettingsJson { .. }
+            | Self::SettingsDocumentNotObject
+            | Self::TooManySettingsFields { .. }
+            | Self::NestedSettingsValueForbidden { .. }
+            | Self::UnknownSettingField { .. }
+            | Self::MissingRequiredField { .. }
+            | Self::InvalidFieldType { .. }
+            | Self::FieldIntegerOutOfRange { .. }
+            | Self::UnsupportedSchemaVersion { .. } => None,
+        }
+    }
+}

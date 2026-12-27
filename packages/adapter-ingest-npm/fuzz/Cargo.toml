@@ -1,0 +1,27 @@
+[package]
+name = "adapter-ingest-npm-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+rust-version = "1.98"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+adapter-ingest-npm = { path = "..", features = ["test-support"] }
+ingest-port = { path = "../../ingest-port" }
+libfuzzer-sys = "0.4"
+package-host-port = { path = "../../package-host-port" }
+proptest = { version = "1.11", default-features = false, features = ["std"] }
+serde_json = "1.0"
+
+[[bin]]
+name = "settings"
+path = "fuzz_targets/settings.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]
