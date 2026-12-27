@@ -189,3 +189,60 @@
 //!   Decision: refuses over-capacity bundles with `IdentityLifecycleError::OfflineKit(OfflineKitRefusal::QrCapacityExceeded { .. })`; otherwise combines companion metadata, QR v12–16 binary payload, `<= 65`-char chunked BIP-350 Bech32m lines, WCAG 2.2 AA `1.1.1` monospace `<pre>` text alternative HTML, and identical UTF-8 CLI text (`IW-05`, `IC-10`, `CR-07`, `XA-01`).
 //!   Dependency: `render_companion_sheet_with_fingerprint`, `encode_encrypted_paper_qr_record`, and `encode_chunked_bech32m_lines`.
 //!   Outcome: returns `Ok(RenderedEncryptedPaperQrKit)` or `Err(IdentityLifecycleError::OfflineKit(refusal))`.
+
+mod bech32m;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+mod qr_record;
+mod render;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_bech32m_and_qr;
+#[cfg(test)]
+mod test_render_and_proptest;
+
+pub use self::bech32m::{decode_chunked_bech32m_lines, encode_chunked_bech32m_lines};
+pub use self::identifiers::{reject_plaintext_seed_export, select_qr_version};
+pub use self::interface::{
+    BECH32M_CHECKSUM_CHARS, BECH32M_CHUNK_DATA_BYTES, BECH32M_CHUNK_HEADER_BYTES, BECH32M_CONST,
+    COMPANION_SHEET_ANTI_RESET_WARNING, COMPANION_SHEET_BLANK_PASSPHRASE_BOX_MARKER,
+    CompanionSheetRenderParams, CompanionSheetWithFingerprintParams, EncodedEncryptedPaperQrRecord,
+    EncryptedPaperQrKitRenderParams, MAX_BECH32M_CHUNKS, MAX_BECH32M_LINE_CHARS,
+    MAX_COMPANION_SHEET_HTML_BYTES, MAX_COMPANION_SHEET_LABEL_BYTES,
+    MAX_COMPANION_SHEET_TEXT_BYTES, MAX_QR_V16_EC_M_BYTES, MAX_QR_V16_EC_Q_BYTES,
+    MIN_QR_RECORD_BYTES, OFFLINE_KIT_BECH32M_HRP, OFFLINE_KIT_BUNDLE_FINGERPRINT_DOMAIN,
+    OFFLINE_KIT_FORBIDDEN_PLAINTEXT_TAG, OFFLINE_KIT_QR_RECORD_VERSION_V1,
+    OfflineKitBech32mDecodeReturn, OfflineKitBech32mEncodeReturn,
+    OfflineKitCompanionSheetPureReturn, OfflineKitCompanionSheetReturn,
+    OfflineKitEncryptedPaperQrReturn, OfflineKitHashDeps, OfflineKitKind,
+    OfflineKitPlaintextGuardReturn, OfflineKitQrRecordDecodeReturn, OfflineKitQrRecordEncodeReturn,
+    OfflineKitQrVersionReturn, OfflineKitRenderFormat, QR_V12_EC_M_BYTES, QR_V12_EC_Q_BYTES,
+    QR_V13_EC_M_BYTES, QR_V13_EC_Q_BYTES, QR_V14_EC_M_BYTES, QR_V14_EC_Q_BYTES, QR_V15_EC_M_BYTES,
+    QR_V15_EC_Q_BYTES, QrErrorCorrectionLevel, QrSymbolVersion, RenderedCompanionSheet,
+    RenderedEncryptedPaperQrKit,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    MalformedOfflineKitInputStrategy, OfflineKitMalformedInput, OfflineKitRegressionCase,
+    OfflineKitValidSample, ValidOfflineKitBundleStrategy,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CompanionSheetRenderParamsOverrides, CompanionSheetWithFingerprintParamsOverrides,
+    EncodedEncryptedPaperQrRecordOverrides, EncryptedPaperQrKitRenderParamsOverrides,
+    OfflineKitRegressionCaseOverrides, build_companion_sheet_render_params,
+    build_companion_sheet_with_fingerprint_params, build_encoded_encrypted_paper_qr_record,
+    build_encrypted_paper_qr_kit_render_params, build_offline_kit_regression_case,
+    persisted_offline_kit_regression_cases,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{arb_malformed_offline_kit_input, arb_valid_offline_kit_bundle};
+pub use self::qr_record::{decode_encrypted_paper_qr_record, encode_encrypted_paper_qr_record};
+pub use self::render::{
+    render_companion_sheet, render_companion_sheet_with_fingerprint, render_encrypted_paper_qr_kit,
+};
