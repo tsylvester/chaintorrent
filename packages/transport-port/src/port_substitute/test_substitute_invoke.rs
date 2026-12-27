@@ -15,7 +15,8 @@ use crate::declaration::{
     TransportHolderScopeOverrides, TransportIdentifier, TransportInputSlot, TransportObjectKind,
     TransportOperationKind, TransportSlotRelation, TransportStagePlanParamsOverrides,
     TransportTransferEnvelope, TransportTransferEnvelopeForm,
-    ValidateTransportTransferEnvelopeParamsOverrides, build_root_to_locator_translation_envelope,
+    ValidateTransportTransferEnvelopeParamsOverrides, build_object_seeding_transfer_envelope,
+    build_piece_acquisition_transfer_envelope, build_root_to_locator_translation_envelope,
     build_swarm_object_target, build_transport_declaration, build_transport_execution_context,
     build_transport_holder_scope, build_transport_stage_plan_params,
     build_validate_transport_transfer_envelope_params,
@@ -23,9 +24,10 @@ use crate::declaration::{
 };
 use crate::error::{
     CompareInputEnvelopeFormsParams, DistinctInputEnvelopeForms, InputEnvelopeFormComparison,
-    TransportDeclarationValidationRefusalParams, TransportError, TransportHolderScopeRefusalParams,
-    TransportInputEnvelopeFormRefusalParams, TransportInputSlotCapabilityRefusalParams,
-    TransportReceiptBoundary, TransportSlotRelationRefusalParams,
+    TransportDeclarationValidationRefusalParams, TransportDisposition, TransportError,
+    TransportHolderScopeRefusalParams, TransportInputEnvelopeFormRefusalParams,
+    TransportInputSlotCapabilityRefusalParams, TransportInterruptionReason,
+    TransportReceiptBoundary, TransportRefusalDetail, TransportSlotRelationRefusalParams,
 };
 use crate::port::{
     ITransportPort, TransportPortParamsOverrides, TransportPortPayloadOverrides,
@@ -35,16 +37,18 @@ use crate::port::{
 use super::substitute_helpers::map_composition_refusal_to_transport_error;
 use super::test::drive_bounded_future;
 use super::{
+    InspectSimulatedSwarmParamsOverrides, InspectSimulatedSwarmPayloadOverrides,
     InspectSubstituteTargetParamsOverrides, InspectSubstituteTargetPayloadOverrides,
     SetSubstituteServiceStateParamsOverrides, SetSubstituteServiceStatePayloadOverrides,
-    SimulatedSwarmObjectKey, SubstituteTargetInspectionOverrides, TransportPortSubstitute,
-    TransportPortSubstituteConstructorParamsOverrides,
-    TransportSimulatedSwarmConstructorParamsOverrides, TransportSubstituteServiceState,
-    build_inspect_substitute_target_params, build_inspect_substitute_target_payload,
-    build_set_substitute_service_state_params, build_set_substitute_service_state_payload,
-    build_substitute_target_inspection, build_transport_disconnect_rule,
-    build_transport_port_substitute, build_transport_port_substitute_constructor_params,
-    build_transport_simulated_swarm,
+    SimulatedSwarmObjectKey, SubstituteTargetInspectionOverrides, TransportDisconnectRuleOverrides,
+    TransportPortSubstitute, TransportPortSubstituteConstructorParamsOverrides,
+    TransportSimulatedSwarmConstructorParamsOverrides, TransportSubstituteFaultPersistence,
+    TransportSubstituteServiceState, build_inspect_simulated_swarm_params,
+    build_inspect_simulated_swarm_payload, build_inspect_substitute_target_params,
+    build_inspect_substitute_target_payload, build_set_substitute_service_state_params,
+    build_set_substitute_service_state_payload, build_substitute_target_inspection,
+    build_transport_disconnect_rule, build_transport_port_substitute,
+    build_transport_port_substitute_constructor_params, build_transport_simulated_swarm,
 };
 
 /// Covers: SW-01@v4, BRANCH-SUBSTITUTE-NEW-EXPLICIT-STATE, BRANCH-SUBSTITUTE-SET-SERVICE-STATE, BRANCH-SUBSTITUTE-INSPECT-TARGET-ABSENT
@@ -108,7 +112,7 @@ fn substitute_new_set_service_state_and_absent_target_inspection_preserve_explic
     assert_eq!(prior_second, TransportSubstituteServiceState::HealthySwarm);
 } // substitute_new_set_service_state_and_absent_target_inspection_preserve_explicit_state
 
-/// Covers: SW-01@v4, BRANCH-INVOKE-HOLDER-SCOPE-REFUSAL@v3
+/// Covers: SW-01@v4, BRANCH-INVOKE-HOLDER-SCOPE-REFUSAL@v4
 /// Contract: TransportPortSubstitute::invoke increments recorded_invocation_count and enforces least-authority TransportHolderScope across AllowedOperations, AllowedObjectKinds, AllowedLocatorKinds, and AllowedPeerDialPolicies ahead of wrapper decoding.
 /// Arrange: four TransportPortSubstitute instances restricting operations, object kinds, locator kinds, and peer dial policies respectively, plus a valid AcquireVerifiedPieces payload.
 /// Act: invoke each scoped substitute with a plan parameter violating its restricted holder-scope capability field and inspect recorded_invocation_count.
@@ -246,7 +250,7 @@ fn invoke_enforces_least_authority_holder_scope_before_decoding_wrappers() {
     assert_eq!(op_inspection.recorded_invocation_count, 1);
 } // invoke_enforces_least_authority_holder_scope_before_decoding_wrappers
 
-/// Covers: SW-01@v4, EC-02@v4, BRANCH-INVOKE-PRE-DECODE-ACCEPTANCE-REFUSAL@v3, BRANCH-INVOKE-INPUT-RECEIPT-VALIDATION-REFUSAL@v3
+/// Covers: SW-01@v4, EC-02@v4, BRANCH-INVOKE-PRE-DECODE-ACCEPTANCE-REFUSAL@v4, BRANCH-INVOKE-INPUT-RECEIPT-VALIDATION-REFUSAL@v4
 /// Contract: TransportPortSubstitute::invoke maps pre-decode accept_transport_composition refusals into input_envelope_form_refusal, slot_relation_refusal, or input_slot_capability_refusal ahead of wrapper decoding while deferring empty-vector count bounds and malformed encodings to validate_receipt at TransportReceiptBoundary::InputEnvelope.
 /// Arrange: a BitTorrentV1-only TransportPortSubstitute, a mismatched TranslateRootToLocator envelope under AcquireVerifiedPieces plan parameters, an IncompletePieceCoverageForTranslation composition refusal, a SagaRun execution context, and malformed regression fixtures whose outer form matches their dispatch plan.
 /// Act: invoke the substitute with mismatched envelope form, unaccepted MerkleStreamNative locator kind, unsupported SagaRun scope, and malformed/empty-vector regression fixtures, and map IncompletePieceCoverageForTranslation via map_composition_refusal_to_transport_error.
@@ -467,3 +471,122 @@ fn invoke_enforces_pre_decode_acceptance_and_input_receipt_validation_refusals()
         )
     );
 } // invoke_enforces_pre_decode_acceptance_and_input_receipt_validation_refusals
+
+/// Covers: SW-01@v4, EC-02@v4, BRANCH-INVOKE-DROP-BEFORE-POLL-NO-MUTATION
+/// Contract: dropping an unpolled TransportPortSubstitute::invoke future leaves recorded_invocation_count, active_state (including OneShot faults), TransportSimulatedSwarm, and local verified-piece progress completely unchanged.
+/// Arrange: a shared TransportSimulatedSwarm, a HealthySwarm seeder, a leecher with a OneShot DisconnectFault, and valid StageVerifiedObjectForSeeding and AcquireVerifiedPieces requests for the default 0-byte target.
+/// Act: drop an unpolled seed future and inspect seeder/swarm; poll a seed future to populate the swarm; drop an unpolled acquire future on the OneShot-fault leecher, poll a second acquire future to confirm the OneShot fault fires, then drop an unpolled healthy acquire future and inspect local verified-piece progress.
+/// Assert: dropping unpolled futures never increments recorded_invocation_count, never stages objects into TransportSimulatedSwarm, never consumes a OneShot fault, and never mutates local verified-piece progress.
+#[test]
+fn invoke_dropped_before_first_poll_performs_zero_state_mutation() {
+    // Arrange
+    let swarm = build_transport_simulated_swarm(TransportSimulatedSwarmConstructorParamsOverrides);
+    let seeder =
+        build_transport_port_substitute(TransportPortSubstituteConstructorParamsOverrides {
+            simulated_swarm: Some(swarm.clone()),
+            ..Default::default()
+        });
+    let leecher =
+        build_transport_port_substitute(TransportPortSubstituteConstructorParamsOverrides {
+            initial_state: Some(TransportSubstituteServiceState::DisconnectFault(
+                build_transport_disconnect_rule(TransportDisconnectRuleOverrides {
+                    reason: Some(TransportInterruptionReason::PeerDisconnected),
+                    verified_pieces_before_interruption: Some(0),
+                    persistence: Some(TransportSubstituteFaultPersistence::OneShot),
+                }),
+            )),
+            simulated_swarm: Some(swarm.clone()),
+            ..Default::default()
+        });
+    let seed_env = build_object_seeding_transfer_envelope(Default::default());
+    let target = seed_env.target().clone();
+    let seed_params = build_transport_port_params(TransportPortParamsOverrides {
+        plan_params: Some(build_transport_stage_plan_params(
+            TransportStagePlanParamsOverrides {
+                operation_kind: Some(TransportOperationKind::StageVerifiedObjectForSeeding),
+                target_form: Some(target.form()),
+                locator_kind: Some(SwarmLocatorKind::BitTorrentV1),
+                swarm_codec_kind: Some(SwarmCodecKind::FieldFrame),
+                peer_dial_policy: Some(Some(CandidatePeerPolicy::GlobalUnicastAdmitted)),
+            },
+        )),
+    });
+    let seed_payload = build_transport_port_payload(TransportPortPayloadOverrides {
+        execution_context: None,
+        envelope: Some(TransportTransferEnvelope::StageVerifiedObjectForSeeding(
+            seed_env,
+        )),
+    });
+    let acq_env = build_piece_acquisition_transfer_envelope(Default::default());
+    let acq_params = build_transport_port_params(TransportPortParamsOverrides {
+        plan_params: Some(build_transport_stage_plan_params(
+            TransportStagePlanParamsOverrides {
+                operation_kind: Some(TransportOperationKind::AcquireVerifiedPieces),
+                target_form: Some(acq_env.target().form()),
+                locator_kind: Some(SwarmLocatorKind::BitTorrentV1),
+                swarm_codec_kind: Some(SwarmCodecKind::FieldFrame),
+                peer_dial_policy: Some(Some(CandidatePeerPolicy::GlobalUnicastAdmitted)),
+            },
+        )),
+    });
+    let acq_payload = build_transport_port_payload(TransportPortPayloadOverrides {
+        execution_context: None,
+        envelope: Some(TransportTransferEnvelope::AcquireVerifiedPieces(acq_env)),
+    });
+    let inspect_params =
+        build_inspect_substitute_target_params(InspectSubstituteTargetParamsOverrides);
+    let inspect_payload =
+        build_inspect_substitute_target_payload(InspectSubstituteTargetPayloadOverrides {
+            target: Some(target),
+        });
+
+    // Act
+    drop(seeder.invoke(seed_params, seed_payload.clone()));
+    let catalog_after_unpolled_seed = swarm.inspect_catalog(
+        build_inspect_simulated_swarm_params(InspectSimulatedSwarmParamsOverrides),
+        build_inspect_simulated_swarm_payload(InspectSimulatedSwarmPayloadOverrides),
+    );
+    let seeder_after_unpolled_seed =
+        seeder.inspect_target_state(inspect_params, inspect_payload.clone());
+
+    let seeded_outcome = drive_bounded_future(seeder.invoke(seed_params, seed_payload));
+
+    drop(leecher.invoke(acq_params, acq_payload.clone()));
+    let leecher_after_unpolled_fault =
+        leecher.inspect_target_state(inspect_params, inspect_payload.clone());
+    let polled_fault_outcome =
+        drive_bounded_future(leecher.invoke(acq_params, acq_payload.clone()));
+
+    drop(leecher.invoke(acq_params, acq_payload));
+    let leecher_after_unpolled_healthy =
+        leecher.inspect_target_state(inspect_params, inspect_payload);
+
+    // Assert
+    assert!(catalog_after_unpolled_seed.staged_object_keys.is_empty());
+    assert_eq!(seeder_after_unpolled_seed.recorded_invocation_count, 0);
+    assert!(!seeder_after_unpolled_seed.staged_in_swarm);
+    assert!(seeded_outcome.is_ok());
+    assert_eq!(leecher_after_unpolled_fault.recorded_invocation_count, 0);
+    assert!(!leecher_after_unpolled_fault.locally_verified_empty_root_leaf);
+    let Err(fault_err) = polled_fault_outcome else {
+        panic!("OneShot DisconnectFault must remain intact until first poll");
+    };
+    assert_eq!(
+        fault_err.disposition(),
+        TransportDisposition::PreEffectFailure
+    );
+    assert!(matches!(
+        fault_err.refusal_detail(),
+        Some(TransportRefusalDetail::ResumableTransferInterrupted {
+            reason: TransportInterruptionReason::PeerDisconnected,
+            ..
+        })
+    ));
+    assert_eq!(leecher_after_unpolled_healthy.recorded_invocation_count, 1);
+    assert!(
+        leecher_after_unpolled_healthy
+            .locally_verified_piece_indices
+            .is_empty()
+    );
+    assert!(!leecher_after_unpolled_healthy.locally_verified_empty_root_leaf);
+} // invoke_dropped_before_first_poll_performs_zero_state_mutation

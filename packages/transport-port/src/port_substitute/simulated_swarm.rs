@@ -4,10 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{Debug, Formatter};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use protocol_products::merkle_commitment::{
-    DecodeMerkleVerifiedSliceParams, MerkleRoot, MerkleVerifiedSliceForm,
-    MerkleVerifiedSliceProduct, MerkleVerifiedSliceProductConstructorParams,
-};
+use protocol_products::merkle_commitment::{MerkleRoot, MerkleVerifiedSliceProduct};
 use protocol_products::piece_geometry::PieceIndex;
 use protocol_products::swarm_locators::{
     DecodeSwarmLocatorParams, SwarmLocatorPayloadView, SwarmLocatorProduct, SwarmLocatorScope,
@@ -16,15 +13,17 @@ use subtle::ConstantTimeEq;
 
 use crate::declaration::{
     PieceAcquisitionSelection, SwarmObjectTarget, TransportDeclarationError,
-    VerifiedPieceBatchPayload, VerifiedTransportPiece, VerifiedTransportPieceConstructorParams,
+    VerifiedPieceBatchPayload, VerifiedTransportPiece,
 };
 
 use super::interface::{
-    InspectSimulatedSwarmParams, InspectSimulatedSwarmPayload, InternalVerifiedPiecesReturn,
-    InternalVerifiedSliceReturn, InternalVerifiedSlicesReturn, SimulatedSwarmCatalogSnapshot,
-    SimulatedSwarmObjectKey, StoredPieceSlices, TransportSimulatedSwarmConstructorParams,
+    InspectSimulatedSwarmParams, InspectSimulatedSwarmPayload, SimulatedSwarmCatalogSnapshot,
+    SimulatedSwarmObjectKey, TransportSimulatedSwarmConstructorParams,
 };
-use super::substitute_swarm_ops::synthesize_streaming_pieces_beyond_outboard_ceiling;
+use super::substitute_swarm_ops::{
+    build_verified_pieces_from_stored, synthesize_streaming_pieces_beyond_outboard_ceiling,
+    verify_and_adapt_single_slice, verify_stored_slices_against_target,
+};
 
 #[derive(Clone, PartialEq, Eq)]
 struct LocatorDeduplicationKey {
@@ -42,7 +41,7 @@ struct RegisteredSwarmLocator {
 #[derive(Default)]
 struct StagedSwarmObjectRecord {
     empty_root_leaf: Option<MerkleVerifiedSliceProduct>,
-    staged_pieces: BTreeMap<PieceIndex, Vec<MerkleVerifiedSliceProduct>>,
+    staged_pieces: BTreeMap<PieceIndex, VerifiedTransportPiece>,
     registered_locators: Vec<RegisteredSwarmLocator>,
 }
 
@@ -226,7 +225,7 @@ impl TransportSimulatedSwarm {
         for piece in pieces {
             record
                 .staged_pieces
-                .insert(piece.piece_index(), piece.verified_slices().to_vec());
+                .insert(piece.piece_index(), piece.clone());
         }
         merge_registered_locators(&mut record.registered_locators, decoded_locators);
         let staged_count = u64::try_from(record.staged_pieces.len()).unwrap_or(u64::MAX);
@@ -236,6 +235,36 @@ impl TransportSimulatedSwarm {
             staged_piece_count: staged_count,
             complete_object_staged: complete,
         }
+    }
+
+    fn register_locators_for_object(
+        &self,
+        target: &SwarmObjectTarget,
+        locators: &[SwarmLocatorProduct],
+    ) {
+        let object_key = SimulatedSwarmObjectKey::from_target(target);
+        let decoded_locators = decode_locator_entries(locators);
+        let mut guard = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(record) = guard.objects.get_mut(&object_key) {
+            merge_registered_locators(&mut record.registered_locators, decoded_locators);
+        }
+    }
+
+    fn missing_staged_piece_indices(
+        &self,
+        target: &SwarmObjectTarget,
+        piece_indices: &[PieceIndex],
+    ) -> Vec<PieceIndex> {
+        let object_key = SimulatedSwarmObjectKey::from_target(target);
+        let guard = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
+        let Some(record) = guard.objects.get(&object_key) else {
+            return piece_indices.to_vec();
+        };
+        piece_indices
+            .iter()
+            .copied()
+            .filter(|idx| !record.staged_pieces.contains_key(idx))
+            .collect()
     }
 
     pub(super) fn verified_leading_prefix_for_disconnect(
@@ -255,17 +284,15 @@ impl TransportSimulatedSwarm {
         if find_earliest_matching_locator(locators, &record.registered_locators).is_none() {
             return Vec::new();
         }
-        let target_slice_form = target.form().merkle_verified_slice_form();
         let expected_root = target.decoded_root();
         let expected_total_bytes = target.total_byte_length();
         let mut verified = Vec::with_capacity(candidate_prefix.len());
         for &piece_index in candidate_prefix {
-            let Some(stored_slices) = record.staged_pieces.get(&piece_index) else {
+            let Some(stored_piece) = record.staged_pieces.get(&piece_index) else {
                 break;
             };
-            if verify_and_adapt_slices(
-                stored_slices,
-                target_slice_form,
+            if verify_stored_slices_against_target(
+                stored_piece.verified_slices(),
                 expected_root,
                 expected_total_bytes,
             )
@@ -292,15 +319,25 @@ impl TransportSimulatedSwarm {
             .scheme_id()
             .expected_outboard_byte_length(target.total_byte_length())
             .is_none();
+        let mut freshly_synthesized_pieces: Option<Vec<VerifiedTransportPiece>> = None;
         if outboard_exceeds_in_memory_ceiling
             && has_candidate_peers
             && let PieceAcquisitionSelection::MissingPieces { ref piece_indices } = *selection
         {
-            match synthesize_streaming_pieces_beyond_outboard_ceiling(target, piece_indices) {
-                Ok(synthesized_pieces) => {
-                    let _ = self.stage_pieces(target, locators, &synthesized_pieces);
+            let missing_indices = self.missing_staged_piece_indices(target, piece_indices);
+            if missing_indices.is_empty() {
+                self.register_locators_for_object(target, locators);
+            } else {
+                match synthesize_streaming_pieces_beyond_outboard_ceiling(target, &missing_indices)
+                {
+                    Ok(synthesized_pieces) => {
+                        let _ = self.stage_pieces(target, locators, &synthesized_pieces);
+                        if missing_indices.len() == piece_indices.len() {
+                            freshly_synthesized_pieces = Some(synthesized_pieces);
+                        }
+                    }
+                    Err(err) => return SwarmAcquireEvaluation::ValidationError(err),
                 }
-                Err(err) => return SwarmAcquireEvaluation::ValidationError(err),
             }
         }
 
@@ -365,15 +402,25 @@ impl TransportSimulatedSwarm {
                 }
             }
             PieceAcquisitionSelection::MissingPieces { piece_indices } => {
-                let mut raw_slices_per_piece: Vec<StoredPieceSlices> =
+                if let Some(pieces) = freshly_synthesized_pieces {
+                    drop(guard);
+                    let verified_indices = pieces
+                        .iter()
+                        .map(VerifiedTransportPiece::piece_index)
+                        .collect();
+                    return SwarmAcquireEvaluation::Ready {
+                        active_locator,
+                        verified_payload: VerifiedPieceBatchPayload::Pieces { pieces },
+                        verified_indices,
+                        verified_empty_root_leaf: false,
+                    };
+                }
+                let mut stored_pieces: Vec<VerifiedTransportPiece> =
                     Vec::with_capacity(piece_indices.len());
                 let mut missing_cursor: Option<PieceIndex> = None;
                 for &piece_index in piece_indices {
                     if let Some(stored) = record.staged_pieces.get(&piece_index) {
-                        raw_slices_per_piece.push(StoredPieceSlices {
-                            piece_index,
-                            stored_slices: stored.clone(),
-                        });
+                        stored_pieces.push(stored.clone());
                     } else {
                         missing_cursor = Some(piece_index);
                         break;
@@ -382,12 +429,10 @@ impl TransportSimulatedSwarm {
                 drop(guard);
 
                 if let Some(earliest_missing) = missing_cursor {
-                    let mut verified_prefix_indices =
-                        Vec::with_capacity(raw_slices_per_piece.len());
-                    for entry in &raw_slices_per_piece {
-                        if verify_and_adapt_slices(
-                            &entry.stored_slices,
-                            target_slice_form,
+                    let mut verified_prefix_indices = Vec::with_capacity(stored_pieces.len());
+                    for stored_piece in &stored_pieces {
+                        if verify_stored_slices_against_target(
+                            stored_piece.verified_slices(),
                             expected_root,
                             expected_total_bytes,
                         )
@@ -395,10 +440,10 @@ impl TransportSimulatedSwarm {
                         {
                             return SwarmAcquireEvaluation::MissingOrUnseeded {
                                 verified_prefix_indices,
-                                earliest_missing_piece_index: Some(entry.piece_index),
+                                earliest_missing_piece_index: Some(stored_piece.piece_index()),
                             };
                         }
-                        verified_prefix_indices.push(entry.piece_index);
+                        verified_prefix_indices.push(stored_piece.piece_index());
                     }
                     return SwarmAcquireEvaluation::MissingOrUnseeded {
                         verified_prefix_indices,
@@ -411,7 +456,7 @@ impl TransportSimulatedSwarm {
                     target_slice_form,
                     expected_root,
                     expected_total_bytes,
-                    &raw_slices_per_piece,
+                    stored_pieces,
                 ) {
                     Ok(pieces) => {
                         let verified_indices = pieces
@@ -505,81 +550,4 @@ fn find_earliest_matching_locator(
         }
     }
     None
-}
-
-fn verify_and_adapt_single_slice(
-    stored_slice: &MerkleVerifiedSliceProduct,
-    target_slice_form: MerkleVerifiedSliceForm,
-    expected_root: MerkleRoot,
-    expected_total_bytes: u64,
-) -> InternalVerifiedSliceReturn {
-    let decoded = stored_slice
-        .decode_receipt(DecodeMerkleVerifiedSliceParams {
-            accepted_form: stored_slice.form(),
-        })
-        .map_err(TransportDeclarationError::MerkleCommitment)?;
-    let roots_match = decoded.view.root.scheme_id() == expected_root.scheme_id()
-        && bool::from(decoded.view.root.as_bytes().ct_eq(expected_root.as_bytes()));
-    if !roots_match || decoded.view.total_byte_length != expected_total_bytes {
-        return Err(
-            TransportDeclarationError::VerifiedSliceRootOrExtentDisagreement {
-                expected_total_bytes,
-                actual_total_bytes: decoded.view.total_byte_length,
-            },
-        );
-    }
-    if stored_slice.form() == target_slice_form {
-        Ok(stored_slice.clone())
-    } else {
-        MerkleVerifiedSliceProduct::try_new(MerkleVerifiedSliceProductConstructorParams {
-            form: target_slice_form,
-            view: decoded.view,
-        })
-        .map_err(TransportDeclarationError::MerkleCommitment)
-    }
-}
-
-fn verify_and_adapt_slices(
-    stored_slices: &[MerkleVerifiedSliceProduct],
-    target_slice_form: MerkleVerifiedSliceForm,
-    expected_root: MerkleRoot,
-    expected_total_bytes: u64,
-) -> InternalVerifiedSlicesReturn {
-    let mut adapted = Vec::with_capacity(stored_slices.len());
-    for slice in stored_slices {
-        adapted.push(verify_and_adapt_single_slice(
-            slice,
-            target_slice_form,
-            expected_root,
-            expected_total_bytes,
-        )?);
-    }
-    Ok(adapted)
-}
-
-fn build_verified_pieces_from_stored(
-    target: &SwarmObjectTarget,
-    target_slice_form: MerkleVerifiedSliceForm,
-    expected_root: MerkleRoot,
-    expected_total_bytes: u64,
-    raw_slices_per_piece: &[StoredPieceSlices],
-) -> InternalVerifiedPiecesReturn {
-    let mut pieces = Vec::with_capacity(raw_slices_per_piece.len());
-    for entry in raw_slices_per_piece {
-        let verified_slices = verify_and_adapt_slices(
-            &entry.stored_slices,
-            target_slice_form,
-            expected_root,
-            expected_total_bytes,
-        )?;
-        pieces.push(VerifiedTransportPiece::try_new(
-            VerifiedTransportPieceConstructorParams {
-                expected_target_form: target.form(),
-                target: target.clone(),
-                piece_index: entry.piece_index,
-                verified_slices,
-            },
-        )?);
-    }
-    Ok(pieces)
 }

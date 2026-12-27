@@ -10,7 +10,6 @@ use crate::declaration::{
     ValidateAcquisitionOutputAgainstRequestParams, ValidateTransportFamilyOutputParams,
     ValidateTransportTransferEnvelopeParams, VerifiedPieceAcquisitionOutput,
     VerifiedPieceBatchPayload, arb_malformed_transport_transfer_envelope_for_form,
-    build_transport_transfer_envelope_form_samples,
     malformed_transport_transfer_envelope_regression_fixtures,
 };
 use crate::error::TransportDisposition;
@@ -26,7 +25,8 @@ use super::port_contract_helpers::{
     SeedInvokeInput, check_phase_acceptance, increment_phase_counter, invoke_seeder_or_subject_seed,
 };
 use super::port_contract_synthesis::{
-    build_contract_locator, encode_contract_seed_peers, synthesize_contract_target,
+    build_contract_locator, build_lightweight_translation_samples, encode_contract_seed_peers,
+    synthesize_contract_target,
 };
 
 use proptest::strategy::{Strategy, ValueTree};
@@ -45,8 +45,12 @@ pub(super) fn draw_malformed_for_plan(
     seed: [u8; 32],
     salt: u8,
 ) -> Option<TransportTransferEnvelope> {
+    static REGRESSION_FIXTURES: std::sync::OnceLock<Vec<TransportTransferEnvelope>> =
+        std::sync::OnceLock::new();
     let expected_form = plan.expected_input_form();
-    for fixture in malformed_transport_transfer_envelope_regression_fixtures() {
+    let fixtures =
+        REGRESSION_FIXTURES.get_or_init(malformed_transport_transfer_envelope_regression_fixtures);
+    for fixture in fixtures {
         if fixture.form() == expected_form
             && fixture
                 .validate_receipt(ValidateTransportTransferEnvelopeParams {
@@ -54,7 +58,7 @@ pub(super) fn draw_malformed_for_plan(
                 })
                 .is_err()
         {
-            return Some(fixture);
+            return Some(fixture.clone());
         }
     }
     let strategy = arb_malformed_transport_transfer_envelope_for_form(expected_form);
@@ -186,11 +190,8 @@ pub(super) async fn verify_translation_determinism_and_isolation(
             exec_scope,
             phase,
         )?;
-        let samples = build_transport_transfer_envelope_form_samples(
-            translate_plan.expected_input_form(),
-            ctx.params.sample_params,
-        );
-        for sample in samples.into_iter().take(2) {
+        let samples = build_lightweight_translation_samples(translate_plan, phase)?;
+        for sample in samples {
             let first_out = call_transport(
                 &ctx.deps.call_deps,
                 TransportCallParams {

@@ -298,16 +298,8 @@ fn port_contract_violation_formats_secret_free_diagnostics_and_exposes_intact_er
     );
 } // port_contract_violation_formats_secret_free_diagnostics_and_exposes_intact_error_sources
 
-/// Covers: SW-01@v4, EC-02@v4, BRANCH-PORT-CONTRACT-PRECONDITION-REFUSAL@v3, BRANCH-PORT-CONTRACT-PRODUCER-OR-CONSUMER-FAILURE@v3
-/// Contract: run_transport_port_contract fails closed under PreconditionAndScopeCheck on zero samples_per_form, unwired subject members, vacuous narrowed holder scopes, or holder scopes excluding network operations, and wraps producer or consumer contract failures intact inside ProducerOrConsumerContract.
-/// Arrange: narrowed Rqbit declaration, empty and wired RunTransportPortContractDeps, a vacuous narrowed_holder_scope permitting all declaration forms, a TranslationOnly active holder_scope excluding network transfers, a Permanent OpaqueMemberSourceFault subject port (failing producer dispatch), and an empty fingerprint_digest_key payload (failing consumer fingerprinting).
-/// Act: invoke run_transport_port_contract across all four invalid precondition configurations and both producer and consumer failure configurations.
-/// Assert: precondition probes return whole-equal ZeroSamplesPerFormConfigured, SubjectMemberMissingFromCallDeps, NarrowedHolderScopeDoesNotRestrictDeclaration, and NoNetworkFormAdmittedForPortVerification, and producer/consumer failure probes return whole-equal ProducerOrConsumerContract preserving nested SyntheticTransportMemberError downcasting.
-#[test]
-fn run_transport_port_contract_refuses_invalid_preconditions_and_surfaces_producer_consumer_failures()
- {
-    // Arrange
-    let declaration = build_transport_declaration(TransportDeclarationOverrides {
+fn build_narrowed_precondition_declaration() -> crate::declaration::TransportDeclaration {
+    build_transport_declaration(TransportDeclarationOverrides {
         identifier: Some(TransportIdentifier::Rqbit),
         accepted_object_kinds: Some(BTreeSet::from([TransportObjectKind::DeploymentCiphertext])),
         accepted_commitment_schemes: Some(BTreeSet::from([CommitmentSchemeId::CtMerkle512_4kV1])),
@@ -319,7 +311,33 @@ fn run_transport_port_contract_refuses_invalid_preconditions_and_surfaces_produc
             CandidatePeerPolicy::GlobalUnicastAdmitted,
         ])),
         ..Default::default()
-    });
+    })
+}
+
+fn build_wired_healthy_deps(
+    healthy_port: &SharedTransportPort,
+) -> super::RunTransportPortContractDeps {
+    build_run_transport_port_contract_deps(
+        build_transport_call_deps(
+            BTreeMap::from([(TransportIdentifier::Rqbit, Arc::clone(healthy_port))]),
+            TransportCallDepsOverrides,
+        ),
+        Arc::clone(healthy_port),
+        Arc::clone(healthy_port),
+        Arc::clone(healthy_port),
+        RunTransportPortContractDepsOverrides::default(),
+    )
+}
+
+/// Covers: SW-01@v4, EC-02@v4, BRANCH-PORT-CONTRACT-PRECONDITION-REFUSAL@v3, BRANCH-PORT-CONTRACT-PRODUCER-OR-CONSUMER-FAILURE@v3
+/// Contract: run_transport_port_contract fails closed under PreconditionAndScopeCheck on zero samples_per_form, unwired subject members, vacuous narrowed holder scopes, or holder scopes excluding network operations, and wraps producer contract failures intact inside ProducerOrConsumerContract.
+/// Arrange: narrowed Rqbit declaration, empty and wired RunTransportPortContractDeps, a vacuous narrowed_holder_scope permitting all declaration forms, a TranslationOnly active holder_scope excluding network transfers, and a Permanent OpaqueMemberSourceFault subject port failing producer dispatch.
+/// Act: invoke run_transport_port_contract across all four invalid precondition configurations and the producer failure configuration.
+/// Assert: precondition probes return whole-equal ZeroSamplesPerFormConfigured, SubjectMemberMissingFromCallDeps, NarrowedHolderScopeDoesNotRestrictDeclaration, and NoNetworkFormAdmittedForPortVerification, and the producer failure probe returns whole-equal ProducerOrConsumerContract preserving nested SyntheticTransportMemberError downcasting.
+#[test]
+fn run_transport_port_contract_refuses_invalid_preconditions_and_surfaces_producer_failure() {
+    // Arrange
+    let declaration = build_narrowed_precondition_declaration();
     let healthy_port: SharedTransportPort = Arc::new(build_transport_port_substitute(
         TransportPortSubstituteConstructorParamsOverrides {
             declaration: Some(declaration.clone()),
@@ -333,16 +351,7 @@ fn run_transport_port_contract_refuses_invalid_preconditions_and_surfaces_produc
         Arc::clone(&healthy_port),
         RunTransportPortContractDepsOverrides::default(),
     );
-    let wired_deps = build_run_transport_port_contract_deps(
-        build_transport_call_deps(
-            BTreeMap::from([(TransportIdentifier::Rqbit, Arc::clone(&healthy_port))]),
-            TransportCallDepsOverrides,
-        ),
-        Arc::clone(&healthy_port),
-        Arc::clone(&healthy_port),
-        Arc::clone(&healthy_port),
-        RunTransportPortContractDepsOverrides::default(),
-    );
+    let wired_deps = build_wired_healthy_deps(&healthy_port);
     let payload = build_run_transport_port_contract_payload(
         RunTransportPortContractPayloadOverrides::default(),
     );
@@ -434,11 +443,6 @@ fn run_transport_port_contract_refuses_invalid_preconditions_and_surfaces_produc
         healthy_port,
         RunTransportPortContractDepsOverrides::default(),
     );
-    let empty_fp_key_payload =
-        build_run_transport_port_contract_payload(RunTransportPortContractPayloadOverrides {
-            fingerprint_digest_key: Some(Vec::new()),
-            ..Default::default()
-        });
     let key = payload.execution_context.idempotency_key;
     let expected_translate_plan =
         build_transport_stage_plan_params(TransportStagePlanParamsOverrides {
@@ -469,13 +473,8 @@ fn run_transport_port_contract_refuses_invalid_preconditions_and_surfaces_produc
     ));
     let producer_fail_res = drive_bounded_future(run_transport_port_contract(
         &failing_producer_deps,
-        valid_params.clone(),
-        payload,
-    ));
-    let consumer_fail_res = drive_bounded_future(run_transport_port_contract(
-        &wired_deps,
         valid_params,
-        empty_fp_key_payload,
+        payload,
     ));
 
     // Assert
@@ -544,7 +543,49 @@ fn run_transport_port_contract_refuses_invalid_preconditions_and_surfaces_produc
             },
         ))
     );
+} // run_transport_port_contract_refuses_invalid_preconditions_and_surfaces_producer_failure
 
+/// Covers: SW-01@v4, EC-02@v4, BRANCH-PORT-CONTRACT-PRODUCER-OR-CONSUMER-FAILURE@v3
+/// Contract: run_transport_port_contract wraps consumer contract fingerprinting failures intact inside ProducerOrConsumerContract.
+/// Arrange: narrowed Rqbit declaration, wired healthy RunTransportPortContractDeps, and an empty fingerprint_digest_key payload failing consumer fingerprinting.
+/// Act: invoke run_transport_port_contract with the empty fingerprint_digest_key payload.
+/// Assert: outcome returns whole-equal ProducerOrConsumerContract wrapping FingerprintComputationFailed(SecretWrapper(EmptyDigestKey)).
+#[test]
+fn run_transport_port_contract_surfaces_consumer_fingerprint_failure() {
+    // Arrange
+    let declaration = build_narrowed_precondition_declaration();
+    let healthy_port: SharedTransportPort = Arc::new(build_transport_port_substitute(
+        TransportPortSubstituteConstructorParamsOverrides {
+            declaration: Some(declaration.clone()),
+            ..Default::default()
+        },
+    ));
+    let wired_deps = build_wired_healthy_deps(&healthy_port);
+    let valid_params =
+        build_run_transport_port_contract_params(RunTransportPortContractParamsOverrides {
+            declaration: Some(declaration),
+            sample_params: Some(build_transport_form_sample_params(
+                TransportFormSampleParamsOverrides {
+                    samples_per_form: Some(1),
+                    ..Default::default()
+                },
+            )),
+            ..Default::default()
+        });
+    let empty_fp_key_payload =
+        build_run_transport_port_contract_payload(RunTransportPortContractPayloadOverrides {
+            fingerprint_digest_key: Some(Vec::new()),
+            ..Default::default()
+        });
+
+    // Act
+    let consumer_fail_res = drive_bounded_future(run_transport_port_contract(
+        &wired_deps,
+        valid_params,
+        empty_fp_key_payload,
+    ));
+
+    // Assert
     assert_eq!(
         consumer_fail_res,
         Err(TransportPortContractViolation::ProducerOrConsumerContract(
@@ -556,4 +597,4 @@ fn run_transport_port_contract_refuses_invalid_preconditions_and_surfaces_produc
             })
         ))
     );
-} // run_transport_port_contract_refuses_invalid_preconditions_and_surfaces_producer_consumer_failures
+} // run_transport_port_contract_surfaces_consumer_fingerprint_failure

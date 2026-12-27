@@ -32,7 +32,7 @@ use super::{
     build_transport_resumable_window_progress_constructor_params,
 };
 
-/// Covers: SW-06@v3, BRANCH-PROGRESS-VERIFIED-EXCEEDS-TOTAL, BRANCH-PROGRESS-UNEXPECTED-MISSING-WHEN-COMPLETE, BRANCH-PROGRESS-MISSING-NEXT-INDEX-OR-OUT-OF-RANGE
+/// Covers: SW-06@v4, BRANCH-PROGRESS-VERIFIED-EXCEEDS-TOTAL, BRANCH-PROGRESS-UNEXPECTED-MISSING-WHEN-COMPLETE, BRANCH-PROGRESS-MISSING-NEXT-INDEX-OR-OUT-OF-RANGE
 /// Contract: TransportResumableWindowProgress::try_new refuses verified_piece_count > total_piece_count, Some(next_missing_piece_index) when complete, and None or out-of-range next_missing_piece_index when incomplete.
 /// Arrange: four boundary constructor parameter sets covering verified > total, complete window with Some(cursor), incomplete window with None cursor, and incomplete window with index >= total_piece_count.
 /// Act: invoke TransportResumableWindowProgress::try_new on all four invalid parameter sets.
@@ -120,7 +120,7 @@ fn resumable_window_progress_refuses_verified_exceeding_total_and_invalid_cursor
     );
 } // resumable_window_progress_refuses_verified_exceeding_total_and_invalid_cursors
 
-/// Covers: SW-06@v3, BRANCH-PROGRESS-VALID-AND-INSPECT
+/// Covers: SW-06@v4, BRANCH-PROGRESS-VALID-AND-INSPECT
 /// Contract: TransportResumableWindowProgress::try_new derives remaining_piece_count via checked subtraction for both incomplete and complete windows and exposes exact field values on inspection.
 /// Arrange: an incomplete 8-piece EvmAbi window with 3 verified pieces and cursor PieceIndex(5), plus a complete 0-piece empty-object window with None cursor.
 /// Act: construct both TransportResumableWindowProgress instances and inspect all five const accessors.
@@ -169,7 +169,7 @@ fn resumable_window_progress_constructs_and_inspects_complete_and_incomplete_win
     assert_eq!(complete.next_missing_piece_index(), None);
 } // resumable_window_progress_constructs_and_inspects_complete_and_incomplete_windows
 
-/// Covers: SW-01@v2, SW-06@v3, BRANCH-REFUSAL-DETAIL-DISPOSITION-RULES
+/// Covers: SW-01@v2, SW-06@v4, BRANCH-REFUSAL-DETAIL-DISPOSITION-RULES
 /// Contract: TransportRefusalDetail assigns each closed variant its canonical default_disposition and admits strictly its declared TransportDisposition subset via admits_disposition.
 /// Arrange: all ten closed TransportRefusalDetail variants paired with expected default disposition and full 4-element admission bitmap over TransportDisposition::ALL.
 /// Act: evaluate default_disposition() and admits_disposition(d) across all ten variants and all four TransportDisposition values.
@@ -314,7 +314,7 @@ fn refusal_detail_projects_default_dispositions_and_admitted_dispositions() {
     }
 } // refusal_detail_projects_default_dispositions_and_admitted_dispositions
 
-/// Covers: SW-01@v2, SW-06@v3, BRANCH-REFUSAL-DETAIL-IMPLIED-CONTEXT
+/// Covers: SW-01@v2, SW-06@v4, BRANCH-REFUSAL-DETAIL-IMPLIED-CONTEXT
 /// Contract: TransportRefusalDetail projects implied_operation_kind from ReceiptFormRefusal, HolderScopeRefusal, and ResumableTransferInterrupted and implied_idempotency_key from ReplayedFailure, LiveLeaseConflict, KeyPayloadMismatch, and AlreadyClaimedSingleUseOutput.
 /// Arrange: representative TransportRefusalDetail variants with and without operation kinds and idempotency keys.
 /// Act: evaluate implied_operation_kind() and implied_idempotency_key() on every variant.
@@ -379,7 +379,7 @@ fn refusal_detail_projects_implied_operation_kind_and_idempotency_key() {
         operation_kind: TransportOperationKind::AcquireVerifiedPieces,
         object_scope: build_transport_object_error_scope(),
         locator_kind: SwarmLocatorKind::BitTorrentV1,
-        reason: TransportInterruptionReason::TransferCancelled,
+        reason: TransportInterruptionReason::NoReachableCandidatePeers,
         progress: build_transport_resumable_window_progress(
             TransportResumableWindowProgressConstructorParamsOverrides::default(),
         ),

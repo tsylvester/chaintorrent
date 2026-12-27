@@ -32,7 +32,7 @@ use super::{
     build_transport_resumable_window_progress,
 };
 
-/// Covers: SW-01@v2, SW-06@v3, BRANCH-TRANSPORT-ERROR-REFUSAL-INVARIANT-VIOLATION@v2
+/// Covers: SW-01@v2, SW-06@v4, BRANCH-TRANSPORT-ERROR-REFUSAL-INVARIANT-VIOLATION@v2
 /// Contract: TransportError::try_new fails closed when a RefusalDetail carries identical expected/actual forms, scheme disagreement with object_root, non-network transfer interruption, or identical fingerprints on KeyPayloadMismatch.
 /// Arrange: five invalid TransportErrorConstructorParams instances exercising each triggerable detail-level invariant violation.
 /// Act: invoke TransportError::try_new on each invalid constructor parameter set.
@@ -169,7 +169,7 @@ fn transport_error_try_new_refuses_contradictory_refusal_detail_invariants() {
     );
 } // transport_error_try_new_refuses_contradictory_refusal_detail_invariants
 
-/// Covers: SW-01@v2, SW-06@v3, BRANCH-TRANSPORT-ERROR-DISPOSITION-OR-CONTEXT-CONFLICT
+/// Covers: SW-01@v2, SW-06@v4, BRANCH-TRANSPORT-ERROR-DISPOSITION-OR-CONTEXT-CONFLICT
 /// Contract: TransportError::try_new refuses dispositions disallowed by detail.admits_disposition and refuses explicit outer operation_kind or idempotency_key values contradicting detail.implied_operation_kind or detail.implied_idempotency_key.
 /// Arrange: valid RefusalDetail payloads paired respectively with an incompatible TransportDisposition, a conflicting outer TransportOperationKind, and a conflicting outer StageIdempotencyKey.
 /// Act: invoke TransportError::try_new on all three conflicting parameter sets.
@@ -255,7 +255,7 @@ fn transport_error_try_new_refuses_incompatible_disposition_and_conflicting_oute
     );
 } // transport_error_try_new_refuses_incompatible_disposition_and_conflicting_outer_context
 
-/// Covers: SW-01@v2, SW-06@v3, BRANCH-TRANSPORT-ERROR-MEMBER-SOURCE-VALID, BRANCH-TRANSPORT-ERROR-INSPECT-AND-DOWNCAST-MEMBER, BRANCH-TRANSPORT-ERROR-SOURCE-MEMBER
+/// Covers: SW-01@v2, SW-06@v4, BRANCH-TRANSPORT-ERROR-MEMBER-SOURCE-VALID, BRANCH-TRANSPORT-ERROR-INSPECT-AND-DOWNCAST-MEMBER, BRANCH-TRANSPORT-ERROR-SOURCE-MEMBER
 /// Contract: TransportError::try_new preserves an opaque MemberSource unchanged, exposes outer metadata and TransportErrorCauseView::MemberSource, downcasts to Some(&E) for matching member error types and None for mismatched error types, and returns Some(source) from std::error::Error::source.
 /// Arrange: a SyntheticTransportMemberError wrapped in TransportErrorCause::MemberSource under PreEffectFailure, StageVerifiedObjectForSeeding, and a built StageIdempotencyKey.
 /// Act: construct TransportError via try_new and query disposition, operation_kind, idempotency_key, member_identifier, cause, refusal_detail, member_source, downcast_member_source_ref, and Error::source.
@@ -318,7 +318,7 @@ fn transport_error_member_source_constructs_inspects_and_downcasts_opaque_member
     }
 } // transport_error_member_source_constructs_inspects_and_downcasts_opaque_member_error
 
-/// Covers: SW-01@v2, SW-06@v3, BRANCH-TRANSPORT-ERROR-REFUSAL-DETAIL-VALID, BRANCH-TRANSPORT-ERROR-INSPECT-REFUSAL-DETAIL
+/// Covers: SW-01@v2, SW-06@v4, BRANCH-TRANSPORT-ERROR-REFUSAL-DETAIL-VALID, BRANCH-TRANSPORT-ERROR-INSPECT-REFUSAL-DETAIL
 /// Contract: TransportError::try_new backfills operation_kind and idempotency_key from TransportRefusalDetail when omitted, projects member_identifier from UnselectedIdentifier or outer RefusalDetail context, projects ReplayedFailure over ObservedSettlementOutcome, and returns None on member-source queries.
 /// Arrange: a ResumableTransferInterrupted RefusalDetail with omitted operation_kind, a LiveLeaseConflict RefusalDetail with omitted idempotency_key, a ReplayedFailure RefusalDetail carrying ObservedSettlementOutcome with omitted idempotency_key, and an UnselectedIdentifier RefusalDetail with outer member_identifier None.
 /// Act: construct all four TransportError instances via try_new and inspect their accessors and TransportErrorCauseView::RefusalDetail.
@@ -443,7 +443,7 @@ fn transport_error_refusal_detail_backfills_implied_context_and_inspects_all_acc
     }
 } // transport_error_refusal_detail_backfills_implied_context_and_inspects_all_accessors
 
-/// Covers: SW-01@v2, SW-06@v3, BRANCH-TRANSPORT-ERROR-OUTER-EQUALITY
+/// Covers: SW-01@v2, SW-06@v4, BRANCH-TRANSPORT-ERROR-OUTER-EQUALITY
 /// Contract: PartialEq on TransportError compares disposition, operation_kind, idempotency_key, cause arm, owned member_identifier, and TransportRefusalDetail while omitting opaque OpaqueTransportMemberError payloads.
 /// Arrange: two MemberSource errors differing only in SyntheticTransportMemberError payload, a MemberSource error with a different disposition, RefusalDetail errors with identical and distinct details, and two UnselectedIdentifier RefusalDetail errors differing only in owned outer member_identifier (None versus Some).
 /// Act: compare the TransportError pairs with == and !=.

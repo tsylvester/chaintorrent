@@ -16,7 +16,7 @@ use super::interface::{
 };
 
 impl TransportResumableWindowProgress {
-    /// Validates verified-piece accounting and missing-piece resumption cursor bounds via checked subtraction (`SW-06@v3`).
+    /// Validates verified-piece accounting and missing-piece resumption cursor bounds via checked subtraction (`SW-06@v4`).
     pub const fn try_new(
         params: TransportResumableWindowProgressConstructorParams,
     ) -> TransportResumableWindowProgressTryNewReturn {
@@ -188,7 +188,7 @@ fn validate_refusal_detail_invariants(
 }
 
 impl TransportError {
-    /// Enforces refusal-detail invariants, disposition compatibility, and non-conflicting operation or idempotency-key context (`SW-01@v2`, `SW-06@v3`).
+    /// Enforces refusal-detail invariants, disposition compatibility, and non-conflicting operation or idempotency-key context (`SW-01@v2`, `SW-06@v4`).
     pub fn try_new(params: TransportErrorConstructorParams) -> TransportErrorTryNewReturn {
         match &params.cause {
             TransportErrorCause::MemberSource { .. } => Ok(Self {

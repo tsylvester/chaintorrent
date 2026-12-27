@@ -10,19 +10,19 @@ use crate::declaration::{
 };
 use crate::error::TransportError;
 
-/// Fixed call parameters for [`ITransportPort::invoke`] carrying fold-admitted [`TransportStagePlanParams`] without [`crate::declaration::TransportIdentifier`] (`SW-01`, `SW-06`).
+/// Fixed call parameters for [`ITransportPort::invoke`] carrying fold-admitted [`TransportStagePlanParams`] without [`crate::declaration::TransportIdentifier`] (`SW-01@v2`, `SW-06@v2`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TransportPortParams {
     /// Fold-admitted stage plan parameters projecting expected input and computed output form descriptors with zero runtime payload values.
     pub plan_params: TransportStagePlanParams,
 }
 
-/// Per-call runtime payload for [`ITransportPort::invoke`] pairing [`TransportExecutionContext`] with one per-object [`TransportTransferEnvelope`] (`SW-01`, `SW-06`).
+/// Per-call runtime payload for [`ITransportPort::invoke`] pairing [`TransportExecutionContext`] with one per-object [`TransportTransferEnvelope`] (`SW-01@v2`, `SW-06@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01@v2, SW-06
+/// // Covers: SW-01@v2, SW-06@v2
 /// // Contract: AcquireVerifiedPieces over BorrowedTransportPort refuses corrupted unverified pieces as ValueRefusal (PieceMerkleVerificationRefusal) and reports mid-window peer disconnects as PreEffectFailure (ResumableTransferInterrupted) with exact missing-piece progress and zero unauthenticated partial byte exposure.
 /// // Arrange: a 2-piece (32 KiB) RootScopedCiphertext SwarmObjectTarget, AcquireVerifiedPieces TransportPortParams and TransportPortPayload requesting [PieceIndex(0), PieceIndex(1)], and two BorrowedTransportPort substitutes simulating pre-storage Merkle failure and mid-window peer disconnection after PieceIndex(0).
 /// // Act: invoke both BorrowedTransportPort handles with (params, payload) and poll their TransportPortCallFuture values.
@@ -301,7 +301,7 @@ pub struct TransportPortParams {
 pub struct TransportPortPayload {
     /// Caller-issued execution context carrying [`boundary_wrappers::idempotency_primitives::StageIdempotencyKey`].
     pub execution_context: TransportExecutionContext,
-    /// Direct per-object transfer envelope without a `ResumeByKey` custody wrapper because interrupted non-irreversible work resumes via bounded missing-piece selections (`SW-06`).
+    /// Direct per-object transfer envelope without a `ResumeByKey` custody wrapper because interrupted non-irreversible work resumes via bounded missing-piece selections (`SW-06@v2`).
     pub envelope: TransportTransferEnvelope,
 }
 
@@ -312,12 +312,12 @@ pub type TransportPortReturn = Result<TransportFamilyOutput, TransportError>;
 pub type TransportPortCallFuture<'a> =
     Pin<Box<dyn Future<Output = TransportPortReturn> + Send + 'a>>;
 
-/// Cohesive, strictly `dyn`-compatible swarm object transport port trait exchanging locator products, peer-address products, and streaming-Merkle-verified piece payloads (`SW-01`, `SW-06`).
+/// Cohesive, strictly `dyn`-compatible swarm object transport port trait exchanging locator products, peer-address products, and streaming-Merkle-verified piece payloads (`SW-01@v2`, `SW-06@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01@v2, SW-06
+/// // Covers: SW-01@v2, SW-06@v2
 /// // Contract: dyn ITransportPort dispatches Send futures polymorphically across BorrowedTransportPort, OwnedTransportPort, and SharedTransportPort to translate a verified object root into a SwarmLocatorProduct matching computed_output_form.
 /// // Arrange: a 0-byte RootScopedCiphertext CtMerkle512_4kV1 SwarmObjectTarget, matching outboard and root-leaf slice, fold-admitted TranslateRootToLocator TransportPortParams, TransportPortPayload, and a dyn-compatible ITransportPort implementer.
 /// // Act: invoke the port polymorphically through BorrowedTransportPort, OwnedTransportPort, and SharedTransportPort handles and poll each Send TransportPortCallFuture to completion.

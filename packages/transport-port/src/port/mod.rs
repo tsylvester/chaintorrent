@@ -7,8 +7,6 @@
 //! - `SW-01@v2`
 //! - `SW-06@v2`
 //!
-//! Coupled: `crate::error`, `crate::port_substitute`
-//!
 //! Architectural surface and owned types:
 //! - Port invocation parameter and payload structs (`interface.rs`):
 //!   - `TransportPortParams { pub plan_params: TransportStagePlanParams }` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`):

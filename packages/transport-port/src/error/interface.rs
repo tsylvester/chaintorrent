@@ -53,12 +53,12 @@ pub enum TransportErrorDomain {
 pub type TransportErrorDomainAdmissionReturn =
     Result<TransportErrorDomain, TransportErrorValidationError>;
 
-/// Concrete-independent failure disposition classifying swarm transport and piece-verification failures (`SW-01@v2`, `SW-06@v3`).
+/// Concrete-independent failure disposition classifying swarm transport and piece-verification failures (`SW-01@v2`, `SW-06@v4`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01@v2, SW-06@v3, BRANCH-IDENTIFIER-SPELLING@v2, BRANCH-IDENTIFIER-WIRE-CODE@v2, BRANCH-DISPOSITION-RESUMABLE-PRE-EFFECT-STATE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2
+/// // Covers: SW-01@v2, SW-06@v4, BRANCH-IDENTIFIER-SPELLING@v3, BRANCH-IDENTIFIER-WIRE-CODE@v3, BRANCH-DISPOSITION-RESUMABLE-PRE-EFFECT-STATE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v3, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v3
 /// // Contract: TransportDisposition maps each closed variant to a distinct canonical spelling, nonzero wire code, and pre-effect resumability verdict that round-trips boundary admission.
 /// // Arrange: TransportDisposition::ValueRefusal, PreEffectFailure, SettledPostEffectFailure, and AmbiguousInFlightFailure.
 /// // Act: project name, wire_code, and preserves_resumable_pre_effect_state, and admit back via try_from_name and try_from_wire_code.
@@ -134,16 +134,14 @@ pub enum TransportPieceVerificationFailureReason {
 pub type TransportPieceVerificationFailureReasonAdmissionReturn =
     Result<TransportPieceVerificationFailureReason, TransportErrorValidationError>;
 
-/// Closed reason identifier classifying why a network acquisition or seed-staging call halted cleanly at a verified piece boundary (`SW-06`).
+/// Closed reason identifier classifying why a network acquisition or seed-staging call halted cleanly at a verified piece boundary (`SW-06@v4`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TransportInterruptionReason {
     /// Remote swarm peer disconnected mid-window (`"peer_disconnected"`, wire code `1`).
     PeerDisconnected,
     /// Bounded process-boundary call deadline elapsed (`"call_deadline_elapsed"`, wire code `2`).
     CallDeadlineElapsed,
-    /// Caller or shutdown token cancelled the transfer (`"transfer_cancelled"`, wire code `3`).
-    TransferCancelled,
-    /// Every candidate peer in the bounded peer set became unreachable (`"no_reachable_candidate_peers"`, wire code `4`).
+    /// Every candidate peer in the bounded peer set became unreachable (`"no_reachable_candidate_peers"`, wire code `3`).
     NoReachableCandidatePeers,
 }
 
@@ -225,12 +223,12 @@ pub struct TransportResumableWindowProgressConstructorParams {
 pub type TransportResumableWindowProgressTryNewReturn =
     Result<TransportResumableWindowProgress, TransportErrorValidationError>;
 
-/// Validated resumable piece-window progress accounting at a clean verified piece boundary (`SW-06@v3`).
+/// Validated resumable piece-window progress accounting at a clean verified piece boundary (`SW-06@v4`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-06@v3, BRANCH-PROGRESS-VALID-AND-INSPECT
+/// // Covers: SW-06@v4, BRANCH-PROGRESS-VALID-AND-INSPECT
 /// // Contract: TransportResumableWindowProgress::try_new derives remaining_piece_count via checked subtraction and preserves the next missing PieceIndex cursor.
 /// // Arrange: a 6-piece FieldFrame geometry window with 2 verified pieces and PieceIndex(2) as the next missing piece.
 /// // Act: construct TransportResumableWindowProgress via try_new and inspect its accessors.
@@ -321,7 +319,7 @@ pub enum TransportRefusalDetail {
         /// Closed streaming Merkle verification failure reason.
         reason: TransportPieceVerificationFailureReason,
     },
-    /// Clean network transfer interruption at a verified piece boundary with zero partial byte exposure (`SW-06`).
+    /// Clean network transfer interruption at a verified piece boundary with zero partial byte exposure (`SW-06@v4`).
     ResumableTransferInterrupted {
         /// Interrupted network operation (`AcquireVerifiedPieces` or `StageVerifiedObjectForSeeding`).
         operation_kind: TransportOperationKind,
@@ -432,12 +430,12 @@ pub struct TransportErrorConstructorParams {
 /// Two-arm outcome returned by [`TransportError::try_new`].
 pub type TransportErrorTryNewReturn = Result<TransportError, TransportErrorValidationError>;
 
-/// Uniquely owned, move-only, thread-safe family error for `transport-port` and all its adapters (`SW-01@v2`, `SW-06@v3`).
+/// Uniquely owned, move-only, thread-safe family error for `transport-port` and all its adapters (`SW-01@v2`, `SW-06@v4`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01@v2, SW-06@v3, BRANCH-TRANSPORT-ERROR-REFUSAL-DETAIL-VALID, BRANCH-TRANSPORT-ERROR-INSPECT-REFUSAL-DETAIL, BRANCH-TRANSPORT-ERROR-OUTER-EQUALITY
+/// // Covers: SW-01@v2, SW-06@v4, BRANCH-TRANSPORT-ERROR-REFUSAL-DETAIL-VALID, BRANCH-TRANSPORT-ERROR-INSPECT-REFUSAL-DETAIL, BRANCH-TRANSPORT-ERROR-OUTER-EQUALITY
 /// // Contract: TransportError::try_new validates PieceMerkleVerificationRefusal against the target MerkleRoot scheme, exposes refusal_detail, and compares outer fields by value.
 /// // Arrange: a RootScopedCiphertext CtMerkle512_4kV1 MerkleRoot and two matching PieceMerkleVerificationRefusal constructor payloads.
 /// // Act: construct both TransportError values via try_new and inspect disposition, member_identifier, refusal_detail, and outer equality.

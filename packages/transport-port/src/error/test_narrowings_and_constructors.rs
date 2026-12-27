@@ -45,7 +45,7 @@ use super::{
     build_transport_unselected_identifier_error_params,
 };
 
-/// Covers: SW-01@v2, SW-06@v3, BRANCH-TRANSPORT-ERROR-INFALLIBLE-MEMBER-SOURCE
+/// Covers: SW-01@v2, SW-06@v4, BRANCH-TRANSPORT-ERROR-INFALLIBLE-MEMBER-SOURCE
 /// Contract: TransportError::from_member_source wraps a uniquely owned OpaqueTransportMemberError infallibly under the exact outer metadata and preserves reference downcasting via downcast_member_source_ref and std::error::Error::source.
 /// Arrange: a SyntheticTransportMemberError wrapped via build_transport_member_source_error_params under AmbiguousInFlightFailure, StageVerifiedObjectForSeeding, and a built StageIdempotencyKey.
 /// Act: construct TransportError via TransportError::from_member_source and downcast its opaque member source.
@@ -90,7 +90,7 @@ fn transport_error_from_member_source_constructs_infallibly_and_preserves_opaque
     assert_eq!(std_source, Some(&expected_member));
 } // transport_error_from_member_source_constructs_infallibly_and_preserves_opaque_downcast
 
-/// Covers: SW-01@v2, SW-06@v3, BRANCH-TRANSPORT-ERROR-INFALLIBLE-REFUSAL-CONSTRUCTORS@v2
+/// Covers: SW-01@v2, SW-06@v4, BRANCH-TRANSPORT-ERROR-INFALLIBLE-REFUSAL-CONSTRUCTORS@v2
 /// Contract: all thirteen infallible family-refusal TransportError constructors produce TransportError values identical to TransportError::try_new over the same narrowed disposition, metadata, and TransportRefusalDetail without runtime checks or field backfilling.
 /// Arrange: built typed *Params records for unselected_identifier, input_envelope_form_refusal, output_envelope_form_refusal, input_slot_capability_refusal, slot_relation_refusal, holder_scope_refusal, declaration_validation_refusal, piece_merkle_verification_refusal (both CtMerkle512_4kV1 and Blake3Bao1k roots), resumable_transfer_interrupted, live_lease_conflict, key_payload_mismatch, already_claimed_single_use_output, and replayed_failure.
 /// Act: invoke each infallible TransportError refusal constructor on its typed *Params struct.

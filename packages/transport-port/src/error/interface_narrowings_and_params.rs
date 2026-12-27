@@ -72,7 +72,7 @@ pub enum TransportReplayedFailureDisposition {
 pub type TransportReplayedFailureDispositionAdmissionReturn =
     Result<TransportReplayedFailureDisposition, TransportErrorValidationError>;
 
-/// Closed network-peer-using subset of [`TransportOperationKind`] eligible for [`super::TransportRefusalDetail::ResumableTransferInterrupted`] (`SW-06@v3`).
+/// Closed network-peer-using subset of [`TransportOperationKind`] eligible for [`super::TransportRefusalDetail::ResumableTransferInterrupted`] (`SW-06@v4`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TransportNetworkOperationKind {
     /// Network swarm piece-acquisition operation (`"acquire_verified_pieces"`, wire code `1`).
@@ -85,7 +85,7 @@ pub enum TransportNetworkOperationKind {
 pub type TransportNetworkOperationKindAdmissionReturn =
     Result<TransportNetworkOperationKind, TransportErrorValidationError>;
 
-/// Closed partition returned by [`TransportNetworkOperationKind::narrow`] (`SW-06@v3`).
+/// Closed partition returned by [`TransportNetworkOperationKind::narrow`] (`SW-06@v4`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TransportOperationKindNarrowing {
     /// Pure in-process root-to-locator translation carrying zero network peer transfer.
@@ -190,7 +190,7 @@ pub enum InputFingerprintComparison {
 pub type DistinctInputFingerprintsTryNewReturn =
     Result<DistinctInputFingerprints, TransportErrorValidationError>;
 
-/// Closed initial `0`-verified-piece window geometry consumed by [`TransportResumableWindowProgress::from_initial_geometry`] (`SW-06@v3`).
+/// Closed initial `0`-verified-piece window geometry consumed by [`TransportResumableWindowProgress::from_initial_geometry`] (`SW-06@v4`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum InitialWindowGeometry {
     /// `0`-byte swarm object carrying zero pieces and `None` resumption cursor.
@@ -204,7 +204,7 @@ pub enum InitialWindowGeometry {
     },
 }
 
-/// Parameters consumed by [`TransportResumableWindowProgress::from_initial_geometry`] (`SW-06@v3`).
+/// Parameters consumed by [`TransportResumableWindowProgress::from_initial_geometry`] (`SW-06@v4`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct InitialWindowProgressParams {
     /// Piece geometry form descriptor governing piece indexing.
@@ -213,7 +213,7 @@ pub struct InitialWindowProgressParams {
     pub window: InitialWindowGeometry,
 }
 
-/// Closed witness bounding verified piece counts inside [`TransportWindowProgressState::MissingPiecesRemain`] (`SW-06@v3`).
+/// Closed witness bounding verified piece counts inside [`TransportWindowProgressState::MissingPiecesRemain`] (`SW-06@v4`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum VerifiedWindowPieceCount {
     /// Bounded verified piece count (`0..=u64::from(u32::MAX)`).
@@ -222,7 +222,7 @@ pub enum VerifiedWindowPieceCount {
     ThroughPiece(PieceIndex),
 }
 
-/// Closed completed or incomplete resumable window progress state consumed by [`TransportResumableWindowProgress::from_window_state`] (`SW-06@v3`).
+/// Closed completed or incomplete resumable window progress state consumed by [`TransportResumableWindowProgress::from_window_state`] (`SW-06@v4`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TransportWindowProgressState {
     /// Every piece in the window has been verified (`0`-piece empty object or completed non-empty window).
@@ -241,7 +241,7 @@ pub enum TransportWindowProgressState {
     },
 }
 
-/// Parameters consumed by [`TransportResumableWindowProgress::from_window_state`] (`SW-06@v3`).
+/// Parameters consumed by [`TransportResumableWindowProgress::from_window_state`] (`SW-06@v4`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TransportWindowProgressParams {
     /// Piece geometry form descriptor governing piece indexing.
@@ -250,7 +250,7 @@ pub struct TransportWindowProgressParams {
     pub state: TransportWindowProgressState,
 }
 
-/// Typed parameters for [`super::TransportError::from_member_source`] (`SW-01@v2`, `SW-06@v3`).
+/// Typed parameters for [`super::TransportError::from_member_source`] (`SW-01@v2`, `SW-06@v4`).
 #[derive(Debug)]
 pub struct TransportMemberSourceErrorParams {
     /// Concrete-independent failure disposition.
@@ -383,7 +383,7 @@ pub struct TransportPieceMerkleVerificationRefusalParams {
     pub reason: TransportPieceVerificationFailureReason,
 }
 
-/// Typed parameters for [`super::TransportError::resumable_transfer_interrupted`] (`SW-06@v3`).
+/// Typed parameters for [`super::TransportError::resumable_transfer_interrupted`] (`SW-06@v4`).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct TransportResumableTransferInterruptedParams {
     /// Optional selected member identifier.

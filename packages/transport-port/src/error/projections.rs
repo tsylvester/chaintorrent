@@ -166,7 +166,7 @@ impl TransportDisposition {
         }
     }
 
-    /// Returns `true` when no irreversible effect entered custody and zero unauthenticated partial bytes entered storage (`SW-01`, `SW-06`).
+    /// Returns `true` when no irreversible effect entered custody and zero unauthenticated partial bytes entered storage (`SW-01@v2`, `SW-06@v4`).
     #[must_use]
     pub const fn preserves_resumable_pre_effect_state(self) -> bool {
         match self {
@@ -252,11 +252,10 @@ impl_closed_error_identifier_admissions!(
 );
 
 impl TransportInterruptionReason {
-    /// Complete ordered array of all four closed [`TransportInterruptionReason`] variants.
-    pub const ALL: [Self; 4] = [
+    /// Complete ordered array of all three closed [`TransportInterruptionReason`] variants.
+    pub const ALL: [Self; 3] = [
         Self::PeerDisconnected,
         Self::CallDeadlineElapsed,
-        Self::TransferCancelled,
         Self::NoReachableCandidatePeers,
     ];
 
@@ -266,19 +265,17 @@ impl TransportInterruptionReason {
         match self {
             Self::PeerDisconnected => "peer_disconnected",
             Self::CallDeadlineElapsed => "call_deadline_elapsed",
-            Self::TransferCancelled => "transfer_cancelled",
             Self::NoReachableCandidatePeers => "no_reachable_candidate_peers",
         }
     }
 
-    /// Distinct nonzero `u8` wire code (`1_u8..=4_u8`).
+    /// Distinct nonzero `u8` wire code (`1_u8..=3_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
             Self::PeerDisconnected => 1_u8,
             Self::CallDeadlineElapsed => 2_u8,
-            Self::TransferCancelled => 3_u8,
-            Self::NoReachableCandidatePeers => 4_u8,
+            Self::NoReachableCandidatePeers => 3_u8,
         }
     }
 }

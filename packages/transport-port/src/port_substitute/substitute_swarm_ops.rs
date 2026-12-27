@@ -2,11 +2,13 @@
 
 use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
 use protocol_products::merkle_commitment::{
-    LeafGeometryParams, MAX_VERIFIED_SLICE_BYTES, MerkleVerifiedSliceProduct,
+    DecodeMerkleVerifiedSliceParams, LeafGeometryParams, MAX_VERIFIED_SLICE_BYTES, MerkleRoot,
+    MerkleVerifiedSliceForm, MerkleVerifiedSliceProduct,
     MerkleVerifiedSliceProductConstructorParams, MerkleVerifiedSliceView, SliceGeometryParams,
 };
 use protocol_products::piece_geometry::{PieceIndex, ResolvePieceSpanParams};
 use protocol_products::swarm_locators::SwarmLocatorProduct;
+use subtle::ConstantTimeEq;
 
 use crate::declaration::{
     ObjectSeedingTransferEnvelope, SwarmObjectTarget, TransportCapabilityField,
@@ -23,7 +25,10 @@ use crate::error::{
 };
 use crate::port::TransportPortParams;
 
-use super::interface::{InternalBoxedPortReturn, InternalVerifiedPiecesReturn};
+use super::interface::{
+    InternalBoxedPortReturn, InternalVerifiedPiecesReturn, InternalVerifiedSliceReturn,
+    InternalVerifiedSlicesReturn,
+};
 use super::simulated_swarm::TransportSimulatedSwarm;
 use super::substitute_faults::{build_interrupted_window_progress, project_object_error_scope};
 
@@ -338,6 +343,123 @@ pub(super) fn synthesize_streaming_pieces_beyond_outboard_ceiling(
                 verified_slices,
             },
         )?);
+    }
+    Ok(pieces)
+}
+
+pub(super) fn verify_and_adapt_single_slice(
+    stored_slice: &MerkleVerifiedSliceProduct,
+    target_slice_form: MerkleVerifiedSliceForm,
+    expected_root: MerkleRoot,
+    expected_total_bytes: u64,
+) -> InternalVerifiedSliceReturn {
+    let decoded = stored_slice
+        .decode_receipt(DecodeMerkleVerifiedSliceParams {
+            accepted_form: stored_slice.form(),
+        })
+        .map_err(TransportDeclarationError::MerkleCommitment)?;
+    let roots_match = decoded.view.root.scheme_id() == expected_root.scheme_id()
+        && bool::from(decoded.view.root.as_bytes().ct_eq(expected_root.as_bytes()));
+    if !roots_match || decoded.view.total_byte_length != expected_total_bytes {
+        return Err(
+            TransportDeclarationError::VerifiedSliceRootOrExtentDisagreement {
+                expected_total_bytes,
+                actual_total_bytes: decoded.view.total_byte_length,
+            },
+        );
+    }
+    if stored_slice.form() == target_slice_form {
+        Ok(stored_slice.clone())
+    } else {
+        MerkleVerifiedSliceProduct::try_new(MerkleVerifiedSliceProductConstructorParams {
+            form: target_slice_form,
+            view: decoded.view,
+        })
+        .map_err(TransportDeclarationError::MerkleCommitment)
+    }
+}
+
+pub(super) fn verify_stored_slices_against_target(
+    stored_slices: &[MerkleVerifiedSliceProduct],
+    expected_root: MerkleRoot,
+    expected_total_bytes: u64,
+) -> Result<(), TransportDeclarationError> {
+    for slice in stored_slices {
+        let decoded = slice
+            .decode_receipt(DecodeMerkleVerifiedSliceParams {
+                accepted_form: slice.form(),
+            })
+            .map_err(TransportDeclarationError::MerkleCommitment)?;
+        let roots_match = decoded.view.root.scheme_id() == expected_root.scheme_id()
+            && bool::from(decoded.view.root.as_bytes().ct_eq(expected_root.as_bytes()));
+        if !roots_match || decoded.view.total_byte_length != expected_total_bytes {
+            return Err(
+                TransportDeclarationError::VerifiedSliceRootOrExtentDisagreement {
+                    expected_total_bytes,
+                    actual_total_bytes: decoded.view.total_byte_length,
+                },
+            );
+        }
+    }
+    Ok(())
+}
+
+fn adapt_owned_slices(
+    stored_slices: Vec<MerkleVerifiedSliceProduct>,
+    target_slice_form: MerkleVerifiedSliceForm,
+    expected_root: MerkleRoot,
+    expected_total_bytes: u64,
+) -> InternalVerifiedSlicesReturn {
+    if stored_slices
+        .iter()
+        .all(|slice| slice.form() == target_slice_form)
+    {
+        return Ok(stored_slices);
+    }
+    let mut adapted = Vec::with_capacity(stored_slices.len());
+    for slice in stored_slices {
+        if slice.form() == target_slice_form {
+            adapted.push(slice);
+        } else {
+            adapted.push(verify_and_adapt_single_slice(
+                &slice,
+                target_slice_form,
+                expected_root,
+                expected_total_bytes,
+            )?);
+        }
+    }
+    Ok(adapted)
+}
+
+pub(super) fn build_verified_pieces_from_stored(
+    target: &SwarmObjectTarget,
+    target_slice_form: MerkleVerifiedSliceForm,
+    expected_root: MerkleRoot,
+    expected_total_bytes: u64,
+    stored_pieces: Vec<VerifiedTransportPiece>,
+) -> InternalVerifiedPiecesReturn {
+    let mut pieces = Vec::with_capacity(stored_pieces.len());
+    for stored_piece in stored_pieces {
+        if stored_piece.target_form() == target.form() {
+            pieces.push(stored_piece);
+        } else {
+            let piece_index = stored_piece.piece_index();
+            let verified_slices = adapt_owned_slices(
+                stored_piece.verified_slices().to_vec(),
+                target_slice_form,
+                expected_root,
+                expected_total_bytes,
+            )?;
+            pieces.push(VerifiedTransportPiece::try_new(
+                VerifiedTransportPieceConstructorParams {
+                    expected_target_form: target.form(),
+                    target: target.clone(),
+                    piece_index,
+                    verified_slices,
+                },
+            )?);
+        }
     }
     Ok(pieces)
 }

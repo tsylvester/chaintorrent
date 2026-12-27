@@ -104,7 +104,7 @@ impl ITransportPort for EchoOperationPort {
     }
 }
 
-/// Covers: SW-01@v2, SW-06
+/// Covers: SW-01@v2, SW-06@v2
 /// Contract: build_transport_port_params(Default::default()) and build_transport_port_payload(Default::default()) produce AcquireVerifiedPieces fixtures whose expected_input_form equals envelope.form() and passes receipt validation.
 /// Arrange: default TransportPortParamsOverrides and default TransportPortPayloadOverrides.
 /// Act: invoke build_transport_port_params and build_transport_port_payload and validate the built envelope against params.plan_params.expected_input_form().
@@ -133,7 +133,7 @@ fn default_port_builders_align_expected_input_form_with_acquisition_envelope() {
     assert!(receipt_result.is_ok());
 } // default_port_builders_align_expected_input_form_with_acquisition_envelope
 
-/// Covers: SW-01@v2, SW-06
+/// Covers: SW-01@v2, SW-06@v2
 /// Contract: build_transport_port_params and build_transport_port_payload honor explicit plan_params, execution_context, and envelope overrides while preserving deterministic Ord ordering across TransportPortParams values.
 /// Arrange: TranslateRootToLocator and StageVerifiedObjectForSeeding stage plan parameters, a distinct StageIdempotencyKey execution context, and matching translation and seeding envelopes.
 /// Act: construct TransportPortParams and TransportPortPayload with explicit overrides and insert all three operation TransportPortParams into a BTreeSet.
@@ -226,7 +226,7 @@ fn port_builders_apply_explicit_overrides_and_preserve_total_order_on_params() {
     );
 } // port_builders_apply_explicit_overrides_and_preserve_total_order_on_params
 
-/// Covers: SW-01@v2, SW-06
+/// Covers: SW-01@v2, SW-06@v2
 /// Contract: BorrowedTransportPort, OwnedTransportPort, and SharedTransportPort satisfy Send + Sync, support concurrent shared-reference invocations without &mut exclusivity, and return Send TransportPortCallFuture values resolving to identical verified outputs.
 /// Arrange: EchoOperationPort wired behind BorrowedTransportPort, OwnedTransportPort, and SharedTransportPort, plus default AcquireVerifiedPieces TransportPortParams and TransportPortPayload.
 /// Act: create two concurrent TransportPortCallFuture values simultaneously on BorrowedTransportPort and invoke OwnedTransportPort and SharedTransportPort, polling all four Send futures to completion.
@@ -269,11 +269,11 @@ fn polymorphic_handle_aliases_dispatch_send_futures_across_borrowed_owned_and_sh
     assert_eq!(shared_outcome, Some(Ok(expected)));
 } // polymorphic_handle_aliases_dispatch_send_futures_across_borrowed_owned_and_shared_ports
 
-/// Covers: SW-06
-/// Contract: TransportPortCallFuture<'a> ties its lifetime to &'a self across pending .await suspension points without requiring 'static on the port receiver and cancels cleanly when dropped mid-flight without committing partial state.
+/// Covers: SW-06@v2
+/// Contract: TransportPortCallFuture<'a> ties its lifetime to &'a self across pending .await suspension points without requiring 'static on the port receiver, performs zero pre-poll mutation when dropped before polling, and cancels cleanly when dropped mid-flight without committing partial state.
 /// Arrange: a stack-borrowing CancelSafeBorrowingPort yielding Poll::Pending once before committing, paired with default AcquireVerifiedPieces TransportPortParams and TransportPortPayload.
-/// Act: poll one invoke future once to Poll::Pending and drop it to simulate transfer cancellation, then invoke and drive a second future to completion.
-/// Assert: the first poll returns Poll::Pending, dropping the pending future leaves committed_count at 0, and driving the second future past .await increments committed_count to 1 and returns the verified output.
+/// Act: drop one unpolled invoke future, poll a second invoke future once to Poll::Pending and drop it, then invoke and drive a third future to completion.
+/// Assert: dropping the unpolled future leaves committed_count at 0, the second future returns Poll::Pending and leaves committed_count at 0 on drop, and driving the third future past .await increments committed_count to 1 and returns the verified output.
 #[test]
 fn call_future_borrows_receiver_across_pending_await_and_cancels_cleanly_on_drop() {
     struct YieldOnce {
@@ -327,6 +327,9 @@ fn call_future_borrows_receiver_across_pending_await_and_cancels_cleanly_on_drop
     let mut cx = Context::from_waker(Waker::noop());
 
     // Act
+    let unpolled_future = port.invoke(params, payload.clone());
+    drop(unpolled_future);
+    let count_after_pre_poll_drop = committed_count.load(Ordering::SeqCst);
     let mut cancelled_future = port.invoke(params, payload.clone());
     let first_poll_was_pending = cancelled_future.as_mut().poll(&mut cx).is_pending();
     drop(cancelled_future);
@@ -335,6 +338,7 @@ fn call_future_borrows_receiver_across_pending_await_and_cancels_cleanly_on_drop
     let count_after_completion = committed_count.load(Ordering::SeqCst);
 
     // Assert
+    assert_eq!(count_after_pre_poll_drop, 0);
     assert!(first_poll_was_pending);
     assert_eq!(count_after_cancel, 0);
     assert_eq!(completed_outcome, Some(Ok(expected_output)));

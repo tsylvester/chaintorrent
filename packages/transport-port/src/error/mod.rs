@@ -7,8 +7,6 @@
 //! - `SW-01@v2`
 //! - `SW-06@v4`
 //!
-//! Coupled: `crate::port`, `crate::port_substitute`
-//!
 //! Architectural surface and owned types:
 //! - Closed identifiers and narrowed closed-set subsets (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), each exposing `ALL` in declared and strictly ascending `Ord` and `wire_code` order, total lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str) -> <Identifier>AdmissionReturn` (delegated by `TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8` (reserving `0_u8` outside `ALL` so zero-initialized memory never aliases a valid closed variant), and boundary wire-code admission `try_from_wire_code(wire_code: u8) -> <Identifier>AdmissionReturn` (delegated by `TryFrom<u8>`):
 //!   - `TransportErrorDomain` (`Domain`, `Disposition`, `ReceiptBoundary`, `PieceVerificationFailureReason`, `InterruptionReason`, `UnselectedIdentifierDisposition`, `LiveLeaseDisposition`, `AlreadyClaimedDisposition`, `ReplayedFailureDisposition`, `NetworkOperationKind`; spellings `"domain"`, `"disposition"`, `"receipt_boundary"`, `"piece_verification_failure_reason"`, `"interruption_reason"`, `"unselected_identifier_disposition"`, `"live_lease_disposition"`, `"already_claimed_disposition"`, `"replayed_failure_disposition"`, `"network_operation_kind"`, wire codes `1_u8..=10_u8`) typing unknown-spelling and unknown-wire-code boundary refusals in `TransportErrorValidationError` without holding closed-set domain names as raw text.

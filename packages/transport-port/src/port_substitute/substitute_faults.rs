@@ -117,22 +117,26 @@ pub(super) fn translate_envelope_to_output(
     idempotency_key: StageIdempotencyKey,
     full_envelope: &TransportTransferEnvelope,
     translation_envelope: &RootToLocatorTranslationEnvelope,
-) -> InternalBoxedPortReturn {
+    cached_btih: Option<[u8; BTIH_V1_BYTE_LENGTH]>,
+) -> (InternalBoxedPortReturn, Option<[u8; BTIH_V1_BYTE_LENGTH]>) {
     let computed_output_form = plan_params.computed_output_form();
     let TransportVerifiedOutputForm::LocatorTranslation(translation_form) = computed_output_form
     else {
-        return Err(Box::new(TransportError::declaration_validation_refusal(
-            TransportDeclarationValidationRefusalParams {
-                member_identifier: Some(member),
-                operation_kind: Some(plan_params.operation_kind()),
-                idempotency_key: Some(idempotency_key),
-                boundary: TransportReceiptBoundary::EmittedOutput,
-                error: TransportDeclarationError::VerifiedOutputFormMismatch {
-                    expected_form: computed_output_form,
-                    actual_form: computed_output_form,
+        return (
+            Err(Box::new(TransportError::declaration_validation_refusal(
+                TransportDeclarationValidationRefusalParams {
+                    member_identifier: Some(member),
+                    operation_kind: Some(plan_params.operation_kind()),
+                    idempotency_key: Some(idempotency_key),
+                    boundary: TransportReceiptBoundary::EmittedOutput,
+                    error: TransportDeclarationError::VerifiedOutputFormMismatch {
+                        expected_form: computed_output_form,
+                        actual_form: computed_output_form,
+                    },
                 },
-            },
-        )));
+            ))),
+            None,
+        );
     };
 
     let target = translation_envelope.target();
@@ -156,29 +160,41 @@ pub(super) fn translate_envelope_to_output(
         },
     };
 
+    let mut computed_btih: Option<[u8; BTIH_V1_BYTE_LENGTH]> = None;
     let addressing = match translation_form.locator_kind {
         SwarmLocatorKind::BitTorrentV1 => {
-            let fingerprint = full_envelope
-                .compute_envelope_fingerprint(TransportFingerprintParams {
-                    digest_key: TRANSPORT_DECLARATION_FINGERPRINT_CUSTOMIZATION,
-                    secret_context: None,
-                })
-                .map_err(|error| {
-                    Box::new(TransportError::declaration_validation_refusal(
-                        TransportDeclarationValidationRefusalParams {
-                            member_identifier: Some(member),
-                            operation_kind: Some(plan_params.operation_kind()),
-                            idempotency_key: Some(idempotency_key),
-                            boundary: TransportReceiptBoundary::EmittedOutput,
-                            error,
-                        },
-                    ))
-                })?;
-            let mut btih = [0_u8; BTIH_V1_BYTE_LENGTH];
-            btih.copy_from_slice(&fingerprint.as_bytes()[..BTIH_V1_BYTE_LENGTH]);
-            if btih == [0_u8; BTIH_V1_BYTE_LENGTH] {
-                btih[0] = 1_u8;
-            }
+            let btih = if let Some(btih) = cached_btih {
+                btih
+            } else {
+                let fingerprint =
+                    match full_envelope.compute_envelope_fingerprint(TransportFingerprintParams {
+                        digest_key: TRANSPORT_DECLARATION_FINGERPRINT_CUSTOMIZATION,
+                        secret_context: None,
+                    }) {
+                        Ok(fp) => fp,
+                        Err(error) => {
+                            return (
+                                Err(Box::new(TransportError::declaration_validation_refusal(
+                                    TransportDeclarationValidationRefusalParams {
+                                        member_identifier: Some(member),
+                                        operation_kind: Some(plan_params.operation_kind()),
+                                        idempotency_key: Some(idempotency_key),
+                                        boundary: TransportReceiptBoundary::EmittedOutput,
+                                        error,
+                                    },
+                                ))),
+                                None,
+                            );
+                        }
+                    };
+                let mut derived = [0_u8; BTIH_V1_BYTE_LENGTH];
+                derived.copy_from_slice(&fingerprint.as_bytes()[..BTIH_V1_BYTE_LENGTH]);
+                if derived == [0_u8; BTIH_V1_BYTE_LENGTH] {
+                    derived[0] = 1_u8;
+                }
+                computed_btih = Some(derived);
+                derived
+            };
             let magnet_uri = format!("{MAGNET_BTIH_PREFIX}{}", format_lowercase_hex(&btih));
             SwarmLocatorPayloadView::BitTorrentV1(BitTorrentV1LocatorView { btih, magnet_uri })
         }
@@ -189,46 +205,60 @@ pub(super) fn translate_envelope_to_output(
         }
     };
 
-    let locator = SwarmLocatorProduct::try_new(SwarmLocatorProductConstructorParams {
+    let locator = match SwarmLocatorProduct::try_new(SwarmLocatorProductConstructorParams {
         form: translation_form.swarm_locator_form(),
         view: SwarmLocatorView {
             target: locator_target,
             addressing,
         },
-    })
-    .map_err(|err| {
-        Box::new(TransportError::declaration_validation_refusal(
-            TransportDeclarationValidationRefusalParams {
-                member_identifier: Some(member),
-                operation_kind: Some(plan_params.operation_kind()),
-                idempotency_key: Some(idempotency_key),
-                boundary: TransportReceiptBoundary::EmittedOutput,
-                error: TransportDeclarationError::SwarmLocators(err),
-            },
-        ))
-    })?;
+    }) {
+        Ok(loc) => loc,
+        Err(err) => {
+            return (
+                Err(Box::new(TransportError::declaration_validation_refusal(
+                    TransportDeclarationValidationRefusalParams {
+                        member_identifier: Some(member),
+                        operation_kind: Some(plan_params.operation_kind()),
+                        idempotency_key: Some(idempotency_key),
+                        boundary: TransportReceiptBoundary::EmittedOutput,
+                        error: TransportDeclarationError::SwarmLocators(err),
+                    },
+                ))),
+                computed_btih,
+            );
+        }
+    };
 
-    let translation_product =
-        TransportLocatorTranslationProduct::try_new(TransportLocatorTranslationConstructorParams {
+    let translation_product = match TransportLocatorTranslationProduct::try_new(
+        TransportLocatorTranslationConstructorParams {
             form: translation_form,
             target: target.clone(),
             locator,
-        })
-        .map_err(|error| {
-            Box::new(TransportError::declaration_validation_refusal(
-                TransportDeclarationValidationRefusalParams {
-                    member_identifier: Some(member),
-                    operation_kind: Some(plan_params.operation_kind()),
-                    idempotency_key: Some(idempotency_key),
-                    boundary: TransportReceiptBoundary::EmittedOutput,
-                    error,
-                },
-            ))
-        })?;
+        },
+    ) {
+        Ok(prod) => prod,
+        Err(error) => {
+            return (
+                Err(Box::new(TransportError::declaration_validation_refusal(
+                    TransportDeclarationValidationRefusalParams {
+                        member_identifier: Some(member),
+                        operation_kind: Some(plan_params.operation_kind()),
+                        idempotency_key: Some(idempotency_key),
+                        boundary: TransportReceiptBoundary::EmittedOutput,
+                        error,
+                    },
+                ))),
+                computed_btih,
+            );
+        }
+    };
 
-    Ok(TransportFamilyOutput::LocatorTranslated(
-        translation_product,
-    ))
+    (
+        Ok(TransportFamilyOutput::LocatorTranslated(
+            translation_product,
+        )),
+        computed_btih,
+    )
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]

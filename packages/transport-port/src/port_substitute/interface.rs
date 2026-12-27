@@ -478,10 +478,6 @@ pub(super) type InternalSeedStagingOutputReturn =
     Result<crate::declaration::VerifiedSeedStagingOutput, TransportPortContractViolation>;
 pub(super) type InternalAcquisitionOutputReturn =
     Result<crate::declaration::VerifiedPieceAcquisitionOutput, TransportPortContractViolation>;
-pub(super) struct StoredPieceSlices {
-    pub(super) piece_index: PieceIndex,
-    pub(super) stored_slices: Vec<protocol_products::merkle_commitment::MerkleVerifiedSliceProduct>,
-}
 
 pub(super) type ReassembledPieceByteBuffer = Vec<u8>;
 pub(super) type InternalPieceBytesReturn =

@@ -103,7 +103,7 @@ fn distinct_output_envelope_forms_compare_and_try_new_partition_identical_and_di
     assert_eq!(admitted.actual_form(), distinct_params.actual_form);
 } // distinct_output_envelope_forms_compare_and_try_new_partition_identical_and_distinct_forms
 
-/// Covers: SW-01@v2, SW-06@v3, BRANCH-NARROW-DISTINCT-INPUT-FINGERPRINTS
+/// Covers: SW-01@v2, SW-06@v4, BRANCH-NARROW-DISTINCT-INPUT-FINGERPRINTS
 /// Contract: DistinctInputFingerprints::compare and try_new return Identical / Err(IdenticalKeyPayloadFingerprints) on equal fingerprints and Distinct / Ok(DistinctInputFingerprints) exposing expected_fingerprint and actual_fingerprint on unequal fingerprints.
 /// Arrange: default distinct CompareInputFingerprintsParams and an identical CompareInputFingerprintsParams carrying expected_fingerprint on both sides.
 /// Act: evaluate DistinctInputFingerprints::compare and DistinctInputFingerprints::try_new on both parameter records and read expected_fingerprint and actual_fingerprint.
@@ -149,7 +149,7 @@ fn distinct_input_fingerprints_compare_and_try_new_partition_identical_and_disti
     );
 } // distinct_input_fingerprints_compare_and_try_new_partition_identical_and_distinct_fingerprints
 
-/// Covers: SW-06@v3, BRANCH-PROGRESS-FROM-INITIAL-GEOMETRY
+/// Covers: SW-06@v4, BRANCH-PROGRESS-FROM-INITIAL-GEOMETRY
 /// Contract: TransportResumableWindowProgress::from_initial_geometry constructs 0-verified-piece progress for EmptyObject, regular NonEmpty windows, and u64::MAX-saturating NonEmpty windows matching TransportResumableWindowProgress::try_new.
 /// Arrange: EmptyObject InitialWindowProgressParams, a NonEmpty InitialWindowProgressParams starting at PieceIndex(3) with 4 additional pieces, and a saturating NonEmpty window at MAX_PIECE_INDEX with u64::MAX additional pieces.
 /// Act: construct TransportResumableWindowProgress via from_initial_geometry for all three initial windows.
@@ -220,7 +220,7 @@ fn resumable_window_progress_from_initial_geometry_constructs_empty_and_non_empt
     assert_eq!(saturating_progress, expected_saturating);
 } // resumable_window_progress_from_initial_geometry_constructs_empty_and_non_empty_zero_verified_windows
 
-/// Covers: SW-06@v3, BRANCH-PROGRESS-FROM-WINDOW-STATE-COMPLETE
+/// Covers: SW-06@v4, BRANCH-PROGRESS-FROM-WINDOW-STATE-COMPLETE
 /// Contract: TransportResumableWindowProgress::from_window_state constructs completed windows from AllPiecesVerified for 0-piece empty objects and non-empty completed windows matching TransportResumableWindowProgress::try_new with zero runtime checks.
 /// Arrange: TransportWindowProgressParams with AllPiecesVerified { verified_piece_count: 0 }, AllPiecesVerified { verified_piece_count: 7 }, and AllPiecesVerified { verified_piece_count: u64::MAX }.
 /// Act: construct TransportResumableWindowProgress via from_window_state for all three completed window parameter records.
@@ -286,7 +286,7 @@ fn resumable_window_progress_from_window_state_constructs_complete_empty_and_non
     assert_eq!(completed_max, expected_max);
 } // resumable_window_progress_from_window_state_constructs_complete_empty_and_non_empty_windows
 
-/// Covers: SW-06@v3, BRANCH-PROGRESS-FROM-WINDOW-STATE-INCOMPLETE
+/// Covers: SW-06@v4, BRANCH-PROGRESS-FROM-WINDOW-STATE-INCOMPLETE
 /// Contract: VerifiedWindowPieceCount::piece_count projects exact verified piece counts across WindowCount and ThroughPiece, and TransportResumableWindowProgress::from_window_state constructs incomplete windows across zero, contiguous non-zero, out-of-order non-zero, and saturating states matching TransportResumableWindowProgress::try_new.
 /// Arrange: WindowCount and ThroughPiece witnesses at lower and upper bounds, plus MissingPiecesRemain parameter records for 0 verified pieces, contiguous 2 verified pieces, out-of-order 5 verified pieces with cursor PieceIndex(1), and MAX_PIECE_INDEX + 1 verified pieces saturating at u64::MAX.
 /// Act: evaluate VerifiedWindowPieceCount::piece_count on all four witnesses and TransportResumableWindowProgress::from_window_state on all four incomplete parameter records.

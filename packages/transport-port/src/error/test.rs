@@ -68,7 +68,7 @@ fn assert_closed_error_identifier_surface<T>(
     }
 }
 
-/// Covers: SW-01@v2, SW-06@v3, BRANCH-IDENTIFIER-SPELLING@v2, BRANCH-IDENTIFIER-WIRE-CODE@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2
+/// Covers: SW-01@v2, SW-06@v4, BRANCH-IDENTIFIER-SPELLING@v3, BRANCH-IDENTIFIER-WIRE-CODE@v3, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v3, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v3
 /// Contract: all ten closed error identifier and subset enums map ALL variants to distinct snake-case spellings and ascending nonzero wire codes that round-trip try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8>.
 /// Arrange: ALL slices and canonical spellings across all ten closed identifier and subset enums.
 /// Act: project name and wire_code and admit every canonical spelling and wire code across all ten identifier and subset types.
@@ -105,7 +105,6 @@ fn closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_roun
     let interruption_names = [
         "peer_disconnected",
         "call_deadline_elapsed",
-        "transfer_cancelled",
         "no_reachable_candidate_peers",
     ];
     let unselected_disp_names = ["value_refusal", "pre_effect_failure"];
@@ -215,7 +214,7 @@ fn closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_roun
     assert_eq!(zero_code_unmapped, [true; 10]);
 } // closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_round_trip_admissions
 
-/// Covers: SW-01@v2, SW-06@v3, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE@v2
+/// Covers: SW-01@v2, SW-06@v4, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME@v3, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE@v3
 /// Contract: try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> fail closed on unrecognized spellings, 0_u8, and out-of-range wire codes with UnknownIdentifierName or UnknownWireCode naming the owning TransportErrorDomain across all ten identifier and subset enums.
 /// Arrange: unrecognized boundary spelling "unknown_variant", reserved 0_u8, and out-of-range 99_u8 across all ten closed identifier and subset enums.
 /// Act: invoke try_from_name, TryFrom<&str>, try_from_wire_code(0_u8), and TryFrom::<u8>::try_from(99_u8) on each enum.
@@ -327,9 +326,23 @@ fn closed_identifiers_refuse_unknown_spellings_and_wire_codes_with_owning_domain
     ];
     assert_eq!(name_refusals, expected_names);
     assert_eq!(code_refusals, expected_codes);
+    assert_eq!(
+        TransportInterruptionReason::try_from_name("transfer_cancelled"),
+        Err(TransportErrorValidationError::UnknownIdentifierName {
+            domain: TransportErrorDomain::InterruptionReason,
+            unrecognized_name: String::from("transfer_cancelled"),
+        })
+    );
+    assert_eq!(
+        TransportInterruptionReason::try_from_wire_code(4_u8),
+        Err(TransportErrorValidationError::UnknownWireCode {
+            domain: TransportErrorDomain::InterruptionReason,
+            wire_code: 4_u8,
+        })
+    );
 } // closed_identifiers_refuse_unknown_spellings_and_wire_codes_with_owning_domain
 
-/// Covers: SW-01@v2, SW-06@v3, BRANCH-DISPOSITION-RESUMABLE-PRE-EFFECT-STATE
+/// Covers: SW-01@v2, SW-06@v4, BRANCH-DISPOSITION-RESUMABLE-PRE-EFFECT-STATE
 /// Contract: TransportDisposition::preserves_resumable_pre_effect_state returns true on ValueRefusal and PreEffectFailure and false on SettledPostEffectFailure and AmbiguousInFlightFailure.
 /// Arrange: all four closed TransportDisposition variants paired with their expected boolean verdicts.
 /// Act: evaluate preserves_resumable_pre_effect_state on every variant.
@@ -347,7 +360,7 @@ fn transport_disposition_classifies_resumable_pre_effect_state() {
     assert_eq!(actual, expected);
 } // transport_disposition_classifies_resumable_pre_effect_state
 
-/// Covers: SW-01@v2, SW-06@v3, BRANCH-RECEIPT-MISMATCH-PROJECTION
+/// Covers: SW-01@v2, SW-06@v4, BRANCH-RECEIPT-MISMATCH-PROJECTION
 /// Contract: TransportReceiptFormMismatch projects boundary and implied_operation_kind across InputEnvelopeForm, InputSlotCapability, SlotRelation, and OutputEnvelopeForm.
 /// Arrange: distinct input-envelope, input-slot capability, slot-relation, and output-envelope mismatch descriptors across TranslateRootToLocator, AcquireVerifiedPieces, and StageVerifiedObjectForSeeding.
 /// Act: query boundary() and implied_operation_kind() on all four TransportReceiptFormMismatch variants.
@@ -506,7 +519,7 @@ fn object_error_scope_projects_object_kind_locator_scope_root_and_optional_ident
     );
 } // object_error_scope_projects_object_kind_locator_scope_root_and_optional_identities
 
-/// Covers: SW-06@v3, BRANCH-NARROW-NETWORK-OPERATION-KIND
+/// Covers: SW-06@v4, BRANCH-NARROW-NETWORK-OPERATION-KIND
 /// Contract: TransportNetworkOperationKind::narrow partitions TransportOperationKind::ALL into NonNetwork and Network without runtime checks, and into_operation_kind and into_disposition widen every subset variant back identically.
 /// Arrange: TransportOperationKind::ALL, TransportNetworkOperationKind::ALL, and ALL slices of TransportUnselectedIdentifierDisposition, TransportLiveLeaseDisposition, TransportAlreadyClaimedDisposition, and TransportReplayedFailureDisposition.
 /// Act: evaluate TransportNetworkOperationKind::narrow over TransportOperationKind::ALL, into_operation_kind over TransportNetworkOperationKind::ALL, and into_disposition over each disposition subset.

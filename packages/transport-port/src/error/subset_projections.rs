@@ -233,12 +233,12 @@ impl TransportNetworkOperationKind {
         }
     }
 
-    /// Totally partitions any [`TransportOperationKind`] into [`TransportOperationKindNarrowing`] with zero runtime checks (`SW-06@v3`).
+    /// Totally partitions any [`TransportOperationKind`] into [`TransportOperationKindNarrowing`] with zero runtime checks (`SW-06@v4`).
     ///
     /// # Examples
     ///
     /// ```
-    /// // Covers: SW-06@v3, BRANCH-NARROW-NETWORK-OPERATION-KIND
+    /// // Covers: SW-06@v4, BRANCH-NARROW-NETWORK-OPERATION-KIND
     /// // Contract: TransportNetworkOperationKind::narrow partitions TranslateRootToLocator into NonNetwork and AcquireVerifiedPieces or StageVerifiedObjectForSeeding into Network without runtime checks, and into_operation_kind widens back identically.
     /// // Arrange: TransportOperationKind::TranslateRootToLocator and TransportOperationKind::AcquireVerifiedPieces.
     /// // Act: narrow both operation kinds and widen TransportNetworkOperationKind::AcquireVerifiedPieces via into_operation_kind.

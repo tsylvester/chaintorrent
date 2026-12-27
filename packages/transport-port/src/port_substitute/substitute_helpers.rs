@@ -396,3 +396,154 @@ pub(super) fn map_composition_refusal_to_transport_error(
         }
     }
 }
+
+const LARGE_ENVELOPE_CACHE_MIN_BYTES: u64 = 1_048_576;
+const MAX_CACHED_LARGE_ENVELOPE_BYTES: u64 = 96 * 1024 * 1024;
+
+fn estimated_payload_bytes(
+    target: &crate::declaration::SwarmObjectTarget,
+    payload: &VerifiedPieceBatchPayload,
+) -> u64 {
+    match payload {
+        VerifiedPieceBatchPayload::EmptyObjectRootLeaf { .. } => 0,
+        VerifiedPieceBatchPayload::Pieces { pieces } => {
+            let count = u64::try_from(pieces.len()).unwrap_or(u64::MAX);
+            u64::from(target.piece_size_bytes()).saturating_mul(count)
+        }
+    }
+}
+
+fn estimated_envelope_payload_bytes(envelope: &TransportTransferEnvelope) -> u64 {
+    match envelope {
+        TransportTransferEnvelope::TranslateRootToLocator(req) => {
+            estimated_payload_bytes(req.target(), req.verified_payload())
+        }
+        TransportTransferEnvelope::StageVerifiedObjectForSeeding(req) => {
+            estimated_payload_bytes(req.target(), req.verified_payload())
+        }
+        TransportTransferEnvelope::AcquireVerifiedPieces(_) => 0,
+    }
+}
+
+pub(super) fn is_large_payload_envelope(envelope: &TransportTransferEnvelope) -> bool {
+    let bytes = estimated_envelope_payload_bytes(envelope);
+    (LARGE_ENVELOPE_CACHE_MIN_BYTES..=MAX_CACHED_LARGE_ENVELOPE_BYTES).contains(&bytes)
+}
+
+struct ValidatedLargeEnvelopeEntry {
+    accepted_form: crate::declaration::TransportTransferEnvelopeForm,
+    envelope: TransportTransferEnvelope,
+    btih: Option<[u8; protocol_products::swarm_locators::BTIH_V1_BYTE_LENGTH]>,
+}
+
+#[derive(Default)]
+pub(super) struct ValidatedLargeEnvelopeCache {
+    entries: Vec<ValidatedLargeEnvelopeEntry>,
+    total_estimated_bytes: u64,
+}
+
+impl ValidatedLargeEnvelopeCache {
+    pub(super) fn lookup(
+        &self,
+        accepted_form: crate::declaration::TransportTransferEnvelopeForm,
+        envelope: &TransportTransferEnvelope,
+    ) -> Option<Option<[u8; protocol_products::swarm_locators::BTIH_V1_BYTE_LENGTH]>> {
+        self.entries
+            .iter()
+            .find(|entry| entry.accepted_form == accepted_form && &entry.envelope == envelope)
+            .map(|entry| entry.btih)
+    }
+
+    pub(super) fn record_validated(
+        &mut self,
+        accepted_form: crate::declaration::TransportTransferEnvelopeForm,
+        envelope: &TransportTransferEnvelope,
+    ) {
+        if self
+            .entries
+            .iter()
+            .any(|entry| entry.accepted_form == accepted_form && &entry.envelope == envelope)
+        {
+            return;
+        }
+        let estimated_bytes = estimated_envelope_payload_bytes(envelope);
+        if self.total_estimated_bytes.saturating_add(estimated_bytes)
+            > MAX_CACHED_LARGE_ENVELOPE_BYTES
+        {
+            return;
+        }
+        self.total_estimated_bytes = self.total_estimated_bytes.saturating_add(estimated_bytes);
+        self.entries.push(ValidatedLargeEnvelopeEntry {
+            accepted_form,
+            envelope: envelope.clone(),
+            btih: None,
+        });
+    }
+
+    pub(super) fn record_btih(
+        &mut self,
+        accepted_form: crate::declaration::TransportTransferEnvelopeForm,
+        envelope: &TransportTransferEnvelope,
+        btih: [u8; protocol_products::swarm_locators::BTIH_V1_BYTE_LENGTH],
+    ) {
+        if let Some(entry) = self
+            .entries
+            .iter_mut()
+            .find(|entry| entry.accepted_form == accepted_form && &entry.envelope == envelope)
+        {
+            entry.btih = Some(btih);
+        }
+    }
+}
+
+pub(super) fn validate_envelope_with_cache<F, G>(
+    member: TransportIdentifier,
+    op: crate::declaration::TransportOperationKind,
+    idempotency_key: StageIdempotencyKey,
+    expected_input_form: crate::declaration::TransportTransferEnvelopeForm,
+    envelope: &TransportTransferEnvelope,
+    lookup_cache: F,
+    record_cache: G,
+) -> Result<
+    (
+        Option<[u8; protocol_products::swarm_locators::BTIH_V1_BYTE_LENGTH]>,
+        bool,
+    ),
+    Box<TransportError>,
+>
+where
+    F: FnOnce(
+        crate::declaration::TransportTransferEnvelopeForm,
+        &TransportTransferEnvelope,
+    ) -> Option<Option<[u8; protocol_products::swarm_locators::BTIH_V1_BYTE_LENGTH]>>,
+    G: FnOnce(crate::declaration::TransportTransferEnvelopeForm, &TransportTransferEnvelope),
+{
+    let cache_eligible = is_large_payload_envelope(envelope);
+    let cached_lookup = if cache_eligible {
+        lookup_cache(expected_input_form, envelope)
+    } else {
+        None
+    };
+    if let Some(btih) = cached_lookup {
+        return Ok((btih, cache_eligible));
+    }
+    if let Err(declaration_error) = envelope.validate_receipt(
+        crate::declaration::ValidateTransportTransferEnvelopeParams {
+            accepted_form: expected_input_form,
+        },
+    ) {
+        return Err(Box::new(TransportError::declaration_validation_refusal(
+            crate::error::TransportDeclarationValidationRefusalParams {
+                member_identifier: Some(member),
+                operation_kind: Some(op),
+                idempotency_key: Some(idempotency_key),
+                boundary: crate::error::TransportReceiptBoundary::InputEnvelope,
+                error: declaration_error,
+            },
+        )));
+    }
+    if cache_eligible {
+        record_cache(expected_input_form, envelope);
+    }
+    Ok((None, cache_eligible))
+}

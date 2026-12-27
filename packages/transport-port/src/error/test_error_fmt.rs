@@ -38,7 +38,7 @@ struct FormattedOutcome {
     source_is_none: bool,
 }
 
-/// Covers: SW-01@v2, SW-06@v3, BRANCH-TRANSPORT-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-TRANSPORT-ERROR-SOURCE-DECLARATION, BRANCH-TRANSPORT-ERROR-SOURCE-NONE, BRANCH-VALIDATION-ERROR-DISPLAY-AND-SOURCE@v2
+/// Covers: SW-01@v2, SW-06@v4, BRANCH-TRANSPORT-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-TRANSPORT-ERROR-SOURCE-DECLARATION, BRANCH-TRANSPORT-ERROR-SOURCE-NONE, BRANCH-VALIDATION-ERROR-DISPLAY-AND-SOURCE@v2
 /// Contract: Display formats secret-free canonical diagnostics across TransportError and TransportErrorValidationError, while Error::source exposes Some(&TransportDeclarationError) on DeclarationValidation and None on all other RefusalDetail variants and on TransportErrorValidationError.
 /// Arrange: MemberSource and all ten TransportRefusalDetail variants wrapped in TransportError plus all fifteen TransportErrorValidationError variants.
 /// Act: format every error via to_string() and inspect Error::source() and downcast_ref.

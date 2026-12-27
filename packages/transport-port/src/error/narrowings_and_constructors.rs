@@ -15,12 +15,12 @@ use super::interface_narrowings_and_params::{
 };
 
 impl TransportError {
-    /// Wraps a uniquely owned thread-safe opaque adapter member error infallibly (`SW-01@v2`, `SW-06@v3`).
+    /// Wraps a uniquely owned thread-safe opaque adapter member error infallibly (`SW-01@v2`, `SW-06@v4`).
     ///
     /// # Examples
     ///
     /// ```
-    /// // Covers: SW-01@v2, SW-06@v3, BRANCH-TRANSPORT-ERROR-INFALLIBLE-MEMBER-SOURCE
+    /// // Covers: SW-01@v2, SW-06@v4, BRANCH-TRANSPORT-ERROR-INFALLIBLE-MEMBER-SOURCE
     /// // Contract: TransportError::from_member_source wraps a uniquely owned thread-safe adapter error infallibly and preserves shared-reference downcasting via downcast_member_source_ref.
     /// // Arrange: a thread-safe std::io::Error wrapped in TransportMemberSourceErrorParams under PreEffectFailure and AcquireVerifiedPieces.
     /// // Act: construct TransportError via TransportError::from_member_source and downcast the opaque member error.
@@ -207,7 +207,7 @@ impl TransportError {
     /// # Examples
     ///
     /// ```
-    /// // Covers: SW-01@v2, SW-06@v3, BRANCH-TRANSPORT-ERROR-INFALLIBLE-REFUSAL-CONSTRUCTORS@v2
+    /// // Covers: SW-01@v2, SW-06@v4, BRANCH-TRANSPORT-ERROR-INFALLIBLE-REFUSAL-CONSTRUCTORS@v2
     /// // Contract: TransportError::piece_merkle_verification_refusal derives commitment_scheme_id directly from object_scope.object_root().scheme_id() under ValueRefusal with zero runtime checks.
     /// // Arrange: a RootScopedCiphertext CtMerkle512_4kV1 MerkleRoot and TransportPieceMerkleVerificationRefusalParams.
     /// // Act: construct TransportError via TransportError::piece_merkle_verification_refusal.
@@ -283,7 +283,7 @@ impl TransportError {
         }
     }
 
-    /// Constructs a resumable network transfer interruption infallibly (`SW-06@v3`).
+    /// Constructs a resumable network transfer interruption infallibly (`SW-06@v4`).
     #[must_use]
     pub fn resumable_transfer_interrupted(
         params: TransportResumableTransferInterruptedParams,
@@ -366,7 +366,7 @@ impl TransportError {
     /// # Examples
     ///
     /// ```
-    /// // Covers: SW-06@v3, BRANCH-TRANSPORT-ERROR-INFALLIBLE-REFUSAL-CONSTRUCTORS@v2
+    /// // Covers: SW-06@v4, BRANCH-TRANSPORT-ERROR-INFALLIBLE-REFUSAL-CONSTRUCTORS@v2
     /// // Contract: TransportError::replayed_failure embeds a narrowed ObservedSettlementOutcome under TransportReplayedFailureDisposition with zero runtime checks.
     /// // Arrange: a StageIdempotencyKey and an ObservedSettlementOutcome recording DeadlineElapsedUnfulfilled.
     /// // Act: construct TransportError via TransportError::replayed_failure and inspect disposition, idempotency_key, and refusal_detail.

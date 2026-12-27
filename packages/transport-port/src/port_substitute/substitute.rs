@@ -2,7 +2,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{Debug, Formatter};
-use std::future::ready;
 use std::mem::replace;
 use std::sync::{Mutex, PoisonError};
 
@@ -14,7 +13,7 @@ use crate::acceptance::{
 };
 use crate::declaration::{
     PieceAcquisitionSelection, SwarmObjectTarget, TransportDeclaration, TransportHolderScope,
-    TransportTransferEnvelope, ValidateTransportTransferEnvelopeParams,
+    TransportTransferEnvelope,
 };
 use crate::error::{
     TransportDeclarationValidationRefusalParams, TransportError, TransportNetworkOperationKind,
@@ -38,7 +37,8 @@ use super::substitute_faults::{
     translate_envelope_to_output,
 };
 use super::substitute_helpers::{
-    build_pre_decode_acceptance_payload, map_composition_refusal_to_transport_error,
+    ValidatedLargeEnvelopeCache, build_pre_decode_acceptance_payload,
+    map_composition_refusal_to_transport_error, validate_envelope_with_cache,
 };
 use super::substitute_swarm_ops::{
     BuildAcquisitionOutputInput, build_missing_or_unseeded_error, build_seed_disconnect_progress,
@@ -54,6 +54,7 @@ struct LocalVerifiedTargetProgress {
 struct SubstituteRuntimeState {
     active_state: TransportSubstituteServiceState,
     local_verified_targets: BTreeMap<SimulatedSwarmObjectKey, LocalVerifiedTargetProgress>,
+    validated_large_envelopes: ValidatedLargeEnvelopeCache,
     recorded_invocation_count: u64,
 }
 
@@ -62,11 +63,11 @@ struct SubstituteRuntimeState {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01@v4, EC-02@v4, BRANCH-SUBSTITUTE-NEW-EXPLICIT-STATE, BRANCH-INVOKE-TRANSLATE-ROOT-TO-LOCATOR@v3
-/// // Contract: TransportPortSubstitute::new constructs an explicit-state ITransportPort substitute that translates an authenticated 0-byte SwarmObjectTarget into a canonical BitTorrentV1 SwarmLocatorProduct.
+/// // Covers: SW-01@v4, EC-02@v4, BRANCH-SUBSTITUTE-NEW-EXPLICIT-STATE, BRANCH-INVOKE-DROP-BEFORE-POLL-NO-MUTATION, BRANCH-INVOKE-TRANSLATE-ROOT-TO-LOCATOR@v4
+/// // Contract: TransportPortSubstitute::new constructs an explicit-state ITransportPort substitute whose lazy invoke future performs zero pre-poll mutation when dropped and translates an authenticated 0-byte SwarmObjectTarget into a canonical BitTorrentV1 SwarmLocatorProduct on poll.
 /// // Arrange: HealthySwarm TransportPortSubstituteConstructorParams, a TranslateRootToLocator TransportPortParams, and a 0-byte translation TransportPortPayload.
-/// // Act: construct TransportPortSubstitute::new and poll ITransportPort::invoke.
-/// // Assert: invoke resolves immediately to Ok(TransportFamilyOutput::LocatorTranslated) and inspect_target_state records 1 invocation.
+/// // Act: drop one unpolled invoke future and inspect state, then poll a second invoke future to completion.
+/// // Assert: dropping the unpolled future leaves recorded_invocation_count at 0, and polling the second future resolves to Ok(TransportFamilyOutput::LocatorTranslated) with recorded_invocation_count == 1.
 /// use std::future::Future;
 /// use std::task::{Context, Poll, Waker};
 /// use protocol_products::swarm_locators::{SwarmCodecKind, SwarmLocatorKind};
@@ -112,10 +113,18 @@ struct SubstituteRuntimeState {
 /// });
 ///
 /// // Act
+/// let unpolled = substitute.invoke(port_params, port_payload.clone());
+/// drop(unpolled);
+/// let before_poll = substitute.inspect_target_state(
+///     build_inspect_substitute_target_params(InspectSubstituteTargetParamsOverrides),
+///     build_inspect_substitute_target_payload(InspectSubstituteTargetPayloadOverrides {
+///         target: Some(target.clone()),
+///     }),
+/// );
 /// let mut fut = substitute.invoke(port_params, port_payload);
 /// let mut cx = Context::from_waker(Waker::noop());
 /// let Poll::Ready(outcome) = fut.as_mut().poll(&mut cx) else {
-///     panic!("in-memory substitute resolves immediately");
+///     panic!("in-memory substitute resolves immediately on first poll");
 /// };
 /// let inspection = substitute.inspect_target_state(
 ///     build_inspect_substitute_target_params(InspectSubstituteTargetParamsOverrides),
@@ -125,6 +134,7 @@ struct SubstituteRuntimeState {
 /// );
 ///
 /// // Assert
+/// assert_eq!(before_poll.recorded_invocation_count, 0);
 /// assert!(matches!(outcome, Ok(TransportFamilyOutput::LocatorTranslated(_))));
 /// assert_eq!(inspection.recorded_invocation_count, 1);
 /// ```
@@ -172,6 +182,7 @@ impl TransportPortSubstitute {
             runtime_state: Mutex::new(SubstituteRuntimeState {
                 active_state: params.initial_state,
                 local_verified_targets: BTreeMap::new(),
+                validated_large_envelopes: ValidatedLargeEnvelopeCache::default(),
                 recorded_invocation_count: 0_u64,
             }),
         }
@@ -343,18 +354,33 @@ impl TransportPortSubstitute {
         params: TransportPortParams,
         idempotency_key: StageIdempotencyKey,
         envelope: &TransportTransferEnvelope,
+        cached_btih: Option<[u8; protocol_products::swarm_locators::BTIH_V1_BYTE_LENGTH]>,
+        cache_eligible: bool,
     ) -> InternalBoxedPortReturn {
         let member = self.declaration.identifier();
         let plan = params.plan_params;
         match envelope {
             TransportTransferEnvelope::TranslateRootToLocator(translation_env) => {
-                translate_envelope_to_output(
+                let (res, computed_btih) = translate_envelope_to_output(
                     member,
                     plan,
                     idempotency_key,
                     envelope,
                     translation_env,
-                )
+                    cached_btih,
+                );
+                if cache_eligible && let Some(btih) = computed_btih {
+                    let mut guard = self
+                        .runtime_state
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner);
+                    guard.validated_large_envelopes.record_btih(
+                        plan.expected_input_form(),
+                        envelope,
+                        btih,
+                    );
+                }
+                res
             }
             TransportTransferEnvelope::StageVerifiedObjectForSeeding(seed_env) => {
                 execute_seed_staging_on_swarm(
@@ -475,23 +501,27 @@ impl TransportPortSubstitute {
             )));
         }
 
-        if let Err(declaration_error) =
-            payload
-                .envelope
-                .validate_receipt(ValidateTransportTransferEnvelopeParams {
-                    accepted_form: params.plan_params.expected_input_form(),
-                })
-        {
-            return Err(Box::new(TransportError::declaration_validation_refusal(
-                TransportDeclarationValidationRefusalParams {
-                    member_identifier: Some(member),
-                    operation_kind: Some(op),
-                    idempotency_key: Some(idempotency_key),
-                    boundary: TransportReceiptBoundary::InputEnvelope,
-                    error: declaration_error,
-                },
-            )));
-        }
+        let (cached_btih, cache_eligible) = validate_envelope_with_cache(
+            member,
+            op,
+            idempotency_key,
+            params.plan_params.expected_input_form(),
+            &payload.envelope,
+            |form, env| {
+                self.runtime_state
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .validated_large_envelopes
+                    .lookup(form, env)
+            },
+            |form, env| {
+                self.runtime_state
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .validated_large_envelopes
+                    .record_validated(form, env);
+            },
+        )?;
 
         let fault_action = {
             let mut guard = self
@@ -533,9 +563,13 @@ impl TransportPortSubstitute {
                 idempotency_key,
                 &payload.envelope,
             ))),
-            PendingFaultAction::None => {
-                self.execute_healthy_swarm_operation(params, idempotency_key, &payload.envelope)
-            }
+            PendingFaultAction::None => self.execute_healthy_swarm_operation(
+                params,
+                idempotency_key,
+                &payload.envelope,
+                cached_btih,
+                cache_eligible,
+            ),
         }
     }
 }
@@ -546,9 +580,9 @@ impl ITransportPort for TransportPortSubstitute {
         params: TransportPortParams,
         payload: TransportPortPayload,
     ) -> TransportPortCallFuture<'a> {
-        let outcome = self
-            .invoke_synchronously(params, payload)
-            .map_err(|boxed| *boxed);
-        Box::pin(ready(outcome))
+        Box::pin(async move {
+            self.invoke_synchronously(params, payload)
+                .map_err(|boxed| *boxed)
+        })
     }
 }

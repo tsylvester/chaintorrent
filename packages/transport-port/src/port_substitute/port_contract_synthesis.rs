@@ -31,10 +31,12 @@ use protocol_products::swarm_locators::{
 };
 
 use crate::declaration::{
-    MAX_TRANSPORT_CANDIDATE_PEERS, SwarmObjectIdentity, SwarmObjectTarget,
-    SwarmObjectTargetConstructorParams, TransportDeclarationError, TransportObjectKind,
-    TransportObjectTargetForm, ValidateSwarmObjectTargetParams, VerifiedPieceBatchPayload,
-    VerifiedTransportPiece, VerifiedTransportPieceConstructorParams,
+    MAX_TRANSPORT_CANDIDATE_PEERS, RootToLocatorTranslationEnvelope,
+    RootToLocatorTranslationEnvelopeConstructorParams, SwarmObjectIdentity, SwarmObjectTarget,
+    SwarmObjectTargetConstructorParams, SwarmObjectTargetOverrides, TransportDeclarationError,
+    TransportObjectKind, TransportObjectTargetForm, TransportStagePlanParams,
+    TransportTransferEnvelope, ValidateSwarmObjectTargetParams, VerifiedPieceBatchPayload,
+    VerifiedTransportPiece, VerifiedTransportPieceConstructorParams, build_swarm_object_target,
 };
 
 use super::interface::{
@@ -510,4 +512,82 @@ pub(super) fn encode_contract_seed_peers(
         }
     }
     peers
+}
+
+pub(super) fn build_lightweight_translation_samples(
+    translate_plan: TransportStagePlanParams,
+    phase: TransportPortContractPhase,
+) -> Result<[TransportTransferEnvelope; 2], TransportPortContractViolation> {
+    let map_decl = |error: TransportDeclarationError| {
+        TransportPortContractViolation::PortOutputValidationFailed {
+            phase,
+            error: Box::new(error),
+        }
+    };
+    let target_form = translate_plan.target_form();
+    let base = build_swarm_object_target(SwarmObjectTargetOverrides {
+        form: Some(target_form),
+        ..Default::default()
+    });
+    let mk_target = |piece_count: u64| -> InternalTargetReturn {
+        let total_bytes = u128::from(piece_count)
+            .checked_mul(u128::from(MIN_PIECE_SIZE_BYTES))
+            .ok_or_else(|| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
+        let piece_size = PieceSize::try_new(PieceSizeConstructorParams {
+            bytes: MIN_PIECE_SIZE_BYTES,
+        })
+        .map_err(|err| map_decl(TransportDeclarationError::PieceGeometry(err)))?;
+        let piece_group_size = PieceGroupSize::try_new(PieceGroupSizeConstructorParams {
+            bytes: MIN_PIECE_SIZE_BYTES,
+        })
+        .map_err(|err| map_decl(TransportDeclarationError::PieceGeometry(err)))?;
+        let addressable_extent = AddressableExtent::try_new(AddressableExtentConstructorParams {
+            counter_layout: target_form.geometry_form.counter_layout(),
+            total_bytes,
+        })
+        .map_err(|err| map_decl(TransportDeclarationError::PieceGeometry(err)))?;
+        let geometry = PieceGeometry::try_new(PieceGeometryConstructorParams {
+            piece_size,
+            piece_group_size,
+            addressable_extent,
+        })
+        .map_err(|err| map_decl(TransportDeclarationError::PieceGeometry(err)))?;
+        let piece_geometry = PieceGeometryProduct::encode(EncodePieceGeometryParams {
+            form: target_form.geometry_form,
+            view: PieceGeometryView { geometry },
+        })
+        .map_err(|err| map_decl(TransportDeclarationError::PieceGeometry(err)))?;
+        SwarmObjectTarget::try_new(SwarmObjectTargetConstructorParams {
+            form: target_form,
+            identity: base.identity().clone(),
+            object_root: base.object_root_product().clone(),
+            piece_geometry,
+        })
+        .map_err(map_decl)
+    };
+    let empty_t = mk_target(0)?;
+    let single_t = mk_target(1)?;
+    let single_hint = match translate_plan.locator_kind() {
+        SwarmLocatorKind::BitTorrentV1 => None,
+        SwarmLocatorKind::MerkleStreamNative => Some(String::from("iroh://a.b")),
+    };
+    let mk_env = |target: SwarmObjectTarget, fill: u8, relay_hint_uri: Option<String>| {
+        let outboard = synthesize_contract_outboard(&target, phase)?;
+        let verified_payload = synthesize_contract_payload(&target, None, fill, phase)?;
+        let req = RootToLocatorTranslationEnvelope::try_new(
+            RootToLocatorTranslationEnvelopeConstructorParams {
+                form: translate_plan.expected_input_form(),
+                target,
+                outboard,
+                verified_payload,
+                relay_hint_uri,
+            },
+        )
+        .map_err(map_decl)?;
+        Ok(TransportTransferEnvelope::TranslateRootToLocator(req))
+    };
+    Ok([
+        mk_env(empty_t, 0x11_u8, None)?,
+        mk_env(single_t, 0x22_u8, single_hint)?,
+    ])
 }

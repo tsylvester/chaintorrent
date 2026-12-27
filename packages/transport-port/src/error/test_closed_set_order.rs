@@ -52,7 +52,7 @@ fn assert_strictly_ascending_slice<T: Copy + Ord + std::fmt::Debug>(items: &[T],
     assert_eq!(ordered, items);
 }
 
-/// Covers: SW-01@v2, SW-06@v3, BRANCH-CLOSED-SET-ORDER@v3
+/// Covers: SW-01@v2, SW-06@v4, BRANCH-CLOSED-SET-ORDER@v4
 /// Contract: derived Ord orders all ten closed error identifier and subset ALL slices strictly ascending in declaration and wire_code order and orders parameterized narrowing, comparison, mismatch, initial-window, window-progress witness/state/params, and progress types deterministically by variant then fields.
 /// Arrange: ALL slices of all ten closed identifier and subset enums plus ordered sequences of TransportOperationKindNarrowing, TransportReceiptFormMismatch, DistinctInputEnvelopeForms, InputEnvelopeFormComparison, DistinctOutputEnvelopeForms, OutputEnvelopeFormComparison, DistinctInputFingerprints, InputFingerprintComparison, InitialWindowGeometry, InitialWindowProgressParams, VerifiedWindowPieceCount, TransportWindowProgressState, TransportWindowProgressParams, and TransportResumableWindowProgress.
 /// Act: compare adjacent items via Ord and collect each sequence into BTreeSet.

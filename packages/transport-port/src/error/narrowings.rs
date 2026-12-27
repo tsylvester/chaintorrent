@@ -202,7 +202,7 @@ impl DistinctInputFingerprints {
 }
 
 impl VerifiedWindowPieceCount {
-    /// Projects the bounded verified piece count (`0..=u64::from(u32::MAX)` or `1..=MAX_PIECE_INDEX + 1`) (`SW-06@v3`).
+    /// Projects the bounded verified piece count (`0..=u64::from(u32::MAX)` or `1..=MAX_PIECE_INDEX + 1`) (`SW-06@v4`).
     #[must_use]
     pub fn piece_count(self) -> u64 {
         match self {
@@ -213,12 +213,12 @@ impl VerifiedWindowPieceCount {
 }
 
 impl TransportResumableWindowProgress {
-    /// Constructs initial `0`-verified-piece progress from [`InitialWindowProgressParams`] with zero runtime checks (`SW-06@v3`).
+    /// Constructs initial `0`-verified-piece progress from [`InitialWindowProgressParams`] with zero runtime checks (`SW-06@v4`).
     ///
     /// # Examples
     ///
     /// ```
-    /// // Covers: SW-06@v3, BRANCH-PROGRESS-FROM-INITIAL-GEOMETRY
+    /// // Covers: SW-06@v4, BRANCH-PROGRESS-FROM-INITIAL-GEOMETRY
     /// // Contract: TransportResumableWindowProgress::from_initial_geometry constructs 0-verified-piece progress for EmptyObject and NonEmpty windows without runtime checks.
     /// // Arrange: a FieldFrame PieceGeometryForm and a NonEmpty initial window starting at PieceIndex(0) with 3 additional pieces.
     /// // Act: construct initial progress via TransportResumableWindowProgress::from_initial_geometry.
@@ -285,12 +285,12 @@ impl TransportResumableWindowProgress {
         }
     }
 
-    /// Constructs completed or incomplete resumable window progress across zero and non-zero `verified_piece_count <= total_piece_count` states with zero runtime checks (`SW-06@v3`).
+    /// Constructs completed or incomplete resumable window progress across zero and non-zero `verified_piece_count <= total_piece_count` states with zero runtime checks (`SW-06@v4`).
     ///
     /// # Examples
     ///
     /// ```
-    /// // Covers: SW-06@v3, BRANCH-PROGRESS-FROM-WINDOW-STATE-COMPLETE, BRANCH-PROGRESS-FROM-WINDOW-STATE-INCOMPLETE
+    /// // Covers: SW-06@v4, BRANCH-PROGRESS-FROM-WINDOW-STATE-COMPLETE, BRANCH-PROGRESS-FROM-WINDOW-STATE-INCOMPLETE
     /// // Contract: TransportResumableWindowProgress::from_window_state constructs completed and non-zero incomplete resumable windows infallibly with zero runtime checks, and VerifiedWindowPieceCount::piece_count projects exact verified piece counts.
     /// // Arrange: a FieldFrame PieceGeometryForm, PieceIndex(2) for ThroughPiece(1) verified prefix with 2 trailing pieces, and an AllPiecesVerified(4) state.
     /// // Act: construct both incomplete and complete TransportResumableWindowProgress snapshots via from_window_state and read VerifiedWindowPieceCount::piece_count.

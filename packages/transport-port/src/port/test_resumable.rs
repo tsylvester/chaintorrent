@@ -1,4 +1,4 @@
-//! Unit tests for `transport-port::port` resumable piece-window interruption reporting, direct `MissingPieces` recovery, and opaque `MemberSource` error downcasting (`SW-06`).
+//! Unit tests for `transport-port::port` resumable piece-window interruption reporting, direct `MissingPieces` recovery, and opaque `MemberSource` error downcasting (`SW-06@v2`).
 
 use protocol_products::piece_geometry::{PieceIndexConstructorParamsOverrides, build_piece_index};
 
@@ -25,7 +25,7 @@ use super::{
     build_transport_port_params, build_transport_port_payload,
 };
 
-/// Covers: SW-06
+/// Covers: SW-06@v2
 /// Contract: a peer disconnect mid-window halts cleanly at a verified piece boundary returning PreEffectFailure (ResumableTransferInterrupted with TransportResumableWindowProgress), allowing a direct MissingPieces retry without ResumeByKey custody to complete the remaining piece window.
 /// Arrange: a 2-piece AcquireVerifiedPieces request for [PieceIndex(0), PieceIndex(1)], an interrupted InvariantCheckingPort disconnecting after PieceIndex(0), and a healthy InvariantCheckingPort for the resumed [PieceIndex(1)] window.
 /// Act: invoke the interrupted port to observe the PreEffectFailure progress cursor, then submit a resumed TransportPortPayload selecting [PieceIndex(1)] to the healthy port.
@@ -143,7 +143,7 @@ fn port_reports_resumable_window_interruption_and_recovers_remaining_missing_pie
     assert_eq!(resumed_outcome, Some(Ok(expected_resumed_output)));
 } // port_reports_resumable_window_interruption_and_recovers_remaining_missing_pieces
 
-/// Covers: SW-06
+/// Covers: SW-06@v2
 /// Contract: an adapter failure wrapped in TransportErrorCause::MemberSource crosses ITransportPort::invoke intact with whole outer-error equality and shared-reference downcasting via downcast_member_source_ref.
 /// Arrange: a SyntheticTransportMemberError with custom detail_code, an InvariantCheckingPort emitting OpaqueMemberSource under PreEffectFailure, and default AcquireVerifiedPieces TransportPortParams and payload.
 /// Act: invoke the BorrowedTransportPort handle, drive the TransportPortCallFuture to completion, and downcast the opaque member error by shared reference.
