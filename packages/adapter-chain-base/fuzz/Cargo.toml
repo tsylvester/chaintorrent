@@ -36,6 +36,13 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "archive_decoder"
+path = "fuzz_targets/archive_decoder.rs"
+test = false
+doc = false
+bench = false
+
 [workspace]
 members = ["."]
 

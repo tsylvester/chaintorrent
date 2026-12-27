@@ -8,6 +8,9 @@ pub mod abi_bindings;
 #[cfg(not(feature = "test-support"))]
 pub(crate) mod abi_bindings;
 pub mod adapter;
+#[cfg(feature = "test-support")]
+pub mod archive_decoder;
+#[cfg(not(feature = "test-support"))]
 pub(crate) mod archive_decoder;
 pub mod error;
 #[cfg(feature = "test-support")]

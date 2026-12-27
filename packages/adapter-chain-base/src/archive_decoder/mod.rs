@@ -1,6 +1,6 @@
-//! Internal Stage-1 `Base` archive calldata and event-log decoder over [`crate::error`], [`crate::rpc_transport`], [`crate::abi_bindings`], [`boundary_wrappers::secret_wrapper`], and [`boundary_wrappers::single_use_wrapper`].
+//! Internal Stage-1 `Base` archive calldata and event-log decoder over [`crate::error`], [`crate::rpc_transport`], [`crate::abi_bindings`], [`canonical_codec::evm_abi`], [`canonical_codec::field_frame`], [`boundary_wrappers::secret_wrapper`], and [`boundary_wrappers::single_use_wrapper`].
 //!
-//! Cross-references protocol-product and inner-port dependencies [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], [`protocol_products::envelope_and_pop_forms`], [`protocol_products::delivery_statements`], [`signature_port::declaration`], [`signature_port::error`], [`signature_port::port`], [`signature_port::acceptance`], [`signature_port::call`], [`envelope_port::declaration`], [`envelope_port::error`], [`envelope_port::port`], [`envelope_port::acceptance`], and [`envelope_port::call`].
+//! Cross-references protocol-product and inner-port dependencies [`protocol_products::credential_forms`], [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], [`protocol_products::envelope_and_pop_forms`], [`protocol_products::delivery_statements`], [`protocol_products::merkle_commitment`], [`signature_port::declaration`], [`signature_port::error`], [`signature_port::port`], [`signature_port::acceptance`], [`signature_port::call`], [`envelope_port::declaration`], [`envelope_port::error`], [`envelope_port::port`], [`envelope_port::acceptance`], and [`envelope_port::call`].
 //!
 //! This package-visible (`pub(crate)`) folder of `adapter-chain-base` sits directly above [`crate::error`], [`crate::rpc_transport`], and [`crate::abi_bindings`] with zero sibling `adapter`, `settings`, or `service_declaration` dependencies and zero leaked `alloy`, `hyper`, or `rustls` vendor handles.
 //! It recovers permanent `E_n` credential envelopes from historical `Base` archive transaction calldata and event logs (`CD-04`, `CR-04@v3`), decodes and verifies `ML-DSA-87` `pq_key_commitment` rotation calldata self-signatures through [`signature_port::acceptance`] and [`signature_port::call`] with zero `secp256k1` rotation authority (`LC-01`, `CR-03@v4`, `X33@v2`), and validates `HARD`-finalized `B_freeze`-ready state export integrity while preserving zeroize-on-drop secret custody and move-only single-use custody over [`boundary_wrappers::secret_wrapper`] and [`boundary_wrappers::single_use_wrapper`] (`XA-01@v2`).
@@ -57,16 +57,16 @@
 //!     - `BaseFreezeExportSnapshotInput { pub freeze_block_number: u64, pub freeze_block_hash: [u8; 32], pub settlement_tier: SettlementTierIdentifier, pub state_root: [u8; 32], pub account_bindings: Vec<BaseFreezeAccountBindingEntry>, pub deployments: Vec<BaseFreezeDeploymentEntry>, pub entitlement_envelopes: Vec<BaseFreezeEntitlementEnvelopeEntry>, pub active_escrow_locks: Vec<BaseFreezeEscrowLockEntry>, pub exported_secret_forms: Vec<SecretFormDescriptor> }`;
 //!     - `VerifiedBaseFreezeExport` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`; private `freeze_block_number: u64`, `freeze_block_hash: [u8; 32]`, `settlement_tier: SettlementTierIdentifier`, `state_root: [u8; 32]`, `account_binding_count: usize`, `deployment_count: usize`, `entitlement_envelope_count: usize`, `active_escrow_lock_count: usize`, `verified_export_digest: Option<[u8; BYTES64_IDENTIFIER_BYTES]>`), exposing typed getters.
 //! - Pure deterministic archive decoding and export-verification functions (directly reusable by unit tests and `fuzz/fuzz_targets/archive_decoder.rs` without live sockets):
-//!   - `DecodeArchiveEnvelopeCalldataParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`; `pub expected_delivery_verifier_address: [u8; EVM_PRINCIPAL_ID_BYTES]`, `pub expected_envelope_form: EnvelopeProductFormDescriptor`, `pub expected_statement_form: Option<DeliveryStatementFormDescriptor>`, `pub settlement_tier: SettlementTierIdentifier`, `pub max_calldata_bytes: usize`) and `decode_archive_envelope_from_calldata(params: DecodeArchiveEnvelopeCalldataParams, raw_frame: &BaseArchiveRawTransactionFrame) -> DecodeArchiveEnvelopeReturn` (`Result<RecoveredArchiveEnvelope, BaseChainErrorDetail>`).
-//!   - `DecodeArchiveEnvelopeLogParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`; `pub expected_emitter_address: [u8; EVM_PRINCIPAL_ID_BYTES]`, `pub expected_envelope_form: EnvelopeProductFormDescriptor`, `pub settlement_tier: SettlementTierIdentifier`, `pub max_event_data_bytes: usize`) and `decode_archive_envelope_from_log(params: DecodeArchiveEnvelopeLogParams, raw_log: &BaseArchiveRawEventLog) -> DecodeArchiveEnvelopeReturn` (`Result<RecoveredArchiveEnvelope, BaseChainErrorDetail>`).
-//!   - `DecodePqRotationCalldataParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`; `pub expected_binding_contract_address: [u8; EVM_PRINCIPAL_ID_BYTES]`, `pub max_calldata_bytes: usize`) and `decode_pq_rotation_calldata(params: DecodePqRotationCalldataParams, raw_frame: &BaseArchiveRawTransactionFrame) -> DecodePqRotationCalldataReturn` (`Result<DecodedPqRotationCalldata, BaseChainErrorDetail>`).
-//!   - `VerifyHardBFreezeExportParams<'a>` (`Debug`; `pub max_total_records: usize`, `pub integrity_digest_secret: Option<&'a SecretWrapper>`, `pub integrity_digest_key: Option<&'a [u8]>`, `pub integrity_digest_context: &'a [u8]`) and `verify_hard_b_freeze_export(params: VerifyHardBFreezeExportParams<'_>, snapshot: &BaseFreezeExportSnapshotInput) -> VerifyHardBFreezeExportReturn` (`Result<VerifiedBaseFreezeExport, BaseChainErrorDetail>`).
+//!   - `DecodeArchiveEnvelopeCalldataParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`; `pub expected_delivery_verifier_address: [u8; EVM_PRINCIPAL_ID_BYTES]`, `pub expected_envelope_form: EnvelopeProductFormDescriptor`, `pub expected_statement_form: Option<DeliveryStatementFormDescriptor>`, `pub settlement_tier: SettlementTierIdentifier`, `pub max_calldata_bytes: usize`) and `decode_archive_envelope_from_calldata(params: DecodeArchiveEnvelopeCalldataParams, raw_frame: &BaseArchiveRawTransactionFrame) -> DecodeArchiveEnvelopeReturn` (`Result<RecoveredArchiveEnvelope, Box<BaseChainErrorDetail>>`).
+//!   - `DecodeArchiveEnvelopeLogParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`; `pub expected_emitter_address: [u8; EVM_PRINCIPAL_ID_BYTES]`, `pub expected_envelope_form: EnvelopeProductFormDescriptor`, `pub settlement_tier: SettlementTierIdentifier`, `pub max_event_data_bytes: usize`) and `decode_archive_envelope_from_log(params: DecodeArchiveEnvelopeLogParams, raw_log: &BaseArchiveRawEventLog) -> DecodeArchiveEnvelopeReturn` (`Result<RecoveredArchiveEnvelope, Box<BaseChainErrorDetail>>`).
+//!   - `DecodePqRotationCalldataParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`; `pub expected_binding_contract_address: [u8; EVM_PRINCIPAL_ID_BYTES]`, `pub max_calldata_bytes: usize`) and `decode_pq_rotation_calldata(params: DecodePqRotationCalldataParams, raw_frame: &BaseArchiveRawTransactionFrame) -> DecodePqRotationCalldataReturn` (`Result<DecodedPqRotationCalldata, Box<BaseChainErrorDetail>>`).
+//!   - `VerifyHardBFreezeExportParams<'a>` (`Clone`, `Copy`, `Debug`; `pub max_total_records: usize`, `pub integrity_digest_secret: Option<&'a SecretWrapper>`, `pub integrity_digest_key: Option<&'a [u8]>`, `pub integrity_digest_context: &'a [u8]`) and `verify_hard_b_freeze_export(params: VerifyHardBFreezeExportParams<'_>, snapshot: &BaseFreezeExportSnapshotInput) -> VerifyHardBFreezeExportReturn` (`Result<VerifiedBaseFreezeExport, Box<BaseChainErrorDetail>>`).
 //! - Four-slot asynchronous archive recovery and `ML-DSA-87` rotation verification entrypoints (cancel-safe `Send` futures holding zero lock guards or borrowed cells across `.await`):
-//!   - `recover_archive_envelope<'a>(deps: &'a BaseArchiveEnvelopeRecoveryDeps, params: BaseArchiveEnvelopeRecoveryParams, payload: BaseArchiveEnvelopeRecoveryPayload) -> RecoverArchiveEnvelopeFuture<'a>` (`RecoverArchiveEnvelopeFn`, `RecoverArchiveEnvelopeReturn = Result<RecoveredArchiveEnvelope, BaseChainErrorDetail>`):
+//!   - `recover_archive_envelope<'a>(deps: &'a BaseArchiveEnvelopeRecoveryDeps, params: BaseArchiveEnvelopeRecoveryParams, payload: BaseArchiveEnvelopeRecoveryPayload) -> RecoverArchiveEnvelopeFuture<'a>` (`RecoverArchiveEnvelopeFn`, `RecoverArchiveEnvelopeReturn = Result<RecoveredArchiveEnvelope, Box<BaseChainErrorDetail>>`):
 //!     - `BaseArchiveEnvelopeRecoveryDeps` (`Debug`, omitting `Default` and `Clone`; `pub rpc_deps: BaseRpcTransportDeps` from [`crate::rpc_transport`], `pub envelope_acceptance_deps: EnvelopeAcceptanceDeps` from [`envelope_port::acceptance`], `pub envelope_call_deps: Option<EnvelopeCallDeps>` from [`envelope_port::call`]).
 //!     - `BaseArchiveEnvelopeRecoveryParams` (`Clone`, `Debug`, `PartialEq`, `Eq`; `pub source_kind: BaseArchiveEnvelopeSourceKind`, `pub rpc_params: BaseRpcTransportParams` from [`crate::rpc_transport`], `pub expected_contract_address: [u8; EVM_PRINCIPAL_ID_BYTES]`, `pub expected_envelope_form: EnvelopeProductFormDescriptor`, `pub expected_statement_form: Option<DeliveryStatementFormDescriptor>`, `pub settlement_tier: SettlementTierIdentifier`, `pub envelope_member_declaration: Option<EnvelopeMemberDeclaration>`, `pub envelope_plan_params: Option<EnvelopeStagePlanParams>`, `pub max_payload_bytes: usize`).
 //!     - `BaseArchiveEnvelopeRecoveryPayload` (move-only `!Clone`, `!Copy`, form-descriptor-only `Debug`; `pub rpc_payload: BaseRpcTransportPayload` from [`crate::rpc_transport`], `pub envelope_call_template: Option<EnvelopeCallPayload>` from [`envelope_port::call`] supplying the correlation `idempotency_key` without adding undeclared crate edges, `pub single_use_custody_guard: Option<SingleUseWrapper>` from [`boundary_wrappers::single_use_wrapper`]).
-//!   - `verify_pq_rotation_calldata<'a>(deps: &'a BasePqRotationVerifyDeps, params: BasePqRotationVerifyParams, payload: BasePqRotationVerifyPayload) -> VerifyPqRotationFuture<'a>` (`VerifyPqRotationFn`, `VerifyPqRotationReturn = Result<VerifiedPqRotationRecord, BaseChainErrorDetail>`):
+//!   - `verify_pq_rotation_calldata<'a>(deps: &'a BasePqRotationVerifyDeps, params: BasePqRotationVerifyParams, payload: BasePqRotationVerifyPayload) -> VerifyPqRotationFuture<'a>` (`VerifyPqRotationFn`, `VerifyPqRotationReturn = Result<VerifiedPqRotationRecord, Box<BaseChainErrorDetail>>`):
 //!     - `BasePqRotationVerifyDeps` (`Debug`, omitting `Default` and `Clone`; `pub rpc_deps: Option<BaseRpcTransportDeps>` from [`crate::rpc_transport`], `pub signature_acceptance_deps: SignatureAcceptanceDeps` from [`signature_port::acceptance`], `pub signature_call_deps: SignatureCallDeps` from [`signature_port::call`]).
 //!     - `BasePqRotationVerifyParams` (`Clone`, `Debug`, `PartialEq`, `Eq`; `pub expected_binding_contract_address: [u8; EVM_PRINCIPAL_ID_BYTES]`, `pub max_calldata_bytes: usize`, `pub rpc_params: Option<BaseRpcTransportParams>`, `pub signature_member_declaration: SignatureMemberDeclaration` from [`signature_port::declaration`], `pub disallowed_component_exclusions: DeclaredComponentExclusions` from [`signature_port::declaration`]).
 //!     - `BasePqRotationVerifyPayload` (move-only `!Clone`, `!Copy`, form-descriptor-only `Debug`; `pub inline_frame: Option<BaseArchiveRawTransactionFrame>`, `pub rpc_payload: Option<BaseRpcTransportPayload>`, `pub signature_call_template: SignatureCallPayload` from [`signature_port::call`] supplying the correlation `idempotency_key` without adding undeclared crate edges).
@@ -75,9 +75,11 @@
 //!   - Executed exclusively by `orchestrate`-dispatched `run-checks` on every package change touching `adapter-chain-base` and on scheduled nightly fuzz runs (never invoked directly by build or validation roles).
 //!   - Exercises `decode_archive_envelope_from_calldata`, `decode_archive_envelope_from_log`, `decode_pq_rotation_calldata`, `verify_hard_b_freeze_export`, and all four closed-set identifier `try_from_name` / `try_from_wire_code` admissions (`BaseArchiveDecoderDomain`, `BaseArchiveEnvelopeSourceKind`, `BaseArchiveEventKind`, `BaseFreezeExportRecordKind`), seeded from `arb_malformed_archive_calldata_frame`, `arb_malformed_archive_event_log`, `arb_malformed_pq_rotation_calldata`, and `arb_malformed_b_freeze_export_snapshot`, with every reduced failing input persisted as a `BaseArchiveDecoderFuzzRegressionCase` fixture replayed by unit tests (`XA-01@v2`).
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
-//!   - `#[derive(Default)]` `*Overrides` structs and `build_*` builders for every owned struct, params, payload, entry, and snapshot struct (`BaseArchiveRawTransactionFrame`, `BaseArchiveRawEventLog`, `DecodeArchiveEnvelopeCalldataParams`, `DecodeArchiveEnvelopeLogParams`, `DecodePqRotationCalldataParams`, `VerifyHardBFreezeExportParams` taking handed borrows ahead of overrides, `BaseFreezeAccountBindingEntry`, `BaseFreezeDeploymentEntry`, `BaseFreezeEntitlementEnvelopeEntry`, `BaseFreezeEscrowLockEntry`, `BaseFreezeExportSnapshotInput`, `BaseArchiveEnvelopeRecoveryParams`, `BaseArchiveEnvelopeRecoveryPayload`, `BaseArchiveEnvelopeRecoveryDeps` taking handed collaborators ahead of overrides, `BasePqRotationVerifyParams`, `BasePqRotationVerifyPayload`, `BasePqRotationVerifyDeps` taking handed collaborators ahead of overrides), plus standalone function mocks `mock_recover_archive_envelope` (`RecoverArchiveEnvelopeFn`) and `mock_verify_pq_rotation_calldata` (`VerifyPqRotationFn`).
+//!   - `#[derive(Default)]` `*Overrides` structs and `build_*` builders for every owned struct, params, payload, entry, and snapshot struct (`BaseArchiveRawTransactionFrame`, `BaseArchiveRawEventLog`, `DecodeArchiveEnvelopeCalldataParams`, `DecodeArchiveEnvelopeLogParams`, `DecodePqRotationCalldataParams`, `VerifyHardBFreezeExportParams` taking handed borrows ahead of overrides, `BaseFreezeAccountBindingEntry`, `BaseFreezeDeploymentEntry`, `BaseFreezeEntitlementEnvelopeEntry`, `BaseFreezeEscrowLockEntry`, `BaseFreezeExportSnapshotInput`).
+//!   - `#[derive(Default)]` `*Overrides` structs and `build_*` builders for async recovery and rotation verification (`BaseArchiveEnvelopeRecoveryParams`, `BaseArchiveEnvelopeRecoveryPayload`, `BaseArchiveEnvelopeRecoveryDeps` taking handed collaborators ahead of overrides, `BasePqRotationVerifyParams`, `BasePqRotationVerifyPayload`, `BasePqRotationVerifyDeps` taking handed collaborators ahead of overrides), plus standalone function mocks `mock_recover_archive_envelope` (`RecoverArchiveEnvelopeFn`) and `mock_verify_pq_rotation_calldata` (`VerifyPqRotationFn`).
 //!   - Named `proptest` strategy aliases (`BoxedStrategy<...>`) for valid archive records (`arb_valid_archive_envelope_calldata_frame`, `arb_valid_archive_envelope_event_log`, `arb_valid_pq_rotation_calldata`, `arb_valid_b_freeze_export_snapshot`) and shrinking malformed archive-record generators (`arb_malformed_archive_calldata_frame`, `arb_malformed_archive_event_log`, `arb_malformed_pq_rotation_calldata`, `arb_malformed_b_freeze_export_snapshot`) composing oversized buffers, wrong selectors/topics, truncated/misaligned ABI words, non-Stage-1 `Base` or `Q17g` envelope forms, `Secp256k1`-forged rotation calldata (`X33@v2`), zero rotation nonces, sub-`HARD` `B_freeze` tiers, duplicate `DeploymentId` allocations, and `MemoryOnly` secret export attempts.
 //!   - Persisted fuzz regression fixture `BaseArchiveDecoderFuzzRegressionCase { pub source_kind: Option<BaseArchiveEnvelopeSourceKind>, pub event_kind: Option<BaseArchiveEventKind>, pub freeze_record_kind: Option<BaseFreezeExportRecordKind>, pub raw_input: Vec<u8> }` (`BaseArchiveDecoderFuzzRegressionCaseOverrides`, `build_base_archive_decoder_fuzz_regression_case`, `base_archive_decoder_fuzz_regression_cases`) replayed by unit tests.
+//!   - Test-support fixture constants (`DEFAULT_TEST_DELIVERY_VERIFIER_ADDRESS`, `DEFAULT_TEST_BINDING_CONTRACT_ADDRESS`, `DEFAULT_TEST_FREEZE_BLOCK_NUMBER`) and valid-fixture builders (`build_valid_archive_envelope_calldata_bytes`, `build_valid_archive_envelope_log_parts`, `build_valid_pq_rotation_calldata_bytes`, `build_mldsa87_rotation_member_declaration`).
 //!
 //! Branches (closed-set identifier `name`, `wire_code`, `try_from_name`, `TryFrom<&str>`, `try_from_wire_code`, `TryFrom<u8>`, canonical `ALL` / `Ord` ordering, and `BaseArchiveEventKind::{topic_zero, contract}` across `BaseArchiveDecoderDomain`, `BaseArchiveEnvelopeSourceKind`, `BaseArchiveEventKind`, and `BaseFreezeExportRecordKind`):
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set members across `BaseArchiveDecoderDomain`, `BaseArchiveEnvelopeSourceKind`, `BaseArchiveEventKind`, and `BaseFreezeExportRecordKind` are compared under `PartialOrd` / `Ord` and collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in ascending declaration and `wire_code` order with zero hand-written `Ord` implementations. Dependency: `Ord::cmp` and each identifier's `wire_code`. Outcome: every `ALL` slice and `wire_code` sequence is strictly ascending, and `BTreeSet` iteration reproduces `ALL`.
@@ -154,3 +156,107 @@
 //!   Dependency: `call_signature` from [`signature_port::call`] and `SignatureVerificationProduct::decode_receipt` from [`signature_port::declaration`].
 //!   Outcome: resolves to `Err(BaseChainErrorDetail::Signature(signature_error))` or `Err(BaseChainErrorDetail::ArchiveRecovery { reason: BaseArchiveRecoveryReason::RotationSelfSignatureRejected })`.
 //! - `BRANCH-VERIFY-ROTATION-SUCCESS`: Condition: calldata decode, `ML-DSA-87` product assembly, `accept_signature_forms`, `call_signature` on `SignatureIdentifier::MlDsa87` (`SignatureLayerRole::PqAnchorRotationAndMigration`), and `SignatureVerificationProduct::decode_receipt` matching `previous_commitment` and `ExplicitRotationCounter(explicit_rotation_nonce)` all succeed with zero lock guards held across `.await`. Decision: constructs `VerifiedPqRotationRecord` carrying the signature-byte-free verification receipt (`LC-01`, `CR-03@v4`, `X33@v2`, `XA-01@v2`). Dependency: `decode_pq_rotation_calldata`, `accept_signature_forms` from [`signature_port::acceptance`], `call_signature` from [`signature_port::call`], and `SignatureVerificationProduct::decode_receipt` from [`signature_port::declaration`]. Outcome: resolves to `Ok(VerifiedPqRotationRecord)`.
+
+mod async_recovery;
+mod decode_envelope;
+mod decode_rotation;
+mod decode_statement;
+mod identifiers;
+mod interface;
+mod interface_async;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_async;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_export;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_statement;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_async;
+#[cfg(test)]
+mod test_async_rotation;
+#[cfg(test)]
+mod test_decode;
+#[cfg(test)]
+mod test_export;
+mod verify_export;
+
+pub use self::async_recovery::{recover_archive_envelope, verify_pq_rotation_calldata};
+pub use self::decode_envelope::{
+    decode_archive_envelope_from_calldata, decode_archive_envelope_from_log,
+};
+pub use self::decode_rotation::decode_pq_rotation_calldata;
+pub use self::verify_export::verify_hard_b_freeze_export;
+
+pub use self::interface::{
+    ARCHIVE_HEX_PREFIX, BaseArchiveDecoderDomain, BaseArchiveDecoderDomainAdmissionReturn,
+    BaseArchiveDecoderDomainError, BaseArchiveEnvelopeSourceKind,
+    BaseArchiveEnvelopeSourceKindAdmissionReturn, BaseArchiveEventKind,
+    BaseArchiveEventKindAdmissionReturn, BaseArchiveRawEventLog, BaseArchiveRawTransactionFrame,
+    BaseFreezeAccountBindingEntry, BaseFreezeDeploymentEntry, BaseFreezeEntitlementEnvelopeEntry,
+    BaseFreezeEscrowLockEntry, BaseFreezeExportRecordKind,
+    BaseFreezeExportRecordKindAdmissionReturn, BaseFreezeExportSnapshotInput,
+    DecodedPqRotationCalldata, EVM_LOG_TOPIC_BYTES, MAX_ARCHIVE_CALLDATA_BYTES,
+    MAX_ARCHIVE_EVENT_DATA_BYTES, MAX_ARCHIVE_EVENT_TOPICS, MAX_ARCHIVE_FUZZ_INPUT_BYTES,
+    MAX_ARCHIVE_LOGS_PER_RECOVERY, MAX_B_FREEZE_EXPORT_RECORDS, PQ_ROTATION_DOMAIN_CONTEXT,
+    RecoveredArchiveEnvelope, VerifiedBaseFreezeExport, VerifiedPqRotationRecord,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_async::{
+    BaseArchiveCalldataFrameStrategy, BaseArchiveDecoderFuzzRegressionCase,
+    BaseArchiveEventLogStrategy, BaseFreezeExportSnapshotStrategy,
+};
+pub use self::interface_async::{
+    BaseArchiveEnvelopeRecoveryDeps, BaseArchiveEnvelopeRecoveryParams,
+    BaseArchiveEnvelopeRecoveryPayload, BasePqRotationVerifyDeps, BasePqRotationVerifyParams,
+    BasePqRotationVerifyPayload, DecodeArchiveEnvelopeCalldataParams,
+    DecodeArchiveEnvelopeLogParams, DecodeArchiveEnvelopeReturn, DecodePqRotationCalldataParams,
+    DecodePqRotationCalldataReturn, RecoverArchiveEnvelopeFn, RecoverArchiveEnvelopeFuture,
+    RecoverArchiveEnvelopeReturn, VerifyHardBFreezeExportParams, VerifyHardBFreezeExportReturn,
+    VerifyPqRotationFn, VerifyPqRotationFuture, VerifyPqRotationReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    BaseArchiveRawEventLogOverrides, BaseArchiveRawTransactionFrameOverrides,
+    DEFAULT_TEST_BINDING_CONTRACT_ADDRESS, DEFAULT_TEST_DELIVERY_VERIFIER_ADDRESS,
+    DEFAULT_TEST_FREEZE_BLOCK_NUMBER, DecodeArchiveEnvelopeCalldataParamsOverrides,
+    DecodeArchiveEnvelopeLogParamsOverrides, DecodePqRotationCalldataParamsOverrides,
+    build_base_archive_raw_event_log, build_base_archive_raw_transaction_frame,
+    build_decode_archive_envelope_calldata_params, build_decode_archive_envelope_log_params,
+    build_decode_pq_rotation_calldata_params, build_valid_archive_envelope_calldata_bytes,
+    build_valid_archive_envelope_log_parts, build_valid_pq_rotation_calldata_bytes,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_async::{
+    BaseArchiveEnvelopeRecoveryDepsOverrides, BaseArchiveEnvelopeRecoveryParamsOverrides,
+    BaseArchiveEnvelopeRecoveryPayloadOverrides, BasePqRotationVerifyDepsOverrides,
+    BasePqRotationVerifyParamsOverrides, BasePqRotationVerifyPayloadOverrides,
+    build_base_archive_envelope_recovery_deps, build_base_archive_envelope_recovery_params,
+    build_base_archive_envelope_recovery_payload, build_base_pq_rotation_verify_deps,
+    build_base_pq_rotation_verify_params, build_base_pq_rotation_verify_payload,
+    build_mldsa87_rotation_member_declaration, mock_recover_archive_envelope,
+    mock_verify_pq_rotation_calldata,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_export::{
+    BaseArchiveDecoderFuzzRegressionCaseOverrides, BaseFreezeAccountBindingEntryOverrides,
+    BaseFreezeDeploymentEntryOverrides, BaseFreezeEntitlementEnvelopeEntryOverrides,
+    BaseFreezeEscrowLockEntryOverrides, BaseFreezeExportSnapshotInputOverrides,
+    VerifyHardBFreezeExportParamsOverrides, base_archive_decoder_fuzz_regression_cases,
+    build_base_archive_decoder_fuzz_regression_case, build_base_freeze_account_binding_entry,
+    build_base_freeze_deployment_entry, build_base_freeze_entitlement_envelope_entry,
+    build_base_freeze_escrow_lock_entry, build_base_freeze_export_snapshot_input,
+    build_verify_hard_b_freeze_export_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_malformed_archive_calldata_frame, arb_malformed_archive_event_log,
+    arb_malformed_b_freeze_export_snapshot, arb_malformed_pq_rotation_calldata,
+    arb_valid_archive_envelope_calldata_frame, arb_valid_archive_envelope_event_log,
+    arb_valid_b_freeze_export_snapshot, arb_valid_pq_rotation_calldata,
+};
