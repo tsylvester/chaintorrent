@@ -184,6 +184,7 @@ pub(super) async fn prepare_envelope_with_fixture_staging(
                 seed_req.candidate_peers(),
             );
             let mut prepared_locators = seed_req.locators().to_vec();
+            let mut locators_changed = false;
             let covers_complete_object = match seed_req.verified_payload() {
                 VerifiedPieceBatchPayload::EmptyObjectRootLeaf { .. } => {
                     seed_req.target().piece_count() == 0
@@ -219,9 +220,18 @@ pub(super) async fn prepare_envelope_with_fixture_staging(
                 )
                 .await?
                 {
-                    prepared_locators =
+                    let next_locators =
                         merge_translated_locator(translated_loc, &prepared_locators);
+                    if next_locators != prepared_locators {
+                        prepared_locators = next_locators;
+                        locators_changed = true;
+                    }
                 }
+            }
+            if !locators_changed && merged_peers.as_slice() == seed_req.candidate_peers() {
+                return Ok(TransportTransferEnvelope::StageVerifiedObjectForSeeding(
+                    seed_req,
+                ));
             }
             let rebuilt =
                 ObjectSeedingTransferEnvelope::try_new(ObjectSeedingEnvelopeConstructorParams {
@@ -256,6 +266,7 @@ pub(super) async fn prepare_envelope_with_fixture_staging(
                 acq_req.candidate_peers(),
             );
             let mut prepared_locators = acq_req.locators().to_vec();
+            let mut locators_changed = false;
 
             if let Some(outboard) =
                 synthesize_outboard_if_fits(acq_req.target(), computed_output_form)?
@@ -304,12 +315,23 @@ pub(super) async fn prepare_envelope_with_fixture_staging(
                         None,
                         computed_output_form,
                     )?;
+                    let (translate_outboard, seed_outboard, translate_payload, seed_payload) =
+                        if can_seed {
+                            (
+                                outboard.clone(),
+                                Some(outboard),
+                                complete_payload.clone(),
+                                Some(complete_payload),
+                            )
+                        } else {
+                            (outboard, None, complete_payload, None)
+                        };
                     let translate_env = RootToLocatorTranslationEnvelope::try_new(
                         RootToLocatorTranslationEnvelopeConstructorParams {
                             form: translate_plan.expected_input_form(),
                             target: acq_req.target().clone(),
-                            outboard: outboard.clone(),
-                            verified_payload: complete_payload.clone(),
+                            outboard: translate_outboard,
+                            verified_payload: translate_payload,
                             relay_hint_uri: None,
                         },
                     )
@@ -330,17 +352,22 @@ pub(super) async fn prepare_envelope_with_fixture_staging(
                     )
                     .await?
                     {
-                        prepared_locators =
+                        let next_locators =
                             merge_translated_locator(translated_loc, &prepared_locators);
+                        if next_locators != prepared_locators {
+                            prepared_locators = next_locators;
+                            locators_changed = true;
+                        }
                     }
-                    if can_seed {
+                    if let (Some(seed_outboard), Some(seed_payload)) = (seed_outboard, seed_payload)
+                    {
                         let seed_env = ObjectSeedingTransferEnvelope::try_new(
                             ObjectSeedingEnvelopeConstructorParams {
                                 form: seed_plan.expected_input_form(),
                                 target: acq_req.target().clone(),
                                 locators: prepared_locators.clone(),
-                                outboard: outboard.clone(),
-                                verified_payload: complete_payload,
+                                outboard: seed_outboard,
+                                verified_payload: seed_payload,
                                 candidate_peers: merged_peers.clone(),
                             },
                         )
@@ -363,50 +390,53 @@ pub(super) async fn prepare_envelope_with_fixture_staging(
                     }
                     true
                 } else {
+                    if can_seed {
+                        let selected_indices = match acq_req.selection() {
+                            PieceAcquisitionSelection::EmptyObjectRootLeaf => None,
+                            PieceAcquisitionSelection::MissingPieces { piece_indices } => {
+                                Some(piece_indices.as_slice())
+                            }
+                        };
+                        let window_payload = synthesize_verified_payload_for_indices(
+                            acq_req.target(),
+                            selected_indices,
+                            computed_output_form,
+                        )?;
+                        let seed_env = ObjectSeedingTransferEnvelope::try_new(
+                            ObjectSeedingEnvelopeConstructorParams {
+                                form: seed_plan.expected_input_form(),
+                                target: acq_req.target().clone(),
+                                locators: prepared_locators.clone(),
+                                outboard,
+                                verified_payload: window_payload,
+                                candidate_peers: merged_peers.clone(),
+                            },
+                        )
+                        .map_err(|error| {
+                            TransportContractViolation::OutputConformanceRejected {
+                                phase: TransportContractPhase::FixturePreparation,
+                                output_form: computed_output_form,
+                                error: Box::new(error),
+                            }
+                        })?;
+                        invoke_fixture_seed(
+                            input.call_deps,
+                            input.peer_seed_port,
+                            input.identifier,
+                            input.execution_context,
+                            seed_plan,
+                            TransportTransferEnvelope::StageVerifiedObjectForSeeding(seed_env),
+                        )
+                        .await?;
+                    }
                     false
                 };
-
-                if !staged_complete && can_seed {
-                    let selected_indices = match acq_req.selection() {
-                        PieceAcquisitionSelection::EmptyObjectRootLeaf => None,
-                        PieceAcquisitionSelection::MissingPieces { piece_indices } => {
-                            Some(piece_indices.as_slice())
-                        }
-                    };
-                    let window_payload = synthesize_verified_payload_for_indices(
-                        acq_req.target(),
-                        selected_indices,
-                        computed_output_form,
-                    )?;
-                    let seed_env = ObjectSeedingTransferEnvelope::try_new(
-                        ObjectSeedingEnvelopeConstructorParams {
-                            form: seed_plan.expected_input_form(),
-                            target: acq_req.target().clone(),
-                            locators: prepared_locators.clone(),
-                            outboard,
-                            verified_payload: window_payload,
-                            candidate_peers: merged_peers.clone(),
-                        },
-                    )
-                    .map_err(|error| {
-                        TransportContractViolation::OutputConformanceRejected {
-                            phase: TransportContractPhase::FixturePreparation,
-                            output_form: computed_output_form,
-                            error: Box::new(error),
-                        }
-                    })?;
-                    invoke_fixture_seed(
-                        input.call_deps,
-                        input.peer_seed_port,
-                        input.identifier,
-                        input.execution_context,
-                        seed_plan,
-                        TransportTransferEnvelope::StageVerifiedObjectForSeeding(seed_env),
-                    )
-                    .await?;
-                }
+                let _ = staged_complete;
             }
 
+            if !locators_changed && merged_peers.as_slice() == acq_req.candidate_peers() {
+                return Ok(TransportTransferEnvelope::AcquireVerifiedPieces(acq_req));
+            }
             let rebuilt = PieceAcquisitionTransferEnvelope::try_new(
                 PieceAcquisitionEnvelopeConstructorParams {
                     form: acq_req.form(),

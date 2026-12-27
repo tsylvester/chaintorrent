@@ -10,6 +10,7 @@ use crate::error::{
     TransportError, TransportReceiptBoundary, TransportReceiptFormMismatch, TransportRefusalDetail,
 };
 
+use super::call_transport;
 use super::contract_fixtures::{
     check_pre_run_stage_acceptance, check_sample_pre_decode_acceptance,
     collect_admitted_stage_plans, draw_seeded_envelopes, increment_checked_counter,
@@ -21,7 +22,6 @@ use super::interface_contract::{
     RunTransportProducerContractParams, RunTransportProducerContractPayload,
     RunTransportProducerContractSuccessReturn, TransportContractPhase, TransportContractViolation,
 };
-use super::{call_transport, validate_emitted_output_against_request};
 
 fn classify_producer_call_error(
     stage_plan_params: TransportStagePlanParams,
@@ -153,7 +153,7 @@ pub fn run_transport_producer_contract<'a>(
                     },
                     TransportCallPayload {
                         execution_context: payload.execution_context,
-                        envelope: prepared.clone(),
+                        envelope: prepared,
                     },
                 )
                 .await
@@ -173,17 +173,6 @@ pub fn run_transport_producer_contract<'a>(
                         phase: TransportContractPhase::ProducerOutputConformance,
                         expected_form: computed_output_form,
                         actual_form: output.form(),
-                    });
-                }
-                if let Err(error) = validate_emitted_output_against_request(
-                    &output,
-                    &prepared,
-                    computed_output_form,
-                ) {
-                    return Err(TransportContractViolation::OutputConformanceRejected {
-                        phase: TransportContractPhase::ProducerOutputConformance,
-                        output_form: computed_output_form,
-                        error: Box::new(error),
                     });
                 }
                 verified_output_sample_count = increment_checked_counter(

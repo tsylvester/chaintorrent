@@ -1,5 +1,6 @@
 //! Pure `CandidatePeerEndpoint` encoding, locator deduplication, and streaming-Merkle outboard and piece-batch synthesis helpers for [`super::contract_staging`].
 
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 
 use protocol_products::merkle_commitment::{
@@ -203,10 +204,11 @@ pub(super) fn synthesize_verified_payload_for_indices(
             accepted_form: target.form(),
         })
         .map_err(map_decl)?;
-    let indices_vec: Vec<PieceIndex> = match piece_indices {
-        Some(explicit) => explicit.to_vec(),
+    let indices: Cow<'_, [PieceIndex]> = match piece_indices {
+        Some(explicit) => Cow::Borrowed(explicit),
         None => {
-            let mut all = Vec::new();
+            let capacity = usize::try_from(target.piece_count()).unwrap_or(0);
+            let mut all = Vec::with_capacity(capacity);
             let mut idx_u64: u64 = 0;
             while idx_u64 < target.piece_count() {
                 let pi = PieceIndex::try_new(PieceIndexConstructorParams { index: idx_u64 })
@@ -217,15 +219,19 @@ pub(super) fn synthesize_verified_payload_for_indices(
                 };
                 idx_u64 = next;
             }
-            all
+            Cow::Owned(all)
         }
     };
 
     let leaf_bytes_u64 = u64::try_from(scheme_id.leaf_byte_length()).unwrap_or(1_u64);
     let total_byte_length = target.total_byte_length();
-    let mut pieces = Vec::with_capacity(indices_vec.len());
+    let total_byte_length_le = total_byte_length.to_le_bytes();
+    let decoded_root = target.decoded_root();
+    let disclosure_mode = slice_form.disclosure_mode();
+    let target_form = target.form();
+    let mut pieces = Vec::with_capacity(indices.len());
 
-    for piece_index in indices_vec {
+    for &piece_index in indices.iter() {
         let span = target_view
             .geometry
             .resolve_piece(ResolvePieceSpanParams { piece_index })
@@ -240,7 +246,8 @@ pub(super) fn synthesize_verified_payload_for_indices(
                 TransportDeclarationError::CheckedArithmeticOverflow,
             ));
         };
-        let mut verified_slices = Vec::new();
+        let mut verified_slices =
+            Vec::with_capacity(total_piece_bytes.div_ceil(MAX_VERIFIED_SLICE_BYTES).max(1));
         let mut cursor_bytes: usize = 0;
         while cursor_bytes < total_piece_bytes {
             let Some(remaining) = total_piece_bytes.checked_sub(cursor_bytes) else {
@@ -294,7 +301,7 @@ pub(super) fn synthesize_verified_payload_for_indices(
             };
             let mut proof_bytes = vec![0x63_u8; proof_len];
             if let Some(prefix) = proof_bytes.get_mut(..8) {
-                prefix.copy_from_slice(&total_byte_length.to_le_bytes());
+                prefix.copy_from_slice(&total_byte_length_le);
             }
             let Some(first_leaf_start) = first_leaf_index.checked_mul(leaf_bytes_u64) else {
                 break;
@@ -322,8 +329,8 @@ pub(super) fn synthesize_verified_payload_for_indices(
                     form: slice_form,
                     view: MerkleVerifiedSliceView {
                         scheme_id,
-                        disclosure_mode: slice_form.disclosure_mode(),
-                        root: target.decoded_root(),
+                        disclosure_mode,
+                        root: decoded_root,
                         total_byte_length,
                         slice_start,
                         first_leaf_index,
@@ -343,7 +350,7 @@ pub(super) fn synthesize_verified_payload_for_indices(
             cursor_bytes = next_cursor;
         }
         let piece = VerifiedTransportPiece::try_new(VerifiedTransportPieceConstructorParams {
-            expected_target_form: target.form(),
+            expected_target_form: target_form,
             target: target.clone(),
             piece_index,
             verified_slices,

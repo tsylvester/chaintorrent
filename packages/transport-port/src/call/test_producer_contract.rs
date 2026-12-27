@@ -417,12 +417,12 @@ fn run_transport_producer_contract_surfaces_acceptance_fixture_dispatch_and_outp
 } // run_transport_producer_contract_surfaces_acceptance_fixture_dispatch_and_output_violations
 
 /// Covers: SW-01@v4, BRANCH-PRODUCER-CONTRACT-VERIFIED@v2
-/// Contract: run_transport_producer_contract verifies pre-run acceptance, fixture staging, call_transport dispatch, output receipt validation, and request-to-output conformance across all admitted cohesive operations for both in-place (peer_seed_port: None) and companion-seeder (peer_seed_port: Some) configurations.
-/// Arrange: narrowed Rqbit TransportDeclaration admitting three stage configurations (TranslateRootToLocator, AcquireVerifiedPieces, and StageVerifiedObjectForSeeding), samples_per_form = 1, conformant member and companion seeder ports, and a global-unicast seed_peer_endpoints payload.
-/// Act: invoke run_transport_producer_contract under peer_seed_port: None and under peer_seed_port: Some(seeder_port).
-/// Assert: both runs return Ok(RunTransportProducerContractSuccessReturn) with verified_admitted_form_count == 3 and verified_output_sample_count == 14, and the companion seeder port is invoked during fixture staging.
+/// Contract: run_transport_producer_contract verifies pre-run acceptance, in-place fixture staging, call_transport dispatch, output receipt validation, and request-to-output conformance across all admitted cohesive operations under peer_seed_port: None.
+/// Arrange: narrowed Rqbit TransportDeclaration admitting three stage configurations (TranslateRootToLocator, AcquireVerifiedPieces, and StageVerifiedObjectForSeeding), samples_per_form = 1, a conformant member port with peer_seed_port: None, and a global-unicast seed_peer_endpoints payload.
+/// Act: invoke run_transport_producer_contract under peer_seed_port: None.
+/// Assert: returns Ok(RunTransportProducerContractSuccessReturn) with identifier Rqbit, verified_admitted_form_count == 3, and verified_output_sample_count == 14.
 #[test]
-fn run_transport_producer_contract_verifies_admitted_forms_and_peer_seeding() {
+fn run_transport_producer_contract_verifies_admitted_forms_in_place() {
     // Arrange
     let declaration = build_transport_declaration(TransportDeclarationOverrides {
         accepted_object_kinds: Some(BTreeSet::from([TransportObjectKind::DeploymentCiphertext])),
@@ -450,7 +450,68 @@ fn run_transport_producer_contract_verifies_admitted_forms_and_peer_seeding() {
     let payload = build_run_transport_producer_contract_payload(
         RunTransportProducerContractPayloadOverrides::default(),
     );
+    let member_port: SharedTransportPort = Arc::new(ConformantTestTransportPort::new(
+        declaration,
+        None,
+        TestPortBehavior::Conformant,
+    ));
+    let in_place_deps = build_run_transport_producer_contract_deps(
+        build_transport_call_deps(
+            BTreeMap::from([(TransportIdentifier::Rqbit, member_port)]),
+            TransportCallDepsOverrides,
+        ),
+        RunTransportProducerContractDepsOverrides::default(),
+    );
 
+    // Act
+    let in_place_outcome = drive_bounded_future(run_transport_producer_contract(
+        &in_place_deps,
+        params,
+        payload,
+    ));
+
+    // Assert
+    let in_place_summary =
+        in_place_outcome.expect("in-place conformant producer passes contract runner");
+    assert_eq!(in_place_summary.identifier, TransportIdentifier::Rqbit);
+    assert_eq!(in_place_summary.verified_admitted_form_count, 3);
+    assert_eq!(in_place_summary.verified_output_sample_count, 14);
+} // run_transport_producer_contract_verifies_admitted_forms_in_place
+
+/// Covers: SW-01@v4, BRANCH-PRODUCER-CONTRACT-VERIFIED@v2
+/// Contract: run_transport_producer_contract verifies pre-run acceptance, companion-seeder fixture staging, call_transport dispatch, output receipt validation, and request-to-output conformance across all admitted cohesive operations under peer_seed_port: Some.
+/// Arrange: narrowed Rqbit TransportDeclaration admitting three stage configurations (TranslateRootToLocator, AcquireVerifiedPieces, and StageVerifiedObjectForSeeding), samples_per_form = 1, conformant member and companion seeder ports, and a global-unicast seed_peer_endpoints payload.
+/// Act: invoke run_transport_producer_contract under peer_seed_port: Some(seeder_port).
+/// Assert: returns Ok(RunTransportProducerContractSuccessReturn) with identifier Rqbit, verified_admitted_form_count == 3, and verified_output_sample_count == 14, and the companion seeder port is invoked during fixture staging.
+#[test]
+fn run_transport_producer_contract_verifies_admitted_forms_with_companion_seeder() {
+    // Arrange
+    let declaration = build_transport_declaration(TransportDeclarationOverrides {
+        accepted_object_kinds: Some(BTreeSet::from([TransportObjectKind::DeploymentCiphertext])),
+        accepted_commitment_schemes: Some(BTreeSet::from([CommitmentSchemeId::CtMerkle512_4kV1])),
+        accepted_locator_kinds: Some(BTreeSet::from([SwarmLocatorKind::BitTorrentV1])),
+        accepted_merkle_codecs: Some(BTreeSet::from([MerkleCodecKind::FieldFrame])),
+        accepted_swarm_codecs: Some(BTreeSet::from([SwarmCodecKind::FieldFrame])),
+        accepted_geometry_forms: Some(BTreeSet::from([PieceGeometryForm::ALL[0]])),
+        accepted_peer_dial_policies: Some(BTreeSet::from([
+            CandidatePeerPolicy::GlobalUnicastAdmitted,
+        ])),
+        ..Default::default()
+    });
+    let params =
+        build_run_transport_producer_contract_params(RunTransportProducerContractParamsOverrides {
+            declaration: Some(declaration.clone()),
+            sample_params: Some(build_transport_form_sample_params(
+                TransportFormSampleParamsOverrides {
+                    samples_per_form: Some(1),
+                    ..Default::default()
+                },
+            )),
+            ..Default::default()
+        });
+    let payload = build_run_transport_producer_contract_payload(
+        RunTransportProducerContractPayloadOverrides::default(),
+    );
     let member_port: SharedTransportPort = Arc::new(ConformantTestTransportPort::new(
         declaration.clone(),
         None,
@@ -460,14 +521,6 @@ fn run_transport_producer_contract_verifies_admitted_forms_and_peer_seeding() {
         ConformantTestTransportPort::new(declaration, None, TestPortBehavior::Conformant);
     let seeder_calls = seeder_impl.invocation_count();
     let seeder_port: SharedTransportPort = Arc::new(seeder_impl);
-
-    let in_place_deps = build_run_transport_producer_contract_deps(
-        build_transport_call_deps(
-            BTreeMap::from([(TransportIdentifier::Rqbit, Arc::clone(&member_port))]),
-            TransportCallDepsOverrides,
-        ),
-        RunTransportProducerContractDepsOverrides::default(),
-    );
     let seeded_deps = build_run_transport_producer_contract_deps(
         build_transport_call_deps(
             BTreeMap::from([(TransportIdentifier::Rqbit, member_port)]),
@@ -479,11 +532,6 @@ fn run_transport_producer_contract_verifies_admitted_forms_and_peer_seeding() {
     );
 
     // Act
-    let in_place_outcome = drive_bounded_future(run_transport_producer_contract(
-        &in_place_deps,
-        params.clone(),
-        payload.clone(),
-    ));
     let seeded_outcome = drive_bounded_future(run_transport_producer_contract(
         &seeded_deps,
         params,
@@ -491,13 +539,10 @@ fn run_transport_producer_contract_verifies_admitted_forms_and_peer_seeding() {
     ));
 
     // Assert
-    let in_place_summary =
-        in_place_outcome.expect("in-place conformant producer passes contract runner");
     let seeded_summary =
         seeded_outcome.expect("companion-seeded conformant producer passes contract runner");
-    assert_eq!(in_place_summary.identifier, TransportIdentifier::Rqbit);
-    assert_eq!(in_place_summary.verified_admitted_form_count, 3);
-    assert_eq!(in_place_summary.verified_output_sample_count, 14);
-    assert_eq!(seeded_summary, in_place_summary);
+    assert_eq!(seeded_summary.identifier, TransportIdentifier::Rqbit);
+    assert_eq!(seeded_summary.verified_admitted_form_count, 3);
+    assert_eq!(seeded_summary.verified_output_sample_count, 14);
     assert!(seeder_calls.load(Ordering::SeqCst) > 0);
-} // run_transport_producer_contract_verifies_admitted_forms_and_peer_seeding
+} // run_transport_producer_contract_verifies_admitted_forms_with_companion_seeder

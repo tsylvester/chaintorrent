@@ -7,8 +7,8 @@ use boundary_wrappers::secret_wrapper::SecretWrapper;
 
 use crate::declaration::{
     TransportFingerprintParams, TransportIdentifier, TransportOperationKind,
-    TransportStagePlanParams, TransportTransferEnvelope, arb_transport_transfer_envelope_for_form,
-    build_transport_transfer_envelope_form_samples,
+    TransportStagePlanParams, TransportTransferEnvelope, VerifiedPieceBatchPayload,
+    arb_transport_transfer_envelope_for_form, build_transport_transfer_envelope_form_samples,
 };
 use crate::error::{
     CompareInputFingerprintsParams, DistinctInputFingerprints, InputFingerprintComparison,
@@ -29,6 +29,35 @@ use super::interface_contract::{
     RunTransportConsumerContractPayload, RunTransportConsumerContractSuccessReturn,
     TransportContractPhase, TransportContractViolation,
 };
+
+const MAX_FINGERPRINT_CANDIDATES_PER_OP: usize = 3;
+const MAX_FINGERPRINT_CANDIDATES_TOTAL: usize = 9;
+const MAX_COMPACT_FINGERPRINT_PAYLOAD_BYTES: u64 = 1_048_576;
+const MAX_COMPACT_FINGERPRINT_PIECES: usize = 64;
+
+fn is_compact_fingerprint_candidate(envelope: &TransportTransferEnvelope) -> bool {
+    match envelope {
+        TransportTransferEnvelope::TranslateRootToLocator(req) => {
+            req.target().total_byte_length() <= MAX_COMPACT_FINGERPRINT_PAYLOAD_BYTES
+                && match req.verified_payload() {
+                    VerifiedPieceBatchPayload::EmptyObjectRootLeaf { .. } => true,
+                    VerifiedPieceBatchPayload::Pieces { pieces } => {
+                        pieces.len() <= MAX_COMPACT_FINGERPRINT_PIECES
+                    }
+                }
+        }
+        TransportTransferEnvelope::AcquireVerifiedPieces(_) => true,
+        TransportTransferEnvelope::StageVerifiedObjectForSeeding(req) => {
+            req.target().total_byte_length() <= MAX_COMPACT_FINGERPRINT_PAYLOAD_BYTES
+                && match req.verified_payload() {
+                    VerifiedPieceBatchPayload::EmptyObjectRootLeaf { .. } => true,
+                    VerifiedPieceBatchPayload::Pieces { pieces } => {
+                        pieces.len() <= MAX_COMPACT_FINGERPRINT_PIECES
+                    }
+                }
+        }
+    }
+}
 
 fn verify_envelope_fingerprints(
     identifier: TransportIdentifier,
@@ -165,17 +194,31 @@ pub fn run_transport_consumer_contract<'a>(
                 0_usize
             };
 
+            let mut op_fingerprint_count: usize = 0;
+
             for (sample_idx, sample) in samples.into_iter().enumerate() {
-                for scope in [
+                check_sample_pre_decode_acceptance(
+                    &params.declaration,
+                    params.holder_scope.as_ref(),
+                    stage_plan_params,
                     caller_scope,
-                    IdempotencyScopeKind::StageExecution,
-                    IdempotencyScopeKind::InnerFamilyCall,
-                ] {
+                    &sample,
+                )?;
+                if caller_scope != IdempotencyScopeKind::StageExecution {
                     check_sample_pre_decode_acceptance(
                         &params.declaration,
                         params.holder_scope.as_ref(),
                         stage_plan_params,
-                        scope,
+                        IdempotencyScopeKind::StageExecution,
+                        &sample,
+                    )?;
+                }
+                if caller_scope != IdempotencyScopeKind::InnerFamilyCall {
+                    check_sample_pre_decode_acceptance(
+                        &params.declaration,
+                        params.holder_scope.as_ref(),
+                        stage_plan_params,
+                        IdempotencyScopeKind::InnerFamilyCall,
                         &sample,
                     )?;
                 }
@@ -193,6 +236,19 @@ pub fn run_transport_consumer_contract<'a>(
                 })
                 .await?;
 
+                let keep_first = first_accepted_sample.is_none();
+                let keep_for_fingerprint = is_representative
+                    && op_fingerprint_count < MAX_FINGERPRINT_CANDIDATES_PER_OP
+                    && fingerprint_candidates.len() < MAX_FINGERPRINT_CANDIDATES_TOTAL
+                    && is_compact_fingerprint_candidate(&prepared)
+                    && !fingerprint_candidates.contains(&prepared);
+
+                let retained = if keep_first || keep_for_fingerprint {
+                    Some(prepared.clone())
+                } else {
+                    None
+                };
+
                 call_transport(
                     &deps.call_deps,
                     TransportCallParams {
@@ -201,7 +257,7 @@ pub fn run_transport_consumer_contract<'a>(
                     },
                     TransportCallPayload {
                         execution_context: payload.execution_context,
-                        envelope: prepared.clone(),
+                        envelope: prepared,
                     },
                 )
                 .await
@@ -213,14 +269,22 @@ pub fn run_transport_consumer_contract<'a>(
                     }
                 })?;
 
-                if first_accepted_sample.is_none() {
-                    first_accepted_sample = Some(prepared.clone());
-                }
-                if is_representative
-                    && fingerprint_candidates.len() < 9
-                    && !fingerprint_candidates.contains(&prepared)
-                {
-                    fingerprint_candidates.push(prepared);
+                if let Some(retained_envelope) = retained {
+                    match (keep_first, keep_for_fingerprint) {
+                        (true, true) => {
+                            first_accepted_sample = Some(retained_envelope.clone());
+                            fingerprint_candidates.push(retained_envelope);
+                            op_fingerprint_count = op_fingerprint_count.saturating_add(1);
+                        }
+                        (true, false) => {
+                            first_accepted_sample = Some(retained_envelope);
+                        }
+                        (false, true) => {
+                            fingerprint_candidates.push(retained_envelope);
+                            op_fingerprint_count = op_fingerprint_count.saturating_add(1);
+                        }
+                        (false, false) => {}
+                    }
                 }
 
                 if sample_idx < boundary_count {
@@ -234,6 +298,12 @@ pub fn run_transport_consumer_contract<'a>(
                     TransportContractPhase::ConsumerAcceptedDispatch,
                 )?;
             }
+        }
+
+        if fingerprint_candidates.is_empty()
+            && let Some(ref fallback) = first_accepted_sample
+        {
+            fingerprint_candidates.push(fallback.clone());
         }
 
         let verified_fingerprint_check_count = verify_envelope_fingerprints(

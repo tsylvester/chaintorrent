@@ -163,7 +163,7 @@ mod test_producer_contract;
 use std::fmt::{Debug, Formatter};
 
 use crate::declaration::{
-    TransportDeclarationError, TransportFamilyOutput, TransportIdentifier,
+    SwarmObjectTarget, TransportDeclarationError, TransportFamilyOutput, TransportIdentifier,
     TransportTransferEnvelope, TransportTransferEnvelopeForm, TransportVerifiedOutputForm,
     ValidateAcquisitionOutputAgainstRequestParams, ValidateSeedStagingOutputAgainstRequestParams,
     ValidateTransportFamilyOutputParams,
@@ -246,18 +246,34 @@ impl TransportCallParams {
     }
 }
 
+enum RequestBindingReference {
+    TranslateTarget(SwarmObjectTarget),
+    Envelope(TransportTransferEnvelope),
+}
+
 fn validate_emitted_output_against_request(
     output: &TransportFamilyOutput,
-    request_envelope: &TransportTransferEnvelope,
+    request_ref: &RequestBindingReference,
     computed_output_form: TransportVerifiedOutputForm,
 ) -> InternalOutputValidationReturn {
     let _ = output.validate_receipt(ValidateTransportFamilyOutputParams {
         accepted_form: computed_output_form,
     })?;
-    match (output, request_envelope) {
+    match (output, request_ref) {
         (
             TransportFamilyOutput::LocatorTranslated(translated),
-            TransportTransferEnvelope::TranslateRootToLocator(request),
+            RequestBindingReference::TranslateTarget(request_target),
+        ) => {
+            if translated.target() != request_target {
+                return Err(TransportDeclarationError::OutputTargetMismatch);
+            }
+            Ok(())
+        }
+        (
+            TransportFamilyOutput::LocatorTranslated(translated),
+            RequestBindingReference::Envelope(TransportTransferEnvelope::TranslateRootToLocator(
+                request,
+            )),
         ) => {
             if translated.target() != request.target() {
                 return Err(TransportDeclarationError::OutputTargetMismatch);
@@ -266,7 +282,9 @@ fn validate_emitted_output_against_request(
         }
         (
             TransportFamilyOutput::VerifiedPiecesAcquired(acquired),
-            TransportTransferEnvelope::AcquireVerifiedPieces(request),
+            RequestBindingReference::Envelope(TransportTransferEnvelope::AcquireVerifiedPieces(
+                request,
+            )),
         ) => acquired
             .validate_against_request(ValidateAcquisitionOutputAgainstRequestParams {
                 accepted_form: computed_output_form,
@@ -275,7 +293,9 @@ fn validate_emitted_output_against_request(
             .map(|_| ()),
         (
             TransportFamilyOutput::ObjectStagedForSeeding(staged),
-            TransportTransferEnvelope::StageVerifiedObjectForSeeding(request),
+            RequestBindingReference::Envelope(
+                TransportTransferEnvelope::StageVerifiedObjectForSeeding(request),
+            ),
         ) => staged
             .validate_against_request(ValidateSeedStagingOutputAgainstRequestParams {
                 accepted_form: computed_output_form,
@@ -284,18 +304,26 @@ fn validate_emitted_output_against_request(
             .map(|_| ()),
         (
             TransportFamilyOutput::LocatorTranslated(_),
-            TransportTransferEnvelope::AcquireVerifiedPieces(_)
-            | TransportTransferEnvelope::StageVerifiedObjectForSeeding(_),
+            RequestBindingReference::Envelope(
+                TransportTransferEnvelope::AcquireVerifiedPieces(_)
+                | TransportTransferEnvelope::StageVerifiedObjectForSeeding(_),
+            ),
         )
         | (
             TransportFamilyOutput::VerifiedPiecesAcquired(_),
-            TransportTransferEnvelope::TranslateRootToLocator(_)
-            | TransportTransferEnvelope::StageVerifiedObjectForSeeding(_),
+            RequestBindingReference::TranslateTarget(_)
+            | RequestBindingReference::Envelope(
+                TransportTransferEnvelope::TranslateRootToLocator(_)
+                | TransportTransferEnvelope::StageVerifiedObjectForSeeding(_),
+            ),
         )
         | (
             TransportFamilyOutput::ObjectStagedForSeeding(_),
-            TransportTransferEnvelope::TranslateRootToLocator(_)
-            | TransportTransferEnvelope::AcquireVerifiedPieces(_),
+            RequestBindingReference::TranslateTarget(_)
+            | RequestBindingReference::Envelope(
+                TransportTransferEnvelope::TranslateRootToLocator(_)
+                | TransportTransferEnvelope::AcquireVerifiedPieces(_),
+            ),
         ) => Err(TransportDeclarationError::VerifiedOutputFormMismatch {
             expected_form: computed_output_form,
             actual_form: output.form(),
@@ -339,6 +367,21 @@ pub fn call_transport<'a>(
             ));
         }
 
+        let (invoke_envelope, request_ref) = match payload.envelope {
+            TransportTransferEnvelope::TranslateRootToLocator(req) => {
+                let target = req.target().clone();
+                (
+                    TransportTransferEnvelope::TranslateRootToLocator(req),
+                    RequestBindingReference::TranslateTarget(target),
+                )
+            }
+            other @ (TransportTransferEnvelope::AcquireVerifiedPieces(_)
+            | TransportTransferEnvelope::StageVerifiedObjectForSeeding(_)) => {
+                let cloned = other.clone();
+                (cloned, RequestBindingReference::Envelope(other))
+            }
+        };
+
         let output = port_handle
             .invoke(
                 TransportPortParams {
@@ -346,7 +389,7 @@ pub fn call_transport<'a>(
                 },
                 TransportPortPayload {
                     execution_context: payload.execution_context,
-                    envelope: payload.envelope.clone(),
+                    envelope: invoke_envelope,
                 },
             )
             .await?;
@@ -367,11 +410,9 @@ pub fn call_transport<'a>(
             ));
         }
 
-        if let Err(declaration_error) = validate_emitted_output_against_request(
-            &output,
-            &payload.envelope,
-            computed_output_form,
-        ) {
+        if let Err(declaration_error) =
+            validate_emitted_output_against_request(&output, &request_ref, computed_output_form)
+        {
             return Err(TransportError::declaration_validation_refusal(
                 TransportDeclarationValidationRefusalParams {
                     member_identifier: Some(params.identifier),
