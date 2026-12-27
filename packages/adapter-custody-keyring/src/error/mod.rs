@@ -1,0 +1,21 @@
+//! Plan-only error folder for `adapter-custody-keyring` uniquely owned thread-safe `KeyringCustodyError` preserving inner port errors unchanged and recovering unconsumed secret and single-use wrappers by move.
+//!
+//! Cross-references:
+//! - [`crate::declaration`]
+//! - [`boundary_wrappers::idempotency_primitives`]
+//! - [`boundary_wrappers::secret_wrapper`]
+//! - [`boundary_wrappers::single_use_wrapper`]
+//! - [`protocol_products::deployment_identity`]
+//! - [`protocol_products::key_commitment`]
+//! - [`protocol_products::credential_forms`]
+//! - [`protocol_products::envelope_and_pop_forms`]
+//! - [`entropy_port::error`]
+//! - [`filesystem_port::error`]
+//! - [`idempotency_store_port::error`]
+//! - [`at_rest_cipher_port::error`]
+//! - [`kdf_port::error`]
+//! - [`signature_port::error`]
+//! - [`chain_port::error`]
+//! - [`credential_store_port::error`]
+//! - [`custody_port::declaration`]
+//! - [`custody_port::error`]
