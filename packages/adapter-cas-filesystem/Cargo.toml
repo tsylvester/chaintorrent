@@ -32,7 +32,7 @@ protocol-products = { path = "../protocol-products" }
 serde_json.workspace = true
 storage-port = { path = "../storage-port" }
 subtle.workspace = true
-tokio = { workspace = true, features = ["rt", "time"] }
+tokio = { workspace = true, features = ["rt", "sync", "time"] }
 tracing.workspace = true
 
 [dev-dependencies]
@@ -46,4 +46,4 @@ proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
 storage-port = { path = "../storage-port", features = ["test-support"] }
 telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
-tokio = { workspace = true, features = ["rt", "time", "test-util"] }
+tokio = { workspace = true, features = ["rt", "sync", "time", "test-util"] }
