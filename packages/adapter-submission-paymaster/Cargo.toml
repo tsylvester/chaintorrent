@@ -32,10 +32,13 @@ clock-port = { path = "../clock-port" }
 idempotency-store-port = { path = "../idempotency-store-port" }
 proptest = { workspace = true, optional = true }
 protocol-products = { path = "../protocol-products" }
+rustls = { workspace = true, features = ["aws_lc_rs", "std"] }
+rustls-pki-types.workspace = true
 serde_json.workspace = true
 signature-port = { path = "../signature-port" }
 submission-port = { path = "../submission-port" }
 tokio = { workspace = true, features = ["io-util", "net", "rt", "time"] }
+tokio-rustls.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
@@ -49,6 +52,7 @@ concrete-chain-forms-pq = { path = "../concrete-chain-forms-pq" }
 concrete-signature-ml-dsa-87 = { path = "../concrete-signature-ml-dsa-87" }
 concrete-signature-p256 = { path = "../concrete-signature-p256" }
 concrete-signature-secp256k1 = { path = "../concrete-signature-secp256k1" }
+entropy-port = { path = "../entropy-port", features = ["test-support"] }
 idempotency-store-port = { path = "../idempotency-store-port", features = ["test-support"] }
 proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }

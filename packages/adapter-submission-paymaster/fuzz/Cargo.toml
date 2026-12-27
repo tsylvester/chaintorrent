@@ -12,10 +12,19 @@ cargo-fuzz = true
 adapter-submission-paymaster = { path = "..", features = ["test-support"] }
 libfuzzer-sys = "0.4"
 proptest = { version = "1.11", default-features = false, features = ["std"] }
+protocol-products = { path = "../../protocol-products" }
+submission-port = { path = "../../submission-port" }
 
 [[bin]]
 name = "settings"
 path = "fuzz_targets/settings.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "adapter"
+path = "fuzz_targets/adapter.rs"
 test = false
 doc = false
 bench = false

@@ -683,14 +683,18 @@ dependencies = [
  "concrete-signature-ml-dsa-87",
  "concrete-signature-p256",
  "concrete-signature-secp256k1",
+ "entropy-port",
  "idempotency-store-port",
  "proptest",
  "protocol-products",
+ "rustls",
+ "rustls-pki-types",
  "serde_json",
  "signature-port",
  "submission-port",
  "telemetry-capture",
  "tokio",
+ "tokio-rustls",
  "tracing",
 ]
 
