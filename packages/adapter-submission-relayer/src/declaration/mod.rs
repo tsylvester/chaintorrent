@@ -1,0 +1,3 @@
+//! Plan-only static declaration folder for `adapter-submission-relayer` (`SubmissionIdentifier::Relayer`, `SubmissionFundingMode::Sponsored`, zero separate `bundler` family `RO-01`, nonzero paid intents and `IntentActionKind::Lock` refused `RO-02`, explicit `IntentCounter` replay policy `X33`, `0-RTT`-rejecting `XA-11` TLS 1.3 with pinned pure `ML-DSA-87`, and `Compensable`/`Resumable` finality).
+//!
+//! Cross-references [`crate::settings`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], [`protocol_products::intent_and_voucher_forms`], and [`submission_port::declaration`].
