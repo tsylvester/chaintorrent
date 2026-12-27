@@ -96,3 +96,467 @@
 //!   Dependency: none. Outcome: returns `Err(TrackerDiscoverySettingsRefusal::BackoffCeilingBelowInitialDelay { initial_millis, ceiling_millis })`.
 //! - `BRANCH-ADMIT-SETTINGS-ADMITTED`: Condition: `payload` is a bounded JSON object with zero unknown keys, valid field types, admitted `schema_version`, `1..=16` valid `http://` or `udp://` `tracker_urls`, in-bounds `announce_fan_out`, `max_http_response_bytes`, `max_udp_datagram_bytes`, `max_candidates_per_query`, `call_deadline_millis`, `retry_initial_backoff_millis`, `retry_backoff_ceiling_millis`, and `max_retry_attempts`, and `retry_backoff_ceiling_millis >= retry_initial_backoff_millis` (applying declared defaults for any omitted optional fields). Decision: constructs `TrackerDiscoverySettings` bound to `DiscoveryIdentifier::Tracker` with all private fields validated (`XA-01`, `SW-02@v3`, `XA-10@v3`).
 //!   Dependency: `TrackerDiscoverySettingsSchemaVersion::try_from_name`, `TrackerEndpointUrl::try_from_url`, `DiscoveryPerSourceCandidateLimit::from_non_zero_u8` / `DiscoveryPerSourceCandidateLimit::MAX` from [`discovery_port::declaration`]. Outcome: returns `Ok(TrackerDiscoverySettings)`.
+
+mod impls;
+mod impls_url;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admission;
+#[cfg(test)]
+mod test_proptest;
+
+use std::collections::BTreeSet;
+use std::io;
+use std::num::NonZeroU8;
+
+use discovery_port::declaration::{
+    DiscoveryPerSourceCandidateLimit, MAX_CANDIDATES_PER_SOURCE_LIMIT,
+    MIN_CANDIDATES_PER_SOURCE_LIMIT, NonZeroU8PerSourceCandidateLimitParams,
+};
+
+pub use self::interface::{
+    AdmitTrackerDiscoverySettingsDeps, AdmitTrackerDiscoverySettingsFn,
+    AdmitTrackerDiscoverySettingsParams, AdmitTrackerDiscoverySettingsReturn,
+    DEFAULT_ANNOUNCE_FAN_OUT, DEFAULT_CALL_DEADLINE_MILLIS, DEFAULT_MAX_CANDIDATES_PER_QUERY,
+    DEFAULT_MAX_HTTP_RESPONSE_BYTES, DEFAULT_MAX_RETRY_ATTEMPTS, DEFAULT_MAX_UDP_DATAGRAM_BYTES,
+    DEFAULT_RETRY_BACKOFF_CEILING_MILLIS, DEFAULT_RETRY_INITIAL_BACKOFF_MILLIS,
+    DEFAULT_TRACKER_URLS, MAX_ANNOUNCE_FAN_OUT, MAX_CALL_DEADLINE_MILLIS,
+    MAX_MAX_HTTP_RESPONSE_BYTES, MAX_MAX_RETRY_ATTEMPTS, MAX_MAX_UDP_DATAGRAM_BYTES,
+    MAX_RETRY_BACKOFF_CEILING_MILLIS, MAX_RETRY_INITIAL_BACKOFF_MILLIS,
+    MAX_SETTINGS_DOCUMENT_BYTES, MAX_SETTINGS_DOCUMENT_KEYS, MAX_SETTINGS_STRING_BYTES,
+    MAX_TRACKER_ENDPOINTS, MIN_ANNOUNCE_FAN_OUT, MIN_CALL_DEADLINE_MILLIS,
+    MIN_MAX_HTTP_RESPONSE_BYTES, MIN_MAX_RETRY_ATTEMPTS, MIN_MAX_UDP_DATAGRAM_BYTES,
+    MIN_RETRY_BACKOFF_CEILING_MILLIS, MIN_RETRY_INITIAL_BACKOFF_MILLIS, MIN_TRACKER_ENDPOINTS,
+    TrackerDiscoverySettingField, TrackerDiscoverySettings, TrackerDiscoverySettingsRefusal,
+    TrackerDiscoverySettingsSchemaVersion, TrackerEndpointScheme, TrackerEndpointUrl,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AdmitTrackerDiscoverySettingsDepsOverrides, AdmitTrackerDiscoverySettingsParamsOverrides,
+    TrackerDiscoverySettingsOverrides, TrackerDiscoverySettingsRegressionCase,
+    TrackerEndpointUrlOverrides, build_admit_tracker_discovery_settings_deps,
+    build_admit_tracker_discovery_settings_params, build_tracker_discovery_settings,
+    build_tracker_endpoint_url, build_valid_tracker_discovery_settings_json,
+    persisted_tracker_discovery_settings_regression_cases,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    TrackerDiscoverySettingsFuzzSeedCorpus, TrackerDiscoverySettingsFuzzSeedEntry,
+    arb_malformed_tracker_discovery_settings_json, arb_valid_tracker_discovery_settings_json,
+    build_tracker_discovery_settings_fuzz_seed_corpus, settings_proptest_config,
+};
+
+struct SerializedByteCounter {
+    bytes: usize,
+}
+
+impl io::Write for SerializedByteCounter {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.bytes = self.bytes.saturating_add(buf.len());
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+fn measure_serialized_json_bytes(payload: &serde_json::Value) -> usize {
+    let mut counter = SerializedByteCounter { bytes: 0 };
+    let _ = serde_json::to_writer(&mut counter, payload);
+    counter.bytes
+}
+
+fn require_bounded_str(
+    value: &serde_json::Value,
+    field: TrackerDiscoverySettingField,
+) -> Result<&str, TrackerDiscoverySettingsRefusal> {
+    let Some(text) = value.as_str() else {
+        return Err(TrackerDiscoverySettingsRefusal::InvalidFieldType { field });
+    };
+    if text.len() > MAX_SETTINGS_STRING_BYTES {
+        return Err(TrackerDiscoverySettingsRefusal::InvalidFieldType { field });
+    }
+    Ok(text)
+}
+
+fn require_u64(
+    value: &serde_json::Value,
+    field: TrackerDiscoverySettingField,
+) -> Result<u64, TrackerDiscoverySettingsRefusal> {
+    value
+        .as_u64()
+        .ok_or(TrackerDiscoverySettingsRefusal::InvalidFieldType { field })
+}
+
+fn admit_tracker_urls(
+    value: &serde_json::Value,
+) -> Result<Vec<TrackerEndpointUrl>, TrackerDiscoverySettingsRefusal> {
+    let Some(entries) = value.as_array() else {
+        return Err(TrackerDiscoverySettingsRefusal::InvalidFieldType {
+            field: TrackerDiscoverySettingField::TrackerUrls,
+        });
+    };
+    let mut raw_urls = Vec::with_capacity(entries.len());
+    for entry in entries {
+        let Some(text) = entry.as_str() else {
+            return Err(TrackerDiscoverySettingsRefusal::InvalidFieldType {
+                field: TrackerDiscoverySettingField::TrackerUrls,
+            });
+        };
+        raw_urls.push(text);
+    }
+    if raw_urls.is_empty() {
+        return Err(TrackerDiscoverySettingsRefusal::EmptyTrackerUrls);
+    }
+    if raw_urls.len() > MAX_TRACKER_ENDPOINTS {
+        return Err(TrackerDiscoverySettingsRefusal::TooManyTrackerUrls {
+            actual_count: raw_urls.len(),
+            max_count: MAX_TRACKER_ENDPOINTS,
+        });
+    }
+    let mut urls = Vec::with_capacity(raw_urls.len());
+    for (index, raw_url) in raw_urls.into_iter().enumerate() {
+        urls.push(TrackerEndpointUrl::try_from_url(raw_url, index)?);
+    }
+    Ok(urls)
+}
+
+fn admit_max_candidates_per_query(
+    value: &serde_json::Value,
+) -> Result<DiscoveryPerSourceCandidateLimit, TrackerDiscoverySettingsRefusal> {
+    let actual = require_u64(value, TrackerDiscoverySettingField::MaxCandidatesPerQuery)?;
+    let out_of_bounds = || TrackerDiscoverySettingsRefusal::MaxCandidatesPerQueryOutOfBounds {
+        actual,
+        min: MIN_CANDIDATES_PER_SOURCE_LIMIT,
+        max: MAX_CANDIDATES_PER_SOURCE_LIMIT,
+    };
+    let actual_usize = usize::try_from(actual).map_err(|_| out_of_bounds())?;
+    if !(MIN_CANDIDATES_PER_SOURCE_LIMIT..=MAX_CANDIDATES_PER_SOURCE_LIMIT).contains(&actual_usize)
+    {
+        return Err(out_of_bounds());
+    }
+    if actual_usize == MAX_CANDIDATES_PER_SOURCE_LIMIT {
+        return Ok(DiscoveryPerSourceCandidateLimit::MAX);
+    }
+    let narrowed_u8 = u8::try_from(actual_usize).map_err(|_| out_of_bounds())?;
+    let Some(non_zero) = NonZeroU8::new(narrowed_u8) else {
+        return Err(out_of_bounds());
+    };
+    Ok(DiscoveryPerSourceCandidateLimit::from_non_zero_u8(
+        NonZeroU8PerSourceCandidateLimitParams { limit: non_zero },
+    ))
+}
+
+fn admit_optional_u8_bound(
+    map: &serde_json::Map<String, serde_json::Value>,
+    field: TrackerDiscoverySettingField,
+    default_value: u8,
+    min: u8,
+    max: u8,
+    on_out_of_bounds: fn(u64, u8, u8) -> TrackerDiscoverySettingsRefusal,
+) -> Result<u8, TrackerDiscoverySettingsRefusal> {
+    let Some(value) = map.get(field.name()) else {
+        return Ok(default_value);
+    };
+    let actual = require_u64(value, field)?;
+    if !(u64::from(min)..=u64::from(max)).contains(&actual) {
+        return Err(on_out_of_bounds(actual, min, max));
+    }
+    u8::try_from(actual).map_err(|_| on_out_of_bounds(actual, min, max))
+}
+
+fn admit_optional_u64_bound(
+    map: &serde_json::Map<String, serde_json::Value>,
+    field: TrackerDiscoverySettingField,
+    default_value: u64,
+    min_millis: u64,
+    max_millis: u64,
+    on_out_of_bounds: fn(u64, u64, u64) -> TrackerDiscoverySettingsRefusal,
+) -> Result<u64, TrackerDiscoverySettingsRefusal> {
+    let Some(value) = map.get(field.name()) else {
+        return Ok(default_value);
+    };
+    let actual_millis = require_u64(value, field)?;
+    if !(min_millis..=max_millis).contains(&actual_millis) {
+        return Err(on_out_of_bounds(actual_millis, min_millis, max_millis));
+    }
+    Ok(actual_millis)
+}
+
+/// Narrows an untrusted [`serde_json::Value`] configuration document into validated
+/// [`TrackerDiscoverySettings`] bound to `DiscoveryIdentifier::Tracker` with zero network, socket, or clock I/O.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, SW-02@v3, XA-10@v3, BRANCH-ADMIT-SETTINGS-ADMITTED, BRANCH-ADMIT-SETTINGS-TRACKER-URL-UNSUPPORTED-SCHEME, BRANCH-ADMIT-SETTINGS-BACKOFF-CEILING-BELOW-INITIAL, BRANCH-ADMIT-SETTINGS-UNKNOWN-KEY
+/// // Contract: admit_tracker_discovery_settings admits valid documents with defaults for omitted fields, preserves explicit overrides, refuses https:// tracker URLs, and refuses unknown keys or inverted backoff windows.
+/// // Arrange: fieldless deps/params, an empty JSON object, an explicit JSON object, an https:// URL object, an object with an unknown key, and an object with inverted backoff bounds.
+/// // Act: invoke admit_tracker_discovery_settings on all five documents.
+/// // Assert: empty object equals TrackerDiscoverySettings::defaults(), explicit overrides are preserved, https:// fails with UnsupportedTrackerScheme, unknown key fails with UnknownSettingKey, and inverted backoff fails with BackoffCeilingBelowInitialDelay.
+/// use adapter_discovery_tracker::settings::{
+///     AdmitTrackerDiscoverySettingsDeps, AdmitTrackerDiscoverySettingsParams,
+///     TrackerDiscoverySettings, TrackerDiscoverySettingsRefusal, admit_tracker_discovery_settings,
+/// };
+/// use discovery_port::declaration::DiscoveryIdentifier;
+///
+/// // Arrange
+/// let deps = AdmitTrackerDiscoverySettingsDeps {};
+/// let params = AdmitTrackerDiscoverySettingsParams {};
+/// let empty_doc = serde_json::json!({});
+/// let explicit_doc = serde_json::json!({
+///     "schema_version": "v1",
+///     "tracker_urls": ["http://127.0.0.1:6969/announce"],
+///     "announce_fan_out": 4
+/// });
+/// let https_doc = serde_json::json!({
+///     "tracker_urls": ["https://tracker.chaintorrent.org/announce"]
+/// });
+/// let unknown_doc = serde_json::json!({ "extra_key": true });
+/// let inverted_doc = serde_json::json!({
+///     "retry_initial_backoff_millis": 1000,
+///     "retry_backoff_ceiling_millis": 500
+/// });
+///
+/// // Act
+/// let defaulted = admit_tracker_discovery_settings(&deps, params, empty_doc)?;
+/// let explicit = admit_tracker_discovery_settings(&deps, params, explicit_doc)?;
+/// let https_err = admit_tracker_discovery_settings(&deps, params, https_doc);
+/// let unknown_err = admit_tracker_discovery_settings(&deps, params, unknown_doc);
+/// let inverted_err = admit_tracker_discovery_settings(&deps, params, inverted_doc);
+///
+/// // Assert
+/// assert_eq!(defaulted, TrackerDiscoverySettings::defaults());
+/// assert_eq!(explicit.member_identifier(), DiscoveryIdentifier::Tracker);
+/// assert_eq!(explicit.announce_fan_out(), 4);
+/// assert_eq!(
+///     https_err,
+///     Err(TrackerDiscoverySettingsRefusal::UnsupportedTrackerScheme {
+///         index: 0,
+///         url: "https://tracker.chaintorrent.org/announce".to_owned(),
+///         scheme: "https".to_owned(),
+///     })
+/// );
+/// assert_eq!(
+///     unknown_err,
+///     Err(TrackerDiscoverySettingsRefusal::UnknownSettingKey {
+///         key: "extra_key".to_owned(),
+///     })
+/// );
+/// assert_eq!(
+///     inverted_err,
+///     Err(
+///         TrackerDiscoverySettingsRefusal::BackoffCeilingBelowInitialDelay {
+///             initial_millis: 1000,
+///             ceiling_millis: 500,
+///         }
+///     )
+/// );
+/// # Ok::<(), TrackerDiscoverySettingsRefusal>(())
+/// ```
+pub fn admit_tracker_discovery_settings(
+    deps: &AdmitTrackerDiscoverySettingsDeps,
+    params: AdmitTrackerDiscoverySettingsParams,
+    payload: serde_json::Value,
+) -> AdmitTrackerDiscoverySettingsReturn {
+    let AdmitTrackerDiscoverySettingsDeps {} = *deps;
+    let AdmitTrackerDiscoverySettingsParams {} = params;
+
+    let actual_bytes = measure_serialized_json_bytes(&payload);
+    if actual_bytes > MAX_SETTINGS_DOCUMENT_BYTES {
+        return Err(TrackerDiscoverySettingsRefusal::DocumentExceedsSizeLimit {
+            actual_bytes,
+            max_bytes: MAX_SETTINGS_DOCUMENT_BYTES,
+        });
+    }
+
+    let serde_json::Value::Object(map) = payload else {
+        return Err(TrackerDiscoverySettingsRefusal::DocumentNotObject);
+    };
+
+    if map.len() > MAX_SETTINGS_DOCUMENT_KEYS {
+        return Err(TrackerDiscoverySettingsRefusal::TooManyDocumentKeys {
+            actual_keys: map.len(),
+            max_keys: MAX_SETTINGS_DOCUMENT_KEYS,
+        });
+    }
+
+    let sorted_keys: BTreeSet<&str> = map.keys().map(String::as_str).collect();
+    for key in sorted_keys {
+        let _recognized = TrackerDiscoverySettingField::try_from_name(key)?;
+    }
+
+    let defaults = TrackerDiscoverySettings::defaults();
+
+    let schema_version = match map.get(TrackerDiscoverySettingField::SchemaVersion.name()) {
+        Some(value) => {
+            let text = require_bounded_str(value, TrackerDiscoverySettingField::SchemaVersion)?;
+            TrackerDiscoverySettingsSchemaVersion::try_from_name(text)?
+        }
+        None => defaults.schema_version,
+    };
+
+    let tracker_urls = match map.get(TrackerDiscoverySettingField::TrackerUrls.name()) {
+        Some(value) => admit_tracker_urls(value)?,
+        None => defaults.tracker_urls,
+    };
+
+    let announce_fan_out = admit_optional_u8_bound(
+        &map,
+        TrackerDiscoverySettingField::AnnounceFanOut,
+        defaults.announce_fan_out,
+        MIN_ANNOUNCE_FAN_OUT,
+        MAX_ANNOUNCE_FAN_OUT,
+        |actual, min, max| TrackerDiscoverySettingsRefusal::AnnounceFanOutOutOfBounds {
+            actual,
+            min,
+            max,
+        },
+    )?;
+
+    let max_http_response_bytes = match map
+        .get(TrackerDiscoverySettingField::MaxHttpResponseBytes.name())
+    {
+        Some(value) => {
+            let actual = require_u64(value, TrackerDiscoverySettingField::MaxHttpResponseBytes)?;
+            if !(u64::from(MIN_MAX_HTTP_RESPONSE_BYTES)..=u64::from(MAX_MAX_HTTP_RESPONSE_BYTES))
+                .contains(&actual)
+            {
+                return Err(
+                    TrackerDiscoverySettingsRefusal::MaxHttpResponseBytesOutOfBounds {
+                        actual,
+                        min: MIN_MAX_HTTP_RESPONSE_BYTES,
+                        max: MAX_MAX_HTTP_RESPONSE_BYTES,
+                    },
+                );
+            }
+            u32::try_from(actual).map_err(|_| {
+                TrackerDiscoverySettingsRefusal::MaxHttpResponseBytesOutOfBounds {
+                    actual,
+                    min: MIN_MAX_HTTP_RESPONSE_BYTES,
+                    max: MAX_MAX_HTTP_RESPONSE_BYTES,
+                }
+            })?
+        }
+        None => defaults.max_http_response_bytes,
+    };
+
+    let max_udp_datagram_bytes =
+        match map.get(TrackerDiscoverySettingField::MaxUdpDatagramBytes.name()) {
+            Some(value) => {
+                let actual = require_u64(value, TrackerDiscoverySettingField::MaxUdpDatagramBytes)?;
+                if !(u64::from(MIN_MAX_UDP_DATAGRAM_BYTES)..=u64::from(MAX_MAX_UDP_DATAGRAM_BYTES))
+                    .contains(&actual)
+                {
+                    return Err(
+                        TrackerDiscoverySettingsRefusal::MaxUdpDatagramBytesOutOfBounds {
+                            actual,
+                            min: MIN_MAX_UDP_DATAGRAM_BYTES,
+                            max: MAX_MAX_UDP_DATAGRAM_BYTES,
+                        },
+                    );
+                }
+                u16::try_from(actual).map_err(|_| {
+                    TrackerDiscoverySettingsRefusal::MaxUdpDatagramBytesOutOfBounds {
+                        actual,
+                        min: MIN_MAX_UDP_DATAGRAM_BYTES,
+                        max: MAX_MAX_UDP_DATAGRAM_BYTES,
+                    }
+                })?
+            }
+            None => defaults.max_udp_datagram_bytes,
+        };
+
+    let max_candidates_per_query =
+        match map.get(TrackerDiscoverySettingField::MaxCandidatesPerQuery.name()) {
+            Some(value) => admit_max_candidates_per_query(value)?,
+            None => defaults.max_candidates_per_query,
+        };
+
+    let call_deadline_millis = admit_optional_u64_bound(
+        &map,
+        TrackerDiscoverySettingField::CallDeadlineMillis,
+        defaults.call_deadline_millis,
+        MIN_CALL_DEADLINE_MILLIS,
+        MAX_CALL_DEADLINE_MILLIS,
+        |actual_millis, min_millis, max_millis| {
+            TrackerDiscoverySettingsRefusal::CallDeadlineOutOfBounds {
+                actual_millis,
+                min_millis,
+                max_millis,
+            }
+        },
+    )?;
+
+    let retry_initial_backoff_millis = admit_optional_u64_bound(
+        &map,
+        TrackerDiscoverySettingField::RetryInitialBackoffMillis,
+        defaults.retry_initial_backoff_millis,
+        MIN_RETRY_INITIAL_BACKOFF_MILLIS,
+        MAX_RETRY_INITIAL_BACKOFF_MILLIS,
+        |actual_millis, min_millis, max_millis| {
+            TrackerDiscoverySettingsRefusal::RetryInitialBackoffOutOfBounds {
+                actual_millis,
+                min_millis,
+                max_millis,
+            }
+        },
+    )?;
+
+    let retry_backoff_ceiling_millis = admit_optional_u64_bound(
+        &map,
+        TrackerDiscoverySettingField::RetryBackoffCeilingMillis,
+        defaults.retry_backoff_ceiling_millis,
+        MIN_RETRY_BACKOFF_CEILING_MILLIS,
+        MAX_RETRY_BACKOFF_CEILING_MILLIS,
+        |actual_millis, min_millis, max_millis| {
+            TrackerDiscoverySettingsRefusal::RetryBackoffCeilingOutOfBounds {
+                actual_millis,
+                min_millis,
+                max_millis,
+            }
+        },
+    )?;
+
+    let max_retry_attempts = admit_optional_u8_bound(
+        &map,
+        TrackerDiscoverySettingField::MaxRetryAttempts,
+        defaults.max_retry_attempts,
+        MIN_MAX_RETRY_ATTEMPTS,
+        MAX_MAX_RETRY_ATTEMPTS,
+        |actual, min, max| TrackerDiscoverySettingsRefusal::MaxRetryAttemptsOutOfBounds {
+            actual,
+            min,
+            max,
+        },
+    )?;
+
+    if retry_backoff_ceiling_millis < retry_initial_backoff_millis {
+        return Err(
+            TrackerDiscoverySettingsRefusal::BackoffCeilingBelowInitialDelay {
+                initial_millis: retry_initial_backoff_millis,
+                ceiling_millis: retry_backoff_ceiling_millis,
+            },
+        );
+    }
+
+    Ok(TrackerDiscoverySettings {
+        schema_version,
+        tracker_urls,
+        announce_fan_out,
+        max_http_response_bytes,
+        max_udp_datagram_bytes,
+        max_candidates_per_query,
+        call_deadline_millis,
+        retry_initial_backoff_millis,
+        retry_backoff_ceiling_millis,
+        max_retry_attempts,
+    })
+}
