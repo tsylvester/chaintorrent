@@ -1,4 +1,4 @@
-//! Plan-only `pub(crate)` host provisioning helper owning platform/artifact verification, atomic six-store-root creation/permissioning and migration, OS service lifecycle and consented firewall rules, reversible npm redirect with pre-change backup, and active 5-state end-to-end health probing.
+//! `pub(crate)` host provisioning helper owning platform/artifact verification, atomic six-store-root creation/permissioning and migration, OS service lifecycle and consented firewall rules, reversible npm redirect with pre-change backup, and active 5-state end-to-end health probing.
 //!
 //! Cross-references:
 //! - Intra-package: [`crate::settings`], [`crate::declaration`], [`crate::error`]
@@ -57,7 +57,7 @@
 //!   - `pub(crate) struct ServiceAndFirewallPayload` (move-only `!Clone`, `!Copy`, `Debug`, `Send + Sync + 'static`):
 //!     - Forward & teardown dispatches: `{ pub lifecycle_steps: Vec<ServiceLifecycleDispatchStep>, pub firewall_dispatch: Option<(FirewallCallParams, FirewallCallPayload)>, pub uninstall_request: Option<UninstallRequestInput>, pub uninstall_credential_store_dispatch: Option<(CredentialStoreCallParams, CredentialStoreCallPayload)>, pub uninstall_cas_dispatch: Option<(CasCallParams, CasCallPayload)> }` over [`firewall_port::call`], [`credential_store_port::call`], [`cas_port::call`], and [`install_stage_port::port`].
 //!     - Optional lapsed-lease reconciliations: `{ pub reconcile_lapsed_lifecycle: Option<(LifecycleReconcileParams, LifecycleReconcilePayload)>, pub reconcile_lapsed_credential_store: Option<(CredentialStoreReconcileParams, CredentialStoreReconcilePayload)>, pub reconcile_lapsed_firewall: Option<(ReconcileFirewallParams, ReconcileFirewallPayload)> }` over [`lifecycle_port::reconcile`], [`credential_store_port::reconcile`], and [`firewall_port::reconcile`].
-//!     `lifecycle_steps` records the chronological daemon service actions executed (bounded by `MAX_SERVICE_ACTIONS_PER_RUN` from [`install_stage_port::port`]).
+//!       `lifecycle_steps` records the chronological daemon service actions executed (bounded by `MAX_SERVICE_ACTIONS_PER_RUN` from [`install_stage_port::port`]).
 //!   - `pub(crate) struct ServiceAndFirewallOutcome` (`Clone`, `Debug`, `PartialEq`, `Eq`): `{ pub service_actions_applied: Vec<ServiceLifecycleAction>, pub firewall_rule_applied: bool, pub identity_and_recovery_preserved: bool, pub plaintext_cas_preserved: bool }`.
 //!   - `pub(crate) fn manage_service_and_firewall<'a>(deps: &'a HostProvisioningDeps<'a>, params: ServiceAndFirewallParams, payload: ServiceAndFirewallPayload) -> HostProvisioningFuture<'a, ServiceAndFirewallOutcome>`.
 //! - Reversible npm redirect with pre-change backup & uninstall restore types and entrypoint (`SI-07`, `SI-08`, `SI-18`, `IC-06`, `IC-07`):
@@ -226,3 +226,57 @@
 //!   Decision: constructs `HealthReportOutput` with `InstallHealthState::Ready`, `HealthProbeBasis::ActiveEndToEndProbe`, `params.control_surface`, `payload.probed_at_unix_millis`, `payload.probe_elapsed_millis`, and canonical `probed_families` (`SI-13`, `IC-08`).
 //!   Dependency: `call_ipc`, `call_lifecycle`, `call_cas`, `call_package_host`, and optional `call_ingest`.
 //!   Outcome: returns `Ok(HealthReportOutput)` whose `form.health_state.admits_protected_operations() == true`.
+
+mod health_probe;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod platform_artifact;
+mod redirect;
+mod service_firewall;
+mod store_roots;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_artifact_verify;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_harness_ports;
+#[cfg(test)]
+mod test_harness_ports_net;
+#[cfg(test)]
+mod test_health_probe;
+#[cfg(test)]
+mod test_redirect;
+#[cfg(test)]
+mod test_service_firewall;
+#[cfg(test)]
+mod test_store_roots;
+
+pub(crate) use self::health_probe::probe_active_end_to_end_health;
+pub(crate) use self::interface::{
+    ActiveHealthProbeParams, ActiveHealthProbePayload, ArtifactVerifierDispatchRequest,
+    FilesystemRootOperationRequest, HostProvisioningDeps, HostProvisioningFuture,
+    HostProvisioningResult, PlatformArtifactVerificationOutcome,
+    PlatformArtifactVerificationParams, PlatformArtifactVerificationPayload,
+    RedirectProvisioningParams, RedirectProvisioningPayload, ServiceAndFirewallOutcome,
+    ServiceAndFirewallParams, ServiceAndFirewallPayload, ServiceLifecycleDispatchStep,
+    StoreRootProvisioningParams, StoreRootProvisioningPayload,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub(crate) use self::mock::{
+    ActiveHealthProbeParamsOverrides, PlatformArtifactVerificationOutcomeOverrides,
+    PlatformArtifactVerificationParamsOverrides, RedirectProvisioningParamsOverrides,
+    ServiceAndFirewallOutcomeOverrides, ServiceAndFirewallParamsOverrides,
+    StoreRootProvisioningParamsOverrides, build_active_health_probe_params,
+    build_platform_artifact_verification_outcome, build_platform_artifact_verification_params,
+    build_redirect_provisioning_params, build_service_and_firewall_outcome,
+    build_service_and_firewall_params, build_store_root_provisioning_params,
+};
+pub(crate) use self::platform_artifact::{
+    unprivileged_service_facility_for_os, verify_platform_and_artifact,
+};
+pub(crate) use self::redirect::apply_or_restore_redirect;
+pub(crate) use self::service_firewall::manage_service_and_firewall;
+pub(crate) use self::store_roots::provision_or_migrate_store_roots;
