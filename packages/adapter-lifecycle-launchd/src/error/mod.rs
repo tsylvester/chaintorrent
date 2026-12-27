@@ -176,3 +176,385 @@
 //!   Decision: on `LaunchdLifecycleError`, exhaustive `match` on `self.cause` returns `None` for `Local(_)`, `Some(err.as_ref())` for `Filesystem(err)`, and `Some(err.as_ref())` for `IdempotencyStore(err)`; on `LaunchdErrorConstructionError`, returns `Some(&self.reason)`.
 //!   Dependency: none.
 //!   Outcome: preserves inner `FilesystemError` and `IdempotencyStoreError` unchanged in the standard error chain and returns `None` for local `launchd` errors.
+
+mod construction_and_params;
+mod interface;
+mod launchd_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_behavior;
+#[cfg(test)]
+mod test_error_construction;
+
+pub use self::interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::*;
+
+use std::fmt::{Display, Formatter};
+
+use boundary_wrappers::idempotency_primitives::FencingToken;
+use filesystem_port::error::FilesystemDisposition;
+use idempotency_store_port::error::IdempotencyStoreDisposition;
+use lifecycle_port::declaration::{
+    LifecycleLockScope, LifecycleOperationKind, LifecyclePrivilegeScope, LifecycleUnitName,
+};
+use lifecycle_port::error::LifecycleDisposition;
+
+impl LaunchdFailureKind {
+    /// Closed list of all [`LaunchdFailureKind`] variants in strictly ascending derived `Ord` order.
+    pub const ALL: [Self; 8] = [
+        Self::PlistSerialization,
+        Self::SupervisorInvocation,
+        Self::PermissionDenied,
+        Self::UnitNotFound,
+        Self::LockContention,
+        Self::SupervisorTimeout,
+        Self::FilesystemInner,
+        Self::IdempotencyStoreInner,
+    ];
+
+    /// Returns the canonical lowercase snake-case identifier spelling for this failure kind.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::PlistSerialization => "plist_serialization",
+            Self::SupervisorInvocation => "supervisor_invocation",
+            Self::PermissionDenied => "permission_denied",
+            Self::UnitNotFound => "unit_not_found",
+            Self::LockContention => "lock_contention",
+            Self::SupervisorTimeout => "supervisor_timeout",
+            Self::FilesystemInner => "filesystem_inner",
+            Self::IdempotencyStoreInner => "idempotency_store_inner",
+        }
+    }
+}
+
+impl Display for LaunchdFailureKind {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+impl LaunchdLocalFailureKind {
+    /// Closed list of all [`LaunchdLocalFailureKind`] variants in strictly ascending derived `Ord` order.
+    pub const ALL: [Self; 6] = [
+        Self::PlistSerialization,
+        Self::SupervisorInvocation,
+        Self::PermissionDenied,
+        Self::UnitNotFound,
+        Self::LockContention,
+        Self::SupervisorTimeout,
+    ];
+
+    /// Returns the canonical lowercase snake-case identifier spelling for this local failure kind.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::PlistSerialization => "plist_serialization",
+            Self::SupervisorInvocation => "supervisor_invocation",
+            Self::PermissionDenied => "permission_denied",
+            Self::UnitNotFound => "unit_not_found",
+            Self::LockContention => "lock_contention",
+            Self::SupervisorTimeout => "supervisor_timeout",
+        }
+    }
+
+    /// Widens this local failure kind infallibly into [`LaunchdFailureKind`], preserving spelling identity.
+    #[must_use]
+    pub const fn into_failure_kind(self) -> LaunchdFailureKind {
+        match self {
+            Self::PlistSerialization => LaunchdFailureKind::PlistSerialization,
+            Self::SupervisorInvocation => LaunchdFailureKind::SupervisorInvocation,
+            Self::PermissionDenied => LaunchdFailureKind::PermissionDenied,
+            Self::UnitNotFound => LaunchdFailureKind::UnitNotFound,
+            Self::LockContention => LaunchdFailureKind::LockContention,
+            Self::SupervisorTimeout => LaunchdFailureKind::SupervisorTimeout,
+        }
+    }
+}
+
+impl Display for LaunchdLocalFailureKind {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+impl LaunchdSupervisorPhase {
+    /// Closed list of all [`LaunchdSupervisorPhase`] variants in strictly ascending derived `Ord` order.
+    pub const ALL: [Self; 4] = [
+        Self::PreFlight,
+        Self::PlistStaging,
+        Self::CustodyLease,
+        Self::DomainControl,
+    ];
+
+    /// Returns the canonical lowercase snake-case identifier spelling for this supervisor phase.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::PreFlight => "pre_flight",
+            Self::PlistStaging => "plist_staging",
+            Self::CustodyLease => "custody_lease",
+            Self::DomainControl => "domain_control",
+        }
+    }
+}
+
+impl Display for LaunchdSupervisorPhase {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+/// Maps a [`FilesystemDisposition`] bijectively onto its matching [`LifecycleDisposition`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-06@v2, IC-03@v2, BRANCH-MAP-FILESYSTEM-DISPOSITION, BRANCH-MAP-IDEMPOTENCY-STORE-DISPOSITION
+/// // Contract: map_filesystem_disposition and map_idempotency_store_disposition map inner dispositions bijectively onto LifecycleDisposition.
+/// // Arrange: PreEffectFailure from FilesystemDisposition and AmbiguousInFlightFailure from IdempotencyStoreDisposition.
+/// // Act: call map_filesystem_disposition and map_idempotency_store_disposition.
+/// // Assert: each returns its exact LifecycleDisposition counterpart.
+/// use adapter_lifecycle_launchd::error::{
+///     map_filesystem_disposition, map_idempotency_store_disposition,
+/// };
+/// use filesystem_port::error::FilesystemDisposition;
+/// use idempotency_store_port::error::IdempotencyStoreDisposition;
+/// use lifecycle_port::error::LifecycleDisposition;
+///
+/// // Arrange
+/// let fs_disp = FilesystemDisposition::PreEffectFailure;
+/// let store_disp = IdempotencyStoreDisposition::AmbiguousInFlightFailure;
+///
+/// // Act
+/// let mapped_fs = map_filesystem_disposition(fs_disp);
+/// let mapped_store = map_idempotency_store_disposition(store_disp);
+///
+/// // Assert
+/// assert_eq!(mapped_fs, LifecycleDisposition::PreEffectFailure);
+/// assert_eq!(mapped_store, LifecycleDisposition::AmbiguousInFlightFailure);
+/// ```
+#[must_use]
+pub const fn map_filesystem_disposition(
+    disposition: FilesystemDisposition,
+) -> LifecycleDisposition {
+    match disposition {
+        FilesystemDisposition::ValueRefusal => LifecycleDisposition::ValueRefusal,
+        FilesystemDisposition::PreEffectFailure => LifecycleDisposition::PreEffectFailure,
+        FilesystemDisposition::SettledPostEffectFailure => {
+            LifecycleDisposition::SettledPostEffectFailure
+        }
+        FilesystemDisposition::AmbiguousInFlightFailure => {
+            LifecycleDisposition::AmbiguousInFlightFailure
+        }
+    }
+}
+
+/// Maps an [`IdempotencyStoreDisposition`] bijectively onto its matching [`LifecycleDisposition`].
+#[must_use]
+pub const fn map_idempotency_store_disposition(
+    disposition: IdempotencyStoreDisposition,
+) -> LifecycleDisposition {
+    match disposition {
+        IdempotencyStoreDisposition::ValueRefusal => LifecycleDisposition::ValueRefusal,
+        IdempotencyStoreDisposition::PreEffectFailure => LifecycleDisposition::PreEffectFailure,
+        IdempotencyStoreDisposition::SettledPostEffectFailure => {
+            LifecycleDisposition::SettledPostEffectFailure
+        }
+        IdempotencyStoreDisposition::AmbiguousInFlightFailure => {
+            LifecycleDisposition::AmbiguousInFlightFailure
+        }
+    }
+}
+
+impl LaunchdLocalFailureDetail {
+    /// Constructs a confined [`LaunchdLocalFailureDetail`] infallibly with `diagnostic_summary: None`.
+    #[must_use]
+    pub const fn new(params: LaunchdLocalFailureNewParams) -> Self {
+        Self {
+            kind: params.kind,
+            phase: params.phase,
+            exit_code: params.exit_code,
+            diagnostic_summary: None,
+        }
+    }
+
+    /// Validates an optional bounded non-secret OS diagnostic summary at a boundary (`1..=256` bytes, zero ASCII control chars).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: SI-06@v2, XA-04, BRANCH-LOCAL-FAILURE-TRY-NEW-VALID, BRANCH-LOCAL-FAILURE-TRY-NEW-EMPTY-SUMMARY-REFUSED
+    /// // Contract: LaunchdLocalFailureDetail::try_new admits bounded printable summaries and refuses empty summaries with EmptyDiagnosticSummary.
+    /// // Arrange: one bounded printable summary and one empty summary.
+    /// // Act: call LaunchdLocalFailureDetail::try_new on both.
+    /// // Assert: printable summary succeeds with matching accessor while empty summary returns EmptyDiagnosticSummary.
+    /// use adapter_lifecycle_launchd::error::{
+    ///     LaunchdErrorConstructionReason, LaunchdLocalFailureBoundaryParams,
+    ///     LaunchdLocalFailureDetail, LaunchdLocalFailureKind, LaunchdSupervisorPhase,
+    /// };
+    ///
+    /// // Arrange
+    /// let valid_params = LaunchdLocalFailureBoundaryParams {
+    ///     kind: LaunchdLocalFailureKind::SupervisorInvocation,
+    ///     phase: LaunchdSupervisorPhase::DomainControl,
+    ///     exit_code: Some(113),
+    ///     diagnostic_summary: Some("launchctl bootstrap exited 113".to_owned()),
+    /// };
+    /// let empty_params = LaunchdLocalFailureBoundaryParams {
+    ///     kind: LaunchdLocalFailureKind::SupervisorInvocation,
+    ///     phase: LaunchdSupervisorPhase::DomainControl,
+    ///     exit_code: Some(113),
+    ///     diagnostic_summary: Some(String::new()),
+    /// };
+    ///
+    /// // Act
+    /// let valid = LaunchdLocalFailureDetail::try_new(valid_params);
+    /// let empty = LaunchdLocalFailureDetail::try_new(empty_params);
+    ///
+    /// // Assert
+    /// assert_eq!(
+    ///     valid.as_ref().ok().and_then(LaunchdLocalFailureDetail::diagnostic_summary),
+    ///     Some("launchctl bootstrap exited 113")
+    /// );
+    /// assert_eq!(
+    ///     empty.err().map(|err| err.reason()),
+    ///     Some(LaunchdErrorConstructionReason::EmptyDiagnosticSummary)
+    /// );
+    /// ```
+    pub fn try_new(params: LaunchdLocalFailureBoundaryParams) -> LaunchdLocalFailureDetailReturn {
+        if let Some(summary) = &params.diagnostic_summary {
+            if summary.is_empty() {
+                return Err(LaunchdErrorConstructionError {
+                    reason: LaunchdErrorConstructionReason::EmptyDiagnosticSummary,
+                    unconsumed_authorization: None,
+                });
+            }
+            if summary.len() > MAX_LAUNCHD_DIAGNOSTIC_DETAIL_BYTES {
+                return Err(LaunchdErrorConstructionError {
+                    reason: LaunchdErrorConstructionReason::DiagnosticSummaryExceedsMaximum {
+                        actual_bytes: summary.len(),
+                        max_bytes: MAX_LAUNCHD_DIAGNOSTIC_DETAIL_BYTES,
+                    },
+                    unconsumed_authorization: None,
+                });
+            }
+            if summary.bytes().any(|byte| byte < 0x20 || byte == 0x7F) {
+                return Err(LaunchdErrorConstructionError {
+                    reason: LaunchdErrorConstructionReason::DiagnosticSummaryContainsControlChars,
+                    unconsumed_authorization: None,
+                });
+            }
+        }
+        Ok(Self {
+            kind: params.kind,
+            phase: params.phase,
+            exit_code: params.exit_code,
+            diagnostic_summary: params.diagnostic_summary,
+        })
+    }
+
+    /// Returns the narrowed local `launchd` failure kind.
+    #[must_use]
+    pub const fn kind(&self) -> LaunchdLocalFailureKind {
+        self.kind
+    }
+
+    /// Returns the supervisor execution phase where the failure occurred.
+    #[must_use]
+    pub const fn phase(&self) -> LaunchdSupervisorPhase {
+        self.phase
+    }
+
+    /// Returns the optional numeric exit status from `launchctl`.
+    #[must_use]
+    pub const fn exit_code(&self) -> Option<i32> {
+        self.exit_code
+    }
+
+    /// Borrows the optional bounded non-secret OS diagnostic summary.
+    #[must_use]
+    pub fn diagnostic_summary(&self) -> Option<&str> {
+        self.diagnostic_summary.as_deref()
+    }
+}
+
+impl Display for LaunchdLocalFailureDetail {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(f, "kind={}, phase={}", self.kind.name(), self.phase.name())?;
+        if let Some(code) = self.exit_code {
+            write!(f, ", exit_code={code}")?;
+        }
+        if let Some(summary) = &self.diagnostic_summary {
+            write!(f, ", summary={summary}")?;
+        }
+        Ok(())
+    }
+}
+
+impl LaunchdErrorContext {
+    /// Constructs a validated [`LaunchdErrorContext`] infallibly from already-validated identifiers.
+    #[must_use]
+    pub fn new(params: LaunchdErrorContextParams) -> Self {
+        Self {
+            operation: params.operation,
+            privilege_scope: params.privilege_scope,
+            lock_scope: params.lock_scope,
+            unit_name: params.unit_name,
+            fencing_token: params.fencing_token,
+        }
+    }
+
+    /// Returns the closed lifecycle operation kind.
+    #[must_use]
+    pub const fn operation(&self) -> LifecycleOperationKind {
+        self.operation
+    }
+
+    /// Returns the validated lifecycle privilege scope.
+    #[must_use]
+    pub const fn privilege_scope(&self) -> LifecyclePrivilegeScope {
+        self.privilege_scope
+    }
+
+    /// Returns the validated single-instance lock scope.
+    #[must_use]
+    pub const fn lock_scope(&self) -> LifecycleLockScope {
+        self.lock_scope
+    }
+
+    /// Borrows the optional validated target unit name.
+    #[must_use]
+    pub fn unit_name(&self) -> Option<&LifecycleUnitName> {
+        self.unit_name.as_ref()
+    }
+
+    /// Returns the optional monotonic lease fencing token.
+    #[must_use]
+    pub const fn fencing_token(&self) -> Option<FencingToken> {
+        self.fencing_token
+    }
+}
+
+impl Display for LaunchdErrorContext {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "operation={}, privilege_scope={}, lock_scope={}",
+            self.operation.name(),
+            self.privilege_scope.name(),
+            self.lock_scope.name()
+        )?;
+        if let Some(unit_name) = &self.unit_name {
+            write!(f, ", unit_name={}", unit_name.as_str())?;
+        }
+        if let Some(fencing_token) = self.fencing_token {
+            write!(f, ", fencing_token={}", fencing_token.sequence())?;
+        }
+        Ok(())
+    }
+}
