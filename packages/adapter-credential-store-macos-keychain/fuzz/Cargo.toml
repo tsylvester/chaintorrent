@@ -1,0 +1,21 @@
+[package]
+name = "adapter-credential-store-macos-keychain-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+adapter-credential-store-macos-keychain = { path = "..", features = ["test-support"] }
+
+[[bin]]
+name = "settings"
+path = "fuzz_targets/settings.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

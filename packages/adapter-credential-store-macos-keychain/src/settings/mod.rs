@@ -174,3 +174,395 @@
 //! - `BRANCH-SETTINGS-ERROR-DISPLAY-SECRET-FREE`: Condition: any `MacosKeychainSettingsError` variant is formatted via `std::fmt::Display`.
 //!   Decision: exhaustive `match` formats a secret-free diagnostic message from non-secret numeric bounds, wire codes, and closed-set `name()` spellings alone without echoing untrusted JSON text (`CR-07`). Dependency: `MacosKeychainSettingsField::name`, `SettingsJsonTypeKind::name`, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes a secret-free diagnostic message and returns `std::fmt::Result`.
+
+mod identifiers;
+mod interface;
+pub use interface::*;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admit;
+#[cfg(test)]
+mod test_try_new;
+
+use credential_store_port::declaration::{
+    CredentialStoreIdentifier, MAX_HOLDER_SCOPE_PRINCIPALS, MAX_KEYSTORE_NAMESPACE_LABEL_BYTES,
+    MIN_HOLDER_SCOPE_PRINCIPALS,
+};
+use serde_json::{Map, Value};
+
+impl MacosKeychainSettings {
+    /// Validates and admits owned macOS Keychain settings from unvalidated constructor parameters.
+    pub fn try_new(
+        params: MacosKeychainSettingsConstructorParams,
+    ) -> AdmitMacosKeychainSettingsReturn {
+        if params.keystore_namespace.is_empty() {
+            return Err(MacosKeychainSettingsError::EmptyKeystoreNamespace);
+        }
+        if params.keystore_namespace.len() > MAX_KEYSTORE_NAMESPACE_LABEL_BYTES {
+            return Err(
+                MacosKeychainSettingsError::KeystoreNamespaceExceedsMaximum {
+                    actual_byte_length: params.keystore_namespace.len(),
+                    max_byte_length: MAX_KEYSTORE_NAMESPACE_LABEL_BYTES,
+                },
+            );
+        }
+        for (byte_offset, &byte) in params.keystore_namespace.as_bytes().iter().enumerate() {
+            if !(0x21_u8..=0x7E_u8).contains(&byte) {
+                return Err(MacosKeychainSettingsError::InvalidKeystoreNamespaceByte {
+                    byte_offset,
+                    offending_byte: byte,
+                });
+            }
+        }
+        if params.max_authorized_principals < MIN_HOLDER_SCOPE_PRINCIPALS {
+            return Err(
+                MacosKeychainSettingsError::MaxAuthorizedPrincipalsBelowMinimum {
+                    actual_count: params.max_authorized_principals,
+                    min_count: MIN_HOLDER_SCOPE_PRINCIPALS,
+                },
+            );
+        }
+        if params.max_authorized_principals > MAX_HOLDER_SCOPE_PRINCIPALS {
+            return Err(
+                MacosKeychainSettingsError::MaxAuthorizedPrincipalsExceedsMaximum {
+                    actual_count: params.max_authorized_principals,
+                    max_count: MAX_HOLDER_SCOPE_PRINCIPALS,
+                },
+            );
+        }
+        if params.call_deadline_millis < MIN_CALL_DEADLINE_MILLIS {
+            return Err(MacosKeychainSettingsError::CallDeadlineMillisBelowMinimum {
+                actual_millis: params.call_deadline_millis,
+                min_millis: MIN_CALL_DEADLINE_MILLIS,
+            });
+        }
+        if params.call_deadline_millis > MAX_CALL_DEADLINE_MILLIS {
+            return Err(
+                MacosKeychainSettingsError::CallDeadlineMillisExceedsMaximum {
+                    actual_millis: params.call_deadline_millis,
+                    max_millis: MAX_CALL_DEADLINE_MILLIS,
+                },
+            );
+        }
+
+        Ok(Self {
+            schema_version: params.schema_version,
+            keystore_namespace: params.keystore_namespace,
+            keychain_accessibility: params.keychain_accessibility,
+            max_authorized_principals: params.max_authorized_principals,
+            call_deadline_millis: params.call_deadline_millis,
+            require_user_presence_for_sensitive_access: params
+                .require_user_presence_for_sensitive_access,
+        })
+    }
+
+    /// Returns the fixed operating-system credential-store member identifier (`MacosKeychain`).
+    pub const fn member_identifier(&self) -> CredentialStoreIdentifier {
+        MACOS_KEYCHAIN_MEMBER_IDENTIFIER
+    }
+
+    /// Returns the admitted settings schema version.
+    pub const fn schema_version(&self) -> MacosKeychainSettingsSchemaVersion {
+        self.schema_version
+    }
+
+    /// Borrows the admitted visible-ASCII macOS Keychain service namespace.
+    pub fn keystore_namespace(&self) -> &str {
+        &self.keystore_namespace
+    }
+
+    /// Returns the admitted `ThisDeviceOnly` macOS Keychain accessibility policy.
+    pub const fn keychain_accessibility(&self) -> MacosKeychainAccessibilityPolicy {
+        self.keychain_accessibility
+    }
+
+    /// Returns the admitted holder principal cardinality ceiling.
+    pub const fn max_authorized_principals(&self) -> usize {
+        self.max_authorized_principals
+    }
+
+    /// Returns the admitted per-call macOS Keychain deadline in milliseconds.
+    pub const fn call_deadline_millis(&self) -> u64 {
+        self.call_deadline_millis
+    }
+
+    /// Returns whether sensitive Keychain operations require OS user-presence access control.
+    pub const fn require_user_presence_for_sensitive_access(&self) -> bool {
+        self.require_user_presence_for_sensitive_access
+    }
+}
+
+/// Admits untrusted raw UTF-8 JSON settings bytes into a validated [`MacosKeychainSettings`] value.
+pub fn admit_macos_keychain_settings_bytes(
+    deps: &AdmitMacosKeychainSettingsBytesDeps,
+    params: AdmitMacosKeychainSettingsBytesParams,
+    payload: &[u8],
+) -> AdmitMacosKeychainSettingsReturn {
+    let _ = (deps, params);
+    if payload.len() > MAX_SETTINGS_JSON_BYTES {
+        return Err(
+            MacosKeychainSettingsError::SettingsDocumentExceedsMaximumBytes {
+                actual_byte_length: payload.len(),
+                max_byte_length: MAX_SETTINGS_JSON_BYTES,
+            },
+        );
+    }
+    let value: Value = serde_json::from_slice(payload)
+        .map_err(|_| MacosKeychainSettingsError::MalformedJsonDocument)?;
+    admit_macos_keychain_settings(
+        &AdmitMacosKeychainSettingsDeps {},
+        AdmitMacosKeychainSettingsParams {},
+        value,
+    )
+}
+
+/// Admits an untrusted pre-parsed `serde_json::Value` into a validated [`MacosKeychainSettings`] value.
+pub fn admit_macos_keychain_settings(
+    deps: &AdmitMacosKeychainSettingsDeps,
+    params: AdmitMacosKeychainSettingsParams,
+    payload: Value,
+) -> AdmitMacosKeychainSettingsReturn {
+    let _ = (deps, params);
+    enforce_json_structural_ceilings(&payload)?;
+
+    let Value::Object(mut map) = payload else {
+        return Err(MacosKeychainSettingsError::ExpectedJsonObjectRoot);
+    };
+
+    for key in map.keys() {
+        if MacosKeychainSettingsField::try_from_name(key).is_err() {
+            return Err(MacosKeychainSettingsError::UnknownSettingField {
+                field_byte_length: key.len(),
+            });
+        }
+    }
+
+    let schema_version = extract_required_schema_version(&mut map)?;
+    let keystore_namespace =
+        extract_optional_string(&mut map, MacosKeychainSettingsField::KeystoreNamespace)?
+            .unwrap_or_else(|| DEFAULT_KEYSTORE_NAMESPACE.to_owned());
+    let keychain_accessibility =
+        match extract_optional_string(&mut map, MacosKeychainSettingsField::KeychainAccessibility)?
+        {
+            Some(raw) => MacosKeychainAccessibilityPolicy::try_from_name(&raw)?,
+            None => MacosKeychainAccessibilityPolicy::WhenUnlockedThisDeviceOnly,
+        };
+    let max_authorized_principals = extract_optional_usize(
+        &mut map,
+        MacosKeychainSettingsField::MaxAuthorizedPrincipals,
+    )?
+    .unwrap_or(DEFAULT_MAX_AUTHORIZED_PRINCIPALS);
+    let call_deadline_millis =
+        extract_optional_u64(&mut map, MacosKeychainSettingsField::CallDeadlineMillis)?
+            .unwrap_or(DEFAULT_CALL_DEADLINE_MILLIS);
+    let require_user_presence_for_sensitive_access = extract_optional_bool(
+        &mut map,
+        MacosKeychainSettingsField::RequireUserPresenceForSensitiveAccess,
+    )?
+    .unwrap_or(DEFAULT_REQUIRE_USER_PRESENCE_FOR_SENSITIVE_ACCESS);
+
+    MacosKeychainSettings::try_new(MacosKeychainSettingsConstructorParams {
+        schema_version,
+        keystore_namespace,
+        keychain_accessibility,
+        max_authorized_principals,
+        call_deadline_millis,
+        require_user_presence_for_sensitive_access,
+    })
+}
+
+fn add_byte_budget(current: usize, delta: usize) -> Result<usize, MacosKeychainSettingsError> {
+    let updated = current.checked_add(delta).ok_or(
+        MacosKeychainSettingsError::SettingsDocumentExceedsMaximumBytes {
+            actual_byte_length: usize::MAX,
+            max_byte_length: MAX_SETTINGS_JSON_BYTES,
+        },
+    )?;
+    if updated > MAX_SETTINGS_JSON_BYTES {
+        return Err(
+            MacosKeychainSettingsError::SettingsDocumentExceedsMaximumBytes {
+                actual_byte_length: updated,
+                max_byte_length: MAX_SETTINGS_JSON_BYTES,
+            },
+        );
+    }
+    Ok(updated)
+}
+
+fn enforce_json_structural_ceilings(root: &Value) -> Result<(), MacosKeychainSettingsError> {
+    let mut stack: Vec<(&Value, usize)> = vec![(root, 0_usize)];
+    let mut node_count: usize = 0;
+    let mut byte_budget: usize = 0;
+
+    while let Some((value, depth)) = stack.pop() {
+        node_count = node_count.checked_add(1).ok_or(
+            MacosKeychainSettingsError::JsonNodeCountExceedsMaximum {
+                max_nodes: MAX_SETTINGS_JSON_NODES,
+            },
+        )?;
+        if node_count > MAX_SETTINGS_JSON_NODES {
+            return Err(MacosKeychainSettingsError::JsonNodeCountExceedsMaximum {
+                max_nodes: MAX_SETTINGS_JSON_NODES,
+            });
+        }
+
+        match value {
+            Value::Null => {
+                byte_budget = add_byte_budget(byte_budget, 4)?;
+            }
+            Value::Bool(flag) => {
+                byte_budget = add_byte_budget(byte_budget, if *flag { 4 } else { 5 })?;
+            }
+            Value::Number(num) => {
+                byte_budget = add_byte_budget(byte_budget, num.to_string().len())?;
+            }
+            Value::String(text) => {
+                byte_budget = add_byte_budget(byte_budget, text.len())?;
+            }
+            Value::Array(items) => {
+                let next_depth = depth.checked_add(1).ok_or(
+                    MacosKeychainSettingsError::JsonDepthExceedsMaximum {
+                        max_depth: MAX_SETTINGS_JSON_DEPTH,
+                    },
+                )?;
+                if next_depth > MAX_SETTINGS_JSON_DEPTH {
+                    return Err(MacosKeychainSettingsError::JsonDepthExceedsMaximum {
+                        max_depth: MAX_SETTINGS_JSON_DEPTH,
+                    });
+                }
+                byte_budget = add_byte_budget(byte_budget, 2)?;
+                for item in items {
+                    stack.push((item, next_depth));
+                }
+            }
+            Value::Object(entries) => {
+                let next_depth = depth.checked_add(1).ok_or(
+                    MacosKeychainSettingsError::JsonDepthExceedsMaximum {
+                        max_depth: MAX_SETTINGS_JSON_DEPTH,
+                    },
+                )?;
+                if next_depth > MAX_SETTINGS_JSON_DEPTH {
+                    return Err(MacosKeychainSettingsError::JsonDepthExceedsMaximum {
+                        max_depth: MAX_SETTINGS_JSON_DEPTH,
+                    });
+                }
+                byte_budget = add_byte_budget(byte_budget, 2)?;
+                for (key, entry_value) in entries {
+                    byte_budget = add_byte_budget(byte_budget, key.len())?;
+                    stack.push((entry_value, next_depth));
+                }
+            }
+        }
+    }
+
+    Ok(())
+}
+
+fn extract_required_schema_version(
+    map: &mut Map<String, Value>,
+) -> Result<MacosKeychainSettingsSchemaVersion, MacosKeychainSettingsError> {
+    let field = MacosKeychainSettingsField::SchemaVersion;
+    let Some(raw_value) = map.remove(field.name()) else {
+        return Err(MacosKeychainSettingsError::MissingRequiredField { field });
+    };
+    let Value::String(raw_name) = raw_value else {
+        return Err(MacosKeychainSettingsError::InvalidFieldType {
+            field,
+            expected_type: SettingsJsonTypeKind::String,
+        });
+    };
+    MacosKeychainSettingsSchemaVersion::try_from_name(&raw_name)
+}
+
+fn extract_optional_string(
+    map: &mut Map<String, Value>,
+    field: MacosKeychainSettingsField,
+) -> Result<Option<String>, MacosKeychainSettingsError> {
+    let Some(raw_value) = map.remove(field.name()) else {
+        return Ok(None);
+    };
+    match raw_value {
+        Value::String(text) => Ok(Some(text)),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::Array(_) | Value::Object(_) => {
+            Err(MacosKeychainSettingsError::InvalidFieldType {
+                field,
+                expected_type: SettingsJsonTypeKind::String,
+            })
+        }
+    }
+}
+
+fn extract_optional_usize(
+    map: &mut Map<String, Value>,
+    field: MacosKeychainSettingsField,
+) -> Result<Option<usize>, MacosKeychainSettingsError> {
+    let Some(raw_value) = map.remove(field.name()) else {
+        return Ok(None);
+    };
+    let Value::Number(num) = raw_value else {
+        return Err(MacosKeychainSettingsError::InvalidFieldType {
+            field,
+            expected_type: SettingsJsonTypeKind::UnsignedInteger,
+        });
+    };
+    let Some(as_u64) = num.as_u64() else {
+        return Err(MacosKeychainSettingsError::InvalidFieldType {
+            field,
+            expected_type: SettingsJsonTypeKind::UnsignedInteger,
+        });
+    };
+    let Ok(parsed) = usize::try_from(as_u64) else {
+        return Err(MacosKeychainSettingsError::InvalidFieldType {
+            field,
+            expected_type: SettingsJsonTypeKind::UnsignedInteger,
+        });
+    };
+    Ok(Some(parsed))
+}
+
+fn extract_optional_u64(
+    map: &mut Map<String, Value>,
+    field: MacosKeychainSettingsField,
+) -> Result<Option<u64>, MacosKeychainSettingsError> {
+    let Some(raw_value) = map.remove(field.name()) else {
+        return Ok(None);
+    };
+    let Value::Number(num) = raw_value else {
+        return Err(MacosKeychainSettingsError::InvalidFieldType {
+            field,
+            expected_type: SettingsJsonTypeKind::UnsignedInteger,
+        });
+    };
+    let Some(parsed) = num.as_u64() else {
+        return Err(MacosKeychainSettingsError::InvalidFieldType {
+            field,
+            expected_type: SettingsJsonTypeKind::UnsignedInteger,
+        });
+    };
+    Ok(Some(parsed))
+}
+
+fn extract_optional_bool(
+    map: &mut Map<String, Value>,
+    field: MacosKeychainSettingsField,
+) -> Result<Option<bool>, MacosKeychainSettingsError> {
+    let Some(raw_value) = map.remove(field.name()) else {
+        return Ok(None);
+    };
+    match raw_value {
+        Value::Bool(flag) => Ok(Some(flag)),
+        Value::Null | Value::Number(_) | Value::String(_) | Value::Array(_) | Value::Object(_) => {
+            Err(MacosKeychainSettingsError::InvalidFieldType {
+                field,
+                expected_type: SettingsJsonTypeKind::Boolean,
+            })
+        }
+    }
+}
