@@ -100,3 +100,484 @@
 //!   Decision: `Display` writes secret-free, vendor-free diagnostics naming `MACOS_PLATFORM_PATHS_MEMBER.name()`, `self.failed_capability().name()`, `self.recovery_action().name()`, and canonical closed-set `name()` spellings plus numeric bounds without exposing raw filesystem paths, environment values, secret bytes, or insecure bypasses (`XA-04`); `Error::source` returns `Some(inner)` for `Declaration(inner)` and `PortProduct(inner)` and `None` for all leaf macOS variants.
 //!   Dependency: `MACOS_PLATFORM_PATHS_MEMBER`, `PlatformPathsIdentifier::name`, `PlatformPathsFailedCapability::name`, `PlatformPathsRecoveryAction::name`, `MacosDirectorySourceKind::name`, `HostArchitectureIdentifier::name`, `PathSyntaxKind::name`, `PrincipalPermissionScope::name`, `StoreRootKind::name`, `PlatformPathsTransientFailureClass::name`, and `StoreRootPathByteLimit::as_u16`.
 //!   Outcome: writes non-empty secret-free `Display` output naming the failed capability and safe recovery action, and returns `Some` from `Error::source` solely on `Declaration` and `PortProduct`.
+
+mod interface;
+
+pub use interface::{MacosDirectorySourceKind, MacosPlatformPathsError};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conversion_and_fmt;
+
+use platform_paths_port::declaration::{
+    PlatformPathsDeclarationError, PlatformPathsTransientFailureClass, StoreRootKind,
+};
+use platform_paths_port::error::{
+    BorrowedStdError, MemberSourceErrorParams, PlatformPathsDisposition, PlatformPathsError,
+    PlatformPathsFailedCapability, PlatformPathsFailureContext, PlatformPathsRecoveryAction,
+};
+use platform_paths_port::port::{PlatformPathsPortProductError, ProductErrorToFamilyErrorParams};
+
+use crate::declaration::{MACOS_PLATFORM_PATHS_MEMBER, MACOS_PLATFORM_PATHS_SYNTAX};
+
+impl MacosDirectorySourceKind {
+    /// Closed set of all macOS directory sources in strictly ascending derived `Ord` and nonzero `wire_code` order (`1_u8..=6_u8`).
+    pub const ALL: [Self; 6] = [
+        Self::HomeEnvironment,
+        Self::ApplicationSupportDirectory,
+        Self::CachesDirectory,
+        Self::LogsDirectory,
+        Self::TemporaryDirectory,
+        Self::ServicePrincipalRootDirectory,
+    ];
+
+    /// Canonical lowercase snake-case identifier spelling for diagnostics and structured metadata.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::HomeEnvironment => "home_environment",
+            Self::ApplicationSupportDirectory => "application_support_directory",
+            Self::CachesDirectory => "caches_directory",
+            Self::LogsDirectory => "logs_directory",
+            Self::TemporaryDirectory => "temporary_directory",
+            Self::ServicePrincipalRootDirectory => "service_principal_root_directory",
+        }
+    }
+
+    /// Distinct nonzero wire code (`1_u8..=6_u8`; `0_u8` reserved) ascending identically with [`Self::ALL`].
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::HomeEnvironment => 1_u8,
+            Self::ApplicationSupportDirectory => 2_u8,
+            Self::CachesDirectory => 3_u8,
+            Self::LogsDirectory => 4_u8,
+            Self::TemporaryDirectory => 5_u8,
+            Self::ServicePrincipalRootDirectory => 6_u8,
+        }
+    }
+}
+
+const fn declaration_error_store_root(
+    error: &PlatformPathsDeclarationError,
+) -> Option<StoreRootKind> {
+    match error {
+        PlatformPathsDeclarationError::MissingStoreRootDescriptor { missing_root } => {
+            Some(*missing_root)
+        }
+        PlatformPathsDeclarationError::StoreRootDescriptorKindMismatch { slot, .. }
+        | PlatformPathsDeclarationError::InconsistentStoreRootSlotSpec { slot } => Some(*slot),
+        PlatformPathsDeclarationError::UnknownIdentifierName { .. }
+        | PlatformPathsDeclarationError::UnknownWireCode { .. }
+        | PlatformPathsDeclarationError::PathBytesOutOfBounds { .. }
+        | PlatformPathsDeclarationError::IncompleteOutputFieldInheritance
+        | PlatformPathsDeclarationError::DeadlineMillisOutOfBounds { .. }
+        | PlatformPathsDeclarationError::RetryAttemptsExceedMaximum { .. }
+        | PlatformPathsDeclarationError::RetryConfigInconsistentWithZeroAttempts
+        | PlatformPathsDeclarationError::RetryBackoffMillisOutOfBounds { .. }
+        | PlatformPathsDeclarationError::EmptyRetryableTransientFailures
+        | PlatformPathsDeclarationError::EmptyAcceptedPrincipalForms
+        | PlatformPathsDeclarationError::EmptySupportedArchitectures
+        | PlatformPathsDeclarationError::EmptySupportedPermissionScopes
+        | PlatformPathsDeclarationError::IncompleteRequiredSlotRelations { .. }
+        | PlatformPathsDeclarationError::EmptyAdmittedExecutionScopes
+        | PlatformPathsDeclarationError::NonCrashSafeReadOnlyDeclaration
+        | PlatformPathsDeclarationError::PostAdmissionRefusalMustBeDeclared
+        | PlatformPathsDeclarationError::PostEffectRefusalImpossibleForReadOnlyPort
+        | PlatformPathsDeclarationError::InnerFamilySelectionForbiddenOnLeafAdapter => None,
+    }
+}
+
+struct PortProductClassification {
+    capability: PlatformPathsFailedCapability,
+    recovery: PlatformPathsRecoveryAction,
+}
+
+const fn port_product_classification(
+    error: &PlatformPathsPortProductError,
+) -> PortProductClassification {
+    match error {
+        PlatformPathsPortProductError::HolderPrincipalSlotFormMismatch { .. }
+        | PlatformPathsPortProductError::DeploymentIdentity(_)
+        | PlatformPathsPortProductError::EncodedStoreRootPrincipalFormMismatch { .. } => {
+            PortProductClassification {
+                capability: PlatformPathsFailedCapability::HolderPrincipalScope,
+                recovery: PlatformPathsRecoveryAction::VerifyHolderPrincipalPermissions,
+            }
+        }
+        PlatformPathsPortProductError::UnadmittedExecutionScope { .. }
+        | PlatformPathsPortProductError::IdempotencyPrimitive(_) => PortProductClassification {
+            capability: PlatformPathsFailedCapability::ExecutionIdempotencyGuard,
+            recovery: PlatformPathsRecoveryAction::InspectExecutionStateWithFreshKey,
+        },
+        PlatformPathsPortProductError::HostTargetFormMismatch { .. }
+        | PlatformPathsPortProductError::InvalidHostTargetEncodingLength { .. }
+        | PlatformPathsPortProductError::EncodedHostTargetDescriptorMismatch { .. } => {
+            PortProductClassification {
+                capability: PlatformPathsFailedCapability::AdapterSelectionAndHostDetection,
+                recovery: PlatformPathsRecoveryAction::SelectSupportedPlatformMember,
+            }
+        }
+        PlatformPathsPortProductError::Declaration(_)
+        | PlatformPathsPortProductError::SecretWrapper(_)
+        | PlatformPathsPortProductError::UnrecognizedIdentifierName { .. }
+        | PlatformPathsPortProductError::OutOfRangeWireCode { .. }
+        | PlatformPathsPortProductError::EmptyProductEncoding
+        | PlatformPathsPortProductError::ProductEncodingExceedsMaximum { .. }
+        | PlatformPathsPortProductError::UnsupportedProductEncodingVersion { .. }
+        | PlatformPathsPortProductError::DigestContextExceedsMaximum { .. }
+        | PlatformPathsPortProductError::DigestTranscriptLengthOverflow { .. }
+        | PlatformPathsPortProductError::StoreRootFormMismatch { .. }
+        | PlatformPathsPortProductError::TruncatedStoreRootHeader { .. }
+        | PlatformPathsPortProductError::StoreRootPayloadLengthMismatch { .. }
+        | PlatformPathsPortProductError::InvalidStoreRootUtf8 { .. }
+        | PlatformPathsPortProductError::EmptyStoreRootPath { .. }
+        | PlatformPathsPortProductError::StoreRootPathExceedsByteLimit { .. }
+        | PlatformPathsPortProductError::InvalidStoreRootPathSyntax { .. }
+        | PlatformPathsPortProductError::EncodedStoreRootDescriptorMismatch { .. }
+        | PlatformPathsPortProductError::MissingDiscoveredStoreRoot { .. }
+        | PlatformPathsPortProductError::DiscoveredOutputFormsMismatch
+        | PlatformPathsPortProductError::CoincidingStoreRootDirectories { .. } => {
+            PortProductClassification {
+                capability: PlatformPathsFailedCapability::StoreRootDirectoryLayout,
+                recovery: PlatformPathsRecoveryAction::ConfigureDistinctBoundedStoreRoots,
+            }
+        }
+    }
+}
+
+const fn port_product_store_root(error: &PlatformPathsPortProductError) -> Option<StoreRootKind> {
+    match error {
+        PlatformPathsPortProductError::Declaration(declaration_error) => {
+            declaration_error_store_root(declaration_error)
+        }
+        PlatformPathsPortProductError::StoreRootFormMismatch { expected_form, .. }
+        | PlatformPathsPortProductError::EncodedStoreRootDescriptorMismatch {
+            expected_form, ..
+        } => Some(expected_form.store_root_kind()),
+        PlatformPathsPortProductError::InvalidStoreRootUtf8 { store_root_kind }
+        | PlatformPathsPortProductError::EmptyStoreRootPath { store_root_kind }
+        | PlatformPathsPortProductError::StoreRootPathExceedsByteLimit {
+            store_root_kind, ..
+        }
+        | PlatformPathsPortProductError::InvalidStoreRootPathSyntax {
+            store_root_kind, ..
+        }
+        | PlatformPathsPortProductError::EncodedStoreRootPrincipalFormMismatch {
+            store_root_kind,
+            ..
+        } => Some(*store_root_kind),
+        PlatformPathsPortProductError::MissingDiscoveredStoreRoot { missing_root } => {
+            Some(*missing_root)
+        }
+        PlatformPathsPortProductError::CoincidingStoreRootDirectories { left_root, .. } => {
+            Some(*left_root)
+        }
+        PlatformPathsPortProductError::DeploymentIdentity(_)
+        | PlatformPathsPortProductError::SecretWrapper(_)
+        | PlatformPathsPortProductError::IdempotencyPrimitive(_)
+        | PlatformPathsPortProductError::UnrecognizedIdentifierName { .. }
+        | PlatformPathsPortProductError::OutOfRangeWireCode { .. }
+        | PlatformPathsPortProductError::EmptyProductEncoding
+        | PlatformPathsPortProductError::ProductEncodingExceedsMaximum { .. }
+        | PlatformPathsPortProductError::UnsupportedProductEncodingVersion { .. }
+        | PlatformPathsPortProductError::DigestContextExceedsMaximum { .. }
+        | PlatformPathsPortProductError::DigestTranscriptLengthOverflow { .. }
+        | PlatformPathsPortProductError::HostTargetFormMismatch { .. }
+        | PlatformPathsPortProductError::InvalidHostTargetEncodingLength { .. }
+        | PlatformPathsPortProductError::EncodedHostTargetDescriptorMismatch { .. }
+        | PlatformPathsPortProductError::TruncatedStoreRootHeader { .. }
+        | PlatformPathsPortProductError::StoreRootPayloadLengthMismatch { .. }
+        | PlatformPathsPortProductError::DiscoveredOutputFormsMismatch
+        | PlatformPathsPortProductError::HolderPrincipalSlotFormMismatch { .. }
+        | PlatformPathsPortProductError::UnadmittedExecutionScope { .. } => None,
+    }
+}
+
+impl MacosPlatformPathsError {
+    /// Returns the concrete-independent failure disposition (`ValueRefusal` or `PreEffectFailure` only).
+    #[must_use]
+    pub const fn disposition(&self) -> PlatformPathsDisposition {
+        match self {
+            Self::UnsupportedHostOperatingSystem
+            | Self::UnsupportedHostArchitecture { .. }
+            | Self::UnsupportedPathSyntax { .. }
+            | Self::NonExclusivePermissionScope { .. }
+            | Self::StoreRootPathExceedsLimit { .. }
+            | Self::CoincidingStoreRoots { .. }
+            | Self::Declaration(_)
+            | Self::PortProduct(_) => PlatformPathsDisposition::ValueRefusal,
+            Self::MissingMacosBaseDirectory { .. }
+            | Self::TransientOsDiscoveryFailure { .. }
+            | Self::DiscoveryDeadlineExceeded { .. } => PlatformPathsDisposition::PreEffectFailure,
+        }
+    }
+
+    /// Returns the failed `platform-paths-port` capability classification (`SI-03`, `SI-05`, `ST-02`, `XA-04`).
+    #[must_use]
+    pub const fn failed_capability(&self) -> PlatformPathsFailedCapability {
+        match self {
+            Self::UnsupportedHostOperatingSystem
+            | Self::UnsupportedHostArchitecture { .. }
+            | Self::UnsupportedPathSyntax { .. } => {
+                PlatformPathsFailedCapability::AdapterSelectionAndHostDetection
+            }
+            Self::NonExclusivePermissionScope { .. } => {
+                PlatformPathsFailedCapability::HolderPrincipalScope
+            }
+            Self::StoreRootPathExceedsLimit { .. }
+            | Self::CoincidingStoreRoots { .. }
+            | Self::Declaration(_) => PlatformPathsFailedCapability::StoreRootDirectoryLayout,
+            Self::MissingMacosBaseDirectory { .. }
+            | Self::TransientOsDiscoveryFailure { .. }
+            | Self::DiscoveryDeadlineExceeded { .. } => {
+                PlatformPathsFailedCapability::OsDirectoryDiscoveryBoundary
+            }
+            Self::PortProduct(product_error) => {
+                port_product_classification(product_error).capability
+            }
+        }
+    }
+
+    /// Returns the safe recovery action classification without suggesting insecure bypasses (`SI-03`, `SI-05`, `ST-02`, `XA-04`).
+    #[must_use]
+    pub const fn recovery_action(&self) -> PlatformPathsRecoveryAction {
+        match self {
+            Self::UnsupportedHostOperatingSystem
+            | Self::UnsupportedHostArchitecture { .. }
+            | Self::UnsupportedPathSyntax { .. } => {
+                PlatformPathsRecoveryAction::SelectSupportedPlatformMember
+            }
+            Self::NonExclusivePermissionScope { .. } => {
+                PlatformPathsRecoveryAction::VerifyHolderPrincipalPermissions
+            }
+            Self::StoreRootPathExceedsLimit { .. }
+            | Self::CoincidingStoreRoots { .. }
+            | Self::Declaration(_) => {
+                PlatformPathsRecoveryAction::ConfigureDistinctBoundedStoreRoots
+            }
+            Self::MissingMacosBaseDirectory { .. }
+            | Self::TransientOsDiscoveryFailure { .. }
+            | Self::DiscoveryDeadlineExceeded { .. } => {
+                PlatformPathsRecoveryAction::RetryDiscoveryOrRunRepair
+            }
+            Self::PortProduct(product_error) => port_product_classification(product_error).recovery,
+        }
+    }
+
+    /// Returns the attributed `ST-02` [`StoreRootKind`], if this error targets a specific store root.
+    #[must_use]
+    pub const fn store_root(&self) -> Option<StoreRootKind> {
+        match self {
+            Self::UnsupportedHostOperatingSystem
+            | Self::UnsupportedHostArchitecture { .. }
+            | Self::UnsupportedPathSyntax { .. }
+            | Self::MissingMacosBaseDirectory { .. }
+            | Self::TransientOsDiscoveryFailure { .. }
+            | Self::DiscoveryDeadlineExceeded { .. } => None,
+            Self::NonExclusivePermissionScope { store_root, .. }
+            | Self::StoreRootPathExceedsLimit { store_root, .. } => Some(*store_root),
+            Self::CoincidingStoreRoots { left_root, .. } => Some(*left_root),
+            Self::Declaration(declaration_error) => declaration_error_store_root(declaration_error),
+            Self::PortProduct(product_error) => port_product_store_root(product_error),
+        }
+    }
+
+    /// Returns `true` solely when this error is a retryable [`Self::TransientOsDiscoveryFailure`].
+    #[must_use]
+    pub const fn is_retryable(&self) -> bool {
+        match self {
+            Self::TransientOsDiscoveryFailure { .. } => true,
+            Self::UnsupportedHostOperatingSystem
+            | Self::UnsupportedHostArchitecture { .. }
+            | Self::UnsupportedPathSyntax { .. }
+            | Self::NonExclusivePermissionScope { .. }
+            | Self::StoreRootPathExceedsLimit { .. }
+            | Self::CoincidingStoreRoots { .. }
+            | Self::MissingMacosBaseDirectory { .. }
+            | Self::DiscoveryDeadlineExceeded { .. }
+            | Self::Declaration(_)
+            | Self::PortProduct(_) => false,
+        }
+    }
+
+    /// Returns the closed [`PlatformPathsTransientFailureClass`] solely for [`Self::TransientOsDiscoveryFailure`].
+    #[must_use]
+    pub const fn transient_failure_class(&self) -> Option<PlatformPathsTransientFailureClass> {
+        match self {
+            Self::TransientOsDiscoveryFailure { failure_class, .. } => Some(*failure_class),
+            Self::UnsupportedHostOperatingSystem
+            | Self::UnsupportedHostArchitecture { .. }
+            | Self::UnsupportedPathSyntax { .. }
+            | Self::NonExclusivePermissionScope { .. }
+            | Self::StoreRootPathExceedsLimit { .. }
+            | Self::CoincidingStoreRoots { .. }
+            | Self::MissingMacosBaseDirectory { .. }
+            | Self::DiscoveryDeadlineExceeded { .. }
+            | Self::Declaration(_)
+            | Self::PortProduct(_) => None,
+        }
+    }
+
+    /// Converts this macOS member error into [`PlatformPathsError`] with `member == Some(MACOS_PLATFORM_PATHS_MEMBER)` and zero single-use custody.
+    #[must_use]
+    pub fn into_platform_paths_error(
+        self,
+        params: ProductErrorToFamilyErrorParams,
+    ) -> PlatformPathsError {
+        match self {
+            Self::PortProduct(product_error) => {
+                product_error.into_platform_paths_error(ProductErrorToFamilyErrorParams {
+                    execution_key: params.execution_key,
+                    member: Some(MACOS_PLATFORM_PATHS_MEMBER),
+                    principal_form: params.principal_form,
+                })
+            }
+            member_error @ (Self::UnsupportedHostOperatingSystem
+            | Self::UnsupportedHostArchitecture { .. }
+            | Self::UnsupportedPathSyntax { .. }
+            | Self::NonExclusivePermissionScope { .. }
+            | Self::StoreRootPathExceedsLimit { .. }
+            | Self::CoincidingStoreRoots { .. }
+            | Self::MissingMacosBaseDirectory { .. }
+            | Self::TransientOsDiscoveryFailure { .. }
+            | Self::DiscoveryDeadlineExceeded { .. }
+            | Self::Declaration(_)) => {
+                let disposition = member_error.disposition();
+                let context = PlatformPathsFailureContext {
+                    execution_key: params.execution_key,
+                    member: Some(MACOS_PLATFORM_PATHS_MEMBER),
+                    principal_form: params.principal_form,
+                    store_root: member_error.store_root(),
+                    failed_capability: member_error.failed_capability(),
+                    recovery_action: member_error.recovery_action(),
+                };
+                PlatformPathsError::from_member_source(MemberSourceErrorParams {
+                    disposition,
+                    context,
+                    source: Box::new(member_error),
+                })
+            }
+        }
+    }
+}
+
+impl From<PlatformPathsDeclarationError> for MacosPlatformPathsError {
+    fn from(error: PlatformPathsDeclarationError) -> Self {
+        Self::Declaration(error)
+    }
+}
+
+impl From<PlatformPathsPortProductError> for MacosPlatformPathsError {
+    fn from(error: PlatformPathsPortProductError) -> Self {
+        Self::PortProduct(error)
+    }
+}
+
+impl std::fmt::Display for MacosPlatformPathsError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let member = MACOS_PLATFORM_PATHS_MEMBER.name();
+        let capability = self.failed_capability().name();
+        let recovery = self.recovery_action().name();
+
+        match self {
+            Self::UnsupportedHostOperatingSystem => write!(
+                f,
+                "{member} platform-paths refusal ({capability}): host operating system is unsupported; recovery={recovery}"
+            ),
+            Self::UnsupportedHostArchitecture { architecture } => write!(
+                f,
+                "{member} platform-paths refusal ({capability}): host architecture {} is unsupported; recovery={recovery}",
+                architecture.name()
+            ),
+            Self::UnsupportedPathSyntax { actual_syntax } => write!(
+                f,
+                "{member} platform-paths refusal ({capability}): requested path syntax {} differs from expected {}; recovery={recovery}",
+                actual_syntax.name(),
+                MACOS_PLATFORM_PATHS_SYNTAX.name()
+            ),
+            Self::NonExclusivePermissionScope {
+                store_root,
+                permission_scope,
+            } => write!(
+                f,
+                "{member} platform-paths refusal ({capability}): store root {} does not satisfy exclusive permission scope {}; recovery={recovery}",
+                store_root.name(),
+                permission_scope.name()
+            ),
+            Self::StoreRootPathExceedsLimit {
+                store_root,
+                actual_bytes,
+                max_path_bytes,
+            } => write!(
+                f,
+                "{member} platform-paths refusal ({capability}): store root {} path length {actual_bytes} bytes exceeds limit {} bytes; recovery={recovery}",
+                store_root.name(),
+                max_path_bytes.as_u16()
+            ),
+            Self::CoincidingStoreRoots {
+                left_root,
+                right_root,
+            } => write!(
+                f,
+                "{member} platform-paths refusal ({capability}): store roots {} and {} coincide or nest; recovery={recovery}",
+                left_root.name(),
+                right_root.name()
+            ),
+            Self::MissingMacosBaseDirectory {
+                source,
+                permission_scope,
+            } => write!(
+                f,
+                "{member} platform-paths discovery failure ({capability}): required base directory source {} is absent for scope {}; recovery={recovery}",
+                source.name(),
+                permission_scope.name()
+            ),
+            Self::TransientOsDiscoveryFailure {
+                source,
+                failure_class,
+                attempts_made,
+            } => write!(
+                f,
+                "{member} platform-paths discovery failure ({capability}): transient OS failure {} on source {} persisted after {attempts_made} attempts; recovery={recovery}",
+                failure_class.name(),
+                source.name()
+            ),
+            Self::DiscoveryDeadlineExceeded {
+                source,
+                deadline_millis,
+            } => write!(
+                f,
+                "{member} platform-paths discovery failure ({capability}): discovery on source {} exceeded {deadline_millis}ms deadline; recovery={recovery}",
+                source.name()
+            ),
+            Self::Declaration(declaration_error) => write!(
+                f,
+                "{member} platform-paths declaration refusal ({capability}): {declaration_error}; recovery={recovery}"
+            ),
+            Self::PortProduct(product_error) => write!(
+                f,
+                "{member} platform-paths port product refusal ({capability}): {product_error}; recovery={recovery}"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for MacosPlatformPathsError {
+    fn source(&self) -> Option<BorrowedStdError<'_>> {
+        match self {
+            Self::Declaration(error) => Some(error),
+            Self::PortProduct(error) => Some(error),
+            Self::UnsupportedHostOperatingSystem
+            | Self::UnsupportedHostArchitecture { .. }
+            | Self::UnsupportedPathSyntax { .. }
+            | Self::NonExclusivePermissionScope { .. }
+            | Self::StoreRootPathExceedsLimit { .. }
+            | Self::CoincidingStoreRoots { .. }
+            | Self::MissingMacosBaseDirectory { .. }
+            | Self::TransientOsDiscoveryFailure { .. }
+            | Self::DiscoveryDeadlineExceeded { .. } => None,
+        }
+    }
+}
