@@ -119,3 +119,408 @@
 //!   Decision: returns the verified `DidAnchorRecordProduct` directly with zero mutation (`IW-03@v3`, `S42@v3`, `CR-02@v4`, `CR-03@v4`).
 //!   Dependency: none beyond verified receipt and inner-port checks.
 //!   Outcome: resolves to `Ok(IdentityPortOutput::DidVerified(request.did_record))` passing `DidAnchorRecordProduct::decode_receipt` under its admitted `DidAnchorRecordFormDescriptor`.
+
+mod bind_chain_checks;
+mod bind_chain_forms;
+mod bind_publisher;
+mod did_checks;
+mod did_ops;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod pq_and_envelope;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_bind;
+#[cfg(test)]
+mod test_did;
+#[cfg(test)]
+mod test_did_and_contracts;
+#[cfg(test)]
+mod test_fixtures;
+#[cfg(test)]
+mod test_product_builders;
+
+pub use self::interface::{
+    DID_JCS_ANCHOR_DIGEST_DOMAIN_TAG, ENVELOPE_PUBLIC_KEY_DIGEST_DOMAIN_TAG,
+    PQ_ROTATION_SIGNATURE_CONTEXT, PublisherAuthorityIdentityConcrete,
+    PublisherAuthorityIdentityConcreteNewFn, PublisherAuthorityIdentityConcreteParams,
+    PublisherAuthorityIdentityConcretePayload, PublisherAuthorityIdentityConcreteReturn,
+    PublisherAuthorityIdentityDeps, RFC9964_AKP_THUMBPRINT_DOMAIN_TAG,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    PublisherAuthorityIdentityConcreteOverrides, PublisherAuthorityIdentityConcreteParamsOverrides,
+    PublisherAuthorityIdentityConcretePayloadOverrides, PublisherAuthorityIdentityDepsOverrides,
+    build_publisher_authority_identity_concrete,
+    build_publisher_authority_identity_concrete_params,
+    build_publisher_authority_identity_concrete_payload, build_publisher_authority_identity_deps,
+};
+
+use std::fmt::{Debug, Formatter};
+
+use chain_forms_port::declaration::ChainFormsIdentifier;
+use chain_port::ledger_views::ChainIdentifier;
+use identity_port::acceptance::{
+    IdentityAcceptanceDeps, IdentityAcceptanceParams, IdentityAcceptancePayload,
+    IdentityCompositionRefusal, admit_identity_composition,
+};
+use identity_port::declaration::{
+    IdentityCallPayload, IdentityCapabilityLayer, IdentityIdentifier, IdentityMemberDeclaration,
+    IdentityOperationKind, IdentityPortInput, IdentityPortParams, IdentitySlotIdentifier,
+    IdentitySlotRelation,
+};
+use identity_port::error::{
+    IdentityError, IdentityRecoverableDisposition, IdentityRecoverableRefusalDetail,
+    IdentityRecoverableRefusalErrorParams, IdentityRecoveryAction,
+};
+use identity_port::port::{IIdentityPort, IdentityPortCallFuture};
+use protocol_products::compatibility_suite::SuiteChainFormsIdentifier;
+use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+
+use crate::declaration::{
+    PublisherAuthorityIdentityDeclarationDeps, PublisherAuthorityIdentityDeclarationParams,
+    PublisherAuthorityIdentityDeclarationPayload, declare_publisher_authority_identity,
+};
+use crate::error::{
+    AuthorityBindingRejectionReason, PublisherAuthorityIdentityCause,
+    PublisherAuthorityIdentityError, PublisherAuthorityIdentityErrorOutcome,
+    PublisherAuthorityIdentityErrorParams,
+};
+
+impl Debug for PublisherAuthorityIdentityDeps {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PublisherAuthorityIdentityDeps")
+            .field("hashing_call_deps", &self.hashing_call_deps)
+            .field("signature_call_deps", &self.signature_call_deps)
+            .field("chain_forms_call_deps", &self.chain_forms_call_deps)
+            .field("chain_call_deps", &self.chain_call_deps)
+            .finish()
+    }
+}
+
+impl Debug for PublisherAuthorityIdentityConcrete {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PublisherAuthorityIdentityConcrete")
+            .field("declaration", &self.declaration)
+            .field("deps", &self.deps)
+            .field("params", &self.params)
+            .finish()
+    }
+}
+
+fn missing_inner_dep_error(
+    chain_forms: SuiteChainFormsIdentifier,
+    principal_form: PrincipalIdFormDescriptor,
+) -> PublisherAuthorityIdentityError {
+    PublisherAuthorityIdentityError::new(PublisherAuthorityIdentityErrorParams {
+        operation: IdentityOperationKind::BindPublisherAuthority,
+        capability_layer: IdentityCapabilityLayer::PrincipalAccount,
+        recovery_action: IdentityRecoveryAction::SelectAdmittedIdentityMember,
+        stage_idempotency_key: None,
+        cause: PublisherAuthorityIdentityCause::AuthorityBinding {
+            reason: AuthorityBindingRejectionReason::OnChainAuthorityDivergence,
+            chain_forms,
+            principal_form,
+            envelope_public_key_form: None,
+            pop_statement_form: None,
+        },
+        outcome: PublisherAuthorityIdentityErrorOutcome::Recoverable {
+            disposition: IdentityRecoverableDisposition::PreEffectFailure,
+            unconsumed_single_use_inputs: Vec::new(),
+        },
+    })
+}
+
+impl PublisherAuthorityIdentityConcrete {
+    pub(super) fn try_new_for_expected_member(
+        expected_member_identifier: IdentityIdentifier,
+        deps: PublisherAuthorityIdentityDeps,
+        params: PublisherAuthorityIdentityConcreteParams,
+        payload: PublisherAuthorityIdentityConcretePayload,
+    ) -> PublisherAuthorityIdentityConcreteReturn {
+        let declaration = declare_publisher_authority_identity(
+            &PublisherAuthorityIdentityDeclarationDeps {},
+            PublisherAuthorityIdentityDeclarationParams {
+                expected_member_identifier,
+            },
+            PublisherAuthorityIdentityDeclarationPayload {
+                settings: payload.settings,
+            },
+        )
+        .map_err(|declaration_error| {
+            PublisherAuthorityIdentityError::new(PublisherAuthorityIdentityErrorParams {
+                operation: IdentityOperationKind::BindPublisherAuthority,
+                capability_layer: IdentityCapabilityLayer::PrincipalAccount,
+                recovery_action: IdentityRecoveryAction::InspectMemberDiagnostic,
+                stage_idempotency_key: None,
+                cause: PublisherAuthorityIdentityCause::Declaration(declaration_error),
+                outcome: PublisherAuthorityIdentityErrorOutcome::Recoverable {
+                    disposition: IdentityRecoverableDisposition::PreEffectFailure,
+                    unconsumed_single_use_inputs: Vec::new(),
+                },
+            })
+        })?;
+
+        if !deps
+            .hashing_call_deps
+            .members
+            .contains_key(&params.hashing_identifier)
+        {
+            return Err(missing_inner_dep_error(
+                SuiteChainFormsIdentifier::ChainPq,
+                PrincipalIdFormDescriptor::ProtocolBytes64,
+            ));
+        }
+        if !deps
+            .signature_call_deps
+            .members
+            .contains_key(&params.ml_dsa_87_signature_identifier)
+        {
+            return Err(missing_inner_dep_error(
+                SuiteChainFormsIdentifier::ChainPq,
+                PrincipalIdFormDescriptor::ProtocolBytes64,
+            ));
+        }
+        if !deps
+            .chain_forms_call_deps
+            .members
+            .contains_key(&ChainFormsIdentifier::Evm)
+        {
+            return Err(missing_inner_dep_error(
+                SuiteChainFormsIdentifier::Evm,
+                PrincipalIdFormDescriptor::EvmBytes20,
+            ));
+        }
+        if !deps
+            .chain_forms_call_deps
+            .members
+            .contains_key(&ChainFormsIdentifier::Pq)
+        {
+            return Err(missing_inner_dep_error(
+                SuiteChainFormsIdentifier::ChainPq,
+                PrincipalIdFormDescriptor::ProtocolBytes64,
+            ));
+        }
+        if deps
+            .chain_call_deps
+            .endpoint_declaration(ChainIdentifier::Base, params.chain_endpoint_ordinal)
+            .is_none()
+        {
+            return Err(missing_inner_dep_error(
+                SuiteChainFormsIdentifier::Evm,
+                PrincipalIdFormDescriptor::EvmBytes20,
+            ));
+        }
+        if deps
+            .chain_call_deps
+            .endpoint_declaration(ChainIdentifier::ChainPq, params.chain_endpoint_ordinal)
+            .is_none()
+        {
+            return Err(missing_inner_dep_error(
+                SuiteChainFormsIdentifier::ChainPq,
+                PrincipalIdFormDescriptor::ProtocolBytes64,
+            ));
+        }
+
+        Ok(Self {
+            declaration,
+            deps,
+            params,
+        })
+    }
+
+    /// Validates pre-fold configuration declaration and inner family-call dependency wiring, constructing [`PublisherAuthorityIdentityConcrete`] (`IW-01@v3`, `IW-03@v3`, `PC-01@v3`, `S42@v3`, `CR-02@v4`, `CR-03@v4`, `CR-09@v4`, `LC-13@v4`, `XA-04`).
+    pub fn try_new(
+        deps: PublisherAuthorityIdentityDeps,
+        params: PublisherAuthorityIdentityConcreteParams,
+        payload: PublisherAuthorityIdentityConcretePayload,
+    ) -> PublisherAuthorityIdentityConcreteReturn {
+        Self::try_new_for_expected_member(
+            IdentityIdentifier::PublisherAuthority,
+            deps,
+            params,
+            payload,
+        )
+    }
+
+    /// Borrows the validated static [`IdentityMemberDeclaration`] for `IdentityIdentifier::PublisherAuthority`.
+    #[must_use]
+    pub const fn declaration(&self) -> &IdentityMemberDeclaration {
+        &self.declaration
+    }
+
+    /// Returns the validated [`PublisherAuthorityIdentityConcreteParams`] by copy.
+    #[must_use]
+    pub const fn params(&self) -> PublisherAuthorityIdentityConcreteParams {
+        self.params
+    }
+}
+
+const _: PublisherAuthorityIdentityConcreteNewFn = PublisherAuthorityIdentityConcrete::try_new;
+
+fn map_composition_refusal(
+    operation: IdentityOperationKind,
+    refusal: IdentityCompositionRefusal,
+) -> IdentityError {
+    let (capability_layer, detail) = match refusal {
+        IdentityCompositionRefusal::MissingRequiredSlotRelation { relation } => (
+            IdentityCapabilityLayer::PrincipalAccount,
+            IdentityRecoverableRefusalDetail::SlotRelationRefusal {
+                violated_relation: relation,
+            },
+        ),
+        IdentityCompositionRefusal::DistinctLayerKeysRequiredByDeclaration => (
+            IdentityCapabilityLayer::PostQuantumAnchor,
+            IdentityRecoverableRefusalDetail::SlotRelationRefusal {
+                violated_relation: IdentitySlotRelation::DistinctCapabilityLayersBound,
+            },
+        ),
+        IdentityCompositionRefusal::EnvelopeAndPopAlgebraMismatch { .. } => (
+            IdentityCapabilityLayer::RecipientEnvelopeKey,
+            IdentityRecoverableRefusalDetail::SlotRelationRefusal {
+                violated_relation: IdentitySlotRelation::EnvelopeKeyMatchesPopAlgebra,
+            },
+        ),
+        IdentityCompositionRefusal::PrincipalFormChainMismatch { .. } => (
+            IdentityCapabilityLayer::PrincipalAccount,
+            IdentityRecoverableRefusalDetail::SlotRelationRefusal {
+                violated_relation: IdentitySlotRelation::ChainFormsMatchesPrincipalWidth,
+            },
+        ),
+        IdentityCompositionRefusal::OperationSlotMismatch { .. }
+        | IdentityCompositionRefusal::AuthorityPostureMismatch { .. }
+        | IdentityCompositionRefusal::UnsupportedOperation { .. }
+        | IdentityCompositionRefusal::UnacceptedChainForms { .. }
+        | IdentityCompositionRefusal::UnacceptedPublisherBindingForm { .. }
+        | IdentityCompositionRefusal::BindingFormChainMismatch { .. }
+        | IdentityCompositionRefusal::UnacceptedPrincipalForm { .. }
+        | IdentityCompositionRefusal::UnacceptedReplayKeyingMode { .. } => (
+            IdentityCapabilityLayer::PrincipalAccount,
+            IdentityRecoverableRefusalDetail::ReceiptFormRefusal {
+                expected_slot: IdentitySlotIdentifier::Principal,
+            },
+        ),
+        IdentityCompositionRefusal::LaunchStageHandshakeDisallowedOnChainPq
+        | IdentityCompositionRefusal::UnacceptedHandshakeForm { .. }
+        | IdentityCompositionRefusal::LaunchStageHandshakeNotPermitted { .. } => (
+            IdentityCapabilityLayer::HandshakeSigning,
+            IdentityRecoverableRefusalDetail::ReceiptFormRefusal {
+                expected_slot: IdentitySlotIdentifier::HandshakeCommitment,
+            },
+        ),
+        IdentityCompositionRefusal::UnacceptedPqAnchorForm { .. } => (
+            IdentityCapabilityLayer::PostQuantumAnchor,
+            IdentityRecoverableRefusalDetail::ReceiptFormRefusal {
+                expected_slot: IdentitySlotIdentifier::PostQuantumAnchor,
+            },
+        ),
+        IdentityCompositionRefusal::UnacceptedDidAnchorForm { .. }
+        | IdentityCompositionRefusal::DidRecordFormChainMismatch { .. }
+        | IdentityCompositionRefusal::DidRecordAnchorFormMismatch { .. } => (
+            IdentityCapabilityLayer::PostQuantumAnchor,
+            IdentityRecoverableRefusalDetail::ReceiptFormRefusal {
+                expected_slot: IdentitySlotIdentifier::DidDocument,
+            },
+        ),
+        IdentityCompositionRefusal::UnacceptedEnvelopePublicKeyForm { .. } => (
+            IdentityCapabilityLayer::RecipientEnvelopeKey,
+            IdentityRecoverableRefusalDetail::ReceiptFormRefusal {
+                expected_slot: IdentitySlotIdentifier::EnvelopePublicKey,
+            },
+        ),
+        IdentityCompositionRefusal::UnacceptedPopStatementForm { .. } => (
+            IdentityCapabilityLayer::RecipientEnvelopeKey,
+            IdentityRecoverableRefusalDetail::ReceiptFormRefusal {
+                expected_slot: IdentitySlotIdentifier::PopStatement,
+            },
+        ),
+        IdentityCompositionRefusal::UnacceptedEscrowForm { .. } => (
+            IdentityCapabilityLayer::PrincipalAccount,
+            IdentityRecoverableRefusalDetail::ReceiptFormRefusal {
+                expected_slot: IdentitySlotIdentifier::Deployment,
+            },
+        ),
+        IdentityCompositionRefusal::UnacceptedUpstreamAttestationPresence { .. } => (
+            IdentityCapabilityLayer::PrincipalAccount,
+            IdentityRecoverableRefusalDetail::ReceiptFormRefusal {
+                expected_slot: IdentitySlotIdentifier::UpstreamAttestation,
+            },
+        ),
+    };
+
+    IdentityError::from_recoverable_refusal(IdentityRecoverableRefusalErrorParams {
+        disposition: IdentityRecoverableDisposition::ValueRefusal,
+        operation,
+        capability_layer,
+        recovery_action: IdentityRecoveryAction::ProvideAcceptedSlotForm,
+        detail,
+        unconsumed_single_use_inputs: Vec::new(),
+    })
+}
+
+impl IIdentityPort for PublisherAuthorityIdentityConcrete {
+    fn invoke<'a>(
+        &'a self,
+        params: IdentityPortParams,
+        payload: IdentityCallPayload,
+    ) -> IdentityPortCallFuture<'a> {
+        Box::pin(async move {
+            let _output_slot_forms = match admit_identity_composition(
+                &IdentityAcceptanceDeps {},
+                IdentityAcceptanceParams {
+                    declaration: &self.declaration,
+                    plan_params: params.plan_params,
+                },
+                IdentityAcceptancePayload {
+                    input_slot_forms: payload.input.input_slot_forms(),
+                },
+            ) {
+                Ok(forms) => forms,
+                Err(refusal) => {
+                    return Err(map_composition_refusal(
+                        params.plan_params.operation,
+                        refusal,
+                    ));
+                }
+            };
+
+            match payload.input {
+                IdentityPortInput::BindPublisher(request) => {
+                    bind_publisher::handle_bind_publisher(
+                        self,
+                        params.plan_params,
+                        payload.idempotency_key,
+                        request,
+                    )
+                    .await
+                }
+                IdentityPortInput::ConstructDid(request) => {
+                    did_ops::handle_construct_did(
+                        self,
+                        params.plan_params,
+                        payload.idempotency_key,
+                        request,
+                    )
+                    .await
+                }
+                IdentityPortInput::VerifyDid(request) => {
+                    did_ops::handle_verify_did(self, payload.idempotency_key, request).await
+                }
+                IdentityPortInput::CommitEscrow(_) => Err(IdentityError::from_recoverable_refusal(
+                    IdentityRecoverableRefusalErrorParams {
+                        disposition: IdentityRecoverableDisposition::ValueRefusal,
+                        operation: params.plan_params.operation,
+                        capability_layer: IdentityCapabilityLayer::PrincipalAccount,
+                        recovery_action: IdentityRecoveryAction::ProvideAcceptedSlotForm,
+                        detail: IdentityRecoverableRefusalDetail::ReceiptFormRefusal {
+                            expected_slot: IdentitySlotIdentifier::Principal,
+                        },
+                        unconsumed_single_use_inputs: Vec::new(),
+                    },
+                )),
+            }
+        })
+    }
+}
