@@ -71,3 +71,491 @@
 //!   Dependency: none. Outcome: returns `Err(PexDiscoverySettingsRefusal::BackoffCeilingBelowInitialDelay { initial_millis, ceiling_millis })`.
 //! - `BRANCH-ADMIT-SETTINGS-ADMITTED`: Condition: `payload` is a bounded JSON object with zero unknown keys, valid field types, admitted `schema_version`, in-bounds `max_peer_fan_out`, `max_observation_rounds`, `max_pex_message_bytes`, `max_candidates_per_query`, `call_deadline_millis`, `retry_initial_backoff_millis`, `retry_backoff_ceiling_millis`, and `max_retry_attempts`, and `retry_backoff_ceiling_millis >= retry_initial_backoff_millis` (applying declared defaults for any omitted optional fields). Decision: constructs `PexDiscoverySettings` bound to `DiscoveryIdentifier::Pex` with all private fields validated (`XA-01`, `SW-02@v3`, `XA-10@v3`).
 //!   Dependency: `PexDiscoverySettingsSchemaVersion::try_from_name`, `DiscoveryPerSourceCandidateLimit::from_non_zero_u8` / `DiscoveryPerSourceCandidateLimit::MAX` from [`discovery_port::declaration`]. Outcome: returns `Ok(PexDiscoverySettings)`.
+
+mod error_fmt;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admit;
+#[cfg(test)]
+mod test_admit_bounds;
+#[cfg(test)]
+mod test_proptest;
+
+use std::io::{self, Write};
+use std::num::NonZeroU8;
+
+use discovery_port::declaration::{
+    DiscoveryIdentifier, DiscoveryPerSourceCandidateLimit, MAX_CANDIDATES_PER_SOURCE_LIMIT,
+    MIN_CANDIDATES_PER_SOURCE_LIMIT, NonZeroU8PerSourceCandidateLimitParams,
+};
+use serde_json::{Map, Value};
+
+pub use self::interface::{
+    AdmitPexDiscoverySettingsDeps, AdmitPexDiscoverySettingsFn, AdmitPexDiscoverySettingsParams,
+    AdmitPexDiscoverySettingsReturn, DEFAULT_CALL_DEADLINE_MILLIS,
+    DEFAULT_MAX_CANDIDATES_PER_QUERY, DEFAULT_MAX_OBSERVATION_ROUNDS, DEFAULT_MAX_PEER_FAN_OUT,
+    DEFAULT_MAX_PEX_MESSAGE_BYTES, DEFAULT_MAX_RETRY_ATTEMPTS,
+    DEFAULT_RETRY_BACKOFF_CEILING_MILLIS, DEFAULT_RETRY_INITIAL_BACKOFF_MILLIS,
+    MAX_CALL_DEADLINE_MILLIS, MAX_MAX_OBSERVATION_ROUNDS, MAX_MAX_PEER_FAN_OUT,
+    MAX_MAX_PEX_MESSAGE_BYTES, MAX_MAX_RETRY_ATTEMPTS, MAX_RETRY_BACKOFF_CEILING_MILLIS,
+    MAX_RETRY_INITIAL_BACKOFF_MILLIS, MAX_SETTINGS_DOCUMENT_BYTES, MAX_SETTINGS_DOCUMENT_KEYS,
+    MAX_SETTINGS_STRING_BYTES, MIN_CALL_DEADLINE_MILLIS, MIN_MAX_OBSERVATION_ROUNDS,
+    MIN_MAX_PEER_FAN_OUT, MIN_MAX_PEX_MESSAGE_BYTES, MIN_MAX_RETRY_ATTEMPTS,
+    MIN_RETRY_BACKOFF_CEILING_MILLIS, MIN_RETRY_INITIAL_BACKOFF_MILLIS, PexDiscoverySettingField,
+    PexDiscoverySettings, PexDiscoverySettingsRefusal, PexDiscoverySettingsSchemaVersion,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{PexDiscoverySettingsJsonStrategy, PexDiscoverySettingsRegressionCase};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AdmitPexDiscoverySettingsDepsOverrides, AdmitPexDiscoverySettingsParamsOverrides,
+    PexDiscoverySettingsJsonOverrides, PexDiscoverySettingsOverrides,
+    PexDiscoverySettingsRegressionCaseOverrides, arb_malformed_pex_discovery_settings_json,
+    arb_valid_pex_discovery_settings_json, build_admit_pex_discovery_settings_deps,
+    build_admit_pex_discovery_settings_params, build_pex_discovery_settings,
+    build_pex_discovery_settings_regression_case, build_valid_pex_discovery_settings_json,
+    mock_admit_pex_discovery_settings, pex_discovery_settings_regression_cases,
+};
+
+const DEFAULT_CANDIDATE_LIMIT_U8: NonZeroU8 = match NonZeroU8::new(64) {
+    Some(value) => value,
+    None => NonZeroU8::MIN,
+};
+
+impl PexDiscoverySettings {
+    /// Constructs the canonical admitted default PEX-discovery settings bound to [`DiscoveryIdentifier::Pex`].
+    #[must_use]
+    pub const fn defaults() -> Self {
+        Self {
+            schema_version: PexDiscoverySettingsSchemaVersion::V1,
+            max_peer_fan_out: DEFAULT_MAX_PEER_FAN_OUT,
+            max_observation_rounds: DEFAULT_MAX_OBSERVATION_ROUNDS,
+            max_pex_message_bytes: DEFAULT_MAX_PEX_MESSAGE_BYTES,
+            max_candidates_per_query: DiscoveryPerSourceCandidateLimit::from_non_zero_u8(
+                NonZeroU8PerSourceCandidateLimitParams {
+                    limit: DEFAULT_CANDIDATE_LIMIT_U8,
+                },
+            ),
+            call_deadline_millis: DEFAULT_CALL_DEADLINE_MILLIS,
+            retry_initial_backoff_millis: DEFAULT_RETRY_INITIAL_BACKOFF_MILLIS,
+            retry_backoff_ceiling_millis: DEFAULT_RETRY_BACKOFF_CEILING_MILLIS,
+            max_retry_attempts: DEFAULT_MAX_RETRY_ATTEMPTS,
+        }
+    }
+
+    /// Returns the fixed [`DiscoveryIdentifier::Pex`] member identifier for this adapter.
+    #[must_use]
+    pub const fn member_identifier(&self) -> DiscoveryIdentifier {
+        DiscoveryIdentifier::Pex
+    }
+
+    /// Returns the admitted settings schema version.
+    #[must_use]
+    pub const fn schema_version(&self) -> PexDiscoverySettingsSchemaVersion {
+        self.schema_version
+    }
+
+    /// Returns the admitted concurrent peer-exchange partner fan-out per query (`1..=32`).
+    #[must_use]
+    pub const fn max_peer_fan_out(&self) -> u8 {
+        self.max_peer_fan_out
+    }
+
+    /// Returns the admitted sequential BEP-11 PEX observation rounds per query (`1..=16`).
+    #[must_use]
+    pub const fn max_observation_rounds(&self) -> u8 {
+        self.max_observation_rounds
+    }
+
+    /// Returns the admitted per-message BEP-11 `ut_pex` payload byte ceiling (`512..=16_384`).
+    #[must_use]
+    pub const fn max_pex_message_bytes(&self) -> u16 {
+        self.max_pex_message_bytes
+    }
+
+    /// Returns the admitted per-query candidate peer limit (`1..=256`).
+    #[must_use]
+    pub const fn max_candidates_per_query(&self) -> DiscoveryPerSourceCandidateLimit {
+        self.max_candidates_per_query
+    }
+
+    /// Returns the admitted per-query call deadline in milliseconds (`100..=60_000`).
+    #[must_use]
+    pub const fn call_deadline_millis(&self) -> u64 {
+        self.call_deadline_millis
+    }
+
+    /// Returns the admitted initial exponential retry backoff in milliseconds (`50..=10_000`).
+    #[must_use]
+    pub const fn retry_initial_backoff_millis(&self) -> u64 {
+        self.retry_initial_backoff_millis
+    }
+
+    /// Returns the admitted exponential retry backoff ceiling in milliseconds (`100..=60_000`).
+    #[must_use]
+    pub const fn retry_backoff_ceiling_millis(&self) -> u64 {
+        self.retry_backoff_ceiling_millis
+    }
+
+    /// Returns the admitted maximum retry attempt count (`0..=8`).
+    #[must_use]
+    pub const fn max_retry_attempts(&self) -> u8 {
+        self.max_retry_attempts
+    }
+}
+
+struct SerializedByteCounter {
+    bytes: usize,
+}
+
+impl Write for SerializedByteCounter {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.bytes = self.bytes.saturating_add(buf.len());
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+fn measure_serialized_json_bytes(payload: &Value) -> usize {
+    let mut counter = SerializedByteCounter { bytes: 0 };
+    if serde_json::to_writer(&mut counter, payload).is_ok() {
+        counter.bytes
+    } else {
+        usize::MAX
+    }
+}
+
+fn extract_bounded_string(
+    map: &Map<String, Value>,
+    field: PexDiscoverySettingField,
+) -> Result<Option<&str>, PexDiscoverySettingsRefusal> {
+    let Some(value) = map.get(field.name()) else {
+        return Ok(None);
+    };
+    match value {
+        Value::String(text) if text.len() <= MAX_SETTINGS_STRING_BYTES => Ok(Some(text.as_str())),
+        Value::String(_)
+        | Value::Null
+        | Value::Bool(_)
+        | Value::Number(_)
+        | Value::Array(_)
+        | Value::Object(_) => Err(PexDiscoverySettingsRefusal::InvalidFieldType { field }),
+    }
+}
+
+fn extract_u64(
+    map: &Map<String, Value>,
+    field: PexDiscoverySettingField,
+) -> Result<Option<u64>, PexDiscoverySettingsRefusal> {
+    let Some(value) = map.get(field.name()) else {
+        return Ok(None);
+    };
+    match value {
+        Value::Number(number) => match number.as_u64() {
+            Some(parsed) => Ok(Some(parsed)),
+            None => Err(PexDiscoverySettingsRefusal::InvalidFieldType { field }),
+        },
+        Value::Null | Value::Bool(_) | Value::String(_) | Value::Array(_) | Value::Object(_) => {
+            Err(PexDiscoverySettingsRefusal::InvalidFieldType { field })
+        }
+    }
+}
+
+fn admit_bounded_u8(
+    actual: u64,
+    min: u8,
+    max: u8,
+    on_err: fn(u64, u8, u8) -> PexDiscoverySettingsRefusal,
+) -> Result<u8, PexDiscoverySettingsRefusal> {
+    let min_u64 = u64::from(min);
+    let max_u64 = u64::from(max);
+    if !(min_u64..=max_u64).contains(&actual) {
+        return Err(on_err(actual, min, max));
+    }
+    match u8::try_from(actual) {
+        Ok(value) => Ok(value),
+        Err(_) => Err(on_err(actual, min, max)),
+    }
+}
+
+fn admit_bounded_u16(
+    actual: u64,
+    min: u16,
+    max: u16,
+    on_err: fn(u64, u16, u16) -> PexDiscoverySettingsRefusal,
+) -> Result<u16, PexDiscoverySettingsRefusal> {
+    let min_u64 = u64::from(min);
+    let max_u64 = u64::from(max);
+    if !(min_u64..=max_u64).contains(&actual) {
+        return Err(on_err(actual, min, max));
+    }
+    match u16::try_from(actual) {
+        Ok(value) => Ok(value),
+        Err(_) => Err(on_err(actual, min, max)),
+    }
+}
+
+fn admit_candidate_limit(
+    actual: u64,
+) -> Result<DiscoveryPerSourceCandidateLimit, PexDiscoverySettingsRefusal> {
+    let min_u64 = u64::try_from(MIN_CANDIDATES_PER_SOURCE_LIMIT).unwrap_or(1);
+    let max_u64 = u64::try_from(MAX_CANDIDATES_PER_SOURCE_LIMIT).unwrap_or(256);
+    if actual < min_u64 || actual > max_u64 {
+        return Err(
+            PexDiscoverySettingsRefusal::MaxCandidatesPerQueryOutOfBounds {
+                actual,
+                min: MIN_CANDIDATES_PER_SOURCE_LIMIT,
+                max: MAX_CANDIDATES_PER_SOURCE_LIMIT,
+            },
+        );
+    }
+    if actual == max_u64 {
+        return Ok(DiscoveryPerSourceCandidateLimit::MAX);
+    }
+    match u8::try_from(actual).ok().and_then(NonZeroU8::new) {
+        Some(limit) => Ok(DiscoveryPerSourceCandidateLimit::from_non_zero_u8(
+            NonZeroU8PerSourceCandidateLimitParams { limit },
+        )),
+        None => Err(
+            PexDiscoverySettingsRefusal::MaxCandidatesPerQueryOutOfBounds {
+                actual,
+                min: MIN_CANDIDATES_PER_SOURCE_LIMIT,
+                max: MAX_CANDIDATES_PER_SOURCE_LIMIT,
+            },
+        ),
+    }
+}
+
+/// Pure pre-fold settings admission narrowing an untrusted `serde_json::Value` document into [`PexDiscoverySettings`] (`XA-01`, `SW-02@v3`, `XA-10@v3`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, SW-02@v3, XA-10@v3, BRANCH-ADMIT-SETTINGS-ADMITTED
+/// // Contract: admit_pex_discovery_settings admits a bounded JSON settings object and applies declared defaults for omitted fields.
+/// // Arrange: fieldless deps/params and a JSON object overriding max_peer_fan_out and max_candidates_per_query.
+/// // Act: call admit_pex_discovery_settings.
+/// // Assert: returns Ok(PexDiscoverySettings) with the overridden values and declared defaults for omitted fields.
+/// use adapter_discovery_pex::settings::{
+///     AdmitPexDiscoverySettingsDeps, AdmitPexDiscoverySettingsParams,
+///     DEFAULT_CALL_DEADLINE_MILLIS, admit_pex_discovery_settings,
+/// };
+/// use discovery_port::declaration::DiscoveryIdentifier;
+/// use serde_json::json;
+///
+/// // Arrange
+/// let deps = AdmitPexDiscoverySettingsDeps {};
+/// let params = AdmitPexDiscoverySettingsParams {};
+/// let payload = json!({
+///     "schema_version": "v1",
+///     "max_peer_fan_out": 16,
+///     "max_candidates_per_query": 256
+/// });
+///
+/// // Act
+/// let settings = admit_pex_discovery_settings(&deps, params, payload)
+///     .expect("valid settings JSON must be admitted");
+///
+/// // Assert
+/// assert_eq!(settings.member_identifier(), DiscoveryIdentifier::Pex);
+/// assert_eq!(settings.max_peer_fan_out(), 16);
+/// assert_eq!(settings.max_candidates_per_query().get(), 256);
+/// assert_eq!(settings.call_deadline_millis(), DEFAULT_CALL_DEADLINE_MILLIS);
+/// ```
+pub fn admit_pex_discovery_settings(
+    deps: &AdmitPexDiscoverySettingsDeps,
+    params: AdmitPexDiscoverySettingsParams,
+    payload: Value,
+) -> AdmitPexDiscoverySettingsReturn {
+    let AdmitPexDiscoverySettingsDeps {} = *deps;
+    let AdmitPexDiscoverySettingsParams {} = params;
+
+    let actual_bytes = measure_serialized_json_bytes(&payload);
+    if actual_bytes > MAX_SETTINGS_DOCUMENT_BYTES {
+        return Err(PexDiscoverySettingsRefusal::DocumentExceedsSizeLimit {
+            actual_bytes,
+            max_bytes: MAX_SETTINGS_DOCUMENT_BYTES,
+        });
+    }
+
+    let map = match payload {
+        Value::Object(map) => map,
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_) => {
+            return Err(PexDiscoverySettingsRefusal::DocumentNotObject);
+        }
+    };
+
+    if map.len() > MAX_SETTINGS_DOCUMENT_KEYS {
+        return Err(PexDiscoverySettingsRefusal::TooManyDocumentKeys {
+            actual_keys: map.len(),
+            max_keys: MAX_SETTINGS_DOCUMENT_KEYS,
+        });
+    }
+
+    for key in map.keys() {
+        let _ = PexDiscoverySettingField::try_from_name(key)?;
+    }
+
+    let raw_schema_version = extract_bounded_string(&map, PexDiscoverySettingField::SchemaVersion)?;
+    let raw_max_peer_fan_out = extract_u64(&map, PexDiscoverySettingField::MaxPeerFanOut)?;
+    let raw_max_observation_rounds =
+        extract_u64(&map, PexDiscoverySettingField::MaxObservationRounds)?;
+    let raw_max_pex_message_bytes =
+        extract_u64(&map, PexDiscoverySettingField::MaxPexMessageBytes)?;
+    let raw_max_candidates = extract_u64(&map, PexDiscoverySettingField::MaxCandidatesPerQuery)?;
+    let raw_call_deadline = extract_u64(&map, PexDiscoverySettingField::CallDeadlineMillis)?;
+    let raw_initial_backoff =
+        extract_u64(&map, PexDiscoverySettingField::RetryInitialBackoffMillis)?;
+    let raw_backoff_ceiling =
+        extract_u64(&map, PexDiscoverySettingField::RetryBackoffCeilingMillis)?;
+    let raw_max_retry_attempts = extract_u64(&map, PexDiscoverySettingField::MaxRetryAttempts)?;
+
+    let defaults = PexDiscoverySettings::defaults();
+
+    let schema_version = match raw_schema_version {
+        Some(text) => PexDiscoverySettingsSchemaVersion::try_from_name(text)?,
+        None => defaults.schema_version,
+    };
+
+    let max_peer_fan_out = match raw_max_peer_fan_out {
+        Some(actual) => admit_bounded_u8(
+            actual,
+            MIN_MAX_PEER_FAN_OUT,
+            MAX_MAX_PEER_FAN_OUT,
+            |actual, min, max| PexDiscoverySettingsRefusal::MaxPeerFanOutOutOfBounds {
+                actual,
+                min,
+                max,
+            },
+        )?,
+        None => defaults.max_peer_fan_out,
+    };
+
+    let max_observation_rounds = match raw_max_observation_rounds {
+        Some(actual) => admit_bounded_u8(
+            actual,
+            MIN_MAX_OBSERVATION_ROUNDS,
+            MAX_MAX_OBSERVATION_ROUNDS,
+            |actual, min, max| PexDiscoverySettingsRefusal::MaxObservationRoundsOutOfBounds {
+                actual,
+                min,
+                max,
+            },
+        )?,
+        None => defaults.max_observation_rounds,
+    };
+
+    let max_pex_message_bytes = match raw_max_pex_message_bytes {
+        Some(actual) => admit_bounded_u16(
+            actual,
+            MIN_MAX_PEX_MESSAGE_BYTES,
+            MAX_MAX_PEX_MESSAGE_BYTES,
+            |actual, min, max| PexDiscoverySettingsRefusal::MaxPexMessageBytesOutOfBounds {
+                actual,
+                min,
+                max,
+            },
+        )?,
+        None => defaults.max_pex_message_bytes,
+    };
+
+    let max_candidates_per_query = match raw_max_candidates {
+        Some(actual) => admit_candidate_limit(actual)?,
+        None => defaults.max_candidates_per_query,
+    };
+
+    let call_deadline_millis = match raw_call_deadline {
+        Some(actual_millis) => {
+            if !(MIN_CALL_DEADLINE_MILLIS..=MAX_CALL_DEADLINE_MILLIS).contains(&actual_millis) {
+                return Err(PexDiscoverySettingsRefusal::CallDeadlineOutOfBounds {
+                    actual_millis,
+                    min_millis: MIN_CALL_DEADLINE_MILLIS,
+                    max_millis: MAX_CALL_DEADLINE_MILLIS,
+                });
+            }
+            actual_millis
+        }
+        None => defaults.call_deadline_millis,
+    };
+
+    let retry_initial_backoff_millis = match raw_initial_backoff {
+        Some(actual_millis) => {
+            if !(MIN_RETRY_INITIAL_BACKOFF_MILLIS..=MAX_RETRY_INITIAL_BACKOFF_MILLIS)
+                .contains(&actual_millis)
+            {
+                return Err(
+                    PexDiscoverySettingsRefusal::RetryInitialBackoffOutOfBounds {
+                        actual_millis,
+                        min_millis: MIN_RETRY_INITIAL_BACKOFF_MILLIS,
+                        max_millis: MAX_RETRY_INITIAL_BACKOFF_MILLIS,
+                    },
+                );
+            }
+            actual_millis
+        }
+        None => defaults.retry_initial_backoff_millis,
+    };
+
+    let retry_backoff_ceiling_millis = match raw_backoff_ceiling {
+        Some(actual_millis) => {
+            if !(MIN_RETRY_BACKOFF_CEILING_MILLIS..=MAX_RETRY_BACKOFF_CEILING_MILLIS)
+                .contains(&actual_millis)
+            {
+                return Err(
+                    PexDiscoverySettingsRefusal::RetryBackoffCeilingOutOfBounds {
+                        actual_millis,
+                        min_millis: MIN_RETRY_BACKOFF_CEILING_MILLIS,
+                        max_millis: MAX_RETRY_BACKOFF_CEILING_MILLIS,
+                    },
+                );
+            }
+            actual_millis
+        }
+        None => defaults.retry_backoff_ceiling_millis,
+    };
+
+    let max_retry_attempts = match raw_max_retry_attempts {
+        Some(actual) => admit_bounded_u8(
+            actual,
+            MIN_MAX_RETRY_ATTEMPTS,
+            MAX_MAX_RETRY_ATTEMPTS,
+            |actual, min, max| PexDiscoverySettingsRefusal::MaxRetryAttemptsOutOfBounds {
+                actual,
+                min,
+                max,
+            },
+        )?,
+        None => defaults.max_retry_attempts,
+    };
+
+    if retry_backoff_ceiling_millis < retry_initial_backoff_millis {
+        return Err(
+            PexDiscoverySettingsRefusal::BackoffCeilingBelowInitialDelay {
+                initial_millis: retry_initial_backoff_millis,
+                ceiling_millis: retry_backoff_ceiling_millis,
+            },
+        );
+    }
+
+    Ok(PexDiscoverySettings {
+        schema_version,
+        max_peer_fan_out,
+        max_observation_rounds,
+        max_pex_message_bytes,
+        max_candidates_per_query,
+        call_deadline_millis,
+        retry_initial_backoff_millis,
+        retry_backoff_ceiling_millis,
+        max_retry_attempts,
+    })
+}
