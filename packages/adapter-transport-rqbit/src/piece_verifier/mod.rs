@@ -102,3 +102,371 @@
 //! - `BRANCH-PV-ERROR-DISPLAY-SECRET-FREE`: Condition: any `PieceVerifierError` variant is formatted via `std::fmt::Display`.
 //!   Decision: exhaustive `match` formats canonical identifier spellings (`domain.name()`, `defect.name()`, `operation.name()`), non-secret wire codes, optional piece index, and wrapped upstream `Display` output with zero raw secret bytes and zero vendor error strings. Dependency: `<Identifier>::name` across local identifiers, [`crate::error`], and [`hashing_port::declaration`], plus `std::fmt::Display::fmt` on wrapped errors.
 //!   Outcome: writes a secret-free diagnostic message and returns `std::fmt::Result`.
+
+mod identifiers;
+mod interface;
+#[cfg(test)]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_verify;
+#[cfg(test)]
+mod test_verify_dispatch;
+
+pub(crate) use interface::*;
+#[cfg(test)]
+pub(crate) use mock::*;
+
+use hashing_port::call::{HashingCallParams, call_hashing};
+use hashing_port::declaration::{
+    DecodeHashingVerifiedBytesParams, HashingIdentifier, HashingInput, HashingOperationKind,
+    HashingOutput, HashingStagePlanParams, HashingVerifiedBytesForm, HashingVerifiedBytesProduct,
+    HashingVerifiedBytesView,
+};
+use hashing_port::port::{HashingInvocationEnvelope, HashingPortPayload};
+use protocol_products::merkle_commitment::{
+    CommitmentSchemeId, DecodeMerkleRootParams, DecodeMerkleVerifiedSliceParams,
+    MAX_VERIFIED_SLICE_BYTES, MerkleRoot, MerkleRootForm, MerkleRootView, MerkleVerifiedSliceForm,
+    MerkleVerifiedSliceView,
+};
+use protocol_products::piece_geometry::{PieceGeometry, ResolvePieceSpanParams};
+
+use crate::declaration::RqbitInnerHashingSelection;
+use crate::error::RqbitVerificationDefectKind;
+
+/// Projects a [`CommitmentSchemeId`] onto its owning inner `hashing-port` [`HashingIdentifier`].
+#[must_use]
+pub(crate) const fn hashing_identifier_for_scheme(
+    scheme_id: CommitmentSchemeId,
+) -> HashingIdentifier {
+    match scheme_id {
+        CommitmentSchemeId::CtMerkle512_4kV1 => HashingIdentifier::CtMerkle,
+        CommitmentSchemeId::Blake3Bao1k => HashingIdentifier::Blake3Bao,
+    }
+}
+
+fn align_role_and_scheme(
+    root_form: MerkleRootForm,
+    slice_form: MerkleVerifiedSliceForm,
+    offending_piece_index: Option<u64>,
+) -> Result<(RqbitVerifiedObjectRole, CommitmentSchemeId), PieceVerifierError> {
+    let root_pair = match root_form {
+        MerkleRootForm::Ciphertext { scheme_id, .. } => {
+            (RqbitVerifiedObjectRole::Ciphertext, scheme_id)
+        }
+        MerkleRootForm::Sidecar { scheme_id, .. } => (RqbitVerifiedObjectRole::Sidecar, scheme_id),
+        MerkleRootForm::PlaintextPublic { .. }
+        | MerkleRootForm::PlaintextKeyed { .. }
+        | MerkleRootForm::PlaintextAbsent { .. }
+        | MerkleRootForm::ClaimSet { .. } => {
+            return Err(PieceVerifierError::VerificationDefect {
+                defect: RqbitVerificationDefectKind::SchemeAlignmentBroken,
+                offending_piece_index,
+            });
+        }
+    };
+    let slice_pair = match slice_form {
+        MerkleVerifiedSliceForm::Ciphertext { scheme_id, .. } => {
+            (RqbitVerifiedObjectRole::Ciphertext, scheme_id)
+        }
+        MerkleVerifiedSliceForm::Sidecar { scheme_id, .. } => {
+            (RqbitVerifiedObjectRole::Sidecar, scheme_id)
+        }
+        MerkleVerifiedSliceForm::PlaintextPublic { .. }
+        | MerkleVerifiedSliceForm::PlaintextKeyed { .. } => {
+            return Err(PieceVerifierError::VerificationDefect {
+                defect: RqbitVerificationDefectKind::SchemeAlignmentBroken,
+                offending_piece_index,
+            });
+        }
+    };
+    if root_pair != slice_pair {
+        return Err(PieceVerifierError::VerificationDefect {
+            defect: RqbitVerificationDefectKind::SchemeAlignmentBroken,
+            offending_piece_index,
+        });
+    }
+    Ok(root_pair)
+}
+
+fn validate_target_geometry(
+    piece_geometry: &PieceGeometry,
+    target: PieceVerificationTarget,
+    slice_view: &MerkleVerifiedSliceView,
+) -> Result<(VerifiedPieceSpan, u64, u64, u32), PieceVerifierError> {
+    match target {
+        PieceVerificationTarget::EmptyObjectRootLeaf => {
+            let valid_empty = piece_geometry.addressable_extent().total_bytes() == 0_u128
+                && piece_geometry.piece_count() == 0_u64
+                && slice_view.total_byte_length == 0_u64
+                && slice_view.slice_start == 0_u64
+                && slice_view.slice_bytes.is_empty()
+                && slice_view.first_leaf_index == 0_u64
+                && slice_view.spanned_leaf_count == 1_u32
+                && slice_view.final_leaf_byte_length == 0_u32
+                && slice_view.leading_leaf_prefix_bytes.is_empty()
+                && slice_view.trailing_leaf_suffix_bytes.is_empty();
+            if !valid_empty {
+                return Err(PieceVerifierError::VerificationDefect {
+                    defect: RqbitVerificationDefectKind::EmptyLeafLengthInvalid,
+                    offending_piece_index: None,
+                });
+            }
+            Ok((VerifiedPieceSpan::EmptyObjectRootLeaf, 0_u64, 0_u64, 0_u32))
+        }
+        PieceVerificationTarget::IndexedPiece { piece_index } => {
+            let offending = Some(piece_index.index());
+            if piece_geometry.addressable_extent().total_bytes_u64()
+                != Some(slice_view.total_byte_length)
+            {
+                return Err(PieceVerifierError::VerificationDefect {
+                    defect: RqbitVerificationDefectKind::OutboardHeaderDisagreement,
+                    offending_piece_index: offending,
+                });
+            }
+            let Ok(piece_span) =
+                piece_geometry.resolve_piece(ResolvePieceSpanParams { piece_index })
+            else {
+                return Err(PieceVerifierError::VerificationDefect {
+                    defect: RqbitVerificationDefectKind::PieceSpanDivergence,
+                    offending_piece_index: offending,
+                });
+            };
+            let Ok(byte_offset) = u64::try_from(piece_span.byte_offset) else {
+                return Err(PieceVerifierError::VerificationDefect {
+                    defect: RqbitVerificationDefectKind::PieceSpanDivergence,
+                    offending_piece_index: offending,
+                });
+            };
+            if byte_offset != slice_view.slice_start
+                || usize::try_from(piece_span.byte_length) != Ok(slice_view.slice_bytes.len())
+                || slice_view.slice_bytes.len() > MAX_VERIFIED_SLICE_BYTES
+            {
+                return Err(PieceVerifierError::VerificationDefect {
+                    defect: RqbitVerificationDefectKind::PieceSpanDivergence,
+                    offending_piece_index: offending,
+                });
+            }
+            Ok((
+                VerifiedPieceSpan::IndexedPiece {
+                    piece_index,
+                    byte_offset,
+                    byte_length: piece_span.byte_length,
+                },
+                slice_view.total_byte_length,
+                byte_offset,
+                piece_span.byte_length,
+            ))
+        }
+    }
+}
+
+struct ExpectedVerifiedSlice {
+    object_role: RqbitVerifiedObjectRole,
+    scheme_id: CommitmentSchemeId,
+    expected_root: MerkleRoot,
+    expected_total_byte_length: u64,
+    expected_slice_start: u64,
+    expected_byte_length: u32,
+    offending_piece_index: Option<u64>,
+}
+
+fn verify_post_call_output(
+    output: HashingOutput,
+    expected: ExpectedVerifiedSlice,
+) -> Result<HashingVerifiedBytesProduct, PieceVerifierError> {
+    let ExpectedVerifiedSlice {
+        object_role,
+        scheme_id,
+        expected_root,
+        expected_total_byte_length,
+        expected_slice_start,
+        expected_byte_length,
+        offending_piece_index,
+    } = expected;
+    let HashingOutput::VerifySliceProof { verified_bytes } = output else {
+        return Err(PieceVerifierError::VerificationDefect {
+            defect: RqbitVerificationDefectKind::MerkleProofMismatch,
+            offending_piece_index,
+        });
+    };
+    let accepted_form = match object_role {
+        RqbitVerifiedObjectRole::Ciphertext => HashingVerifiedBytesForm::Ciphertext {
+            scheme_id,
+            max_slice_bytes: expected_byte_length,
+        },
+        RqbitVerifiedObjectRole::Sidecar => HashingVerifiedBytesForm::Sidecar {
+            scheme_id,
+            max_slice_bytes: expected_byte_length,
+        },
+    };
+    let Ok(decoded) =
+        verified_bytes.decode_receipt(DecodeHashingVerifiedBytesParams { accepted_form })
+    else {
+        return Err(PieceVerifierError::VerificationDefect {
+            defect: RqbitVerificationDefectKind::MerkleProofMismatch,
+            offending_piece_index,
+        });
+    };
+    let (out_root, out_total, out_start, out_len) = match (object_role, decoded.view) {
+        (
+            RqbitVerifiedObjectRole::Ciphertext,
+            HashingVerifiedBytesView::Ciphertext {
+                root,
+                total_byte_length,
+                slice_start,
+                verified_bytes: bytes,
+                ..
+            },
+        )
+        | (
+            RqbitVerifiedObjectRole::Sidecar,
+            HashingVerifiedBytesView::Sidecar {
+                root,
+                total_byte_length,
+                slice_start,
+                verified_bytes: bytes,
+                ..
+            },
+        ) => (root, total_byte_length, slice_start, bytes.len()),
+        (
+            RqbitVerifiedObjectRole::Ciphertext,
+            HashingVerifiedBytesView::Sidecar { .. }
+            | HashingVerifiedBytesView::PlaintextPublic { .. }
+            | HashingVerifiedBytesView::PlaintextKeyed { .. },
+        )
+        | (
+            RqbitVerifiedObjectRole::Sidecar,
+            HashingVerifiedBytesView::Ciphertext { .. }
+            | HashingVerifiedBytesView::PlaintextPublic { .. }
+            | HashingVerifiedBytesView::PlaintextKeyed { .. },
+        ) => {
+            return Err(PieceVerifierError::VerificationDefect {
+                defect: RqbitVerificationDefectKind::MerkleProofMismatch,
+                offending_piece_index,
+            });
+        }
+    };
+    if out_root != expected_root
+        || out_total != expected_total_byte_length
+        || out_start != expected_slice_start
+        || usize::try_from(expected_byte_length) != Ok(out_len)
+    {
+        return Err(PieceVerifierError::VerificationDefect {
+            defect: RqbitVerificationDefectKind::MerkleProofMismatch,
+            offending_piece_index,
+        });
+    }
+    Ok(verified_bytes)
+}
+
+/// Primary standalone four-slot post-SHA-1 streaming Merkle piece and `EmptyObjectRootLeaf`
+/// verifier dispatching `HashingOperationKind::VerifySliceProof` through [`hashing_port::call`].
+pub(crate) fn verify_transport_piece(
+    deps: &VerifyPieceDeps,
+    params: VerifyPieceParams,
+    payload: VerifyPiecePayload,
+) -> VerifyPieceReturn {
+    let offending_piece_index = params.target.offending_piece_index();
+    let (object_role, scheme_id) = align_role_and_scheme(
+        payload.expected_root.form(),
+        payload.candidate_slice.form(),
+        offending_piece_index,
+    )?;
+
+    let identifier = hashing_identifier_for_scheme(scheme_id);
+    if let Some(member) = deps.hashing_deps.members.get(&identifier) {
+        RqbitInnerHashingSelection::fixed_v1()
+            .accepts_hashing_member(&member.declaration)
+            .map_err(PieceVerifierError::Declaration)?;
+    }
+
+    let Ok(decoded_root) = payload
+        .expected_root
+        .decode_receipt(DecodeMerkleRootParams {
+            accepted_form: payload.expected_root.form(),
+        })
+    else {
+        return Err(PieceVerifierError::VerificationDefect {
+            defect: RqbitVerificationDefectKind::OutboardHeaderDisagreement,
+            offending_piece_index,
+        });
+    };
+    let expected_merkle_root = match decoded_root.view {
+        MerkleRootView::Ciphertext { root, .. } | MerkleRootView::Sidecar { root, .. } => root,
+        MerkleRootView::PlaintextPublic { .. }
+        | MerkleRootView::PlaintextKeyed { .. }
+        | MerkleRootView::PlaintextAbsent
+        | MerkleRootView::ClaimSet { .. } => {
+            return Err(PieceVerifierError::VerificationDefect {
+                defect: RqbitVerificationDefectKind::OutboardHeaderDisagreement,
+                offending_piece_index,
+            });
+        }
+    };
+    let Ok(decoded_slice) =
+        payload
+            .candidate_slice
+            .decode_receipt(DecodeMerkleVerifiedSliceParams {
+                accepted_form: payload.candidate_slice.form(),
+            })
+    else {
+        return Err(PieceVerifierError::VerificationDefect {
+            defect: RqbitVerificationDefectKind::OutboardHeaderDisagreement,
+            offending_piece_index,
+        });
+    };
+    if decoded_slice.view.root != expected_merkle_root {
+        return Err(PieceVerifierError::VerificationDefect {
+            defect: RqbitVerificationDefectKind::OutboardHeaderDisagreement,
+            offending_piece_index,
+        });
+    }
+
+    let (verified_span, expected_total_byte_length, expected_slice_start, expected_byte_length) =
+        validate_target_geometry(&params.piece_geometry, params.target, &decoded_slice.view)?;
+
+    let output = call_hashing(
+        &deps.hashing_deps,
+        HashingCallParams {
+            identifier,
+            plan_params: HashingStagePlanParams::VerifySliceProof {
+                max_slice_bytes: expected_byte_length,
+            },
+        },
+        HashingPortPayload {
+            idempotency_key: payload.idempotency_key,
+            envelope: HashingInvocationEnvelope::Fresh(HashingInput::VerifySliceProof {
+                expected_root: payload.expected_root,
+                candidate_slice: payload.candidate_slice,
+                verification_secret: None,
+            }),
+        },
+    )
+    .map_err(|source| PieceVerifierError::Hashing {
+        operation: HashingOperationKind::VerifySliceProof,
+        source: Box::new(source),
+    })?;
+
+    let verified_bytes = verify_post_call_output(
+        output,
+        ExpectedVerifiedSlice {
+            object_role,
+            scheme_id,
+            expected_root: expected_merkle_root,
+            expected_total_byte_length,
+            expected_slice_start,
+            expected_byte_length,
+            offending_piece_index,
+        },
+    )?;
+
+    Ok(VerifiedPieceOutput {
+        verified_bytes,
+        verified_root: expected_merkle_root,
+        object_role,
+        commitment_scheme_id: scheme_id,
+        verified_span,
+    })
+}
