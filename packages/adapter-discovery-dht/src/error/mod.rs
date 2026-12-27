@@ -114,3 +114,35 @@
 //! - `BRANCH-ERROR-SOURCE-LEAF-NONE`: Condition: `std::error::Error::source` is called on `UdpSocketIo`, `KrpcProtocolRefusal`, `BootstrapUnreachable`, `CallDeadlineExpired`, or `RetryBudgetExhausted`.
 //!   Decision: confirms zero underlying `std::error::Error` object is retained on leaf UDP socket, KRPC refusal, bootstrap, deadline, or retry-budget failures. Dependency: none.
 //!   Outcome: returns `None`.
+
+mod error_fmt;
+mod impls;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_builders;
+#[cfg(test)]
+mod test_conversion_and_traits;
+
+pub use self::interface::{
+    DhtBootstrapUnreachableErrorParams, DhtCallDeadlineExpiredErrorParams,
+    DhtClockDependencyErrorParams, DhtDeclarationInvariantErrorParams, DhtDiscoveryError,
+    DhtDiscoveryFailureKind, DhtDiscoveryRecoveryAction, DhtKrpcProtocolRefusalErrorParams,
+    DhtKrpcRefusalReason, DhtRetryBudgetExhaustedErrorParams, DhtSocketErrorKind, DhtSocketPhase,
+    DhtUdpSocketIoErrorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DhtBootstrapUnreachableErrorParamsOverrides, DhtCallDeadlineExpiredErrorParamsOverrides,
+    DhtClockDependencyErrorParamsOverrides, DhtDeclarationInvariantErrorParamsOverrides,
+    DhtDiscoveryErrorOverrides, DhtKrpcProtocolRefusalErrorParamsOverrides,
+    DhtRetryBudgetExhaustedErrorParamsOverrides, DhtUdpSocketIoErrorParamsOverrides,
+    build_clock_dht_discovery_error, build_dht_bootstrap_unreachable_error_params,
+    build_dht_call_deadline_expired_error_params, build_dht_clock_dependency_error_params,
+    build_dht_declaration_invariant_error_params, build_dht_discovery_error,
+    build_dht_krpc_protocol_refusal_error_params, build_dht_retry_budget_exhausted_error_params,
+    build_dht_udp_socket_io_error_params, build_udp_socket_io_dht_discovery_error,
+};
