@@ -19,12 +19,10 @@ use super::interface::{
 };
 use super::interface_envelopes::{
     PieceAcquisitionSelection, TransportFamilyOutput, TransportTransferEnvelope,
-    VerifiedPieceAcquisitionOutput, VerifiedPieceAcquisitionOutputConstructorParams,
-    VerifiedSeedStagingOutput, VerifiedSeedStagingOutputConstructorParams,
+    VerifiedPieceAcquisitionOutput, VerifiedSeedStagingOutput,
 };
 use super::interface_products::{
-    SwarmObjectTarget, TransportLocatorTranslationConstructorParams,
-    TransportLocatorTranslationProduct, VerifiedPieceBatchPayload,
+    SwarmObjectTarget, TransportLocatorTranslationProduct, VerifiedPieceBatchPayload,
 };
 use super::mock::{build_locator_for_target, build_root_leaf_slice_for_target};
 use super::mock_proptest::{
@@ -48,18 +46,11 @@ pub fn arb_transport_family_output_for_form(
             )
                 .prop_map(move |(target, sample_loc)| {
                     let locator = rebind_locator_to_target(&target, locator_form, &sample_loc);
-                    TransportFamilyOutput::LocatorTranslated(
-                        TransportLocatorTranslationProduct::try_new(
-                            TransportLocatorTranslationConstructorParams {
-                                form: translation_form,
-                                target,
-                                locator,
-                            },
-                        )
-                        .expect(
-                            "generated translation output satisfies TransportLocatorTranslationProduct::try_new",
-                        ),
-                    )
+                    TransportFamilyOutput::LocatorTranslated(TransportLocatorTranslationProduct {
+                        form: translation_form,
+                        target,
+                        locator,
+                    })
                 })
                 .boxed()
         }
@@ -126,18 +117,13 @@ pub fn arb_transport_family_output_for_form(
                             }
                         };
                         TransportFamilyOutput::VerifiedPiecesAcquired(
-                            VerifiedPieceAcquisitionOutput::try_new(
-                                VerifiedPieceAcquisitionOutputConstructorParams {
-                                    form,
-                                    target,
-                                    active_locator,
-                                    verified_payload,
-                                    remaining_unfetched_piece_count,
-                                },
-                            )
-                            .expect(
-                                "generated acquisition output satisfies VerifiedPieceAcquisitionOutput::try_new",
-                            ),
+                            VerifiedPieceAcquisitionOutput {
+                                form,
+                                target,
+                                active_locator,
+                                verified_payload,
+                                remaining_unfetched_piece_count,
+                            },
                         )
                     },
                 )
@@ -157,42 +143,37 @@ pub fn arb_transport_family_output_for_form(
                 0_u8..=3_u8,
                 any::<u64>(),
             )
-                .prop_map(move |(target, sample_loc, loc_count, stage_mode, seed_val)| {
-                    let registered_locators = build_locator_set_for_target(
-                        &target,
-                        locator_kind,
-                        swarm_codec_kind,
-                        &sample_loc,
-                        loc_count,
-                    );
-                    let piece_count = target.piece_count();
-                    let staged_piece_count = match stage_mode {
-                        0 => 0,
-                        1 => piece_count,
-                        _ => {
-                            if piece_count == 0 {
-                                0
-                            } else {
-                                seed_val % piece_count.saturating_add(1)
+                .prop_map(
+                    move |(target, sample_loc, loc_count, stage_mode, seed_val)| {
+                        let registered_locators = build_locator_set_for_target(
+                            &target,
+                            locator_kind,
+                            swarm_codec_kind,
+                            &sample_loc,
+                            loc_count,
+                        );
+                        let piece_count = target.piece_count();
+                        let staged_piece_count = match stage_mode {
+                            0 => 0,
+                            1 => piece_count,
+                            _ => {
+                                if piece_count == 0 {
+                                    0
+                                } else {
+                                    seed_val % piece_count.saturating_add(1)
+                                }
                             }
-                        }
-                    };
-                    let complete_object_staged = staged_piece_count == piece_count;
-                    TransportFamilyOutput::ObjectStagedForSeeding(
-                        VerifiedSeedStagingOutput::try_new(
-                            VerifiedSeedStagingOutputConstructorParams {
-                                form,
-                                target,
-                                registered_locators,
-                                staged_piece_count,
-                                complete_object_staged,
-                            },
-                        )
-                        .expect(
-                            "generated seed-staging output satisfies VerifiedSeedStagingOutput::try_new",
-                        ),
-                    )
-                })
+                        };
+                        let complete_object_staged = staged_piece_count == piece_count;
+                        TransportFamilyOutput::ObjectStagedForSeeding(VerifiedSeedStagingOutput {
+                            form,
+                            target,
+                            registered_locators,
+                            staged_piece_count,
+                            complete_object_staged,
+                        })
+                    },
+                )
                 .boxed()
         }
     }
@@ -263,16 +244,11 @@ pub fn arb_transport_family_output_for_envelope(
                     } else {
                         rebind_locator_to_target(&target, locator_form, &sample_loc)
                     };
-                    TransportFamilyOutput::LocatorTranslated(
-                        TransportLocatorTranslationProduct::try_new(
-                            TransportLocatorTranslationConstructorParams {
-                                form: translation_form,
-                                target: target.clone(),
-                                locator,
-                            },
-                        )
-                        .expect("request-consistent translation output is valid"),
-                    )
+                    TransportFamilyOutput::LocatorTranslated(TransportLocatorTranslationProduct {
+                        form: translation_form,
+                        target: target.clone(),
+                        locator,
+                    })
                 })
                 .boxed()
         }
@@ -349,16 +325,13 @@ pub fn arb_transport_family_output_for_envelope(
                             }
                         };
                         TransportFamilyOutput::VerifiedPiecesAcquired(
-                            VerifiedPieceAcquisitionOutput::try_new(
-                                VerifiedPieceAcquisitionOutputConstructorParams {
-                                    form: out_form,
-                                    target: target.clone(),
-                                    active_locator,
-                                    verified_payload,
-                                    remaining_unfetched_piece_count,
-                                },
-                            )
-                            .expect("request-consistent acquisition output is valid"),
+                            VerifiedPieceAcquisitionOutput {
+                                form: out_form,
+                                target: target.clone(),
+                                active_locator,
+                                verified_payload,
+                                remaining_unfetched_piece_count,
+                            },
                         )
                     },
                 )
@@ -411,18 +384,13 @@ pub fn arb_transport_family_output_for_envelope(
                         }
                     };
                     let complete_object_staged = staged_piece_count == piece_count;
-                    TransportFamilyOutput::ObjectStagedForSeeding(
-                        VerifiedSeedStagingOutput::try_new(
-                            VerifiedSeedStagingOutputConstructorParams {
-                                form: out_form,
-                                target: target.clone(),
-                                registered_locators: registered_locators.clone(),
-                                staged_piece_count,
-                                complete_object_staged,
-                            },
-                        )
-                        .expect("request-consistent seed-staging output is valid"),
-                    )
+                    TransportFamilyOutput::ObjectStagedForSeeding(VerifiedSeedStagingOutput {
+                        form: out_form,
+                        target: target.clone(),
+                        registered_locators: registered_locators.clone(),
+                        staged_piece_count,
+                        complete_object_staged,
+                    })
                 })
                 .boxed()
         }
@@ -445,21 +413,18 @@ pub(super) fn mk_acq_out_sample(
     indices: &[u64],
     slice_spec: AcqOutSampleSliceSpec,
 ) -> TransportFamilyOutput {
-    TransportFamilyOutput::VerifiedPiecesAcquired(
-        VerifiedPieceAcquisitionOutput::try_new(VerifiedPieceAcquisitionOutputConstructorParams {
-            form,
-            target: target.clone(),
-            active_locator: build_locator_for_target(target, locator_kind, codec_kind, tag),
-            verified_payload: build_payload_for_piece_indices(
-                target,
-                indices,
-                slice_spec.slices,
-                slice_spec.fill,
-            ),
-            remaining_unfetched_piece_count: slice_spec.remaining_unfetched_piece_count,
-        })
-        .expect("boundary acquisition output sample is valid"),
-    )
+    TransportFamilyOutput::VerifiedPiecesAcquired(VerifiedPieceAcquisitionOutput {
+        form,
+        target: target.clone(),
+        active_locator: build_locator_for_target(target, locator_kind, codec_kind, tag),
+        verified_payload: build_payload_for_piece_indices(
+            target,
+            indices,
+            slice_spec.slices,
+            slice_spec.fill,
+        ),
+        remaining_unfetched_piece_count: slice_spec.remaining_unfetched_piece_count,
+    })
 }
 
 pub(super) fn mk_seed_out_sample(
@@ -469,14 +434,11 @@ pub(super) fn mk_seed_out_sample(
     staged_piece_count: u64,
     complete_object_staged: bool,
 ) -> TransportFamilyOutput {
-    TransportFamilyOutput::ObjectStagedForSeeding(
-        VerifiedSeedStagingOutput::try_new(VerifiedSeedStagingOutputConstructorParams {
-            form,
-            target,
-            registered_locators,
-            staged_piece_count,
-            complete_object_staged,
-        })
-        .expect("boundary seed-staging output sample is valid"),
-    )
+    TransportFamilyOutput::ObjectStagedForSeeding(VerifiedSeedStagingOutput {
+        form,
+        target,
+        registered_locators,
+        staged_piece_count,
+        complete_object_staged,
+    })
 }

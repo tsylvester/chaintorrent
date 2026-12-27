@@ -14,11 +14,11 @@ use protocol_products::swarm_locators::{
 use super::batches_and_translation::validate_locator_matches_target;
 use super::interface::{
     MAX_TRANSPORT_CANDIDATE_PEERS, MAX_TRANSPORT_LOCATOR_SET_COUNT,
-    MAX_TRANSPORT_PIECE_BATCH_COUNT, TransportTransferEnvelopeForm,
+    MAX_TRANSPORT_PIECE_BATCH_COUNT, TransportObjectTargetForm, TransportTransferEnvelopeForm,
 };
 use super::interface_declaration::{
     InternalLocatorsViewReturn, InternalOutboardViewReturn, InternalPeersViewReturn,
-    TransportDeclarationError,
+    InternalUnitReturn, TransportDeclarationError,
 };
 use super::interface_envelopes::{
     PieceAcquisitionEnvelopeConstructorParams, PieceAcquisitionEnvelopeTryNewReturn,
@@ -96,6 +96,42 @@ pub(super) fn validate_candidate_peer_set(
     Ok(views)
 }
 
+pub(super) fn verify_candidate_peer_set(
+    candidate_peers: &[CandidatePeerProduct],
+    accepted_form: CandidatePeerForm,
+    expected_root: protocol_products::merkle_commitment::MerkleRoot,
+) -> InternalUnitReturn {
+    if candidate_peers.len() > MAX_TRANSPORT_CANDIDATE_PEERS {
+        return Err(
+            TransportDeclarationError::CandidatePeerCountExceedsMaximum {
+                actual_count: candidate_peers.len(),
+                max_count: MAX_TRANSPORT_CANDIDATE_PEERS,
+            },
+        );
+    }
+    let mut seen_keys: BTreeSet<CandidatePeerDeduplicationKey> = BTreeSet::new();
+    for peer in candidate_peers {
+        let decoded = peer
+            .decode_receipt(DecodeCandidatePeerParams { accepted_form })
+            .map_err(TransportDeclarationError::SwarmLocators)?;
+        if decoded.view.object_root != expected_root {
+            return Err(TransportDeclarationError::CandidatePeerRootDisagreement);
+        }
+        if !seen_keys.insert(decoded.view.deduplication_key()) {
+            return Err(TransportDeclarationError::DuplicateCandidatePeerEndpoint);
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn verify_outboard_for_target(
+    outboard: &MerkleOutboardProduct,
+    target_view: &SwarmObjectTargetView,
+) -> InternalUnitReturn {
+    let _ = validate_outboard_for_target(outboard, target_view)?;
+    Ok(())
+}
+
 pub(super) fn validate_outboard_for_target(
     outboard: &MerkleOutboardProduct,
     target_view: &SwarmObjectTargetView,
@@ -118,34 +154,14 @@ pub(super) fn validate_outboard_for_target(
     Ok(decoded.view)
 }
 
-fn validate_translation_envelope_parts(
-    form: TransportTransferEnvelopeForm,
+fn verify_translation_relay_hint(
     target: &SwarmObjectTarget,
-    outboard: &MerkleOutboardProduct,
-    verified_payload: &VerifiedPieceBatchPayload,
+    target_view: &SwarmObjectTargetView,
+    target_form: TransportObjectTargetForm,
+    emitted_locator_kind: SwarmLocatorKind,
+    emitted_swarm_codec_kind: protocol_products::swarm_locators::SwarmCodecKind,
     relay_hint_uri: &Option<String>,
-) -> ValidateRootToLocatorEnvelopeReturn {
-    let TransportTransferEnvelopeForm::TranslateRootToLocator {
-        target_form,
-        emitted_locator_kind,
-        emitted_swarm_codec_kind,
-    } = form
-    else {
-        let fallback_expected = TransportTransferEnvelopeForm::TranslateRootToLocator {
-            target_form: form.target_form(),
-            emitted_locator_kind: form.locator_form().locator_kind(),
-            emitted_swarm_codec_kind: form.locator_form().codec_kind(),
-        };
-        return Err(TransportDeclarationError::TransferEnvelopeFormMismatch {
-            expected_form: fallback_expected,
-            actual_form: form,
-        });
-    };
-    let target_view = target.validate_receipt(ValidateSwarmObjectTargetParams {
-        accepted_form: target_form,
-    })?;
-    let outboard_view = validate_outboard_for_target(outboard, &target_view)?;
-
+) -> InternalUnitReturn {
     match emitted_locator_kind {
         SwarmLocatorKind::BitTorrentV1 => {
             if relay_hint_uri.is_some() {
@@ -189,6 +205,105 @@ fn validate_translation_envelope_parts(
             .map_err(TransportDeclarationError::SwarmLocators)?;
         }
     }
+    Ok(())
+}
+
+fn verify_translation_envelope_parts(
+    form: TransportTransferEnvelopeForm,
+    target: &SwarmObjectTarget,
+    outboard: &MerkleOutboardProduct,
+    verified_payload: &VerifiedPieceBatchPayload,
+    relay_hint_uri: &Option<String>,
+) -> InternalUnitReturn {
+    let TransportTransferEnvelopeForm::TranslateRootToLocator {
+        target_form,
+        emitted_locator_kind,
+        emitted_swarm_codec_kind,
+    } = form
+    else {
+        let fallback_expected = TransportTransferEnvelopeForm::TranslateRootToLocator {
+            target_form: form.target_form(),
+            emitted_locator_kind: form.locator_form().locator_kind(),
+            emitted_swarm_codec_kind: form.locator_form().codec_kind(),
+        };
+        return Err(TransportDeclarationError::TransferEnvelopeFormMismatch {
+            expected_form: fallback_expected,
+            actual_form: form,
+        });
+    };
+    let target_view = target.validate_receipt(ValidateSwarmObjectTargetParams {
+        accepted_form: target_form,
+    })?;
+    verify_outboard_for_target(outboard, &target_view)?;
+    verify_translation_relay_hint(
+        target,
+        &target_view,
+        target_form,
+        emitted_locator_kind,
+        emitted_swarm_codec_kind,
+        relay_hint_uri,
+    )?;
+
+    let delivered_pieces =
+        verified_payload.verify_with_decoded_target(&target_view, target_form)?;
+    if matches!(verified_payload, VerifiedPieceBatchPayload::Pieces { .. }) {
+        let expected_piece_count = target.piece_count();
+        let Ok(expected_usize) = usize::try_from(expected_piece_count) else {
+            return Err(
+                TransportDeclarationError::TranslationRequiresCompleteObjectPieces {
+                    expected_piece_count,
+                    actual_piece_count: delivered_pieces,
+                },
+            );
+        };
+        if delivered_pieces != expected_usize {
+            return Err(
+                TransportDeclarationError::TranslationRequiresCompleteObjectPieces {
+                    expected_piece_count,
+                    actual_piece_count: delivered_pieces,
+                },
+            );
+        }
+    }
+
+    Ok(())
+}
+
+fn validate_translation_envelope_parts(
+    form: TransportTransferEnvelopeForm,
+    target: &SwarmObjectTarget,
+    outboard: &MerkleOutboardProduct,
+    verified_payload: &VerifiedPieceBatchPayload,
+    relay_hint_uri: &Option<String>,
+) -> ValidateRootToLocatorEnvelopeReturn {
+    let TransportTransferEnvelopeForm::TranslateRootToLocator {
+        target_form,
+        emitted_locator_kind,
+        emitted_swarm_codec_kind,
+    } = form
+    else {
+        let fallback_expected = TransportTransferEnvelopeForm::TranslateRootToLocator {
+            target_form: form.target_form(),
+            emitted_locator_kind: form.locator_form().locator_kind(),
+            emitted_swarm_codec_kind: form.locator_form().codec_kind(),
+        };
+        return Err(TransportDeclarationError::TransferEnvelopeFormMismatch {
+            expected_form: fallback_expected,
+            actual_form: form,
+        });
+    };
+    let target_view = target.validate_receipt(ValidateSwarmObjectTargetParams {
+        accepted_form: target_form,
+    })?;
+    let outboard_view = validate_outboard_for_target(outboard, &target_view)?;
+    verify_translation_relay_hint(
+        target,
+        &target_view,
+        target_form,
+        emitted_locator_kind,
+        emitted_swarm_codec_kind,
+        relay_hint_uri,
+    )?;
 
     let payload_view = verified_payload.validate_with_decoded_target(&target_view, target_form)?;
     if let VerifiedPieceBatchPayloadView::Pieces { ref pieces } = payload_view {
@@ -225,7 +340,7 @@ impl RootToLocatorTranslationEnvelope {
     pub fn try_new(
         params: RootToLocatorTranslationEnvelopeConstructorParams,
     ) -> RootToLocatorTranslationEnvelopeTryNewReturn {
-        let _ = validate_translation_envelope_parts(
+        verify_translation_envelope_parts(
             params.form,
             &params.target,
             &params.outboard,

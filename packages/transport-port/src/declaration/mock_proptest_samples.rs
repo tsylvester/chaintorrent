@@ -17,16 +17,10 @@ use super::interface::{
     TransportVerifiedOutputForm,
 };
 use super::interface_envelopes::{
-    ObjectSeedingEnvelopeConstructorParams, ObjectSeedingTransferEnvelope,
-    PieceAcquisitionEnvelopeConstructorParams, PieceAcquisitionSelection,
-    PieceAcquisitionTransferEnvelope, RootToLocatorTranslationEnvelope,
-    RootToLocatorTranslationEnvelopeConstructorParams, TransportFamilyOutput,
-    TransportTransferEnvelope,
+    ObjectSeedingTransferEnvelope, PieceAcquisitionSelection, PieceAcquisitionTransferEnvelope,
+    RootToLocatorTranslationEnvelope, TransportFamilyOutput, TransportTransferEnvelope,
 };
-use super::interface_products::{
-    SwarmObjectTarget, TransportLocatorTranslationConstructorParams,
-    TransportLocatorTranslationProduct,
-};
+use super::interface_products::{SwarmObjectTarget, TransportLocatorTranslationProduct};
 use super::mock::{
     SwarmObjectTargetOverrides, build_candidate_peer_for_target, build_locator_for_target,
     build_outboard_for_target, build_swarm_object_target,
@@ -122,18 +116,13 @@ fn mk_translate_sample(
     fill: u8,
     relay_hint_uri: Option<String>,
 ) -> TransportTransferEnvelope {
-    TransportTransferEnvelope::TranslateRootToLocator(
-        RootToLocatorTranslationEnvelope::try_new(
-            RootToLocatorTranslationEnvelopeConstructorParams {
-                form,
-                target: target.clone(),
-                outboard: build_outboard_for_target(target),
-                verified_payload: build_payload_for_piece_indices(target, indices, slices, fill),
-                relay_hint_uri,
-            },
-        )
-        .expect("boundary translation envelope sample is valid"),
-    )
+    TransportTransferEnvelope::TranslateRootToLocator(RootToLocatorTranslationEnvelope {
+        form,
+        target: target.clone(),
+        outboard: build_outboard_for_target(target),
+        verified_payload: build_payload_for_piece_indices(target, indices, slices, fill),
+        relay_hint_uri,
+    })
 }
 
 fn mk_acquire_sample(
@@ -143,16 +132,13 @@ fn mk_acquire_sample(
     selection: PieceAcquisitionSelection,
     candidate_peers: Vec<CandidatePeerProduct>,
 ) -> TransportTransferEnvelope {
-    TransportTransferEnvelope::AcquireVerifiedPieces(
-        PieceAcquisitionTransferEnvelope::try_new(PieceAcquisitionEnvelopeConstructorParams {
-            form,
-            target,
-            locators,
-            selection,
-            candidate_peers,
-        })
-        .expect("boundary acquisition envelope sample is valid"),
-    )
+    TransportTransferEnvelope::AcquireVerifiedPieces(PieceAcquisitionTransferEnvelope {
+        form,
+        target,
+        locators,
+        selection,
+        candidate_peers,
+    })
 }
 
 fn mk_seed_sample(
@@ -164,17 +150,14 @@ fn mk_seed_sample(
     fill: u8,
     candidate_peers: Vec<CandidatePeerProduct>,
 ) -> TransportTransferEnvelope {
-    TransportTransferEnvelope::StageVerifiedObjectForSeeding(
-        ObjectSeedingTransferEnvelope::try_new(ObjectSeedingEnvelopeConstructorParams {
-            form,
-            target: target.clone(),
-            locators,
-            outboard: build_outboard_for_target(target),
-            verified_payload: build_payload_for_piece_indices(target, indices, slices, fill),
-            candidate_peers,
-        })
-        .expect("boundary seeding envelope sample is valid"),
-    )
+    TransportTransferEnvelope::StageVerifiedObjectForSeeding(ObjectSeedingTransferEnvelope {
+        form,
+        target: target.clone(),
+        locators,
+        outboard: build_outboard_for_target(target),
+        verified_payload: build_payload_for_piece_indices(target, indices, slices, fill),
+        candidate_peers,
+    })
 }
 
 /// Emits deterministic boundary extremes (`0`-byte `EmptyObjectRootLeaf`, single-piece,
@@ -474,14 +457,11 @@ pub fn build_transport_family_output_form_samples(
                     tag,
                 );
                 samples.push(TransportFamilyOutput::LocatorTranslated(
-                    TransportLocatorTranslationProduct::try_new(
-                        TransportLocatorTranslationConstructorParams {
-                            form: translation_form,
-                            target,
-                            locator,
-                        },
-                    )
-                    .expect("translation output boundary sample is valid"),
+                    TransportLocatorTranslationProduct {
+                        form: translation_form,
+                        target,
+                        locator,
+                    },
                 ));
             }
         }

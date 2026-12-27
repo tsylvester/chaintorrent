@@ -6,7 +6,7 @@ use protocol_products::deployment_identity::{
 };
 use protocol_products::merkle_commitment::{
     DecodeMerkleRootParams, DecodeMerkleVerifiedSliceParams, MerkleRoot, MerkleRootView,
-    MerkleVerifiedSliceProduct,
+    MerkleVerifiedSliceProduct, MerkleVerifiedSliceView,
 };
 use protocol_products::piece_geometry::{
     DecodePieceGeometryReceiptParams, PieceIndex, ResolvePieceSpanParams,
@@ -17,7 +17,7 @@ use super::interface::{
 };
 use super::interface_declaration::{
     DecodedTargetComponents, InternalDecodedSlicesReturn, InternalDecodedTargetReturn,
-    TransportDeclarationError,
+    InternalUnitReturn, TransportDeclarationError,
 };
 use super::interface_products::{
     ReassembleVerifiedPieceReturn, SwarmObjectIdentity, SwarmObjectTarget,
@@ -225,14 +225,15 @@ impl SwarmObjectTarget {
     }
 }
 
-fn decode_and_verify_piece_slices(
+fn verify_piece_slices_streaming(
     target_form: TransportObjectTargetForm,
     expected_root: MerkleRoot,
     expected_total_bytes: u64,
     expected_offset: u64,
     expected_byte_length: u32,
     verified_slices: &[MerkleVerifiedSliceProduct],
-) -> InternalDecodedSlicesReturn {
+    mut on_view: impl FnMut(MerkleVerifiedSliceView),
+) -> InternalUnitReturn {
     if verified_slices.is_empty() {
         return Err(TransportDeclarationError::EmptyVerifiedSliceList);
     }
@@ -247,7 +248,6 @@ fn decode_and_verify_piece_slices(
     let slice_form = target_form.merkle_verified_slice_form();
     let mut running_offset = expected_offset;
     let mut accumulated_bytes_usize: usize = 0;
-    let mut decoded_views = Vec::with_capacity(verified_slices.len());
 
     for slice_product in verified_slices {
         let decoded = slice_product
@@ -289,7 +289,7 @@ fn decode_and_verify_piece_slices(
             .checked_add(slice_len_u64)
             .ok_or(TransportDeclarationError::CheckedArithmeticOverflow)?;
         accumulated_bytes_usize = next_bytes_usize;
-        decoded_views.push(view);
+        on_view(view);
     }
 
     let actual_verified_bytes = u32::try_from(accumulated_bytes_usize)
@@ -300,6 +300,27 @@ fn decode_and_verify_piece_slices(
             actual_verified_bytes,
         });
     }
+    Ok(())
+}
+
+fn decode_and_verify_piece_slices(
+    target_form: TransportObjectTargetForm,
+    expected_root: MerkleRoot,
+    expected_total_bytes: u64,
+    expected_offset: u64,
+    expected_byte_length: u32,
+    verified_slices: &[MerkleVerifiedSliceProduct],
+) -> InternalDecodedSlicesReturn {
+    let mut decoded_views = Vec::with_capacity(verified_slices.len());
+    verify_piece_slices_streaming(
+        target_form,
+        expected_root,
+        expected_total_bytes,
+        expected_offset,
+        expected_byte_length,
+        verified_slices,
+        |view| decoded_views.push(view),
+    )?;
     Ok(decoded_views)
 }
 
@@ -322,13 +343,14 @@ impl VerifiedTransportPiece {
             .map_err(TransportDeclarationError::PieceGeometry)?;
         let piece_byte_offset = u64::try_from(piece_span.byte_offset)
             .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
-        let _ = decode_and_verify_piece_slices(
+        verify_piece_slices_streaming(
             expected_target_form,
             target_view.object_root,
             target_view.total_byte_length,
             piece_byte_offset,
             piece_span.byte_length,
             &verified_slices,
+            |_| {},
         )?;
         Ok(Self {
             target_form: expected_target_form,
@@ -339,6 +361,36 @@ impl VerifiedTransportPiece {
             piece_byte_length: piece_span.byte_length,
             verified_slices,
         })
+    }
+
+    pub(super) fn verify_with_decoded_target(
+        &self,
+        target_view: &SwarmObjectTargetView,
+        expected_target_form: TransportObjectTargetForm,
+    ) -> InternalUnitReturn {
+        if self.target_form != expected_target_form {
+            return Err(TransportDeclarationError::TargetFormMismatch {
+                expected_form: expected_target_form,
+                actual_form: self.target_form,
+            });
+        }
+        let piece_span = target_view
+            .geometry
+            .resolve_piece(ResolvePieceSpanParams {
+                piece_index: self.piece_index,
+            })
+            .map_err(TransportDeclarationError::PieceGeometry)?;
+        let piece_byte_offset = u64::try_from(piece_span.byte_offset)
+            .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
+        verify_piece_slices_streaming(
+            expected_target_form,
+            target_view.object_root,
+            target_view.total_byte_length,
+            piece_byte_offset,
+            piece_span.byte_length,
+            &self.verified_slices,
+            |_| {},
+        )
     }
 
     pub(super) fn validate_with_decoded_target(
@@ -410,20 +462,18 @@ impl VerifiedTransportPiece {
 
     /// Re-decodes all verified slices and concatenates their authenticated `slice_bytes` in order into an exact `piece_byte_length`-byte buffer.
     pub fn reassemble_verified_bytes(&self) -> ReassembleVerifiedPieceReturn {
-        let decoded_slices = decode_and_verify_piece_slices(
+        let capacity = usize::try_from(self.piece_byte_length)
+            .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
+        let mut out = Vec::with_capacity(capacity);
+        verify_piece_slices_streaming(
             self.target_form,
             self.object_root,
             self.total_byte_length,
             self.piece_byte_offset,
             self.piece_byte_length,
             &self.verified_slices,
+            |slice_view| out.extend_from_slice(&slice_view.slice_bytes),
         )?;
-        let capacity = usize::try_from(self.piece_byte_length)
-            .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
-        let mut out = Vec::with_capacity(capacity);
-        for slice_view in decoded_slices {
-            out.extend_from_slice(&slice_view.slice_bytes);
-        }
         Ok(out)
     }
 

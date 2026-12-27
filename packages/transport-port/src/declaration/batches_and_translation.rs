@@ -13,7 +13,9 @@ use protocol_products::swarm_locators::{
 use super::interface::{
     MAX_TRANSPORT_PIECE_BATCH_COUNT, TransportLocatorTranslationForm, TransportObjectTargetForm,
 };
-use super::interface_declaration::{InternalUnitReturn, TransportDeclarationError};
+use super::interface_declaration::{
+    InternalAdmissionReturn, InternalUnitReturn, TransportDeclarationError,
+};
 use super::interface_products::{
     SwarmObjectTarget, SwarmObjectTargetView, TransportLocatorTranslationConstructorParams,
     TransportLocatorTranslationProduct, TransportLocatorTranslationTryNewReturn,
@@ -101,6 +103,85 @@ pub(super) fn validate_locator_matches_target(
 }
 
 impl VerifiedPieceBatchPayload {
+    pub(super) fn verify_with_decoded_target(
+        &self,
+        target_view: &SwarmObjectTargetView,
+        expected_target_form: TransportObjectTargetForm,
+    ) -> InternalAdmissionReturn<usize> {
+        let target_piece_count = target_view.geometry.piece_count();
+        match self {
+            Self::EmptyObjectRootLeaf { root_leaf_slice } => {
+                if target_piece_count > 0 {
+                    return Err(TransportDeclarationError::NonEmptyObjectRequiresPieceBatch);
+                }
+                let decoded = root_leaf_slice
+                    .decode_receipt(DecodeMerkleVerifiedSliceParams {
+                        accepted_form: expected_target_form.merkle_verified_slice_form(),
+                    })
+                    .map_err(TransportDeclarationError::MerkleCommitment)?;
+                if decoded.view.root != target_view.object_root {
+                    return Err(
+                        TransportDeclarationError::VerifiedSliceRootOrExtentDisagreement {
+                            expected_total_bytes: target_view.total_byte_length,
+                            actual_total_bytes: decoded.view.total_byte_length,
+                        },
+                    );
+                }
+                if !decoded.view.slice_bytes.is_empty() {
+                    return Err(
+                        TransportDeclarationError::NonZeroPayloadOnEmptyObjectRootLeaf {
+                            actual_bytes: decoded.view.slice_bytes.len(),
+                        },
+                    );
+                }
+                if decoded.view.total_byte_length != 0_u64 {
+                    return Err(
+                        TransportDeclarationError::VerifiedSliceRootOrExtentDisagreement {
+                            expected_total_bytes: 0_u64,
+                            actual_total_bytes: decoded.view.total_byte_length,
+                        },
+                    );
+                }
+                Ok(0)
+            }
+            Self::Pieces { pieces } => {
+                if target_piece_count == 0 {
+                    let actual_piece_count = u64::try_from(pieces.len())
+                        .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
+                    return Err(
+                        TransportDeclarationError::EmptyObjectRequiresRootLeafPayload {
+                            actual_piece_count,
+                        },
+                    );
+                }
+                if pieces.is_empty() {
+                    return Err(TransportDeclarationError::EmptyPieceBatch);
+                }
+                if pieces.len() > MAX_TRANSPORT_PIECE_BATCH_COUNT {
+                    return Err(TransportDeclarationError::PieceBatchCountExceedsMaximum {
+                        actual_count: pieces.len(),
+                        max_count: MAX_TRANSPORT_PIECE_BATCH_COUNT,
+                    });
+                }
+                let mut previous_index: Option<u64> = None;
+                for piece in pieces {
+                    piece.verify_with_decoded_target(target_view, expected_target_form)?;
+                    let current_idx = piece.piece_index().index();
+                    if let Some(prev) = previous_index
+                        && prev >= current_idx
+                    {
+                        return Err(TransportDeclarationError::NonAscendingPieceBatchOrder {
+                            previous_piece_index: prev,
+                            offending_piece_index: current_idx,
+                        });
+                    }
+                    previous_index = Some(current_idx);
+                }
+                Ok(pieces.len())
+            }
+        }
+    }
+
     pub(super) fn validate_with_decoded_target(
         &self,
         target_view: &SwarmObjectTargetView,

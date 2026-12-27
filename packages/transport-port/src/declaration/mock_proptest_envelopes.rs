@@ -25,10 +25,8 @@ use super::interface::{
     MAX_VERIFIED_SLICES_PER_PIECE, TransportObjectTargetForm, TransportTransferEnvelopeForm,
 };
 use super::interface_envelopes::{
-    ObjectSeedingEnvelopeConstructorParams, ObjectSeedingTransferEnvelope,
-    PieceAcquisitionEnvelopeConstructorParams, PieceAcquisitionSelection,
-    PieceAcquisitionTransferEnvelope, RootToLocatorTranslationEnvelope,
-    RootToLocatorTranslationEnvelopeConstructorParams, TransportTransferEnvelope,
+    ObjectSeedingTransferEnvelope, PieceAcquisitionSelection, PieceAcquisitionTransferEnvelope,
+    RootToLocatorTranslationEnvelope, TransportTransferEnvelope,
 };
 use super::interface_products::SwarmObjectTarget;
 use super::mock::DEFAULT_OUTBOARD_FILL_BYTE;
@@ -226,16 +224,13 @@ pub fn arb_transport_transfer_envelope_for_form(
                                 }),
                         };
                         TransportTransferEnvelope::TranslateRootToLocator(
-                            RootToLocatorTranslationEnvelope::try_new(
-                                RootToLocatorTranslationEnvelopeConstructorParams {
-                                    form: admitted_form,
-                                    target,
-                                    outboard,
-                                    verified_payload,
-                                    relay_hint_uri,
-                                },
-                            )
-                            .expect("generated translation envelope is valid"),
+                            RootToLocatorTranslationEnvelope {
+                                form: admitted_form,
+                                target,
+                                outboard,
+                                verified_payload,
+                                relay_hint_uri,
+                            },
                         )
                     },
                 )
@@ -320,16 +315,13 @@ pub fn arb_transport_transfer_envelope_for_form(
                             peer_count,
                         );
                         TransportTransferEnvelope::AcquireVerifiedPieces(
-                            PieceAcquisitionTransferEnvelope::try_new(
-                                PieceAcquisitionEnvelopeConstructorParams {
-                                    form: admitted_form,
-                                    target,
-                                    locators,
-                                    selection,
-                                    candidate_peers,
-                                },
-                            )
-                            .expect("generated acquisition envelope is valid"),
+                            PieceAcquisitionTransferEnvelope {
+                                form: admitted_form,
+                                target,
+                                locators,
+                                selection,
+                                candidate_peers,
+                            },
                         )
                     },
                 )
@@ -402,17 +394,14 @@ pub fn arb_transport_transfer_envelope_for_form(
                             peer_count,
                         );
                         TransportTransferEnvelope::StageVerifiedObjectForSeeding(
-                            ObjectSeedingTransferEnvelope::try_new(
-                                ObjectSeedingEnvelopeConstructorParams {
-                                    form: admitted_form,
-                                    target,
-                                    locators,
-                                    outboard,
-                                    verified_payload,
-                                    candidate_peers,
-                                },
-                            )
-                            .expect("generated seeding envelope is valid"),
+                            ObjectSeedingTransferEnvelope {
+                                form: admitted_form,
+                                target,
+                                locators,
+                                outboard,
+                                verified_payload,
+                                candidate_peers,
+                            },
                         )
                     },
                 )

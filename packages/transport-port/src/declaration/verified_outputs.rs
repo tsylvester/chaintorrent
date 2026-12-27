@@ -5,23 +5,78 @@ use protocol_products::swarm_locators::{DecodeSwarmLocatorParams, SwarmLocatorPr
 use super::batches_and_translation::validate_locator_matches_target;
 use super::envelopes_and_outputs::validate_locator_set;
 use super::interface::{TransportOperationKind, TransportVerifiedOutputForm};
-use super::interface_declaration::TransportDeclarationError;
+use super::interface_declaration::{InternalUnitReturn, TransportDeclarationError};
 use super::interface_envelopes::{
     PieceAcquisitionSelection, TransportFamilyOutput, TransportFamilyOutputView,
-    ValidateAcquisitionOutputAgainstRequestParams, ValidateObjectSeedingEnvelopeParams,
-    ValidatePieceAcquisitionEnvelopeParams, ValidateSeedStagingOutputAgainstRequestParams,
-    ValidateTransportFamilyOutputParams, ValidateTransportFamilyOutputReturn,
-    ValidateVerifiedPieceAcquisitionOutputParams, ValidateVerifiedPieceAcquisitionOutputReturn,
-    ValidateVerifiedSeedStagingOutputParams, ValidateVerifiedSeedStagingOutputReturn,
-    VerifiedPieceAcquisitionOutput, VerifiedPieceAcquisitionOutputConstructorParams,
-    VerifiedPieceAcquisitionOutputTryNewReturn, VerifiedPieceAcquisitionOutputView,
-    VerifiedSeedStagingOutput, VerifiedSeedStagingOutputConstructorParams,
-    VerifiedSeedStagingOutputTryNewReturn, VerifiedSeedStagingOutputView,
+    ValidateAcquisitionOutputAgainstRequestParams, ValidatePieceAcquisitionEnvelopeParams,
+    ValidateSeedStagingOutputAgainstRequestParams, ValidateTransportFamilyOutputParams,
+    ValidateTransportFamilyOutputReturn, ValidateVerifiedPieceAcquisitionOutputParams,
+    ValidateVerifiedPieceAcquisitionOutputReturn, ValidateVerifiedSeedStagingOutputParams,
+    ValidateVerifiedSeedStagingOutputReturn, VerifiedPieceAcquisitionOutput,
+    VerifiedPieceAcquisitionOutputConstructorParams, VerifiedPieceAcquisitionOutputTryNewReturn,
+    VerifiedPieceAcquisitionOutputView, VerifiedSeedStagingOutput,
+    VerifiedSeedStagingOutputConstructorParams, VerifiedSeedStagingOutputTryNewReturn,
+    VerifiedSeedStagingOutputView,
 };
 use super::interface_products::{
     SwarmObjectTarget, ValidateSwarmObjectTargetParams, ValidateTransportLocatorTranslationParams,
     VerifiedPieceBatchPayload, VerifiedPieceBatchPayloadView,
 };
+
+fn verify_acquisition_output_parts(
+    form: TransportVerifiedOutputForm,
+    target: &SwarmObjectTarget,
+    active_locator: &SwarmLocatorProduct,
+    verified_payload: &VerifiedPieceBatchPayload,
+    remaining_unfetched_piece_count: u64,
+) -> InternalUnitReturn {
+    let TransportVerifiedOutputForm::VerifiedPieceBatch {
+        target_form,
+        locator_kind,
+        swarm_codec_kind,
+    } = form
+    else {
+        let fallback_expected = TransportVerifiedOutputForm::VerifiedPieceBatch {
+            target_form: form.target_form(),
+            locator_kind: form.locator_form().locator_kind(),
+            swarm_codec_kind: form.locator_form().codec_kind(),
+        };
+        return Err(TransportDeclarationError::VerifiedOutputFormMismatch {
+            expected_form: fallback_expected,
+            actual_form: form,
+        });
+    };
+    let target_view = target.validate_receipt(ValidateSwarmObjectTargetParams {
+        accepted_form: target_form,
+    })?;
+    let expected_locator_form =
+        target_form.expected_swarm_locator_form(locator_kind, swarm_codec_kind);
+    let locator_decoded = active_locator
+        .decode_receipt(DecodeSwarmLocatorParams {
+            accepted_form: expected_locator_form,
+        })
+        .map_err(TransportDeclarationError::SwarmLocators)?;
+    validate_locator_matches_target(&target_view, &locator_decoded.view)?;
+
+    let delivered_usize = verified_payload.verify_with_decoded_target(&target_view, target_form)?;
+    let delivered_count = u64::try_from(delivered_usize)
+        .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
+    let max_remaining = target
+        .piece_count()
+        .checked_sub(delivered_count)
+        .ok_or(TransportDeclarationError::CheckedArithmeticOverflow)?;
+    if remaining_unfetched_piece_count > max_remaining {
+        return Err(
+            TransportDeclarationError::RemainingUnfetchedPieceCountInvalid {
+                piece_count: target.piece_count(),
+                delivered_count,
+                reported_remaining: remaining_unfetched_piece_count,
+            },
+        );
+    }
+
+    Ok(())
+}
 
 fn validate_acquisition_output_parts(
     form: TransportVerifiedOutputForm,
@@ -92,7 +147,7 @@ impl VerifiedPieceAcquisitionOutput {
     pub fn try_new(
         params: VerifiedPieceAcquisitionOutputConstructorParams,
     ) -> VerifiedPieceAcquisitionOutputTryNewReturn {
-        let _ = validate_acquisition_output_parts(
+        verify_acquisition_output_parts(
             params.form,
             &params.target,
             &params.active_locator,
@@ -311,11 +366,7 @@ impl VerifiedSeedStagingOutput {
         &self,
         params: ValidateSeedStagingOutputAgainstRequestParams<'_>,
     ) -> ValidateVerifiedSeedStagingOutputReturn {
-        let _ = params
-            .request
-            .validate_receipt(ValidateObjectSeedingEnvelopeParams {
-                accepted_form: params.request.form(),
-            })?;
+        params.request.verify_receipt(params.request.form())?;
         let view = self.validate_receipt(ValidateVerifiedSeedStagingOutputParams {
             accepted_form: params.accepted_form,
         })?;

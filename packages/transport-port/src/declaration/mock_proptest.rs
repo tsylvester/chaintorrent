@@ -37,8 +37,7 @@ use super::interface::{
 use super::interface_envelopes::{TransportFamilyOutput, TransportTransferEnvelope};
 use super::interface_products::{
     SwarmObjectIdentity, SwarmObjectTarget, SwarmObjectTargetConstructorParams,
-    SwarmObjectTargetView, ValidateSwarmObjectTargetParams, VerifiedPieceBatchPayload,
-    VerifiedTransportPiece,
+    SwarmObjectTargetView, VerifiedPieceBatchPayload, VerifiedTransportPiece,
 };
 use super::mock::{
     DEFAULT_SLICE_FILL_BYTE, build_candidate_peer_for_target, build_locator_for_target,
@@ -387,21 +386,24 @@ pub(super) fn rebind_peer_to_target(
     target: &SwarmObjectTarget,
     peer_form: CandidatePeerForm,
     sample_peer: &CandidatePeerProduct,
-) -> CandidatePeerProduct {
+) -> (CandidatePeerProduct, CandidatePeerDeduplicationKey) {
     let decoded = sample_peer
         .decode_receipt(DecodeCandidatePeerParams {
             accepted_form: peer_form,
         })
         .expect("arb_candidate_peer_product_for_form sample decodes cleanly");
-    CandidatePeerProduct::try_new(CandidatePeerProductConstructorParams {
+    let rebound_view = CandidatePeerView {
+        source_id: decoded.view.source_id,
+        object_root: target.decoded_root(),
+        endpoint: decoded.view.endpoint,
+    };
+    let dedup_key = rebound_view.deduplication_key();
+    let product = CandidatePeerProduct::try_new(CandidatePeerProductConstructorParams {
         form: peer_form,
-        view: CandidatePeerView {
-            source_id: decoded.view.source_id,
-            object_root: target.decoded_root(),
-            endpoint: decoded.view.endpoint,
-        },
+        view: rebound_view,
     })
-    .expect("target-rebound CandidatePeerView encodes into CandidatePeerProduct")
+    .expect("target-rebound CandidatePeerView encodes into CandidatePeerProduct");
+    (product, dedup_key)
 }
 
 pub(super) fn build_peer_set_for_target(
@@ -429,14 +431,8 @@ pub(super) fn build_peer_set_for_target(
     };
     let mut out = Vec::with_capacity(count);
     let mut seen: BTreeSet<CandidatePeerDeduplicationKey> = BTreeSet::new();
-    let first = rebind_peer_to_target(target, peer_form, primary_sample);
-    let first_view = first
-        .decode_receipt(DecodeCandidatePeerParams {
-            accepted_form: peer_form,
-        })
-        .expect("rebound primary candidate peer decodes cleanly")
-        .view;
-    let _ = seen.insert(first_view.deduplication_key());
+    let (first, first_key) = rebind_peer_to_target(target, peer_form, primary_sample);
+    let _ = seen.insert(first_key);
     out.push(first);
 
     let sources = DiscoverySourceId::ALL;
@@ -481,9 +477,9 @@ pub(super) fn slice_fill_from_sample(
         .unwrap_or(DEFAULT_SLICE_FILL_BYTE)
 }
 
-pub(super) fn build_verified_piece_with_slices(
+fn build_verified_piece_with_geometry(
     target: &SwarmObjectTarget,
-    target_view: &SwarmObjectTargetView,
+    geometry: &PieceGeometry,
     piece_index_u64: u64,
     desired_slices: usize,
     fill_byte: u8,
@@ -491,21 +487,38 @@ pub(super) fn build_verified_piece_with_slices(
     let piece_index = build_piece_index(PieceIndexConstructorParamsOverrides {
         index: Some(piece_index_u64),
     });
-    let span = target_view
-        .geometry
+    let span = geometry
         .resolve_piece(ResolvePieceSpanParams { piece_index })
         .expect("piece_index_u64 lies strictly below target.piece_count()");
     let offset_u64 = u64::try_from(span.byte_offset).expect("target piece offset fits u64");
     let len_usize = usize::try_from(span.byte_length).expect("piece byte length fits usize");
     let verified_slices =
         build_slices_for_piece_span(target, offset_u64, len_usize, desired_slices, fill_byte);
-    VerifiedTransportPiece::try_new_with_decoded_target(
-        target_view,
-        target.form(),
+    VerifiedTransportPiece {
+        target_form: target.form(),
+        object_root: target.decoded_root(),
+        total_byte_length: target.total_byte_length(),
         piece_index,
+        piece_byte_offset: offset_u64,
+        piece_byte_length: span.byte_length,
         verified_slices,
+    }
+}
+
+pub(super) fn build_verified_piece_with_slices(
+    target: &SwarmObjectTarget,
+    target_view: &SwarmObjectTargetView,
+    piece_index_u64: u64,
+    desired_slices: usize,
+    fill_byte: u8,
+) -> VerifiedTransportPiece {
+    build_verified_piece_with_geometry(
+        target,
+        &target_view.geometry,
+        piece_index_u64,
+        desired_slices,
+        fill_byte,
     )
-    .expect("contiguous verified slices construct valid VerifiedTransportPiece")
 }
 
 pub(super) fn build_payload_for_piece_indices(
@@ -519,18 +532,20 @@ pub(super) fn build_payload_for_piece_indices(
             root_leaf_slice: build_root_leaf_slice_for_target(target),
         }
     } else {
-        let target_view = target
-            .validate_receipt(ValidateSwarmObjectTargetParams {
-                accepted_form: target.form(),
+        let geometry = target
+            .piece_geometry_product()
+            .decode_receipt(DecodePieceGeometryReceiptParams {
+                accepted_form: target.form().geometry_form,
             })
-            .expect("validated SwarmObjectTarget decodes cleanly");
+            .expect("validated SwarmObjectTarget geometry decodes cleanly")
+            .geometry;
         let pieces = piece_indices
             .iter()
             .enumerate()
             .map(|(i, &idx)| {
-                build_verified_piece_with_slices(
+                build_verified_piece_with_geometry(
                     target,
-                    &target_view,
+                    &geometry,
                     idx,
                     desired_slices_per_piece,
                     fill_byte.wrapping_add(u8::try_from(i % 251).unwrap_or(0)),

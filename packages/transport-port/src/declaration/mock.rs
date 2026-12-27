@@ -19,12 +19,12 @@ use protocol_products::merkle_commitment::{
     build_merkle_verified_slice_view,
 };
 use protocol_products::piece_geometry::{
-    AddressableExtentConstructorParamsOverrides, CounterLayout, ExtentWireWidth,
-    MIN_PIECE_SIZE_BYTES, PieceGeometry, PieceGeometryConstructorParamsOverrides,
+    AddressableExtentConstructorParamsOverrides, CounterLayout, DecodePieceGeometryReceiptParams,
+    ExtentWireWidth, MIN_PIECE_SIZE_BYTES, PieceGeometry, PieceGeometryConstructorParamsOverrides,
     PieceGeometryForm, PieceGeometryProduct, PieceGeometryView,
     PieceIndexConstructorParamsOverrides, PieceSizeConstructorParamsOverrides,
-    build_addressable_extent, build_piece_geometry, build_piece_geometry_product,
-    build_piece_index, build_piece_size,
+    ResolvePieceSpanParams, build_addressable_extent, build_piece_geometry,
+    build_piece_geometry_product, build_piece_index, build_piece_size,
 };
 use protocol_products::swarm_locators::{
     BTIH_V1_BYTE_LENGTH, BitTorrentV1LocatorViewOverrides, CandidatePeerEndpoint,
@@ -44,10 +44,9 @@ use super::interface::{
 use super::interface_products::{
     SwarmObjectIdentity, SwarmObjectTarget, SwarmObjectTargetConstructorParams,
     SwarmObjectTargetView, ValidateSwarmObjectTargetParams, VerifiedPieceBatchPayload,
+    VerifiedTransportPiece,
 };
-use super::mock_pieces_and_translation::{
-    VerifiedTransportPieceOverrides, build_verified_transport_piece,
-};
+use super::mock_pieces_and_translation::build_slices_for_piece_span;
 
 pub(super) const DEFAULT_TARGET_TOTAL_BYTES: u128 = 32_768;
 pub(super) const DEFAULT_OUTBOARD_FILL_BYTE: u8 = 0x71;
@@ -184,18 +183,40 @@ pub(super) fn build_complete_payload_for_target(
             root_leaf_slice: build_root_leaf_slice_for_target(target),
         }
     } else {
-        let mut pieces = Vec::new();
+        let geometry = target
+            .piece_geometry_product()
+            .decode_receipt(DecodePieceGeometryReceiptParams {
+                accepted_form: target.form().geometry_form,
+            })
+            .expect("target piece geometry decodes cleanly")
+            .geometry;
+        let capacity = usize::try_from(target.piece_count()).unwrap_or(0);
+        let mut pieces = Vec::with_capacity(capacity);
         for idx in 0..target.piece_count() {
             let piece_index =
                 build_piece_index(PieceIndexConstructorParamsOverrides { index: Some(idx) });
-            pieces.push(build_verified_transport_piece(
-                VerifiedTransportPieceOverrides {
-                    expected_target_form: Some(target.form()),
-                    target: Some(target.clone()),
-                    piece_index: Some(piece_index),
-                    verified_slices: None,
-                },
-            ));
+            let span = geometry
+                .resolve_piece(ResolvePieceSpanParams { piece_index })
+                .expect("piece index lies within target piece_count");
+            let offset_u64 = u64::try_from(span.byte_offset).expect("target byte offset fits u64");
+            let len_usize =
+                usize::try_from(span.byte_length).expect("piece byte length fits usize");
+            let verified_slices = build_slices_for_piece_span(
+                target,
+                offset_u64,
+                len_usize,
+                1,
+                DEFAULT_SLICE_FILL_BYTE,
+            );
+            pieces.push(VerifiedTransportPiece {
+                target_form: target.form(),
+                object_root: target.decoded_root(),
+                total_byte_length: target.total_byte_length(),
+                piece_index,
+                piece_byte_offset: offset_u64,
+                piece_byte_length: span.byte_length,
+                verified_slices,
+            });
         }
         VerifiedPieceBatchPayload::Pieces { pieces }
     }
