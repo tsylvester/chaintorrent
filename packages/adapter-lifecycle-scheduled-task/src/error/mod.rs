@@ -147,3 +147,37 @@
 //!   Decision: supplies deterministic valid defaults composing `build_single_use_lifecycle_authorization_product` ([`lifecycle_port::declaration`]), `build_filesystem_error` ([`filesystem_port::error`]), and `build_idempotency_store_error` ([`idempotency_store_port::error`]), aligns default `unconsumed_authorization` presence with whether the effective `disposition` admits pre-custody recovery unless explicitly overridden, and constructs real validated `ScheduledTaskLifecycleError` and `ScheduledTaskErrorConstructionError` instances through `ScheduledTaskLifecycleError::try_new`.
 //!   Dependency: `build_single_use_lifecycle_authorization_product`, `build_filesystem_error`, `build_idempotency_store_error`, and `ScheduledTaskLifecycleError::try_new`.
 //!   Outcome: returns valid owned fixtures and real `ScheduledTaskLifecycleError` / `ScheduledTaskErrorConstructionError` instances ready for whole-error equality, inner-error downcasting, `LifecycleError` conversion, and single-use extraction assertions.
+
+mod cause_and_parts;
+mod error_impl;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_lifecycle_error;
+
+pub use self::interface::{
+    ScheduledTaskErrorCause, ScheduledTaskErrorConstructionError,
+    ScheduledTaskErrorConstructionErrorParts, ScheduledTaskErrorConstructorParams,
+    ScheduledTaskErrorDomain, ScheduledTaskErrorDomainAdmissionReturn,
+    ScheduledTaskErrorIdentifierError, ScheduledTaskErrorSpec, ScheduledTaskErrorVerifiedParams,
+    ScheduledTaskFailureSourceKind, ScheduledTaskFailureSourceKindAdmissionReturn,
+    ScheduledTaskInnerPortKind, ScheduledTaskInnerPortKindAdmissionReturn,
+    ScheduledTaskLifecycleError, ScheduledTaskLifecycleErrorParts,
+    ScheduledTaskLifecycleErrorSplit, ScheduledTaskLifecycleErrorTryNewReturn,
+    ScheduledTaskSupervisorFailureKind, ScheduledTaskSupervisorFailureKindAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ScheduledTaskErrorConstructionErrorPartsOverrides,
+    ScheduledTaskErrorConstructorParamsOverrides, ScheduledTaskErrorVerifiedParamsOverrides,
+    ScheduledTaskLifecycleErrorPartsOverrides, ScheduledTaskLifecycleErrorSplitOverrides,
+    build_scheduled_task_error_construction_error,
+    build_scheduled_task_error_construction_error_parts,
+    build_scheduled_task_error_constructor_params, build_scheduled_task_error_verified_params,
+    build_scheduled_task_lifecycle_error, build_scheduled_task_lifecycle_error_parts,
+    build_scheduled_task_lifecycle_error_split,
+};
