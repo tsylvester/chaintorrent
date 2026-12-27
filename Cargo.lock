@@ -314,6 +314,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "adapter-lifecycle-systemd"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "filesystem-port",
+ "idempotency-store-port",
+ "lifecycle-port",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "subtle",
+ "telemetry-capture",
+ "tokio",
+ "tracing",
+ "zeroize",
+]
+
+[[package]]
 name = "adapter-operator-escalation-ipc"
 version = "0.1.0"
 dependencies = [
