@@ -170,3 +170,336 @@
 //!   Decision: exhaustive `match` with zero wildcard arms formats a secret-free diagnostic message using numeric bounds and closed-set `.name()` spellings alone and returns `Some(inner)` on `Declaration(inner)` and `None` on every local variant.
 //!   Dependency: `FilesystemCasSettingsField::name`, `FilesystemCasJsonExpectedType::name`, `FilesystemCasPathRejectionReason::name`, and `CasDeclarationError::fmt` from [`cas_port::declaration`].
 //!   Outcome: writes a secret-free diagnostic string or returns the exact underlying `Option<&(dyn std::error::Error + 'static)>`.
+
+mod admission;
+mod diagnostics;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admission;
+#[cfg(test)]
+mod test_settings;
+
+use std::time::Duration;
+
+use cas_port::declaration::{
+    CasCiphertextIsolationForm, CasEvictionFormDescriptor, CasHitAccessBoundaryForm, CasIdentifier,
+    CasQuotaFormDescriptor, CasSymlinkPolicyForm, CasTarballByteLimit, CasTarballLimitPresetParams,
+};
+
+pub use admission::{
+    admit_filesystem_cas_settings_json_bytes, admit_filesystem_cas_settings_value,
+};
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+fn is_absolute_platform_root(raw: &str) -> bool {
+    if raw.starts_with('/') || raw.starts_with("\\\\") {
+        return true;
+    }
+    match raw.as_bytes().split_first_chunk::<3>() {
+        Some((&[drive, colon, sep], _)) => {
+            drive.is_ascii_alphabetic() && colon == b':' && (sep == b'\\' || sep == b'/')
+        }
+        None => false,
+    }
+}
+
+impl FilesystemCasRootPath {
+    /// Validates and constructs a holder-scoped plaintext CAS root directory path (`PR-04`, `PR-05`).
+    pub fn try_new(params: FilesystemCasRootPathParams) -> FilesystemCasRootPathReturn {
+        if params.raw.len() < MIN_CAS_ROOT_PATH_BYTES {
+            return Err(FilesystemCasSettingsError::InvalidPath {
+                field: FilesystemCasSettingsField::CasRootPath,
+                reason: FilesystemCasPathRejectionReason::Empty,
+            });
+        }
+        if params.raw.len() > MAX_CAS_ROOT_PATH_BYTES {
+            return Err(FilesystemCasSettingsError::InvalidPath {
+                field: FilesystemCasSettingsField::CasRootPath,
+                reason: FilesystemCasPathRejectionReason::ExceedsMaxLength,
+            });
+        }
+        if params.raw.as_bytes().contains(&0_u8) {
+            return Err(FilesystemCasSettingsError::InvalidPath {
+                field: FilesystemCasSettingsField::CasRootPath,
+                reason: FilesystemCasPathRejectionReason::ContainsNulByte,
+            });
+        }
+        if !is_absolute_platform_root(&params.raw) {
+            return Err(FilesystemCasSettingsError::InvalidPath {
+                field: FilesystemCasSettingsField::CasRootPath,
+                reason: FilesystemCasPathRejectionReason::NotAbsolute,
+            });
+        }
+        if params.raw.split(['/', '\\']).any(|segment| segment == "..") {
+            return Err(FilesystemCasSettingsError::InvalidPath {
+                field: FilesystemCasSettingsField::CasRootPath,
+                reason: FilesystemCasPathRejectionReason::ContainsParentTraversal,
+            });
+        }
+        Ok(Self { raw: params.raw })
+    }
+
+    /// Returns the validated CAS root path string slice.
+    pub fn as_str(&self) -> &str {
+        &self.raw
+    }
+}
+
+impl FilesystemCasStagingSubdir {
+    /// Validates and constructs a single-segment staging subdirectory label (`PR-04`).
+    pub fn try_new(params: FilesystemCasStagingSubdirParams) -> FilesystemCasStagingSubdirReturn {
+        if params.name.len() < MIN_CAS_STAGING_SUBDIR_BYTES {
+            return Err(FilesystemCasSettingsError::InvalidPath {
+                field: FilesystemCasSettingsField::StagingSubdirName,
+                reason: FilesystemCasPathRejectionReason::Empty,
+            });
+        }
+        if params.name.len() > MAX_CAS_STAGING_SUBDIR_BYTES {
+            return Err(FilesystemCasSettingsError::InvalidPath {
+                field: FilesystemCasSettingsField::StagingSubdirName,
+                reason: FilesystemCasPathRejectionReason::ExceedsMaxLength,
+            });
+        }
+        if params.name.as_bytes().contains(&0_u8) {
+            return Err(FilesystemCasSettingsError::InvalidPath {
+                field: FilesystemCasSettingsField::StagingSubdirName,
+                reason: FilesystemCasPathRejectionReason::ContainsNulByte,
+            });
+        }
+        if params.name.contains(['/', '\\']) {
+            return Err(FilesystemCasSettingsError::InvalidPath {
+                field: FilesystemCasSettingsField::StagingSubdirName,
+                reason: FilesystemCasPathRejectionReason::ContainsPathSeparator,
+            });
+        }
+        if params.name == "." || params.name == ".." {
+            return Err(FilesystemCasSettingsError::InvalidPath {
+                field: FilesystemCasSettingsField::StagingSubdirName,
+                reason: FilesystemCasPathRejectionReason::ReservedDotSegment,
+            });
+        }
+        Ok(Self { name: params.name })
+    }
+
+    /// Returns the default staging subdirectory label ([`DEFAULT_CAS_STAGING_SUBDIR_NAME`]).
+    pub fn default_staging() -> Self {
+        Self {
+            name: DEFAULT_CAS_STAGING_SUBDIR_NAME.to_owned(),
+        }
+    }
+
+    /// Returns the validated staging subdirectory label string slice.
+    pub fn as_str(&self) -> &str {
+        &self.name
+    }
+}
+
+impl FilesystemCasCallDeadline {
+    /// Validates and constructs an operational call deadline (`XA-01`, `PR-04`, `PR-06`).
+    pub fn try_new(params: FilesystemCasCallDeadlineParams) -> FilesystemCasCallDeadlineReturn {
+        if params.millis < MIN_CAS_CALL_DEADLINE_MILLIS
+            || params.millis > MAX_CAS_CALL_DEADLINE_MILLIS
+        {
+            return Err(FilesystemCasSettingsError::CallDeadlineOutOfBounds {
+                declared_millis: params.millis,
+                min_millis: MIN_CAS_CALL_DEADLINE_MILLIS,
+                max_millis: MAX_CAS_CALL_DEADLINE_MILLIS,
+            });
+        }
+        Ok(Self {
+            millis: params.millis,
+        })
+    }
+
+    /// Returns the default operational call deadline ([`DEFAULT_CAS_CALL_DEADLINE_MILLIS`]).
+    pub const fn default_deadline() -> Self {
+        Self {
+            millis: DEFAULT_CAS_CALL_DEADLINE_MILLIS,
+        }
+    }
+
+    /// Returns the deadline in milliseconds.
+    pub const fn as_millis(self) -> u64 {
+        self.millis
+    }
+
+    /// Returns the deadline as a [`Duration`].
+    pub const fn as_duration(self) -> Duration {
+        Duration::from_millis(self.millis)
+    }
+}
+
+impl FilesystemCasConcurrencyLimit {
+    /// Validates and constructs a concurrent staging commit ceiling (`PR-04`).
+    pub fn try_new(
+        params: FilesystemCasConcurrencyLimitParams,
+    ) -> FilesystemCasConcurrencyLimitReturn {
+        if params.max_concurrent_commits < MIN_CAS_MAX_CONCURRENT_COMMITS
+            || params.max_concurrent_commits > MAX_CAS_MAX_CONCURRENT_COMMITS
+        {
+            return Err(FilesystemCasSettingsError::ConcurrencyLimitOutOfBounds {
+                declared_limit: u64::from(params.max_concurrent_commits),
+                min_limit: MIN_CAS_MAX_CONCURRENT_COMMITS,
+                max_limit: MAX_CAS_MAX_CONCURRENT_COMMITS,
+            });
+        }
+        Ok(Self {
+            max_concurrent_commits: params.max_concurrent_commits,
+        })
+    }
+
+    /// Returns the default concurrent staging commit ceiling ([`DEFAULT_CAS_MAX_CONCURRENT_COMMITS`]).
+    pub const fn default_limit() -> Self {
+        Self {
+            max_concurrent_commits: DEFAULT_CAS_MAX_CONCURRENT_COMMITS,
+        }
+    }
+
+    /// Returns the maximum concurrent staging commits.
+    pub const fn get(self) -> u16 {
+        self.max_concurrent_commits
+    }
+}
+
+impl FilesystemCasPinCardinalityLimit {
+    /// Validates and constructs a per-artifact live-project pin cardinality ceiling (`PR-05`).
+    pub fn try_new(
+        params: FilesystemCasPinCardinalityLimitParams,
+    ) -> FilesystemCasPinCardinalityLimitReturn {
+        if params.max_pinned_projects_per_root < MIN_CAS_MAX_PINNED_PROJECTS_PER_ROOT
+            || params.max_pinned_projects_per_root > MAX_CAS_MAX_PINNED_PROJECTS_PER_ROOT
+        {
+            return Err(FilesystemCasSettingsError::PinCardinalityLimitOutOfBounds {
+                declared_limit: u64::from(params.max_pinned_projects_per_root),
+                min_limit: MIN_CAS_MAX_PINNED_PROJECTS_PER_ROOT,
+                max_limit: MAX_CAS_MAX_PINNED_PROJECTS_PER_ROOT,
+            });
+        }
+        Ok(Self {
+            max_pinned_projects_per_root: params.max_pinned_projects_per_root,
+        })
+    }
+
+    /// Returns the default per-artifact live-project pin cardinality ceiling ([`DEFAULT_CAS_MAX_PINNED_PROJECTS_PER_ROOT`]).
+    pub const fn default_limit() -> Self {
+        Self {
+            max_pinned_projects_per_root: DEFAULT_CAS_MAX_PINNED_PROJECTS_PER_ROOT,
+        }
+    }
+
+    /// Returns the maximum pinned projects per root.
+    pub const fn get(self) -> u32 {
+        self.max_pinned_projects_per_root
+    }
+}
+
+impl FilesystemCasSettings {
+    /// Validates cross-field invariants and constructs [`FilesystemCasSettings`].
+    pub fn try_new(params: FilesystemCasSettingsParams) -> FilesystemCasSettingsReturn {
+        match params.quota_form {
+            CasQuotaFormDescriptor::UnboundedRetention => {}
+            CasQuotaFormDescriptor::BoundedBytes { max_retained_bytes } => {
+                if max_retained_bytes.get() < params.max_tarball_byte_limit.get() {
+                    return Err(
+                        FilesystemCasSettingsError::BoundedQuotaBelowTarballCeiling {
+                            quota_bytes: max_retained_bytes.get(),
+                            max_tarball_bytes: params.max_tarball_byte_limit.get(),
+                        },
+                    );
+                }
+            }
+        }
+        Ok(Self {
+            cas_root_path: params.cas_root_path,
+            staging_subdir: params.staging_subdir,
+            quota_form: params.quota_form,
+            eviction_form: params.eviction_form,
+            max_tarball_byte_limit: params.max_tarball_byte_limit,
+            call_deadline: params.call_deadline,
+            concurrency_limit: params.concurrency_limit,
+            pin_cardinality_limit: params.pin_cardinality_limit,
+        })
+    }
+
+    /// Infallibly constructs [`FilesystemCasSettings`] with declared defaults for `params.cas_root_path`.
+    pub fn with_defaults_for_root(params: FilesystemCasDefaultsForRootParams) -> Self {
+        Self {
+            cas_root_path: params.cas_root_path,
+            staging_subdir: FilesystemCasStagingSubdir::default_staging(),
+            quota_form: DEFAULT_CAS_QUOTA_FORM,
+            eviction_form: DEFAULT_CAS_EVICTION_FORM,
+            max_tarball_byte_limit: CasTarballByteLimit::from_preset(CasTarballLimitPresetParams {
+                preset: DEFAULT_CAS_TARBALL_LIMIT_PRESET,
+            }),
+            call_deadline: FilesystemCasCallDeadline::default_deadline(),
+            concurrency_limit: FilesystemCasConcurrencyLimit::default_limit(),
+            pin_cardinality_limit: FilesystemCasPinCardinalityLimit::default_limit(),
+        }
+    }
+
+    /// Returns the validated holder-scoped plaintext CAS root path.
+    pub fn cas_root_path(&self) -> &FilesystemCasRootPath {
+        &self.cas_root_path
+    }
+
+    /// Returns the validated single-segment staging subdirectory label.
+    pub fn staging_subdir(&self) -> &FilesystemCasStagingSubdir {
+        &self.staging_subdir
+    }
+
+    /// Returns the configured plaintext CAS quota form.
+    pub const fn quota_form(&self) -> CasQuotaFormDescriptor {
+        self.quota_form
+    }
+
+    /// Returns the configured unpinned eviction policy.
+    pub const fn eviction_form(&self) -> CasEvictionFormDescriptor {
+        self.eviction_form
+    }
+
+    /// Returns the configured per-tarball byte ceiling.
+    pub const fn max_tarball_byte_limit(&self) -> CasTarballByteLimit {
+        self.max_tarball_byte_limit
+    }
+
+    /// Returns the configured operational call deadline.
+    pub const fn call_deadline(&self) -> FilesystemCasCallDeadline {
+        self.call_deadline
+    }
+
+    /// Returns the configured concurrent staging commit ceiling.
+    pub const fn concurrency_limit(&self) -> FilesystemCasConcurrencyLimit {
+        self.concurrency_limit
+    }
+
+    /// Returns the configured per-artifact live-project pin cardinality ceiling.
+    pub const fn pin_cardinality_limit(&self) -> FilesystemCasPinCardinalityLimit {
+        self.pin_cardinality_limit
+    }
+
+    /// Returns the fixed CAS family member identifier ([`CasIdentifier::Filesystem`]).
+    pub const fn member_identifier(&self) -> CasIdentifier {
+        CasIdentifier::Filesystem
+    }
+
+    /// Returns the fixed zero-symlink policy invariant (`PR-04`).
+    pub const fn symlink_policy(&self) -> CasSymlinkPolicyForm {
+        CasSymlinkPolicyForm::ZeroSymlinks
+    }
+
+    /// Returns the fixed ciphertext-isolation invariant (`PR-05`).
+    pub const fn ciphertext_isolation(&self) -> CasCiphertextIsolationForm {
+        CasCiphertextIsolationForm::IndependentFromSeedHostObligations
+    }
+
+    /// Returns the fixed local-only hit access boundary invariant (`PR-06`).
+    pub const fn hit_access_boundary(&self) -> CasHitAccessBoundaryForm {
+        CasHitAccessBoundaryForm::LocalRetainedZeroRemoteZeroAuth
+    }
+}
