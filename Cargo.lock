@@ -524,6 +524,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "adapter-package-host-npm"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "cas-port",
+ "concrete-hashing-blake3-bao",
+ "concrete-hashing-ct-merkle",
+ "hashing-port",
+ "package-host-port",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "storage-port",
+ "subtle",
+ "telemetry-capture",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "adapter-platform-paths-linux"
 version = "0.1.0"
 dependencies = [

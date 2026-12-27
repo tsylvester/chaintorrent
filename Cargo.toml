@@ -30,6 +30,7 @@ members = [
     "packages/adapter-lifecycle-systemd",
     "packages/adapter-lifecycle-windows-service",
     "packages/adapter-operator-escalation-ipc",
+    "packages/adapter-package-host-npm",
     "packages/adapter-platform-paths-linux",
     "packages/adapter-platform-paths-macos",
     "packages/adapter-platform-paths-windows",
