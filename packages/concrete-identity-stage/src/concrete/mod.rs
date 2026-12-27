@@ -190,3 +190,123 @@
 //!   Decision: accessors return immutable references directly with zero mutation or I/O, and `Debug::fmt` renders validated `IdentityStageSettings`, static `IdentityStageMemberDeclaration`, `AccountLifecycleRuntimeConfig`, and registered inner-family identifier sets and reconciler presence flags alone without requiring `Debug` on trait objects or emitting raw secret bytes (`IW-04@v3`, `IW-05@v3`, `XA-04`).
 //!   Dependency: `IdentityStageSettings::fmt`, `IdentityStageMemberDeclaration::fmt`, `AccountLifecycleRuntimeConfig::fmt`, inner `CallDeps::fmt`, and `std::fmt::Formatter::debug_struct`.
 //!   Outcome: returns the exact immutable reference or writes secret-free diagnostic output returning `std::fmt::Result`.
+
+mod ceremony;
+mod ceremony_types;
+mod fresh_dispatch;
+mod fresh_dispatch_custody;
+mod fresh_dispatch_pairing;
+mod fresh_ops;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_config;
+mod replay_output;
+mod resume_ops;
+mod store_helpers;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_ceremony;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_contracts_cases;
+#[cfg(test)]
+mod test_dispatch_guards;
+#[cfg(test)]
+mod test_env;
+#[cfg(test)]
+mod test_fresh_lease;
+#[cfg(test)]
+mod test_operations;
+#[cfg(test)]
+mod test_resume_and_dispatch;
+mod validation;
+
+pub use self::ceremony_types::{
+    AccountLifecycleBackupStatusOutput, AccountLifecycleBackupStatusReturn,
+    AccountLifecycleBackupVerifyParams, AccountLifecycleRecoveryExportFuture,
+    AccountLifecycleRecoveryExportOutput, AccountLifecycleRecoveryExportParams,
+    AccountLifecycleRecoveryExportReturn,
+};
+pub use self::interface::{
+    AccountLifecycleConstructReturn, AccountLifecycleConstructorParams, AccountLifecycleDeps,
+    AccountLifecycleResumeDefaults, AccountLifecycleRuntimeConfig, AccountLifecycleStage,
+    KdfRecoveryBundleUnsealer, OwnedSubmissionMemberMap,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AccountLifecycleBackupStatusOutputOverrides, AccountLifecycleConstructorParamsOverrides,
+    AccountLifecycleDepsOverrides, AccountLifecycleRecoveryExportOutputOverrides,
+    AccountLifecycleResumeDefaultsOverrides, AccountLifecycleRuntimeConfigOverrides,
+    KdfRecoveryBundleUnsealerOverrides, build_account_lifecycle_backup_status_output,
+    build_account_lifecycle_constructor_params, build_account_lifecycle_deps,
+    build_account_lifecycle_recovery_export_output, build_account_lifecycle_resume_defaults,
+    build_account_lifecycle_runtime_config, build_account_lifecycle_stage,
+    build_kdf_recovery_bundle_unsealer,
+};
+
+use identity_stage_port::declaration::{
+    IdentityStageInvocationEnvelope, IdentityStagePayload, IdentityStagePortParams,
+    IdentityStageUnconsumedInputs,
+};
+use identity_stage_port::port::{IIdentityStagePort, IdentityStageCallFuture};
+
+use crate::backup_policy::BackupProfileMode;
+use crate::error::{IdentityLifecycleError, IdentityLifecycleProjectionParams, RestoreFsmRefusal};
+
+impl IIdentityStagePort for AccountLifecycleStage {
+    fn invoke<'a>(
+        &'a self,
+        params: IdentityStagePortParams,
+        payload: IdentityStagePayload,
+    ) -> IdentityStageCallFuture<'a> {
+        Box::pin(async move {
+            let op = params.plan_params.operation_kind();
+            match self.runtime_config.profile_mode {
+                BackupProfileMode::CacheOnly => {
+                    let unconsumed_inputs = match payload.envelope {
+                        IdentityStageInvocationEnvelope::Fresh(input) => {
+                            input.into_unconsumed_single_use_inputs()
+                        }
+                        IdentityStageInvocationEnvelope::ResumeByKey => {
+                            IdentityStageUnconsumedInputs::None
+                        }
+                    };
+                    return Err(IdentityLifecycleError::RestoreFsm(
+                        RestoreFsmRefusal::CacheOnlyModeForbidden,
+                    )
+                    .into_identity_stage_error(
+                        IdentityLifecycleProjectionParams {
+                            operation: op,
+                            unconsumed_inputs,
+                        },
+                    ));
+                }
+                BackupProfileMode::FullNetworked => {}
+            }
+
+            match payload.envelope {
+                IdentityStageInvocationEnvelope::Fresh(input) => {
+                    fresh_ops::execute_fresh_invocation(
+                        self,
+                        params.plan_params,
+                        payload.idempotency_key,
+                        *input,
+                    )
+                    .await
+                }
+                IdentityStageInvocationEnvelope::ResumeByKey => {
+                    resume_ops::execute_resume_invocation(
+                        self,
+                        params.plan_params,
+                        payload.idempotency_key,
+                    )
+                    .await
+                }
+            }
+        })
+    }
+}
