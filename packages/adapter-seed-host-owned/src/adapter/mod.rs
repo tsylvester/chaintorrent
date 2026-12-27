@@ -194,3 +194,86 @@
 //!   Decision: filters `InspectArchive` to `custody_state.is_visible_in_archive() == true` excluding `Provisional` and `ResumingTransfer` entries (`SW-07`), maintains `obligated_bytes + voluntary_bytes == total_held_bytes` across `SeedHostCapacitySnapshot`, emits `"ok"` outcome events inside `OWNED_SEED_HOST_INVOKE_SPAN_NAME` with zero measured durations, and returns `SeedHostOutput` directly (`SW-03@v2`, `SW-05@v2`, `SW-07`, `PR-05`, `XA-03@v2`, `RO-04`, `RO-05@v2`).
 //!   Dependency: `FieldFrameCodec::encode_frame` from [`canonical_codec::field_frame`], `call_hashing` from [`hashing_port::call`], `call_filesystem` from [`filesystem_port::call`], `call_storage` from [`storage_port::call`], `call_idempotency_store` from [`idempotency_store_port::call`], `SeedHostHoldingRecord::try_new`, `SeedHostCapacitySnapshot::try_new`, and `SeedHostOutput::try_new` from [`seed_host_port::declaration`], `tracing`.
 //!   Outcome: resolves to `Ok(SeedHostOutput)` (`HoldingPolicyUpdated`, `VoluntaryEvicted`, `CustodyChallengeVerified`, or `ArchiveSnapshot`) conforming to `accept_seed_host`'s `SeedHostOutputForm`.
+
+mod adapter_impl;
+mod inner_clock;
+mod inner_ports;
+mod interface;
+mod invoke_admissibility;
+mod invoke_exec;
+mod invoke_fresh;
+mod invoke_helpers;
+mod invoke_intake;
+mod invoke_intake_pin;
+mod invoke_persist;
+mod invoke_queries;
+mod invoke_resume;
+mod invoke_store;
+mod telemetry;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract_fixture;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock_defaults;
+
+#[cfg(test)]
+mod test;
+
+#[cfg(test)]
+mod test_invoke;
+
+#[cfg(test)]
+mod test_invoke_lifecycle;
+
+#[cfg(test)]
+mod test_telemetry_and_contract;
+
+pub use adapter_impl::{construct_owned_seed_host_adapter, evaluate_schedule_and_power_gate};
+
+pub use interface::{
+    ConstructOwnedSeedHostAdapterDeps, ConstructOwnedSeedHostAdapterFn,
+    ConstructOwnedSeedHostAdapterParams, ConstructOwnedSeedHostAdapterPayload,
+    ConstructOwnedSeedHostAdapterReturn, ConstructOwnedSeedHostAdapterSuccessReturn,
+    EvaluateScheduleAndPowerGateDeps, EvaluateScheduleAndPowerGateFn,
+    EvaluateScheduleAndPowerGateParams, EvaluateScheduleAndPowerGatePayload,
+    EvaluateScheduleAndPowerGateReturn, OWNED_SEED_HOST_DEFAULT_STORE_NAMESPACE,
+    OWNED_SEED_HOST_FINGERPRINT_KEY_CUSTOMIZATION, OWNED_SEED_HOST_INNER_CALL_SPAN_NAME,
+    OWNED_SEED_HOST_INVOKE_SPAN_NAME, OWNED_SEED_HOST_OUTCOME_SLOT_INDEX,
+    OWNED_SEED_HOST_TELEMETRY_TARGET, OWNED_SEED_HOST_TICKET_SLOT_INDEX,
+    OwnedFilesystemCollaborator, OwnedHostEnvironmentState, OwnedSeedHostAdapter,
+    OwnedSeedHostAdapterConstructorParams, OwnedSeedHostAdapterTryNewReturn,
+    OwnedSeedHostInnerDeps, ReadEnvironmentStateParams, ReadEnvironmentStatePayload,
+    SharedClockCallDeps, SharedFilesystemPort, UpdateEnvironmentStateParams,
+    UpdateEnvironmentStatePayload,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    ConstructOwnedSeedHostAdapterDepsOverrides, ConstructOwnedSeedHostAdapterParamsOverrides,
+    ConstructOwnedSeedHostAdapterPayloadOverrides,
+    ConstructOwnedSeedHostAdapterSuccessReturnOverrides, EvaluateScheduleAndPowerGateDepsOverrides,
+    EvaluateScheduleAndPowerGateParamsOverrides, EvaluateScheduleAndPowerGatePayloadOverrides,
+    OwnedFilesystemCollaboratorOverrides, OwnedHostEnvironmentStateOverrides,
+    OwnedSeedHostAdapterConstructorParamsOverrides, OwnedSeedHostAdapterOverrides,
+    OwnedSeedHostContractSubjectFactory, OwnedSeedHostContractSubjectFactoryConstructorParams,
+    OwnedSeedHostInnerDepsOverrides, ReadEnvironmentStateParamsOverrides,
+    ReadEnvironmentStatePayloadOverrides, UpdateEnvironmentStateParamsOverrides,
+    UpdateEnvironmentStatePayloadOverrides, build_construct_owned_seed_host_adapter_deps,
+    build_construct_owned_seed_host_adapter_params,
+    build_construct_owned_seed_host_adapter_payload,
+    build_construct_owned_seed_host_adapter_success_return,
+    build_evaluate_schedule_and_power_gate_deps, build_evaluate_schedule_and_power_gate_params,
+    build_evaluate_schedule_and_power_gate_payload, build_owned_filesystem_collaborator,
+    build_owned_host_environment_state, build_owned_seed_host_adapter,
+    build_owned_seed_host_adapter_constructor_params, build_owned_seed_host_inner_deps,
+    build_read_environment_state_params, build_read_environment_state_payload,
+    build_update_environment_state_params, build_update_environment_state_payload,
+    mock_construct_owned_seed_host_adapter, mock_evaluate_schedule_and_power_gate,
+};
