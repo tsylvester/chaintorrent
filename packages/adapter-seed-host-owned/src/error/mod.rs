@@ -173,3 +173,313 @@
 //! - `BRANCH-ERROR-SOURCE-LEAF-NONE`: Condition: `std::error::Error::source` is called on `LocalOutboardIntegrity`, `HoldingPolicyConflict`, `ScheduleOrPowerPaused`, `CallDeadlineExpired`, or `OwnedSeedHostTicketAttachReason`.
 //!   Decision: confirms zero underlying `std::error::Error` object is retained on leaf failure variants and attachment reason values. Dependency: none.
 //!   Outcome: returns `None`.
+
+mod accessors;
+mod classify;
+mod error_fmt;
+mod interface;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test;
+
+#[cfg(test)]
+mod test_behavior;
+
+#[cfg(test)]
+mod test_conversion_and_fmt;
+
+pub use interface::{
+    OwnedCallDeadlineExpiredErrorParams, OwnedClockDependencyErrorParams, OwnedDeadlinePhase,
+    OwnedDeclarationInvariantErrorParams, OwnedFilesystemDependencyErrorParams,
+    OwnedHashingDependencyErrorParams, OwnedHoldingPolicyConflictErrorParams,
+    OwnedHoldingPolicyConflictReason, OwnedIdempotencyStoreDependencyErrorParams,
+    OwnedLocalOutboardIntegrityErrorParams, OwnedOutboardFailureReason, OwnedPauseReason,
+    OwnedScheduleOrPowerPausedErrorParams, OwnedSeedHostAttachTicketReturn, OwnedSeedHostError,
+    OwnedSeedHostErrorSplit, OwnedSeedHostFailureKind, OwnedSeedHostRecoveryAction,
+    OwnedSeedHostTicketAttachError, OwnedSeedHostTicketAttachErrorParts,
+    OwnedSeedHostTicketAttachReason, OwnedStorageDependencyErrorParams,
+    OwnedTransportDependencyErrorParams,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    OwnedCallDeadlineExpiredErrorParamsOverrides, OwnedClockDependencyErrorParamsOverrides,
+    OwnedDeclarationInvariantErrorParamsOverrides, OwnedFilesystemDependencyErrorParamsOverrides,
+    OwnedHashingDependencyErrorParamsOverrides, OwnedHoldingPolicyConflictErrorParamsOverrides,
+    OwnedIdempotencyStoreDependencyErrorParamsOverrides,
+    OwnedLocalOutboardIntegrityErrorParamsOverrides,
+    OwnedScheduleOrPowerPausedErrorParamsOverrides, OwnedSeedHostErrorOverrides,
+    OwnedSeedHostErrorSplitOverrides, OwnedSeedHostTicketAttachErrorOverrides,
+    OwnedStorageDependencyErrorParamsOverrides, OwnedTransportDependencyErrorParamsOverrides,
+    build_owned_call_deadline_expired_error_params, build_owned_clock_dependency_error_params,
+    build_owned_declaration_invariant_error_params, build_owned_filesystem_dependency_error_params,
+    build_owned_hashing_dependency_error_params, build_owned_holding_policy_conflict_error_params,
+    build_owned_idempotency_store_dependency_error_params,
+    build_owned_local_outboard_integrity_error_params,
+    build_owned_schedule_or_power_paused_error_params, build_owned_seed_host_error,
+    build_owned_seed_host_error_split, build_owned_seed_host_ticket_attach_error,
+    build_owned_storage_dependency_error_params, build_owned_transport_dependency_error_params,
+};
+
+use seed_host_port::declaration::{SeedHostIdentifier, SeedHostSingleUseTicket};
+use seed_host_port::error::{
+    SeedHostDispositionCustody, SeedHostDispositionPhase, SeedHostError, SeedHostErrorParams,
+    SeedHostInfallibleCause,
+};
+
+use interface::{
+    OwnedDeadlinePhaseKind, OwnedSeedHostErrorDetail, OwnedSeedHostErrorRepr,
+    OwnedSeedHostTicketAttachErrorRepr,
+};
+
+impl OwnedSeedHostError {
+    /// Constructs a `DeclarationInvariant` error preserving `source` and any unconsumed ticket.
+    #[must_use]
+    pub fn from_declaration_error(params: OwnedDeclarationInvariantErrorParams) -> Self {
+        Self {
+            repr: Box::new(OwnedSeedHostErrorRepr {
+                operation: params.operation,
+                detail: OwnedSeedHostErrorDetail::DeclarationInvariant {
+                    source: params.source,
+                },
+                unconsumed_single_use_ticket: params.unconsumed_single_use_ticket,
+            }),
+        }
+    }
+
+    /// Constructs a `ClockDependency` error preserving `source` unchanged.
+    #[must_use]
+    pub fn from_clock_error(params: OwnedClockDependencyErrorParams) -> Self {
+        Self {
+            repr: Box::new(OwnedSeedHostErrorRepr {
+                operation: params.operation,
+                detail: OwnedSeedHostErrorDetail::ClockDependency {
+                    clock_operation: params.clock_operation,
+                    source: params.source,
+                },
+                unconsumed_single_use_ticket: None,
+            }),
+        }
+    }
+
+    /// Constructs a `FilesystemDependency` error preserving `source` unchanged.
+    #[must_use]
+    pub fn from_filesystem_error(params: OwnedFilesystemDependencyErrorParams) -> Self {
+        Self {
+            repr: Box::new(OwnedSeedHostErrorRepr {
+                operation: params.operation,
+                detail: OwnedSeedHostErrorDetail::FilesystemDependency {
+                    filesystem_operation: params.filesystem_operation,
+                    source: params.source,
+                },
+                unconsumed_single_use_ticket: None,
+            }),
+        }
+    }
+
+    /// Constructs an `IdempotencyStoreDependency` error preserving `source` unchanged.
+    #[must_use]
+    pub fn from_idempotency_store_error(
+        params: OwnedIdempotencyStoreDependencyErrorParams,
+    ) -> Self {
+        Self {
+            repr: Box::new(OwnedSeedHostErrorRepr {
+                operation: params.operation,
+                detail: OwnedSeedHostErrorDetail::IdempotencyStoreDependency {
+                    store_operation: params.store_operation,
+                    source: params.source,
+                },
+                unconsumed_single_use_ticket: None,
+            }),
+        }
+    }
+
+    /// Constructs a `StorageDependency` error preserving `source` unchanged.
+    #[must_use]
+    pub fn from_storage_error(params: OwnedStorageDependencyErrorParams) -> Self {
+        Self {
+            repr: Box::new(OwnedSeedHostErrorRepr {
+                operation: params.operation,
+                detail: OwnedSeedHostErrorDetail::StorageDependency {
+                    storage_table: params.storage_table,
+                    source: params.source,
+                },
+                unconsumed_single_use_ticket: None,
+            }),
+        }
+    }
+
+    /// Constructs a `TransportDependency` error preserving `source` unchanged.
+    #[must_use]
+    pub fn from_transport_error(params: OwnedTransportDependencyErrorParams) -> Self {
+        Self {
+            repr: Box::new(OwnedSeedHostErrorRepr {
+                operation: params.operation,
+                detail: OwnedSeedHostErrorDetail::TransportDependency {
+                    transport_operation: params.transport_operation,
+                    source: params.source,
+                },
+                unconsumed_single_use_ticket: None,
+            }),
+        }
+    }
+
+    /// Constructs a `HashingDependency` error preserving `source` unchanged.
+    #[must_use]
+    pub fn from_hashing_error(params: OwnedHashingDependencyErrorParams) -> Self {
+        Self {
+            repr: Box::new(OwnedSeedHostErrorRepr {
+                operation: params.operation,
+                detail: OwnedSeedHostErrorDetail::HashingDependency {
+                    hashing_operation: params.hashing_operation,
+                    source: params.source,
+                },
+                unconsumed_single_use_ticket: None,
+            }),
+        }
+    }
+
+    /// Constructs a `LocalOutboardIntegrity` leaf error preserving any unconsumed ticket.
+    #[must_use]
+    pub fn from_local_outboard_integrity(params: OwnedLocalOutboardIntegrityErrorParams) -> Self {
+        Self {
+            repr: Box::new(OwnedSeedHostErrorRepr {
+                operation: params.operation,
+                detail: OwnedSeedHostErrorDetail::LocalOutboardIntegrity {
+                    reason: params.reason,
+                },
+                unconsumed_single_use_ticket: params.unconsumed_single_use_ticket,
+            }),
+        }
+    }
+
+    /// Constructs a `HoldingPolicyConflict` leaf error preserving any unconsumed ticket.
+    #[must_use]
+    pub fn from_holding_policy_conflict(params: OwnedHoldingPolicyConflictErrorParams) -> Self {
+        Self {
+            repr: Box::new(OwnedSeedHostErrorRepr {
+                operation: params.operation,
+                detail: OwnedSeedHostErrorDetail::HoldingPolicyConflict {
+                    reason: params.reason,
+                },
+                unconsumed_single_use_ticket: params.unconsumed_single_use_ticket,
+            }),
+        }
+    }
+
+    /// Constructs a `ScheduleOrPowerPaused` leaf error preserving any unconsumed ticket.
+    #[must_use]
+    pub fn from_schedule_or_power_paused(params: OwnedScheduleOrPowerPausedErrorParams) -> Self {
+        Self {
+            repr: Box::new(OwnedSeedHostErrorRepr {
+                operation: params.operation,
+                detail: OwnedSeedHostErrorDetail::ScheduleOrPowerPaused {
+                    reason: params.reason,
+                },
+                unconsumed_single_use_ticket: params.unconsumed_single_use_ticket,
+            }),
+        }
+    }
+
+    /// Constructs a `CallDeadlineExpired` leaf error recording the configured deadline ceiling and phase.
+    #[must_use]
+    pub fn from_call_deadline_expired(params: OwnedCallDeadlineExpiredErrorParams) -> Self {
+        let (phase_kind, unconsumed_single_use_ticket) = match params.phase {
+            OwnedDeadlinePhase::PreEffect {
+                unconsumed_single_use_ticket,
+            } => (
+                OwnedDeadlinePhaseKind::PreEffect,
+                unconsumed_single_use_ticket,
+            ),
+            OwnedDeadlinePhase::AmbiguousInFlight => {
+                (OwnedDeadlinePhaseKind::AmbiguousInFlight, None)
+            }
+        };
+        Self {
+            repr: Box::new(OwnedSeedHostErrorRepr {
+                operation: params.operation,
+                detail: OwnedSeedHostErrorDetail::CallDeadlineExpired {
+                    deadline_millis: params.deadline_millis,
+                    phase_kind,
+                },
+                unconsumed_single_use_ticket,
+            }),
+        }
+    }
+
+    /// Attaches an unconsumed [`SeedHostSingleUseTicket`] by move when `self.disposition().admits_single_use_recovery()` holds and no ticket is already attached.
+    pub fn try_with_unconsumed_ticket(
+        mut self,
+        ticket: SeedHostSingleUseTicket,
+    ) -> OwnedSeedHostAttachTicketReturn {
+        let disposition = self.disposition();
+        if !disposition.admits_single_use_recovery() {
+            return Err(OwnedSeedHostTicketAttachError {
+                repr: Box::new(OwnedSeedHostTicketAttachErrorRepr {
+                    reason: OwnedSeedHostTicketAttachReason::DispositionForbidsSingleUseRecovery {
+                        disposition,
+                    },
+                    error: self,
+                    unconsumed_ticket: ticket,
+                }),
+            });
+        }
+        if self.repr.unconsumed_single_use_ticket.is_some() {
+            return Err(OwnedSeedHostTicketAttachError {
+                repr: Box::new(OwnedSeedHostTicketAttachErrorRepr {
+                    reason: OwnedSeedHostTicketAttachReason::TicketAlreadyAttached,
+                    error: self,
+                    unconsumed_ticket: ticket,
+                }),
+            });
+        }
+        self.repr.unconsumed_single_use_ticket = Some(ticket);
+        Ok(self)
+    }
+
+    /// Consumes `self` and extracts any held unconsumed [`SeedHostSingleUseTicket`] by move.
+    #[must_use]
+    pub fn into_unconsumed_single_use_ticket(self) -> Option<SeedHostSingleUseTicket> {
+        self.repr.unconsumed_single_use_ticket
+    }
+
+    /// Consumes `self` and separates any held unconsumed [`SeedHostSingleUseTicket`] by move.
+    #[must_use]
+    pub fn split_unconsumed_single_use_ticket(mut self) -> OwnedSeedHostErrorSplit {
+        let unconsumed_single_use_ticket = self.repr.unconsumed_single_use_ticket.take();
+        OwnedSeedHostErrorSplit {
+            error_without_ticket: self,
+            unconsumed_single_use_ticket,
+        }
+    }
+
+    /// Converts `self` into a concrete-independent [`SeedHostError`] preserving `&OwnedSeedHostError` for downcasting and lifting any unconsumed ticket onto the outer family error.
+    #[must_use]
+    pub fn into_seed_host_error(self) -> SeedHostError {
+        let operation = self.operation();
+        let phase = self.disposition().classify_phase();
+        let split = self.split_unconsumed_single_use_ticket();
+        let custody = match phase {
+            SeedHostDispositionPhase::PreEffect(disposition) => {
+                SeedHostDispositionCustody::PreEffect {
+                    disposition,
+                    unconsumed_single_use_ticket: split.unconsumed_single_use_ticket,
+                }
+            }
+            SeedHostDispositionPhase::PostOrInFlight(disposition) => {
+                SeedHostDispositionCustody::PostOrInFlight { disposition }
+            }
+        };
+        SeedHostError::new(SeedHostErrorParams {
+            operation,
+            cause: SeedHostInfallibleCause::from_member_source(
+                SeedHostIdentifier::Owned,
+                split.error_without_ticket,
+                custody,
+            ),
+        })
+    }
+}
