@@ -209,3 +209,28 @@
 //!   Decision: delegates to `refusal.inner_source()` returning `Some(err)` on `Declaration` and `Composition` and `None` on direct coordinator refusals.
 //!   Dependency: `InstallCoordinatorRefusal::inner_source`.
 //!   Outcome: returns `Some(nested_error)` or `None`.
+
+mod coordinator_error;
+mod identifiers_and_refusal;
+mod inner_error;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_coordinator_error;
+#[cfg(test)]
+mod test_inner_errors;
+
+pub use self::interface::{
+    InstallCoordinatorCause, InstallCoordinatorError, InstallCoordinatorFailureDomain,
+    InstallCoordinatorInnerError, InstallCoordinatorInnerErrorParams, InstallCoordinatorRefusal,
+    InstallCoordinatorRefusalErrorParams, InstallCoordinatorRefusalKind,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    InstallCoordinatorInnerErrorParamsOverrides, InstallCoordinatorRefusalErrorParamsOverrides,
+    build_inner_install_coordinator_error, build_install_coordinator_error,
+    build_install_coordinator_inner_error_params, build_install_coordinator_refusal_error_params,
+};
