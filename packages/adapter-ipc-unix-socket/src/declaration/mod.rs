@@ -83,3 +83,413 @@
 //!   Decision: exhaustive `match` renders a secret-free diagnostic summary carrying canonical `.name()` spellings or upstream error summaries alone (never raw secret or nonce bytes), while `source` returns `Some(inner)` for `EntropyDeclaration(inner)` and `IpcDeclaration(inner)` and `None` for direct variants.
 //!   Dependency: `IpcCallerAuthorityTier::name`, `EntropyDeclarationError::fmt`, `IpcDeclarationError::fmt`, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free `Display` output or returns `Option<&(dyn std::error::Error + 'static)>`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_escalation;
+
+use std::collections::BTreeSet;
+use std::error::Error;
+use std::fmt;
+
+use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+use entropy_port::declaration::{
+    EntropyDrawBounds, EntropyDrawBoundsConstructorParams, EntropyDrawFormDescriptor,
+    EntropyHandleScope, EntropyHandleScopeConstructorParams, EntropyRequestFormDescriptor,
+};
+use ipc_port::declaration::{
+    IpcCallerAuthorityTier, IpcControlPrincipalFormDescriptor, IpcDeclarationError,
+    IpcFrameDirection, IpcFrameEnvelopeFormDescriptor, IpcMemberDeclaration,
+    IpcMemberDeclarationConstructorParams, IpcPlanParameters, IpcPresenceNonceFormDescriptor,
+    IpcPresenceReceiptFormDescriptor, IpcPrincipalAuthMechanism, MAX_PRESENCE_NONCE_BYTES,
+    MIN_PRESENCE_NONCE_BYTES,
+};
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+fn build_principal_forms(
+    mechanism: IpcPrincipalAuthMechanism,
+    control_auth_token_secret_form: Option<SecretFormDescriptor>,
+    allows_local_presence_escalation: bool,
+) -> Result<BTreeSet<IpcControlPrincipalFormDescriptor>, UnixSocketIpcDeclarationError> {
+    match mechanism {
+        IpcPrincipalAuthMechanism::UnauthenticatedLocal => Ok(BTreeSet::from([
+            IpcControlPrincipalFormDescriptor::PackageCallerOnly,
+        ])),
+        IpcPrincipalAuthMechanism::OsPeerCredentials => {
+            Ok(UNIX_SOCKET_SUPPORTED_PRINCIPAL_ID_FORMS
+                .into_iter()
+                .map(|principal_form| {
+                    IpcControlPrincipalFormDescriptor::ControlPrincipalPeerCreds {
+                        principal_form,
+                        allows_local_presence_escalation,
+                    }
+                })
+                .collect())
+        }
+        IpcPrincipalAuthMechanism::UserOnlyTokenFile => {
+            let Some(token_secret_form) = control_auth_token_secret_form else {
+                return Err(UnixSocketIpcDeclarationError::IpcDeclaration(
+                    IpcDeclarationError::MissingAuthTokenForTokenFile,
+                ));
+            };
+            Ok(UNIX_SOCKET_SUPPORTED_PRINCIPAL_ID_FORMS
+                .into_iter()
+                .map(|principal_form| {
+                    IpcControlPrincipalFormDescriptor::ControlPrincipalTokenFile {
+                        principal_form,
+                        token_secret_form,
+                        allows_local_presence_escalation,
+                    }
+                })
+                .collect())
+        }
+    }
+}
+
+fn build_outbound_frame_forms(
+    tier: IpcCallerAuthorityTier,
+    frame_bound: ipc_port::declaration::IpcFrameBoundFormDescriptor,
+) -> BTreeSet<IpcFrameEnvelopeFormDescriptor> {
+    let pairs: &[(IpcCallerAuthorityTier, bool)] = match tier {
+        IpcCallerAuthorityTier::AnyLocalCaller => {
+            &[(IpcCallerAuthorityTier::AnyLocalCaller, false)]
+        }
+        IpcCallerAuthorityTier::ControlPrincipal => &[
+            (IpcCallerAuthorityTier::AnyLocalCaller, false),
+            (IpcCallerAuthorityTier::ControlPrincipal, false),
+            (IpcCallerAuthorityTier::ControlPrincipal, true),
+        ],
+        IpcCallerAuthorityTier::ControlPrincipalWithLocalPresence => &[
+            (IpcCallerAuthorityTier::AnyLocalCaller, false),
+            (IpcCallerAuthorityTier::ControlPrincipal, false),
+            (IpcCallerAuthorityTier::ControlPrincipal, true),
+            (
+                IpcCallerAuthorityTier::ControlPrincipalWithLocalPresence,
+                true,
+            ),
+        ],
+    };
+
+    pairs
+        .iter()
+        .copied()
+        .map(|(authority_tier, requires_idempotency_key)| {
+            IpcFrameEnvelopeFormDescriptor::FramedOperationEnvelope {
+                direction: IpcFrameDirection::Outbound,
+                frame_bound,
+                authority_tier,
+                requires_idempotency_key,
+            }
+        })
+        .collect()
+}
+
+/// Assembles the sealed pre-fold [`UnixSocketIpcDeclarationBundle`] from admitted [`crate::settings::UnixSocketIpcSettings`] and an optional inner [`entropy_port::declaration::EntropyDeclaration`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01@v2, XA-02@v2, XA-09@v2, BRANCH-DECL-CONSTRUCT-NON-ESCALATING, BRANCH-DECL-BUNDLE-ACCESSORS-AND-ORDER
+/// // Contract: build_unix_socket_ipc_declaration produces a least-authority UnixSocketIpcDeclarationBundle with NotRequired inner entropy for AnyLocalCaller settings.
+/// // Arrange: admit an AnyLocalCaller UnixSocketIpcSettings document from JSON with inner_entropy_declaration set to None.
+/// // Act: call build_unix_socket_ipc_declaration.
+/// // Assert: returns Ok(bundle) with IpcIdentifier::UnixSocket, performs_irreversible_effect == false, NotRequired inner entropy, and owner-only 0o600/0o700 POSIX modes.
+/// use adapter_ipc_unix_socket::declaration::{
+///     UnixSocketInnerEntropySelection, UnixSocketIpcDeclarationDeps,
+///     UnixSocketIpcDeclarationParams, UnixSocketIpcDeclarationPayload,
+///     build_unix_socket_ipc_declaration,
+/// };
+/// use adapter_ipc_unix_socket::settings::{
+///     AdmitUnixSocketIpcSettingsDeps, AdmitUnixSocketIpcSettingsParams,
+///     admit_unix_socket_ipc_settings,
+/// };
+/// use ipc_port::declaration::IpcIdentifier;
+///
+/// // Arrange
+/// let doc = serde_json::json!({
+///     "schema_version": "v1",
+///     "max_caller_authority_tier": "any_local_caller"
+/// });
+/// let settings = admit_unix_socket_ipc_settings(
+///     &AdmitUnixSocketIpcSettingsDeps {},
+///     AdmitUnixSocketIpcSettingsParams {},
+///     &doc,
+/// )?;
+///
+/// // Act
+/// let bundle = build_unix_socket_ipc_declaration(
+///     &UnixSocketIpcDeclarationDeps {},
+///     UnixSocketIpcDeclarationParams {},
+///     UnixSocketIpcDeclarationPayload {
+///         settings,
+///         inner_entropy_declaration: None,
+///     },
+/// )?;
+///
+/// // Assert
+/// assert_eq!(bundle.member_declaration().member_id(), IpcIdentifier::UnixSocket);
+/// assert!(!bundle.member_declaration().performs_irreversible_effect());
+/// assert_eq!(
+///     bundle.inner_entropy_selection(),
+///     &UnixSocketInnerEntropySelection::NotRequired
+/// );
+/// assert_eq!(bundle.socket_file_mode(), 0o600);
+/// assert_eq!(bundle.socket_dir_mode(), 0o700);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn build_unix_socket_ipc_declaration(
+    _deps: &UnixSocketIpcDeclarationDeps,
+    _params: UnixSocketIpcDeclarationParams,
+    payload: UnixSocketIpcDeclarationPayload,
+) -> UnixSocketIpcDeclarationReturn {
+    let tier = payload.settings.max_caller_authority_tier();
+    let mechanism = payload.settings.control_auth_mechanism();
+    let frame_bound = payload.settings.frame_bound();
+    let control_auth_token_secret_form =
+        payload
+            .settings
+            .control_auth_token_bytes()
+            .map(
+                |declared_byte_length| SecretFormDescriptor::VerificationSecret {
+                    declared_byte_length,
+                },
+            );
+
+    let (
+        allows_local_presence_escalation,
+        inner_entropy_selection,
+        accepted_presence_nonce_forms,
+        accepted_presence_receipt_forms,
+        single_use_presence_nonce_forms,
+    ) = match (tier, payload.inner_entropy_declaration) {
+        (IpcCallerAuthorityTier::ControlPrincipalWithLocalPresence, None) => {
+            return Err(UnixSocketIpcDeclarationError::MissingInnerEntropyDeclarationForEscalation);
+        }
+        (
+            IpcCallerAuthorityTier::AnyLocalCaller | IpcCallerAuthorityTier::ControlPrincipal,
+            Some(_),
+        ) => {
+            return Err(
+                UnixSocketIpcDeclarationError::UnexpectedInnerEntropyDeclarationWithoutEscalation {
+                    authority_tier: tier,
+                },
+            );
+        }
+        (
+            IpcCallerAuthorityTier::AnyLocalCaller | IpcCallerAuthorityTier::ControlPrincipal,
+            None,
+        ) => (
+            false,
+            UnixSocketInnerEntropySelection::NotRequired,
+            BTreeSet::new(),
+            BTreeSet::new(),
+            BTreeSet::new(),
+        ),
+        (IpcCallerAuthorityTier::ControlPrincipalWithLocalPresence, Some(entropy_decl)) => {
+            let Some(nonce_bytes) = payload.settings.presence_nonce_bytes() else {
+                return Err(UnixSocketIpcDeclarationError::IpcDeclaration(
+                    IpcDeclarationError::PresenceNonceLengthOutOfRange {
+                        declared_bytes: 0,
+                        min_bytes: MIN_PRESENCE_NONCE_BYTES,
+                        max_bytes: MAX_PRESENCE_NONCE_BYTES,
+                    },
+                ));
+            };
+            let Some(max_ttl_millis) = payload.settings.presence_ttl_millis() else {
+                return Err(UnixSocketIpcDeclarationError::IpcDeclaration(
+                    IpcDeclarationError::MissingPresenceTtlForEscalation,
+                ));
+            };
+
+            let holder_draw_bounds =
+                EntropyDrawBounds::try_new(EntropyDrawBoundsConstructorParams {
+                    min_draw_byte_length: nonce_bytes,
+                    max_draw_byte_length: nonce_bytes,
+                })
+                .map_err(UnixSocketIpcDeclarationError::EntropyDeclaration)?;
+            let handle_scope = EntropyHandleScope::try_new(EntropyHandleScopeConstructorParams {
+                member_draw_bounds: entropy_decl.draw_bounds(),
+                holder_draw_bounds,
+            })
+            .map_err(UnixSocketIpcDeclarationError::EntropyDeclaration)?;
+            let scoped_declaration = entropy_decl
+                .try_with_handle_scope(handle_scope)
+                .map_err(UnixSocketIpcDeclarationError::EntropyDeclaration)?;
+
+            let request_form = EntropyRequestFormDescriptor::FreshDraw {
+                draw_byte_length: nonce_bytes,
+            };
+            let draw_form = EntropyDrawFormDescriptor::SecretRandomBytes {
+                draw_byte_length: nonce_bytes,
+            };
+            let draw_secret_form = draw_form.secret_form_descriptor();
+
+            let mut nonce_forms = BTreeSet::new();
+            let mut receipt_forms = BTreeSet::new();
+            let mut single_use_forms = BTreeSet::new();
+
+            for principal_form in UNIX_SOCKET_SUPPORTED_PRINCIPAL_ID_FORMS {
+                for &surface in payload.settings.required_presence_surfaces() {
+                    let nonce_form = IpcPresenceNonceFormDescriptor::DaemonIssuedPendingNonce {
+                        nonce_byte_length: nonce_bytes,
+                        max_ttl_millis,
+                        principal_form,
+                        allowed_surface: surface,
+                    };
+                    let single_use_form = nonce_form
+                        .single_use_form_descriptor()
+                        .map_err(UnixSocketIpcDeclarationError::IpcDeclaration)?;
+                    nonce_forms.insert(nonce_form);
+                    single_use_forms.insert(single_use_form);
+                    receipt_forms.insert(
+                        IpcPresenceReceiptFormDescriptor::DaemonConfirmedPresenceReceipt {
+                            principal_form,
+                            confirmation_surface: surface,
+                        },
+                    );
+                }
+            }
+
+            (
+                true,
+                UnixSocketInnerEntropySelection::PresenceNonceDraw {
+                    scoped_declaration,
+                    handle_scope,
+                    request_form,
+                    draw_form,
+                    draw_secret_form,
+                },
+                nonce_forms,
+                receipt_forms,
+                single_use_forms,
+            )
+        }
+    };
+
+    let accepted_principal_forms = build_principal_forms(
+        mechanism,
+        control_auth_token_secret_form,
+        allows_local_presence_escalation,
+    )?;
+    let emitted_outbound_frame_forms = build_outbound_frame_forms(tier, frame_bound);
+
+    let member_declaration = IpcMemberDeclaration::try_new(IpcMemberDeclarationConstructorParams {
+        member_id: UNIX_SOCKET_IPC_IDENTIFIER,
+        accepted_frame_bounds: BTreeSet::from([frame_bound]),
+        accepted_principal_forms,
+        accepted_presence_nonce_forms,
+        accepted_presence_receipt_forms,
+        emitted_outbound_frame_forms,
+        supported_operations: payload.settings.allowed_operations().clone(),
+        required_cross_slot_relations: BTreeSet::from(UNIX_SOCKET_REQUIRED_CROSS_SLOT_RELATIONS),
+        output_inheritance_rules: BTreeSet::from(UNIX_SOCKET_OUTPUT_INHERITANCE_RULES),
+        countered_threats: BTreeSet::from(UNIX_SOCKET_COUNTERED_THREATS),
+        performs_irreversible_effect: UNIX_SOCKET_PERFORMS_IRREVERSIBLE_EFFECT,
+        can_raise_runtime_refusal: UNIX_SOCKET_CAN_RAISE_RUNTIME_REFUSAL,
+        refusal_can_follow_own_effect: UNIX_SOCKET_REFUSAL_CAN_FOLLOW_OWN_EFFECT,
+    })
+    .map_err(UnixSocketIpcDeclarationError::IpcDeclaration)?;
+
+    Ok(UnixSocketIpcDeclarationBundle {
+        member_declaration,
+        plan_parameters: payload.settings.plan_parameters().clone(),
+        inner_entropy_selection,
+        single_use_presence_nonce_forms,
+        control_auth_mechanism: mechanism,
+        control_auth_token_secret_form,
+        socket_file_mode: payload.settings.socket_file_mode(),
+        socket_dir_mode: payload.settings.socket_dir_mode(),
+    })
+}
+
+impl UnixSocketIpcDeclarationBundle {
+    /// Borrows the validated static [`IpcMemberDeclaration`] for [`ipc_port::declaration::IpcIdentifier::UnixSocket`].
+    #[must_use]
+    pub const fn member_declaration(&self) -> &IpcMemberDeclaration {
+        &self.member_declaration
+    }
+
+    /// Borrows the validated handle-scoped [`IpcPlanParameters`] copied verbatim from settings.
+    #[must_use]
+    pub const fn plan_parameters(&self) -> &IpcPlanParameters {
+        &self.plan_parameters
+    }
+
+    /// Borrows the least-authority inner `entropy-port` selection (`NotRequired` or narrowed `PresenceNonceDraw`).
+    #[must_use]
+    pub const fn inner_entropy_selection(&self) -> &UnixSocketInnerEntropySelection {
+        &self.inner_entropy_selection
+    }
+
+    /// Borrows the projected `SingleUseFormDescriptor::PublicUnscoped` presence-nonce descriptors.
+    #[must_use]
+    pub const fn single_use_presence_nonce_forms(&self) -> &BTreeSet<SingleUseFormDescriptor> {
+        &self.single_use_presence_nonce_forms
+    }
+
+    /// Returns the admitted control-principal authentication mechanism.
+    #[must_use]
+    pub const fn control_auth_mechanism(&self) -> IpcPrincipalAuthMechanism {
+        self.control_auth_mechanism
+    }
+
+    /// Returns `Some(SecretFormDescriptor::VerificationSecret)` strictly when `UserOnlyTokenFile` is selected, `None` otherwise.
+    #[must_use]
+    pub const fn control_auth_token_secret_form(&self) -> Option<SecretFormDescriptor> {
+        self.control_auth_token_secret_form
+    }
+
+    /// Returns the non-widening owner-only POSIX socket file mode (`0o600`).
+    #[must_use]
+    pub const fn socket_file_mode(&self) -> u32 {
+        self.socket_file_mode
+    }
+
+    /// Returns the non-widening owner-only POSIX runtime directory mode (`0o700`).
+    #[must_use]
+    pub const fn socket_dir_mode(&self) -> u32 {
+        self.socket_dir_mode
+    }
+}
+
+impl fmt::Display for UnixSocketIpcDeclarationError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::MissingInnerEntropyDeclarationForEscalation => formatter.write_str(
+                "unix socket IPC local-presence escalation requires an inner entropy-port declaration",
+            ),
+            Self::UnexpectedInnerEntropyDeclarationWithoutEscalation { authority_tier } => write!(
+                formatter,
+                "unix socket IPC authority tier `{}` forbids wiring an inner entropy-port declaration",
+                authority_tier.name()
+            ),
+            Self::EntropyDeclaration(error) => write!(
+                formatter,
+                "unix socket IPC inner entropy-port declaration narrowing failed: {error}"
+            ),
+            Self::IpcDeclaration(error) => write!(
+                formatter,
+                "unix socket IPC member declaration validation failed: {error}"
+            ),
+        }
+    }
+}
+
+impl Error for UnixSocketIpcDeclarationError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::MissingInnerEntropyDeclarationForEscalation
+            | Self::UnexpectedInnerEntropyDeclarationWithoutEscalation { .. } => None,
+            Self::EntropyDeclaration(error) => Some(error),
+            Self::IpcDeclaration(error) => Some(error),
+        }
+    }
+}
