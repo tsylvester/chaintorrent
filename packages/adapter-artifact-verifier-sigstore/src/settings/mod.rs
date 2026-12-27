@@ -97,3 +97,189 @@
 //! - `BRANCH-ADMIT-BYTES-REFUSE-MALFORMED-JSON`: Condition: `payload` is valid UTF-8 within size bounds and fails strict JSON syntax parsing. Decision: confines `serde_json` parse error locally without leaking vendor error types (`XA-01`). Dependency: none. Outcome: returns `Err(SigstoreVerifierSettingsError::MalformedJsonDocument)`.
 //! - `BRANCH-ADMIT-BYTES-REFUSE-DUPLICATE-KEY`: Condition: `payload` parses syntactically as JSON and repeats any object key within the same JSON object. Decision: duplicate-key scanner refuses ambiguous configuration documents before value admission (`XA-01`). Dependency: none. Outcome: returns `Err(SigstoreVerifierSettingsError::DuplicateJsonKey { key })`.
 //! - `BRANCH-ADMIT-BYTES-DELEGATE-VALUE-ADMISSION`: Condition: `payload` passes pre-parse size bounds, UTF-8 decoding, strict JSON parsing, and duplicate-key rejection. Decision: delegates the parsed `serde_json::Value` to `admit_sigstore_verifier_settings` with `deps` and `params`. Dependency: `admit_sigstore_verifier_settings`. Outcome: returns `SigstoreVerifierSettingsAdmissionReturn` from `admit_sigstore_verifier_settings`.
+
+mod admission;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+mod settings_impl;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admission;
+#[cfg(test)]
+mod test_try_new;
+mod types_impl;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_proptest::*;
+
+use artifact_verifier_port::declaration::ArtifactTargetOs;
+use serde_json::Value;
+
+use admission::{apply_setting_field, max_json_depth, reject_duplicate_json_keys};
+
+/// Narrows an untrusted `serde_json::Value` configuration document into validated [`SigstoreVerifierSettings`] (`XA-01`, `SI-04@v2`, `IC-02`, `XA-08@v2`, `S30@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, SI-04@v2, IC-02, XA-08@v2, S30@v2, BRANCH-ADMIT-VALUE-SUCCESS, BRANCH-ADMIT-VALUE-REFUSE-UNKNOWN-KEY
+/// // Contract: admit_sigstore_verifier_settings admits {} as shipped_defaults and refuses unknown keys fail-closed.
+/// // Arrange: default deps/params, empty JSON object {}, and JSON object carrying an unrecognized key.
+/// // Act: call admit_sigstore_verifier_settings on both payloads.
+/// // Assert: {} yields shipped_defaults and unknown key returns UnknownSettingKey.
+/// use adapter_artifact_verifier_sigstore::settings::{
+///     SigstoreVerifierSettings, SigstoreVerifierSettingsAdmissionDeps,
+///     SigstoreVerifierSettingsAdmissionParams, SigstoreVerifierSettingsError,
+///     admit_sigstore_verifier_settings,
+/// };
+/// use serde_json::json;
+///
+/// // Arrange
+/// let deps = SigstoreVerifierSettingsAdmissionDeps::default();
+/// let params = SigstoreVerifierSettingsAdmissionParams::default();
+///
+/// // Act
+/// let ok = admit_sigstore_verifier_settings(&deps, params, &json!({}));
+/// let err = admit_sigstore_verifier_settings(&deps, params, &json!({ "unknown_key": true }));
+///
+/// // Assert
+/// assert_eq!(ok, Ok(SigstoreVerifierSettings::shipped_defaults()));
+/// assert_eq!(
+///     err,
+///     Err(SigstoreVerifierSettingsError::UnknownSettingKey {
+///         key: "unknown_key".to_owned(),
+///     })
+/// );
+/// ```
+pub fn admit_sigstore_verifier_settings(
+    _deps: &SigstoreVerifierSettingsAdmissionDeps,
+    _params: SigstoreVerifierSettingsAdmissionParams,
+    payload: &Value,
+) -> SigstoreVerifierSettingsAdmissionReturn {
+    let actual_depth = max_json_depth(payload);
+    if actual_depth > MAX_SETTINGS_JSON_DEPTH {
+        return Err(SigstoreVerifierSettingsError::JsonDepthExceedsMaximum {
+            max_depth: MAX_SETTINGS_JSON_DEPTH,
+            actual_depth,
+        });
+    }
+
+    let Value::Object(map) = payload else {
+        return Err(SigstoreVerifierSettingsError::RootNotJsonObject);
+    };
+
+    if map.len() > MAX_SETTINGS_TOP_LEVEL_KEYS {
+        return Err(
+            SigstoreVerifierSettingsError::TopLevelKeyCountExceedsMaximum {
+                max_keys: MAX_SETTINGS_TOP_LEVEL_KEYS,
+                actual_keys: map.len(),
+            },
+        );
+    }
+
+    let mut recognized_entries = Vec::with_capacity(map.len());
+    for (key, value) in map {
+        let Ok(field) = SigstoreSettingsField::try_from_name(key) else {
+            return Err(SigstoreVerifierSettingsError::UnknownSettingKey { key: key.clone() });
+        };
+        recognized_entries.push((field, value));
+    }
+
+    let mut constructor_params = SigstoreVerifierSettingsConstructorParams {
+        schema_version: SigstoreSettingsSchemaVersion::V1,
+        trusted_root_id: DEFAULT_TRUSTED_ROOT_ID.to_owned(),
+        rekor_inclusion_policy: RekorInclusionPolicy::CheckpointQuorum,
+        min_rekor_checkpoint_quorum: DEFAULT_REKOR_CHECKPOINT_QUORUM,
+        historical_signer_policy: HistoricalSignerPolicy::ValidityWindow,
+        max_trusted_signer_keys: DEFAULT_MAX_TRUSTED_SIGNER_KEYS,
+        max_certificate_chain_depth: DEFAULT_MAX_CERTIFICATE_CHAIN_DEPTH,
+        max_artifact_bytes: DEFAULT_MAX_ARTIFACT_BYTES,
+        max_signature_bundle_bytes: DEFAULT_MAX_SIGNATURE_BUNDLE_BYTES,
+        max_provenance_payload_bytes: DEFAULT_MAX_PROVENANCE_PAYLOAD_BYTES,
+        max_clock_skew_millis: DEFAULT_CLOCK_SKEW_MILLIS,
+        allowed_target_oses: ArtifactTargetOs::ALL.into_iter().collect(),
+        call_deadline_millis: DEFAULT_CALL_DEADLINE_MILLIS,
+        max_retry_attempts: DEFAULT_RETRY_ATTEMPTS,
+        retry_initial_backoff_millis: DEFAULT_RETRY_INITIAL_BACKOFF_MILLIS,
+        retry_max_backoff_millis: DEFAULT_RETRY_MAX_BACKOFF_MILLIS,
+        retry_jitter_ratio_bps: DEFAULT_RETRY_JITTER_RATIO_BPS,
+    };
+
+    for (field, value) in recognized_entries {
+        apply_setting_field(&mut constructor_params, field, value)?;
+    }
+
+    SigstoreVerifierSettings::try_new(constructor_params)
+}
+
+/// Enforces pre-parse byte bounds, UTF-8 validity, strict JSON syntax, and duplicate-key rejection before delegating to [`admit_sigstore_verifier_settings`] (`XA-01`, `SI-04@v2`, `IC-02`, `XA-08@v2`, `S30@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, BRANCH-ADMIT-BYTES-REFUSE-TOO-SMALL, BRANCH-ADMIT-BYTES-DELEGATE-VALUE-ADMISSION
+/// // Contract: admit_sigstore_verifier_settings_bytes refuses undersized buffers ahead of parsing and admits "{}" as shipped_defaults.
+/// // Arrange: default deps/params, empty byte slice, and b"{}".
+/// // Act: invoke admit_sigstore_verifier_settings_bytes on both byte slices.
+/// // Assert: empty slice yields DocumentTooSmall and b"{}" yields shipped_defaults.
+/// use adapter_artifact_verifier_sigstore::settings::{
+///     MIN_SETTINGS_DOCUMENT_BYTES, SigstoreVerifierSettings,
+///     SigstoreVerifierSettingsAdmissionDeps, SigstoreVerifierSettingsAdmissionParams,
+///     SigstoreVerifierSettingsError, admit_sigstore_verifier_settings_bytes,
+/// };
+///
+/// // Arrange
+/// let deps = SigstoreVerifierSettingsAdmissionDeps::default();
+/// let params = SigstoreVerifierSettingsAdmissionParams::default();
+///
+/// // Act
+/// let too_small = admit_sigstore_verifier_settings_bytes(&deps, params, b"");
+/// let admitted = admit_sigstore_verifier_settings_bytes(&deps, params, b"{}");
+///
+/// // Assert
+/// assert_eq!(
+///     too_small,
+///     Err(SigstoreVerifierSettingsError::DocumentTooSmall {
+///         min_bytes: MIN_SETTINGS_DOCUMENT_BYTES,
+///         actual_bytes: 0,
+///     })
+/// );
+/// assert_eq!(admitted, Ok(SigstoreVerifierSettings::shipped_defaults()));
+/// ```
+pub fn admit_sigstore_verifier_settings_bytes(
+    deps: &SigstoreVerifierSettingsAdmissionDeps,
+    params: SigstoreVerifierSettingsAdmissionParams,
+    payload: &[u8],
+) -> SigstoreVerifierSettingsAdmissionReturn {
+    if payload.len() < MIN_SETTINGS_DOCUMENT_BYTES {
+        return Err(SigstoreVerifierSettingsError::DocumentTooSmall {
+            min_bytes: MIN_SETTINGS_DOCUMENT_BYTES,
+            actual_bytes: payload.len(),
+        });
+    }
+    if payload.len() > MAX_SETTINGS_DOCUMENT_BYTES {
+        return Err(SigstoreVerifierSettingsError::DocumentExceedsMaximumBytes {
+            max_bytes: MAX_SETTINGS_DOCUMENT_BYTES,
+            actual_bytes: payload.len(),
+        });
+    }
+
+    let Ok(text) = std::str::from_utf8(payload) else {
+        return Err(SigstoreVerifierSettingsError::InvalidUtf8Document);
+    };
+
+    let Ok(value) = serde_json::from_str::<Value>(text) else {
+        return Err(SigstoreVerifierSettingsError::MalformedJsonDocument);
+    };
+
+    reject_duplicate_json_keys(text)?;
+
+    admit_sigstore_verifier_settings(deps, params, &value)
+}
