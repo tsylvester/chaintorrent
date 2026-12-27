@@ -143,3 +143,308 @@
 //!   Decision: compares `cause` structurally (delegating `InnerEntropy` to `EntropyError::eq`) and compares `unconsumed_inputs` via constant-time `IpcUnconsumedInputs::eq`.
 //!   Dependency: `EntropyError::eq` and `IpcUnconsumedInputs::eq`.
 //!   Outcome: returns `true` when both `cause` and `unconsumed_inputs` match, and `false` otherwise.
+
+mod cause;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error;
+#[cfg(test)]
+mod test_identifiers;
+
+use std::error::Error;
+use std::fmt::{Debug, Display, Formatter, Result as FmtResult};
+
+use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+use entropy_port::error::EntropyError;
+use ipc_port::declaration::{IpcIdentifier, IpcSupplyChainThreatKind};
+use ipc_port::error::{
+    IpcDisposition, IpcError, IpcFailedCapability, IpcPreEffectDisposition, IpcRecoveryAction,
+    IpcUnconsumedInputs, PreEffectMemberSourceErrorParams,
+};
+
+use crate::declaration::UNIX_SOCKET_IPC_IDENTIFIER;
+
+pub use self::interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::*;
+
+impl UnixSocketIpcError {
+    /// Constructs a uniquely owned pointer-sized [`UnixSocketIpcError`] from typed constructor parameters.
+    #[must_use]
+    pub fn new(params: UnixSocketIpcErrorConstructorParams) -> Self {
+        Self {
+            inner: Box::new(UnixSocketIpcErrorInner {
+                cause: params.cause,
+                unconsumed_inputs: params.unconsumed_inputs,
+            }),
+        }
+    }
+
+    /// Constructs a [`UnixSocketIpcError`] preserving an inner `entropy-port` failure unchanged by value.
+    #[must_use]
+    pub fn from_inner_entropy(params: InnerEntropyErrorParams) -> Self {
+        Self::new(UnixSocketIpcErrorConstructorParams {
+            cause: UnixSocketIpcErrorCause::InnerEntropy {
+                inner_member_id: params.inner_member_id,
+                source: params.source,
+            },
+            unconsumed_inputs: params.unconsumed_inputs,
+        })
+    }
+
+    /// Fixed `ipc-port` member identifier for `adapter-ipc-unix-socket` (`IpcIdentifier::UnixSocket`).
+    #[must_use]
+    pub const fn member_id(&self) -> IpcIdentifier {
+        UNIX_SOCKET_IPC_IDENTIFIER
+    }
+
+    /// Borrows the closed adapter failure cause.
+    #[must_use]
+    pub fn cause(&self) -> &UnixSocketIpcErrorCause {
+        &self.inner.cause
+    }
+
+    /// Closed cause-arm discriminant for `self`.
+    #[must_use]
+    pub fn cause_kind(&self) -> UnixSocketIpcCauseKind {
+        self.inner.cause.cause_kind()
+    }
+
+    /// Strictly pre-effect disposition (`ValueRefusal` or `PreEffectFailure`) for `self`.
+    #[must_use]
+    pub fn pre_effect_disposition(&self) -> IpcPreEffectDisposition {
+        self.inner.cause.pre_effect_disposition()
+    }
+
+    /// Widened concrete-independent [`IpcDisposition`] for `self`.
+    #[must_use]
+    pub fn disposition(&self) -> IpcDisposition {
+        self.pre_effect_disposition().into_disposition()
+    }
+
+    /// Borrows the preserved inner [`EntropyError`] when `self.cause()` is [`UnixSocketIpcErrorCause::InnerEntropy`].
+    #[must_use]
+    pub fn inner_entropy_error(&self) -> Option<&EntropyError> {
+        match &self.inner.cause {
+            UnixSocketIpcErrorCause::InnerEntropy { source, .. } => Some(source),
+            UnixSocketIpcErrorCause::OsTransport { .. }
+            | UnixSocketIpcErrorCause::PreParseFrameBoundExceeded { .. }
+            | UnixSocketIpcErrorCause::ResourceCeilingReached { .. }
+            | UnixSocketIpcErrorCause::PresenceConfirmationDenied { .. }
+            | UnixSocketIpcErrorCause::BoundaryDeclaration(_)
+            | UnixSocketIpcErrorCause::IdempotencyPrimitive(_) => None,
+        }
+    }
+
+    /// Closed `XA-04` capability identifier attributed to `self`.
+    #[must_use]
+    pub fn failed_capability(&self) -> IpcFailedCapability {
+        self.inner.cause.failed_capability()
+    }
+
+    /// Closed `XA-04` safe least-authority recovery guidance attributed to `self`.
+    #[must_use]
+    pub fn recovery_action(&self) -> IpcRecoveryAction {
+        self.inner.cause.recovery_action()
+    }
+
+    /// Optional `XA-09@v2` developer-machine supply-chain threat countered by `self`.
+    #[must_use]
+    pub fn countered_threat(&self) -> Option<IpcSupplyChainThreatKind> {
+        self.inner.cause.countered_threat()
+    }
+
+    /// Borrows the move-only unconsumed boundary inputs without moving or consuming single-use custody.
+    #[must_use]
+    pub fn unconsumed_inputs(&self) -> &IpcUnconsumedInputs {
+        &self.inner.unconsumed_inputs
+    }
+
+    /// Returns `true` when at least one move-only boundary input is held in custody.
+    #[must_use]
+    pub fn has_unconsumed_inputs(&self) -> bool {
+        !self.inner.unconsumed_inputs.is_empty()
+    }
+
+    /// Projects the memory-only [`SecretFormDescriptor`] of any unconsumed control-principal token without touching secret bytes.
+    #[must_use]
+    pub fn unconsumed_control_token_secret_form(&self) -> Option<SecretFormDescriptor> {
+        self.inner
+            .unconsumed_inputs
+            .control_principal_token_secret_form()
+    }
+
+    /// Projects the [`SingleUseFormDescriptor`] of any unconsumed presence nonce without consuming it or exposing nonce bytes.
+    #[must_use]
+    pub fn unconsumed_presence_nonce_single_use_form(&self) -> Option<SingleUseFormDescriptor> {
+        self.inner
+            .unconsumed_inputs
+            .presence_nonce_single_use_form()
+    }
+
+    /// Consumes `self` and returns the unconsumed move-only boundary inputs intact.
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> IpcUnconsumedInputs {
+        self.inner.unconsumed_inputs
+    }
+
+    /// Consumes `self` and returns the owned cause and unconsumed boundary inputs intact.
+    #[must_use]
+    pub fn into_parts(self) -> UnixSocketIpcErrorParts {
+        let UnixSocketIpcErrorInner {
+            cause,
+            unconsumed_inputs,
+        } = *self.inner;
+        UnixSocketIpcErrorParts {
+            cause,
+            unconsumed_inputs,
+        }
+    }
+
+    /// Converts `self` into the family error [`IpcError`], transferring unconsumed inputs intact while keeping [`UnixSocketIpcError`] reference-downcastable.
+    #[must_use]
+    pub fn into_ipc_error(self) -> IpcError {
+        let disposition = self.pre_effect_disposition();
+        let UnixSocketIpcErrorInner {
+            cause,
+            unconsumed_inputs,
+        } = *self.inner;
+        let member_source = Self::new(UnixSocketIpcErrorConstructorParams {
+            cause,
+            unconsumed_inputs: IpcUnconsumedInputs::empty(),
+        });
+        IpcError::from_pre_effect_member_source(PreEffectMemberSourceErrorParams {
+            disposition,
+            member_id: UNIX_SOCKET_IPC_IDENTIFIER,
+            source: Box::new(member_source),
+            unconsumed_inputs,
+        })
+    }
+}
+
+impl Display for UnixSocketIpcErrorConstructorParams {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        write!(
+            f,
+            "unix socket ipc error params (cause={}, unconsumed_inputs={})",
+            self.cause, self.unconsumed_inputs
+        )
+    }
+}
+
+impl Debug for UnixSocketIpcErrorConstructorParams {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        f.debug_struct("UnixSocketIpcErrorConstructorParams")
+            .field("cause", &self.cause)
+            .field("unconsumed_inputs", &self.unconsumed_inputs)
+            .finish()
+    }
+}
+
+impl Display for InnerEntropyErrorParams {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        write!(
+            f,
+            "unix socket inner entropy error params (member={}, source={}, unconsumed_inputs={})",
+            self.inner_member_id.name(),
+            self.source,
+            self.unconsumed_inputs
+        )
+    }
+}
+
+impl Debug for InnerEntropyErrorParams {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        f.debug_struct("InnerEntropyErrorParams")
+            .field("inner_member_id", &self.inner_member_id)
+            .field("source", &self.source)
+            .field("unconsumed_inputs", &self.unconsumed_inputs)
+            .finish()
+    }
+}
+
+impl Display for UnixSocketIpcErrorParts {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        write!(
+            f,
+            "unix socket ipc error parts (cause={}, unconsumed_inputs={})",
+            self.cause, self.unconsumed_inputs
+        )
+    }
+}
+
+impl Debug for UnixSocketIpcErrorParts {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        f.debug_struct("UnixSocketIpcErrorParts")
+            .field("cause", &self.cause)
+            .field("unconsumed_inputs", &self.unconsumed_inputs)
+            .finish()
+    }
+}
+
+impl Display for UnixSocketIpcError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        write!(
+            f,
+            "unix socket ipc error [member={}, disposition={}, capability={}, recovery={}]: {} ({})",
+            self.member_id().name(),
+            self.pre_effect_disposition().name(),
+            self.failed_capability().name(),
+            self.recovery_action().name(),
+            self.inner.cause,
+            self.inner.unconsumed_inputs
+        )
+    }
+}
+
+impl Debug for UnixSocketIpcError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        f.debug_struct("UnixSocketIpcError")
+            .field("member_id", &self.member_id())
+            .field("pre_effect_disposition", &self.pre_effect_disposition())
+            .field("cause", &self.inner.cause)
+            .field("unconsumed_inputs", &self.inner.unconsumed_inputs)
+            .finish()
+    }
+}
+
+impl Error for UnixSocketIpcError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match &self.inner.cause {
+            UnixSocketIpcErrorCause::InnerEntropy { source, .. } => Some(source),
+            UnixSocketIpcErrorCause::BoundaryDeclaration(error) => Some(error),
+            UnixSocketIpcErrorCause::IdempotencyPrimitive(error) => Some(error),
+            UnixSocketIpcErrorCause::OsTransport { .. }
+            | UnixSocketIpcErrorCause::PreParseFrameBoundExceeded { .. }
+            | UnixSocketIpcErrorCause::ResourceCeilingReached { .. }
+            | UnixSocketIpcErrorCause::PresenceConfirmationDenied { .. } => None,
+        }
+    }
+}
+
+#[cfg(any(test, feature = "test-support"))]
+impl PartialEq for UnixSocketIpcErrorParts {
+    fn eq(&self, other: &Self) -> bool {
+        self.cause == other.cause && self.unconsumed_inputs == other.unconsumed_inputs
+    }
+}
+
+#[cfg(any(test, feature = "test-support"))]
+impl Eq for UnixSocketIpcErrorParts {}
+
+#[cfg(any(test, feature = "test-support"))]
+impl PartialEq for UnixSocketIpcError {
+    fn eq(&self, other: &Self) -> bool {
+        self.inner.cause == other.inner.cause
+            && self.inner.unconsumed_inputs == other.inner.unconsumed_inputs
+    }
+}
+
+#[cfg(any(test, feature = "test-support"))]
+impl Eq for UnixSocketIpcError {}
