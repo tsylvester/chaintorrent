@@ -134,3 +134,50 @@
 //!   Decision: formats canonical identifier `name()` spellings, hex-formatted sanitized `raw_code` (`0x{:08X}`), validated `FirewallRuleLabel`, upstream secret-free `FirewallDeclarationError` / `IdempotencyStoreError` diagnostics, `self.recovery_action().name()`, and `FirewallPresenceNonce`'s descriptor-only `Debug`/`Display` (or `"none"`), never reading or emitting raw secret or nonce bytes and never suggesting insecure firewall bypasses (`SI-19`, `ST-06`, `XA-04@v2`); `WindowsFirewallErrorConstructionError::source` returns `None`.
 //!   Dependency: `<Identifier>::name`, `FirewallOperationKind::name`, `FirewallDeclarationError::fmt`, and `FirewallPresenceNonce::fmt` from [`firewall_port::declaration`]; `FirewallDisposition::name` and `FirewallRecoveryAction::name` from [`firewall_port::error`]; and `IdempotencyStoreError::fmt` from [`idempotency_store_port::error`].
 //!   Outcome: writes deterministic, descriptor-only, secret-free diagnostic output (`std::fmt::Result`) and returns `None` for `WindowsFirewallErrorConstructionError::source`.
+
+mod detail;
+mod error_fmt;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_constructors_and_recovery;
+#[cfg(test)]
+mod test_recovery_and_fmt;
+mod windows_error;
+
+pub use self::interface::{
+    WindowsFirewallComHresult, WindowsFirewallComHresultConstructorParams,
+    WindowsFirewallComHresultReturn, WindowsFirewallComOperation,
+    WindowsFirewallComOperationAdmissionReturn, WindowsFirewallDeclarationFailureParams,
+    WindowsFirewallError, WindowsFirewallErrorCause, WindowsFirewallErrorCauseKind,
+    WindowsFirewallErrorCauseKindAdmissionReturn, WindowsFirewallErrorConstructionError,
+    WindowsFirewallErrorConstructorParams, WindowsFirewallErrorDomain,
+    WindowsFirewallErrorDomainAdmissionReturn, WindowsFirewallErrorSplit,
+    WindowsFirewallErrorTryNewReturn, WindowsFirewallFailureKind,
+    WindowsFirewallFailureKindAdmissionReturn, WindowsFirewallIdempotencyStoreFailureParams,
+    WindowsFirewallLocalDetail, WindowsFirewallLocalDetailConstructorParams,
+    WindowsFirewallLocalDetailReturn, WindowsFirewallPostCustodyLocalParams,
+    WindowsFirewallPreEffectLocalParams, WindowsFirewallStoreOnlyFailureParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    WindowsFirewallComHresultConstructorParamsOverrides,
+    WindowsFirewallDeclarationFailureParamsOverrides, WindowsFirewallErrorCauseOverrides,
+    WindowsFirewallErrorConstructorParamsOverrides, WindowsFirewallErrorSplitOverrides,
+    WindowsFirewallIdempotencyStoreFailureParamsOverrides,
+    WindowsFirewallLocalDetailConstructorParamsOverrides,
+    WindowsFirewallPostCustodyLocalParamsOverrides, WindowsFirewallPreEffectLocalParamsOverrides,
+    WindowsFirewallStoreOnlyFailureParamsOverrides, build_windows_firewall_com_hresult,
+    build_windows_firewall_com_hresult_constructor_params,
+    build_windows_firewall_declaration_failure_params, build_windows_firewall_error,
+    build_windows_firewall_error_cause, build_windows_firewall_error_constructor_params,
+    build_windows_firewall_error_split, build_windows_firewall_idempotency_store_failure_params,
+    build_windows_firewall_local_detail, build_windows_firewall_local_detail_constructor_params,
+    build_windows_firewall_post_custody_local_params,
+    build_windows_firewall_pre_effect_local_params,
+    build_windows_firewall_store_only_failure_params,
+};
