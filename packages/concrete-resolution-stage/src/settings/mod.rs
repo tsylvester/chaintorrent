@@ -195,3 +195,52 @@
 //!   Decision: exhaustive `match` formats a secret-free diagnostic message from non-secret field/domain/kind identifiers, counts, or `(line, column)` coordinates, while `source` returns `Some(inner)` solely for `InvalidCaip2Namespace(inner)` and `DeclarationPolicy(inner)` and `None` for all leaf configuration-refusal variants.
 //!   Dependency: `ResolutionSettingsDomain::name`, `ResolutionSettingsField::name`, `ExpectedJsonValueKind::name`, `HealthProbeComponent::name`, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes a secret-free diagnostic message and returns the exact `Option<&(dyn std::error::Error + 'static)>` source.
+
+mod admission;
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod json_intake;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_generators;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_json_admission;
+#[cfg(test)]
+mod test_try_new;
+
+pub use self::interface::{
+    DEFAULT_AUTOMATIC_GRANT_REQUESTS_CONSENTED, DEFAULT_BOUNDED_GRANT_WAIT_MILLIS,
+    DEFAULT_CAIP2_NAMESPACE, DEFAULT_CIPHERTEXT_PREFETCH_CONSENTED,
+    DEFAULT_DEFER_PREFETCH_ON_BATTERY_POWER, DEFAULT_DEFER_PREFETCH_ON_METERED_NETWORK,
+    DEFAULT_FIRST_RUN_DOUBLING_DISCLOSED, DEFAULT_GRANT_REQUEST_BATCH_SIZE,
+    DEFAULT_HEALTH_PROBE_DEADLINE_MILLIS, DEFAULT_HEDGE_DELAY_MILLIS, DEFAULT_OPERATING_MODE,
+    DEFAULT_OUTAGE_PACKUMENT_MAX_VERSIONS, DEFAULT_PREFETCH_CONCURRENCY, ExpectedJsonValueKind,
+    ExpectedJsonValueKindAdmissionReturn, GrantBatchSettingsInput, MAX_SETTINGS_JSON_BYTES,
+    MAX_SETTINGS_JSON_DEPTH, MAX_SETTINGS_JSON_FIELDS, MAX_SETTINGS_STRING_BYTES,
+    MIN_OUTAGE_PACKUMENT_VERSIONS, PrefetchSettingsInput, ResolutionSettingsDomain,
+    ResolutionSettingsDomainAdmissionReturn, ResolutionSettingsError, ResolutionSettingsField,
+    ResolutionSettingsFieldAdmissionReturn, SETTINGS_SCHEMA_VERSION_V1, Settings,
+    SettingsAdmissionReturn, SettingsConstructorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    SettingsJsonBytesStrategy, SettingsJsonValueStrategy, SettingsRegressionCase,
+    ValidSettingsStrategy,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    GrantBatchSettingsInputOverrides, PrefetchSettingsInputOverrides,
+    SettingsConstructorParamsOverrides, SettingsRegressionCaseOverrides,
+    build_grant_batch_settings_input, build_prefetch_settings_input, build_settings,
+    build_settings_constructor_params, build_settings_regression_case,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_generators::{
+    arb_malformed_settings_json_bytes, arb_malformed_settings_json_value, arb_valid_settings,
+    arb_valid_settings_cache_only, arb_valid_settings_default_hedged,
+    arb_valid_settings_json_bytes, arb_valid_settings_json_value,
+};
