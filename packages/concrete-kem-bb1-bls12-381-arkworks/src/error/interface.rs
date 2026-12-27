@@ -410,5 +410,5 @@ pub struct Bb1Bls12_381ArkworksRecoveryParams {
 pub struct Bb1Bls12_381ArkworksError {
     pub(super) member: KemIdentifier,
     pub(super) operation: KemOperation,
-    pub(super) cause: Bb1Bls12_381ArkworksErrorCause,
+    pub(super) cause: Box<Bb1Bls12_381ArkworksErrorCause>,
 }

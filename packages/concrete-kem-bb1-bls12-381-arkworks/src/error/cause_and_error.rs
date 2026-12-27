@@ -267,7 +267,7 @@ impl Bb1Bls12_381ArkworksError {
         Self {
             member: KemIdentifier::Bb1Bls12_381Arkworks,
             operation: params.operation,
-            cause: params.cause,
+            cause: Box::new(params.cause),
         }
     }
 
@@ -286,7 +286,7 @@ impl Bb1Bls12_381ArkworksError {
     /// Returns the closed [`Bb1Bls12_381ArkworksErrorKind`] classifier for this failure's cause.
     #[must_use]
     pub const fn kind(&self) -> Bb1Bls12_381ArkworksErrorKind {
-        self.cause.kind()
+        self.cause().kind()
     }
 
     /// Borrows the uniquely owned [`Bb1Bls12_381ArkworksErrorCause`].
@@ -310,31 +310,31 @@ impl Bb1Bls12_381ArkworksError {
     /// Borrows the preserved inner [`EntropyError`] when present.
     #[must_use]
     pub const fn entropy_error(&self) -> Option<&EntropyError> {
-        self.cause.entropy_error()
+        self.cause().entropy_error()
     }
 
     /// Borrows the preserved inner [`HashingError`] when present.
     #[must_use]
     pub const fn hashing_error(&self) -> Option<&HashingError> {
-        self.cause.hashing_error()
+        self.cause().hashing_error()
     }
 
     /// Borrows the preserved inner [`KdfError`] when present.
     #[must_use]
     pub const fn kdf_error(&self) -> Option<&KdfError> {
-        self.cause.kdf_error()
+        self.cause().kdf_error()
     }
 
     /// Borrows the preserved [`Bb1Bls12_381ArkworksDeclarationError`] when present.
     #[must_use]
     pub const fn declaration_error(&self) -> Option<&Bb1Bls12_381ArkworksDeclarationError> {
-        self.cause.declaration_error()
+        self.cause().declaration_error()
     }
 
     /// Borrows the preserved [`KemDeclarationError`] when present.
     #[must_use]
     pub const fn kem_declaration_error(&self) -> Option<&KemDeclarationError> {
-        self.cause.kem_declaration_error()
+        self.cause().kem_declaration_error()
     }
 
     /// Dismantles `self` by move into [`Bb1Bls12_381ArkworksErrorParts`] so callers can recover owned inner errors and any nested single-use wrappers without dropping them.
@@ -343,7 +343,7 @@ impl Bb1Bls12_381ArkworksError {
         Bb1Bls12_381ArkworksErrorParts {
             member: self.member,
             operation: self.operation,
-            cause: self.cause,
+            cause: *self.cause,
         }
     }
 
