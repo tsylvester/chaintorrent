@@ -169,3 +169,249 @@
 //!   Decision: compares `operation_kind`, `failed_capability`, `recovery_action`, `stage_idempotency_key`, disposition, and `cause` structurally (comparing `CredentialStoreError` by `PartialEq` under `#[cfg(any(test, feature = "test-support"))]` and by `(disposition, operation_kind, member_identifier, refusal_detail, unconsumed_single_use_form, unconsumed_secret_form)` in non-test builds), and compares `unconsumed_inputs` by constant-time `CustodyUnconsumedInputs::eq` under `#[cfg(any(test, feature = "test-support"))]` or by its four form-descriptor projections in non-test builds so production code never compares raw secret bytes.
 //!   Dependency: `CustodyUnconsumedInputs` form-descriptor projections (or `CustodyUnconsumedInputs::eq` under `test-support`) and inner error equality/inspectors.
 //!   Outcome: returns `true` when all compared fields match and `false` otherwise.
+
+mod accessors;
+mod error_traits;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_construction_and_conversion;
+#[cfg(test)]
+mod test_error_traits;
+
+use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
+use custody_port::declaration::{CustodyIdentifier, CustodyOperationKind};
+use custody_port::error::{
+    CustodyDisposition, CustodyDispositionNarrowing, CustodyError, CustodyErrorInfallibleParams,
+    CustodyErrorSpec, CustodyFailedCapability, CustodyRecoveryAction, CustodyUnconsumedInputs,
+    CustodyUnconsumedInputsInfallibleParams, CustodyUnconsumedSlotSet,
+};
+
+use crate::declaration::KEYRING_CUSTODY_IDENTIFIER;
+
+use self::interface::KeyringCustodyErrorInner;
+
+pub use self::interface::{
+    KeyringBackupExportPresenceReason, KeyringBackupExportPresenceReasonAdmissionReturn,
+    KeyringBlobFramingReason, KeyringBlobFramingReasonAdmissionReturn, KeyringCustodyCause,
+    KeyringCustodyError, KeyringCustodyErrorDomain, KeyringCustodyErrorDomainAdmissionReturn,
+    KeyringCustodyErrorIdentifierRefusal, KeyringCustodyErrorOutcome, KeyringCustodyErrorParams,
+    KeyringCustodyErrorRecoverySplit, KeyringCustodyFailureCategory,
+    KeyringCustodyFailureCategoryAdmissionReturn, KeyringCustodyInnerPortFamily,
+    KeyringCustodyInnerPortFamilyAdmissionReturn, KeyringDeadlineTarget,
+    KeyringDeadlineTargetAdmissionReturn, KeyringRecoveryVerificationReason,
+    KeyringRecoveryVerificationReasonAdmissionReturn, KeyringUpgradeVerificationReason,
+    KeyringUpgradeVerificationReasonAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    KeyringCustodyErrorParamsOverrides, KeyringCustodyErrorRecoverySplitOverrides,
+    build_keyring_custody_error, build_keyring_custody_error_params,
+    build_keyring_custody_error_recovery_split,
+};
+
+fn empty_unconsumed_inputs() -> CustodyUnconsumedInputs {
+    CustodyUnconsumedInputs::new(CustodyUnconsumedInputsInfallibleParams {
+        slots: CustodyUnconsumedSlotSet::Empty,
+    })
+}
+
+impl KeyringCustodyCause {
+    /// Returns the closed copyable [`KeyringCustodyFailureCategory`] classifying `self`.
+    #[must_use]
+    pub const fn category(&self) -> KeyringCustodyFailureCategory {
+        match self {
+            Self::Declaration(_) => KeyringCustodyFailureCategory::DeclarationInvariant,
+            Self::BlobFraming { .. } => KeyringCustodyFailureCategory::BlobFramingIntegrity,
+            Self::UpgradeVerification { .. } => KeyringCustodyFailureCategory::UpgradeVerification,
+            Self::BackupExportPresence { .. } => {
+                KeyringCustodyFailureCategory::BackupExportPresence
+            }
+            Self::RecoveryVerification { .. } => {
+                KeyringCustodyFailureCategory::RecoveryVerification
+            }
+            Self::CallDeadlineExpired { .. } => KeyringCustodyFailureCategory::CallDeadlineExpired,
+            Self::CredentialStore(_)
+            | Self::Filesystem(_)
+            | Self::IdempotencyStore(_)
+            | Self::AtRestCipher(_)
+            | Self::Entropy(_)
+            | Self::Kdf(_)
+            | Self::Signature(_)
+            | Self::Chain(_) => KeyringCustodyFailureCategory::InnerPortFailure,
+        }
+    }
+
+    /// Returns the declared [`KeyringCustodyInnerPortFamily`] when `self` wraps an inner family-port error, or `None` for local causes.
+    #[must_use]
+    pub const fn inner_port_family(&self) -> Option<KeyringCustodyInnerPortFamily> {
+        match self {
+            Self::CredentialStore(_) => Some(KeyringCustodyInnerPortFamily::CredentialStore),
+            Self::Filesystem(_) => Some(KeyringCustodyInnerPortFamily::Filesystem),
+            Self::IdempotencyStore(_) => Some(KeyringCustodyInnerPortFamily::IdempotencyStore),
+            Self::AtRestCipher(_) => Some(KeyringCustodyInnerPortFamily::AtRestCipher),
+            Self::Entropy(_) => Some(KeyringCustodyInnerPortFamily::Entropy),
+            Self::Kdf(_) => Some(KeyringCustodyInnerPortFamily::Kdf),
+            Self::Signature(_) => Some(KeyringCustodyInnerPortFamily::Signature),
+            Self::Chain(_) => Some(KeyringCustodyInnerPortFamily::Chain),
+            Self::Declaration(_)
+            | Self::BlobFraming { .. }
+            | Self::UpgradeVerification { .. }
+            | Self::BackupExportPresence { .. }
+            | Self::RecoveryVerification { .. }
+            | Self::CallDeadlineExpired { .. } => None,
+        }
+    }
+}
+
+impl KeyringCustodyError {
+    /// Constructs a uniquely owned pointer-sized [`KeyringCustodyError`] infallibly from compile-time-valid [`KeyringCustodyErrorParams`].
+    #[must_use]
+    pub fn new(params: KeyringCustodyErrorParams) -> Self {
+        let (disposition, unconsumed_inputs) = match params.outcome {
+            KeyringCustodyErrorOutcome::Recoverable {
+                disposition,
+                unconsumed_inputs,
+            } => (
+                CustodyDispositionNarrowing::BeforeInFlightCustody(disposition),
+                unconsumed_inputs,
+            ),
+            KeyringCustodyErrorOutcome::SettledOrAmbiguous { disposition } => (
+                CustodyDispositionNarrowing::InFlightOrSettled(disposition),
+                empty_unconsumed_inputs(),
+            ),
+        };
+        Self {
+            inner: Box::new(KeyringCustodyErrorInner {
+                operation_kind: params.operation_kind,
+                disposition,
+                failed_capability: params.failed_capability,
+                recovery_action: params.recovery_action,
+                stage_idempotency_key: params.stage_idempotency_key,
+                cause: params.cause,
+                unconsumed_inputs,
+            }),
+        }
+    }
+
+    /// Returns the fixed persistent keyring custody member identifier ([`KEYRING_CUSTODY_IDENTIFIER`]).
+    #[must_use]
+    pub const fn member_identifier(&self) -> CustodyIdentifier {
+        KEYRING_CUSTODY_IDENTIFIER
+    }
+
+    /// Returns the optional [`CustodyOperationKind`] during which this error occurred.
+    #[must_use]
+    pub const fn operation_kind(&self) -> Option<CustodyOperationKind> {
+        self.inner.operation_kind
+    }
+
+    /// Returns the widened [`CustodyDisposition`] of `self`.
+    #[must_use]
+    pub const fn disposition(&self) -> CustodyDisposition {
+        match self.inner.disposition {
+            CustodyDispositionNarrowing::BeforeInFlightCustody(pre) => pre.into_disposition(),
+            CustodyDispositionNarrowing::InFlightOrSettled(post) => post.into_disposition(),
+        }
+    }
+
+    /// Returns the closed [`CustodyFailedCapability`] that failed.
+    #[must_use]
+    pub const fn failed_capability(&self) -> CustodyFailedCapability {
+        self.inner.failed_capability
+    }
+
+    /// Returns the closed bypass-free [`CustodyRecoveryAction`] (`XA-04`).
+    #[must_use]
+    pub const fn recovery_action(&self) -> CustodyRecoveryAction {
+        self.inner.recovery_action
+    }
+
+    /// Returns the closed copyable [`KeyringCustodyFailureCategory`] classifying this error's cause.
+    #[must_use]
+    pub const fn category(&self) -> KeyringCustodyFailureCategory {
+        self.inner.cause.category()
+    }
+
+    /// Borrows the optional [`StageIdempotencyKey`] associated with this error.
+    #[must_use]
+    pub const fn stage_idempotency_key(&self) -> Option<&StageIdempotencyKey> {
+        match &self.inner.stage_idempotency_key {
+            Some(key) => Some(key),
+            None => None,
+        }
+    }
+
+    /// Borrows the preserved [`KeyringCustodyCause`] without cloning.
+    #[must_use]
+    pub const fn cause(&self) -> &KeyringCustodyCause {
+        &self.inner.cause
+    }
+
+    /// Returns the declared [`KeyringCustodyInnerPortFamily`] when this error wraps an inner family-port error.
+    #[must_use]
+    pub const fn inner_port_family(&self) -> Option<KeyringCustodyInnerPortFamily> {
+        self.inner.cause.inner_port_family()
+    }
+
+    /// Consumes `self` by value and returns the moved [`CustodyUnconsumedInputs`] intact.
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> CustodyUnconsumedInputs {
+        self.inner.unconsumed_inputs
+    }
+
+    /// Consumes `self` by value and splits moved [`CustodyUnconsumedInputs`] from an input-free [`KeyringCustodyError`] retaining all metadata and cause.
+    #[must_use]
+    pub fn into_recovery_split(self) -> KeyringCustodyErrorRecoverySplit {
+        let mut inner = self.inner;
+        let unconsumed_inputs =
+            std::mem::replace(&mut inner.unconsumed_inputs, empty_unconsumed_inputs());
+        KeyringCustodyErrorRecoverySplit {
+            error_without_inputs: Self { inner },
+            unconsumed_inputs,
+        }
+    }
+
+    /// Converts `self` infallibly into [`CustodyError`] attributed to [`KEYRING_CUSTODY_IDENTIFIER`], boxing the input-free [`KeyringCustodyError`] unchanged as `OpaqueMemberError` and moving any pre-custody wrappers out intact.
+    #[must_use]
+    pub fn into_custody_error(self) -> CustodyError {
+        let operation_kind = self.inner.operation_kind;
+        let failed_capability = self.inner.failed_capability;
+        let recovery_action = self.inner.recovery_action;
+        match self.inner.disposition {
+            CustodyDispositionNarrowing::BeforeInFlightCustody(disposition) => {
+                let KeyringCustodyErrorRecoverySplit {
+                    error_without_inputs,
+                    unconsumed_inputs,
+                } = self.into_recovery_split();
+                CustodyError::new(CustodyErrorInfallibleParams {
+                    member_identifier: Some(KEYRING_CUSTODY_IDENTIFIER),
+                    operation_kind,
+                    spec: CustodyErrorSpec::PreCustodyMemberSource {
+                        disposition,
+                        failed_capability,
+                        recovery_action,
+                        source: Box::new(error_without_inputs),
+                        unconsumed_inputs,
+                    },
+                })
+            }
+            CustodyDispositionNarrowing::InFlightOrSettled(disposition) => {
+                CustodyError::new(CustodyErrorInfallibleParams {
+                    member_identifier: Some(KEYRING_CUSTODY_IDENTIFIER),
+                    operation_kind,
+                    spec: CustodyErrorSpec::PostCustodyMemberSource {
+                        disposition,
+                        failed_capability,
+                        recovery_action,
+                        source: Box::new(self),
+                    },
+                })
+            }
+        }
+    }
+}
