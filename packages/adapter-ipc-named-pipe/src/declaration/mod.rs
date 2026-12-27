@@ -90,3 +90,18 @@
 //!   Decision: exhaustive `match` renders a secret-free diagnostic summary carrying numeric bounds or delegated inner error display without raw secret bytes, while `source` returns `Some(inner)` for `IpcDeclaration(inner)` and `EntropyDeclaration(inner)` and `None` for `PresenceNonceLengthOutOfRange`.
 //!   Dependency: `IpcDeclarationError::fmt`, `EntropyDeclarationError::fmt`, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free `Display` output or returns the underlying `Option<&(dyn std::error::Error + 'static)>`.
+
+mod build;
+mod error_fmt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_build;
+
+pub use build::build_named_pipe_ipc_declaration;
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
