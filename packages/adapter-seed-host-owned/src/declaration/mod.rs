@@ -109,3 +109,436 @@
 //!   Decision: every static slice is ordered strictly ascending under derived `Ord` and `wire_code` (`tag` on `IdempotencyScopeKind`), and derived `Ord` on `OwnedSeedHostInnerSelections` and `OwnedSeedHostDeclarationBundle` orders deterministically by declared field order.
 //!   Dependency: `Ord::cmp`.
 //!   Outcome: returns deterministic `std::cmp::Ordering` with strictly ascending static slices.
+
+mod interface;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test;
+
+pub use interface::{
+    DeclareOwnedSeedHostDeps, DeclareOwnedSeedHostFn, DeclareOwnedSeedHostParams,
+    DeclareOwnedSeedHostPayload, DeclareOwnedSeedHostReturn,
+    OWNED_SEED_HOST_ADMITTED_FINALITY_MODES, OWNED_SEED_HOST_DECLARED_INNER_FAMILIES,
+    OWNED_SEED_HOST_IDEMPOTENCY_SCOPES, OWNED_SEED_HOST_PRESENCE_NONCE_BYTES,
+    OwnedSeedHostDeclarationBundle, OwnedSeedHostDeclarationError, OwnedSeedHostInnerSelections,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    DeclareOwnedSeedHostDepsOverrides, DeclareOwnedSeedHostParamsOverrides,
+    DeclareOwnedSeedHostPayloadOverrides, OwnedSeedHostDeclarationBundleOverrides,
+    OwnedSeedHostInnerSelectionsOverrides, build_declare_owned_seed_host_deps,
+    build_declare_owned_seed_host_params, build_declare_owned_seed_host_payload,
+    build_owned_seed_host_declaration_bundle, build_owned_seed_host_inner_selections,
+};
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+
+use boundary_wrappers::idempotency_primitives::{
+    IdempotencyScopeKind, SettlementOutcomeRecordVersion,
+};
+use boundary_wrappers::single_use_wrapper::{PublicSingleUseMaterialKind, SingleUseFormDescriptor};
+use filesystem_port::declaration::{
+    ContentShardingLayout, FilesystemHolderScope, FilesystemIdentifier,
+};
+use hashing_port::declaration::HashingIdentifier;
+use idempotency_store_port::declaration::{IdempotencyRecordTableKind, IdempotencyStoreIdentifier};
+use protocol_products::deployment_identity::DeploymentIdFormDescriptor;
+use protocol_products::merkle_commitment::{CommitmentSchemeId, MerkleCodecKind};
+use protocol_products::piece_geometry::PieceGeometryForm;
+use protocol_products::swarm_locators::{SwarmCodecKind, SwarmLocatorKind};
+use seed_host_port::declaration::{
+    SeedHostCrashRepetitionBehavior, SeedHostCustodyAuditStatus, SeedHostDeclaration,
+    SeedHostDeclarationConstructorParams, SeedHostFinalityDeclaration,
+    SeedHostFinalityDeclarationConstructorParams, SeedHostHoldingKind, SeedHostIdentifier,
+    SeedHostOperationKind,
+};
+use storage_port::declaration::{
+    StorageBudgetDomain, StorageIdentifier, StorageRootIdentifier, StorageSchemaVersion,
+    StorageTableId,
+};
+use transport_port::declaration::{
+    TransportIdentifier, TransportObjectKind, TransportOperationKind,
+    TransportPieceVerificationAuthority,
+};
+
+/// Maps a closed [`CommitmentSchemeId`] to the owning `hashing-port` [`HashingIdentifier`] via an exhaustive match.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SW-03@v2, BRANCH-HASHING-SCHEME-CT-MERKLE, BRANCH-HASHING-SCHEME-BLAKE3-BAO
+/// // Contract: hashing_identifier_for_commitment_scheme maps CtMerkle512_4kV1 to CtMerkle and Blake3Bao1k to Blake3Bao.
+/// // Arrange: both closed CommitmentSchemeId variants.
+/// // Act: map each variant via hashing_identifier_for_commitment_scheme.
+/// // Assert: CtMerkle512_4kV1 yields CtMerkle and Blake3Bao1k yields Blake3Bao.
+/// use adapter_seed_host_owned::declaration::hashing_identifier_for_commitment_scheme;
+/// use hashing_port::declaration::HashingIdentifier;
+/// use protocol_products::merkle_commitment::CommitmentSchemeId;
+///
+/// // Arrange
+/// let ct_scheme = CommitmentSchemeId::CtMerkle512_4kV1;
+/// let bao_scheme = CommitmentSchemeId::Blake3Bao1k;
+///
+/// // Act
+/// let ct_member = hashing_identifier_for_commitment_scheme(ct_scheme);
+/// let bao_member = hashing_identifier_for_commitment_scheme(bao_scheme);
+///
+/// // Assert
+/// assert_eq!(ct_member, HashingIdentifier::CtMerkle);
+/// assert_eq!(bao_member, HashingIdentifier::Blake3Bao);
+/// ```
+#[must_use]
+pub const fn hashing_identifier_for_commitment_scheme(
+    scheme_id: CommitmentSchemeId,
+) -> HashingIdentifier {
+    match scheme_id {
+        CommitmentSchemeId::CtMerkle512_4kV1 => HashingIdentifier::CtMerkle,
+        CommitmentSchemeId::Blake3Bao1k => HashingIdentifier::Blake3Bao,
+    }
+}
+
+impl OwnedSeedHostInnerSelections {
+    /// Returns the selected `filesystem-port` member identifier (`Os`).
+    #[must_use]
+    pub const fn filesystem_member(&self) -> FilesystemIdentifier {
+        self.filesystem_member
+    }
+
+    /// Returns the isolated `filesystem-port` holder scope (`CiphertextStore`).
+    #[must_use]
+    pub const fn filesystem_holder_scope(&self) -> FilesystemHolderScope {
+        self.filesystem_holder_scope
+    }
+
+    /// Returns the content-addressed directory sharding layout (`SinglePrefixTier`).
+    #[must_use]
+    pub const fn filesystem_sharding_layout(&self) -> ContentShardingLayout {
+        self.filesystem_sharding_layout
+    }
+
+    /// Returns the selected `storage-port` member identifier (`Redb`).
+    #[must_use]
+    pub const fn storage_member(&self) -> StorageIdentifier {
+        self.storage_member
+    }
+
+    /// Returns the selected `storage-port` root identifier (`OwnedCiphertext`).
+    #[must_use]
+    pub const fn storage_root(&self) -> StorageRootIdentifier {
+        self.storage_root
+    }
+
+    /// Returns the isolated `storage-port` capacity budget domain (`CiphertextStore`).
+    #[must_use]
+    pub const fn storage_budget_domain(&self) -> StorageBudgetDomain {
+        self.storage_budget_domain
+    }
+
+    /// Returns the selected `storage-port` table identifier (`CiphertextIndex`).
+    #[must_use]
+    pub const fn storage_table(&self) -> StorageTableId {
+        self.storage_table
+    }
+
+    /// Returns the additive persisted `storage-port` schema version (`V1`).
+    #[must_use]
+    pub const fn storage_schema_version(&self) -> StorageSchemaVersion {
+        self.storage_schema_version
+    }
+
+    /// Returns the selected `transport-port` member identifier (`Rqbit`).
+    #[must_use]
+    pub const fn transport_member(&self) -> TransportIdentifier {
+        self.transport_member
+    }
+
+    /// Borrows the admitted `transport-port` swarm object kinds.
+    #[must_use]
+    pub const fn transport_object_kinds(&self) -> &BTreeSet<TransportObjectKind> {
+        &self.transport_object_kinds
+    }
+
+    /// Borrows the admitted `transport-port` operations.
+    #[must_use]
+    pub const fn transport_operations(&self) -> &BTreeSet<TransportOperationKind> {
+        &self.transport_operations
+    }
+
+    /// Returns the `transport-port` piece verification authority (`StreamingMerkleRootOnly`).
+    #[must_use]
+    pub const fn transport_verification_authority(&self) -> TransportPieceVerificationAuthority {
+        self.transport_verification_authority
+    }
+
+    /// Borrows the ordered mapping from admitted [`CommitmentSchemeId`] to [`HashingIdentifier`].
+    #[must_use]
+    pub const fn hashing_scheme_bindings(
+        &self,
+    ) -> &BTreeMap<CommitmentSchemeId, HashingIdentifier> {
+        &self.hashing_scheme_bindings
+    }
+
+    /// Returns the selected `idempotency-store-port` member identifier (`Redb`).
+    #[must_use]
+    pub const fn idempotency_store_member(&self) -> IdempotencyStoreIdentifier {
+        self.idempotency_store_member
+    }
+
+    /// Returns the selected `idempotency-store-port` record table (`StageLeasesAndOutcomes`).
+    #[must_use]
+    pub const fn idempotency_record_table(&self) -> IdempotencyRecordTableKind {
+        self.idempotency_record_table
+    }
+
+    /// Borrows the admitted stage-level [`IdempotencyScopeKind`] set on `StageLeasesAndOutcomes`.
+    #[must_use]
+    pub const fn idempotency_stage_scopes(&self) -> &BTreeSet<IdempotencyScopeKind> {
+        &self.idempotency_stage_scopes
+    }
+
+    /// Returns the additive settlement outcome record version (`V1`).
+    #[must_use]
+    pub const fn settlement_outcome_record_version(&self) -> SettlementOutcomeRecordVersion {
+        self.settlement_outcome_record_version
+    }
+}
+
+impl OwnedSeedHostDeclarationBundle {
+    /// Borrows the validated `seed-host-port` [`SeedHostDeclaration`].
+    #[must_use]
+    pub const fn declaration(&self) -> &SeedHostDeclaration {
+        &self.declaration
+    }
+
+    /// Borrows the typed inner family-port selections bundle.
+    #[must_use]
+    pub const fn inner_selections(&self) -> &OwnedSeedHostInnerSelections {
+        &self.inner_selections
+    }
+
+    /// Returns the local custody verification audit provenance (`LocalOutboard`).
+    #[must_use]
+    pub const fn local_audit_status(&self) -> SeedHostCustodyAuditStatus {
+        self.local_audit_status
+    }
+
+    /// Returns whether verified archive inspection (`InspectArchive`) is admitted by `authority_scope`.
+    #[must_use]
+    pub const fn archive_visibility_supported(&self) -> bool {
+        self.archive_visibility_supported
+    }
+
+    /// Returns the non-evictable `Obligated` holding invariant (`true`).
+    #[must_use]
+    pub const fn obligated_holdings_non_evictable(&self) -> bool {
+        self.obligated_holdings_non_evictable
+    }
+
+    /// Looks up the bound [`HashingIdentifier`] for `scheme_id` if admitted by the holder's authority scope.
+    #[must_use]
+    pub fn hashing_member_for_scheme(
+        &self,
+        scheme_id: CommitmentSchemeId,
+    ) -> Option<HashingIdentifier> {
+        self.inner_selections
+            .hashing_scheme_bindings
+            .get(&scheme_id)
+            .copied()
+    }
+}
+
+impl fmt::Display for OwnedSeedHostDeclarationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::SeedHostDeclaration(inner) => {
+                write!(f, "owned seed-host declaration refused: {inner}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for OwnedSeedHostDeclarationError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::SeedHostDeclaration(inner) => Some(inner),
+        }
+    }
+}
+
+fn assemble_owned_seed_host_declaration(
+    finality_params: SeedHostFinalityDeclarationConstructorParams,
+    build_declaration_params: impl FnOnce(
+        SeedHostFinalityDeclaration,
+    ) -> SeedHostDeclarationConstructorParams,
+) -> DeclareOwnedSeedHostReturn {
+    let finality = SeedHostFinalityDeclaration::try_new(finality_params)
+        .map_err(OwnedSeedHostDeclarationError::SeedHostDeclaration)?;
+    let declaration = SeedHostDeclaration::try_new(build_declaration_params(finality))
+        .map_err(OwnedSeedHostDeclarationError::SeedHostDeclaration)?;
+
+    let hashing_scheme_bindings = declaration
+        .authority_scope()
+        .admitted_commitment_schemes()
+        .iter()
+        .copied()
+        .map(|scheme_id| {
+            (
+                scheme_id,
+                hashing_identifier_for_commitment_scheme(scheme_id),
+            )
+        })
+        .collect::<BTreeMap<_, _>>();
+
+    let inner_selections = OwnedSeedHostInnerSelections {
+        filesystem_member: FilesystemIdentifier::Os,
+        filesystem_holder_scope: FilesystemHolderScope::CiphertextStore,
+        filesystem_sharding_layout: ContentShardingLayout::SinglePrefixTier,
+        storage_member: StorageIdentifier::Redb,
+        storage_root: StorageRootIdentifier::OwnedCiphertext,
+        storage_budget_domain: StorageBudgetDomain::CiphertextStore,
+        storage_table: StorageTableId::CiphertextIndex,
+        storage_schema_version: StorageSchemaVersion::V1,
+        transport_member: TransportIdentifier::Rqbit,
+        transport_object_kinds: TransportObjectKind::ALL.into_iter().collect(),
+        transport_operations: TransportOperationKind::ALL.into_iter().collect(),
+        transport_verification_authority:
+            TransportPieceVerificationAuthority::StreamingMerkleRootOnly,
+        hashing_scheme_bindings,
+        idempotency_store_member: IdempotencyStoreIdentifier::Redb,
+        idempotency_record_table: IdempotencyRecordTableKind::StageLeasesAndOutcomes,
+        idempotency_stage_scopes: OWNED_SEED_HOST_IDEMPOTENCY_SCOPES.into_iter().collect(),
+        settlement_outcome_record_version: SettlementOutcomeRecordVersion::V1,
+    };
+
+    let archive_visibility_supported = declaration
+        .authority_scope()
+        .admitted_operations()
+        .contains(&SeedHostOperationKind::InspectArchive);
+
+    Ok(OwnedSeedHostDeclarationBundle {
+        declaration,
+        inner_selections,
+        local_audit_status: SeedHostCustodyAuditStatus::LocalOutboard,
+        archive_visibility_supported,
+        obligated_holdings_non_evictable: !SeedHostHoldingKind::Obligated.admits_eviction(),
+    })
+}
+
+/// Constructs the static [`SeedHostDeclaration`] and typed [`OwnedSeedHostInnerSelections`] bundle for `SeedHostIdentifier::Owned` from validated [`crate::settings::OwnedSeedHostSettings`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SW-03@v2, SW-05@v2, SW-07, PR-05, BRANCH-DECLARE-OWNED-SEED-HOST-SUCCESS, BRANCH-BUNDLE-HASHING-MEMBER-ADMITTED
+/// // Contract: declare_owned_seed_host builds the Owned SeedHostDeclaration and isolated ciphertext-store inner selections from admitted OwnedSeedHostSettings.
+/// // Arrange: validated OwnedSeedHostSettings admitted with all operations/roles/holding kinds, unbounded quota, and CtMerkle512_4kV1.
+/// // Act: invoke declare_owned_seed_host and query hashing_member_for_scheme(CtMerkle512_4kV1).
+/// // Assert: declaration member_id is Owned, local_audit_status is LocalOutboard, archive_visibility_supported is true, obligated_holdings_non_evictable is true, and CtMerkle512_4kV1 maps to Some(CtMerkle).
+/// use std::collections::BTreeSet;
+///
+/// use adapter_seed_host_owned::declaration::{
+///     DeclareOwnedSeedHostDeps, DeclareOwnedSeedHostParams, DeclareOwnedSeedHostPayload,
+///     declare_owned_seed_host,
+/// };
+/// use adapter_seed_host_owned::settings::{
+///     AdmitOwnedSeedHostSettingsDeps, AdmitOwnedSeedHostSettingsParams,
+///     admit_owned_seed_host_settings,
+/// };
+/// use hashing_port::declaration::HashingIdentifier;
+/// use protocol_products::merkle_commitment::CommitmentSchemeId;
+/// use seed_host_port::declaration::{
+///     SeedHostAuthorityScope, SeedHostAuthorityScopeConstructorParams, SeedHostCapacityQuota,
+///     SeedHostCapacityQuotaConstructorParams, SeedHostCustodyAuditStatus, SeedHostHoldingKind,
+///     SeedHostIdentifier, SeedHostObjectRole, SeedHostOperationKind, SeedHostQuotaMode,
+/// };
+/// use serde_json::json;
+///
+/// // Arrange
+/// let holder_authority_scope = SeedHostAuthorityScope::try_new(
+///     SeedHostAuthorityScopeConstructorParams {
+///         admitted_operations: SeedHostOperationKind::ALL.into_iter().collect(),
+///         admitted_object_roles: SeedHostObjectRole::ALL.into_iter().collect(),
+///         admitted_holding_kinds: SeedHostHoldingKind::ALL.into_iter().collect(),
+///         admitted_commitment_schemes: BTreeSet::from([CommitmentSchemeId::CtMerkle512_4kV1]),
+///         max_capacity_quota: SeedHostCapacityQuota::try_new(
+///             SeedHostCapacityQuotaConstructorParams {
+///                 mode: SeedHostQuotaMode::Unbounded,
+///                 max_bytes: None,
+///             },
+///         )?,
+///     },
+/// )?;
+/// let settings = admit_owned_seed_host_settings(
+///     &AdmitOwnedSeedHostSettingsDeps {},
+///     AdmitOwnedSeedHostSettingsParams {
+///         holder_authority_scope,
+///     },
+///     json!({
+///         "schema_version": "v1",
+///         "ciphertext_store_root": "/var/lib/chaintorrent/owned/ciphertext"
+///     }),
+/// )?;
+///
+/// // Act
+/// let bundle = declare_owned_seed_host(
+///     &DeclareOwnedSeedHostDeps {},
+///     DeclareOwnedSeedHostParams {},
+///     DeclareOwnedSeedHostPayload { settings },
+/// )?;
+/// let ct_member = bundle.hashing_member_for_scheme(CommitmentSchemeId::CtMerkle512_4kV1);
+///
+/// // Assert
+/// assert_eq!(bundle.declaration().member_id(), SeedHostIdentifier::Owned);
+/// assert_eq!(
+///     bundle.local_audit_status(),
+///     SeedHostCustodyAuditStatus::LocalOutboard
+/// );
+/// assert!(bundle.archive_visibility_supported());
+/// assert!(bundle.obligated_holdings_non_evictable());
+/// assert_eq!(ct_member, Some(HashingIdentifier::CtMerkle));
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn declare_owned_seed_host(
+    _deps: &DeclareOwnedSeedHostDeps,
+    _params: DeclareOwnedSeedHostParams,
+    payload: DeclareOwnedSeedHostPayload,
+) -> DeclareOwnedSeedHostReturn {
+    let authority_scope = payload.settings.authority_scope().clone();
+    let finality_params = SeedHostFinalityDeclarationConstructorParams {
+        admitted_custody_finality_modes: OWNED_SEED_HOST_ADMITTED_FINALITY_MODES
+            .into_iter()
+            .collect(),
+        crash_repetition: SeedHostCrashRepetitionBehavior::DeduplicatedByIdentity,
+        can_refuse_after_admission: true,
+        can_refuse_after_own_effect: true,
+    };
+    let admitted_single_use_ticket_forms = BTreeSet::from([
+        DeploymentIdFormDescriptor::CanonicalBytes64.single_use_form_descriptor(),
+        SingleUseFormDescriptor::PublicUnscoped {
+            material_kind: PublicSingleUseMaterialKind::PresenceConfirmationNonce,
+            declared_byte_length: OWNED_SEED_HOST_PRESENCE_NONCE_BYTES,
+        },
+    ]);
+
+    assemble_owned_seed_host_declaration(finality_params, |finality| {
+        SeedHostDeclarationConstructorParams {
+            member_id: SeedHostIdentifier::Owned,
+            authority_scope,
+            accepted_merkle_codecs: MerkleCodecKind::ALL.into_iter().collect(),
+            accepted_swarm_codecs: SwarmCodecKind::ALL.into_iter().collect(),
+            accepted_locator_kinds: SwarmLocatorKind::ALL.into_iter().collect(),
+            accepted_piece_geometry_forms: PieceGeometryForm::ALL.into_iter().collect(),
+            admitted_single_use_ticket_forms,
+            requires_delegated_custody_challenge: false,
+            declared_inner_families: OWNED_SEED_HOST_DECLARED_INNER_FAMILIES
+                .into_iter()
+                .collect(),
+            finality,
+        }
+    })
+}
