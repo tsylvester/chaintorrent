@@ -15,6 +15,7 @@ members = [
     "packages/adapter-operator-escalation-ipc",
     "packages/adapter-seed-host-owned",
     "packages/adapter-storage-redb",
+    "packages/adapter-submission-paymaster",
     "packages/artifact-verifier-port",
     "packages/at-rest-cipher-port",
     "packages/boundary-wrappers",
