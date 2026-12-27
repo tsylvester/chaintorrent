@@ -95,3 +95,306 @@
 //!   Decision: selects the highest monotonic `BaseSettlementReference` among agreeing quorum endpoints, widens it via `BaseSettlementReference::into_settlement_reference`, and binds `ChainMemberDeclaration` (`ChainIdentifier::Base`, `ChainFormsIdentifier::Evm`, `DeploymentIdFormDescriptor::CanonicalBytes64`, `CHAIN_OPERATION_DECLARATIONS`, `ChainDeclaredEffect::ReadOnlyExternalView`, `ChainCrashRepetitionPolicy::IdempotentReadOnlyQuery`, `can_raise_post_admission_refusal == true`) into `ReadServiceDeclarationOutput` with zero on-chain mutations.
 //!   Dependency: `BaseServiceCapabilities::try_new`, `BaseRecipientArchiveEnvelopeForm::into_envelope_form`, and `ChainMemberDeclaration::try_new` from [`chain_port::declaration`], and `BaseSettlementReference::into_settlement_reference` from [`chain_port::ledger_views`].
 //!   Outcome: returns `Ok(ReadServiceDeclarationOutput { member_declaration, observed_head_reference })`.
+
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_quorum;
+mod quorum;
+mod reader;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_quorum;
+#[cfg(test)]
+mod test_reader;
+mod values;
+
+use chain_port::port::{ReadServiceDeclarationFuture, ReadServiceDeclarationReturn};
+
+pub use self::interface::{
+    BaseCapabilityCheckKind, BaseCapabilityCheckKindAdmissionReturn, BaseCapabilityConsensusKey,
+    BaseEndpointProbeError, BaseEndpointProbeErrorConstructorParams, BaseEndpointProbeErrorReturn,
+    BaseEndpointProbeFailureKind, BaseEndpointProbeFailureKindAdmissionReturn,
+    BaseEndpointProbeFuture, BaseEndpointProbeParams, BaseEndpointProbePayload,
+    BaseEndpointProbeReturn, BaseEndpointProbeSnapshot, BaseEndpointProbeSnapshotConstructorParams,
+    BaseEndpointProbeSnapshotReturn, BaseProbeDomain, BaseProbeDomainAdmissionError,
+    BaseProbeDomainAdmissionReturn, BaseProbeQuorumDeps, BaseProbeQuorumParams,
+    BaseProbeQuorumPayload, BaseServiceDeclarationDeps, BaseServiceDeclarationParams,
+    BaseServiceDeclarationPayload, EvaluateBaseProbeQuorumFn, IBaseCapabilityProbePort,
+    ReadBaseServiceDeclarationFn, ValidatedBaseEndpointProbeSnapshotParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    BaseEndpointProbeErrorConstructorParamsOverrides, BaseEndpointProbeParamsOverrides,
+    BaseEndpointProbePayloadOverrides, BaseEndpointProbeSnapshotConstructorParamsOverrides,
+    BaseEndpointProbeSnapshotOverrides, ValidatedBaseEndpointProbeSnapshotParamsOverrides,
+    build_base_endpoint_probe_error, build_base_endpoint_probe_error_constructor_params,
+    build_base_endpoint_probe_params, build_base_endpoint_probe_payload,
+    build_base_endpoint_probe_snapshot, build_base_endpoint_probe_snapshot_constructor_params,
+    build_validated_base_endpoint_probe_snapshot_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_quorum::{
+    BaseProbeQuorumDepsOverrides, BaseProbeQuorumParamsOverrides, BaseProbeQuorumPayloadOverrides,
+    BaseServiceDeclarationParamsOverrides, BaseServiceDeclarationPayloadOverrides,
+    StubBaseCapabilityProbePort, StubBaseCapabilityProbePortOverrides,
+    build_base_probe_quorum_deps, build_base_probe_quorum_params, build_base_probe_quorum_payload,
+    build_base_service_declaration_params, build_base_service_declaration_payload,
+    build_stub_base_capability_probe_port, mock_evaluate_base_probe_quorum,
+    mock_read_base_service_declaration,
+};
+
+/// Synchronous `2-of-3` quorum evaluator verifying TLS, reachability, chain ID, `R-14` contracts, Stage-1 `Base` capability invariants, and quorum agreement before assembling `ChainMemberDeclaration` (`IC-05`, `LC-01`, `LC-03`, `FF-04`, `LI-01`, `R10`, `LC-11`, `LC08`, `S23`, `R-14`, `X33@v2`, `XA-04`, `XA-11@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, LC-01, LC-03, FF-04, LI-01, R10, LC-11, LC08, S23, R-14, X33@v2, XA-04, XA-11@v2, BRANCH-QUORUM-ALL-ENDPOINTS-UNREACHABLE
+/// // Contract: evaluate_base_probe_quorum fails closed with EndpointUnreachable and preserves the first BaseEndpointProbeError as opaque member_source when zero endpoints return snapshots.
+/// // Arrange: BaseProbeQuorumDeps, default settings/request via public settings admission, and three Unreachable probe errors.
+/// // Act: invoke evaluate_base_probe_quorum.
+/// // Assert: returns Err(ServiceDeclarationRefusal) with ServiceDeclarationFailureKind::EndpointUnreachable and downcastable BaseEndpointProbeError.
+/// use std::collections::BTreeSet;
+/// use std::num::NonZeroU64;
+/// use adapter_chain_base::service_declaration::{
+///     BaseEndpointProbeError, BaseEndpointProbeFailureKind, BaseProbeQuorumDeps,
+///     BaseProbeQuorumParams, BaseProbeQuorumPayload, evaluate_base_probe_quorum,
+/// };
+/// use adapter_chain_base::settings::{
+///     BASE_MAINNET_CHAIN_ID, BaseSettingsAdmissionDeps, BaseSettingsAdmissionParams,
+///     BaseSettingsAdmissionPayload, admit_base_chain_settings,
+/// };
+/// use chain_port::declaration::{
+///     ChainAccessScope, NonArchiveChainOperation, ValidatedChainAccessScopeParams,
+///     ValidatedChainContractBinding, ValidatedOperationsAndNamespaces,
+/// };
+/// use chain_port::error::ServiceDeclarationFailureKind;
+/// use chain_port::ledger_views::ChainIdentifier;
+/// use chain_port::port::ReadServiceDeclarationParams;
+/// use protocol_products::compatibility_suite::ReleaseCompatibilitySetFormDescriptor;
+/// use protocol_products::deployment_identity::SettlementTierIdentifier;
+/// use protocol_products::intent_and_voucher_forms::{
+///     Eip155Caip2ChainId, ValidatedEip155Caip2ChainIdParams,
+/// };
+/// use protocol_products::key_commitment::TlsProfileDescriptorFormDescriptor;
+/// use serde_json::json;
+///
+/// // Arrange
+/// let settings = admit_base_chain_settings(
+///     &BaseSettingsAdmissionDeps {},
+///     BaseSettingsAdmissionParams::standard_ceilings(),
+///     BaseSettingsAdmissionPayload::JsonValue(json!({
+///         "schema_version": "v1",
+///         "chain_id": BASE_MAINNET_CHAIN_ID,
+///         "rpc_endpoints": [
+///             "https://base-rpc-1.example.invalid",
+///             "https://base-rpc-2.example.invalid",
+///             "https://base-rpc-3.example.invalid"
+///         ],
+///         "archive_endpoints": ["https://base-archive-1.example.invalid"],
+///         "registry_contract": "0x1111111111111111111111111111111111111111",
+///         "adapter_registry_contract": "0x2222222222222222222222222222222222222222",
+///         "tls_profile": {
+///             "form": "tls_profile_webpki_browser_endpoint",
+///             "primary_group": "secp384r1_mlkem1024",
+///             "fallback_floor_group": "x25519_mlkem768",
+///             "cipher_suite": "tls_aes_256_gcm_sha384",
+///             "peer_authentication_mode": "webpki_hybrid_chain",
+///             "classical_only_ecdhe_enabled": false,
+///             "kyber_draft_enabled": false,
+///             "fips203_ek_validation_required": true,
+///             "hedged_encapsulation_rng_required": true,
+///             "zero_rtt_early_data_enabled": false
+///         }
+///     })),
+/// )
+/// .expect("valid Stage-1 Base settings must admit");
+/// let eip155 = Eip155Caip2ChainId::from_validated(ValidatedEip155Caip2ChainIdParams {
+///     chain_id: NonZeroU64::new(BASE_MAINNET_CHAIN_ID).expect("non-zero chain id"),
+/// });
+/// let scope = ChainAccessScope::from_validated(ValidatedChainAccessScopeParams {
+///     contract_binding: ValidatedChainContractBinding::Base {
+///         caip2_chain_id: eip155,
+///         allowlisted_contracts: None,
+///     },
+///     operations_and_namespaces: ValidatedOperationsAndNamespaces::NoNamespacesArchiveDisallowed {
+///         primary_operation: NonArchiveChainOperation::ReadServiceDeclaration,
+///         additional_operations: BTreeSet::new(),
+///     },
+/// });
+/// let err = BaseEndpointProbeError::from_kind(BaseEndpointProbeFailureKind::Unreachable);
+///
+/// // Act
+/// let refusal = evaluate_base_probe_quorum(
+///     &BaseProbeQuorumDeps {},
+///     BaseProbeQuorumParams {
+///         settings,
+///         request: ReadServiceDeclarationParams {
+///             expected_chain: ChainIdentifier::Base,
+///             required_access_scope: scope,
+///             release_compatibility_form: ReleaseCompatibilitySetFormDescriptor::DualStage,
+///             expected_tls_profile_form: TlsProfileDescriptorFormDescriptor::WebPkiBrowserEndpoint,
+///             target_minimum_tier: SettlementTierIdentifier::Soft,
+///         },
+///     },
+///     BaseProbeQuorumPayload {
+///         probe_outcomes: vec![Err(err), Err(err), Err(err)],
+///     },
+/// )
+/// .expect_err("all-unreachable quorum must fail closed");
+///
+/// // Assert
+/// assert_eq!(refusal.failure_kind(), ServiceDeclarationFailureKind::EndpointUnreachable);
+/// assert_eq!(refusal.downcast_member_source_ref::<BaseEndpointProbeError>(), Some(&err));
+/// ```
+#[allow(clippy::result_large_err)]
+pub fn evaluate_base_probe_quorum(
+    deps: &BaseProbeQuorumDeps,
+    params: BaseProbeQuorumParams,
+    payload: BaseProbeQuorumPayload,
+) -> ReadServiceDeclarationReturn {
+    self::quorum::evaluate_base_probe_quorum_impl(deps, params, payload)
+}
+
+/// Pre-fold read-only Stage-1 `Base` service-declaration reader validating chain, scope, release-set, and `XA-11@v2` TLS invariants before probing every configured quorum RPC endpoint through [`IBaseCapabilityProbePort`] (`IC-05`, `LC-01`, `LC-03`, `FF-04`, `LI-01`, `R10`, `LC-11`, `LC08`, `S23`, `R-14`, `X33@v2`, `XA-04`, `XA-11@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, XA-11@v2, BRANCH-READ-PREPROBE-TLS-PROFILE-REFUSAL
+/// // Contract: read_base_service_declaration fails closed with TlsProfileRejected before touching deps.probe_port when expected_tls_profile_form disagrees with settings.
+/// // Arrange: a minimal Send + Sync IBaseCapabilityProbePort, valid Stage-1 Base settings, and a request expecting PinnedMlDsa87Channel instead of WebPkiBrowserEndpoint.
+/// // Act: invoke read_base_service_declaration and poll the ready future.
+/// // Assert: returns Err(ServiceDeclarationRefusal) with ServiceDeclarationFailureKind::TlsProfileRejected.
+/// use std::collections::BTreeSet;
+/// use std::future::Future;
+/// use std::num::NonZeroU64;
+/// use std::pin::Pin;
+/// use std::task::{Context, Poll, Waker};
+/// use adapter_chain_base::service_declaration::{
+///     BaseEndpointProbeError, BaseEndpointProbeFailureKind, BaseEndpointProbeFuture,
+///     BaseEndpointProbeParams, BaseEndpointProbePayload, BaseServiceDeclarationDeps,
+///     BaseServiceDeclarationParams, BaseServiceDeclarationPayload, IBaseCapabilityProbePort,
+///     read_base_service_declaration,
+/// };
+/// use adapter_chain_base::settings::{
+///     BASE_MAINNET_CHAIN_ID, BaseSettingsAdmissionDeps, BaseSettingsAdmissionParams,
+///     BaseSettingsAdmissionPayload, admit_base_chain_settings,
+/// };
+/// use chain_port::declaration::{
+///     ChainAccessScope, NonArchiveChainOperation, ValidatedChainAccessScopeParams,
+///     ValidatedChainContractBinding, ValidatedOperationsAndNamespaces,
+/// };
+/// use chain_port::error::ServiceDeclarationFailureKind;
+/// use chain_port::ledger_views::ChainIdentifier;
+/// use chain_port::port::{ReadServiceDeclarationParams, ReadServiceDeclarationPayload};
+/// use protocol_products::compatibility_suite::ReleaseCompatibilitySetFormDescriptor;
+/// use protocol_products::deployment_identity::SettlementTierIdentifier;
+/// use protocol_products::intent_and_voucher_forms::{
+///     Eip155Caip2ChainId, ValidatedEip155Caip2ChainIdParams,
+/// };
+/// use protocol_products::key_commitment::TlsProfileDescriptorFormDescriptor;
+/// use serde_json::json;
+///
+/// struct NoopProbePort;
+/// impl IBaseCapabilityProbePort for NoopProbePort {
+///     fn probe_base_endpoint<'a>(
+///         &'a self,
+///         _params: BaseEndpointProbeParams,
+///         _payload: BaseEndpointProbePayload,
+///     ) -> BaseEndpointProbeFuture<'a> {
+///         Box::pin(std::future::ready(Err(BaseEndpointProbeError::from_kind(
+///             BaseEndpointProbeFailureKind::Unreachable,
+///         ))))
+///     }
+/// }
+///
+/// // Arrange
+/// let settings = admit_base_chain_settings(
+///     &BaseSettingsAdmissionDeps {},
+///     BaseSettingsAdmissionParams::standard_ceilings(),
+///     BaseSettingsAdmissionPayload::JsonValue(json!({
+///         "schema_version": "v1",
+///         "chain_id": BASE_MAINNET_CHAIN_ID,
+///         "rpc_endpoints": [
+///             "https://base-rpc-1.example.invalid",
+///             "https://base-rpc-2.example.invalid",
+///             "https://base-rpc-3.example.invalid"
+///         ],
+///         "archive_endpoints": ["https://base-archive-1.example.invalid"],
+///         "registry_contract": "0x1111111111111111111111111111111111111111",
+///         "adapter_registry_contract": "0x2222222222222222222222222222222222222222",
+///         "tls_profile": {
+///             "form": "tls_profile_webpki_browser_endpoint",
+///             "primary_group": "secp384r1_mlkem1024",
+///             "fallback_floor_group": "x25519_mlkem768",
+///             "cipher_suite": "tls_aes_256_gcm_sha384",
+///             "peer_authentication_mode": "webpki_hybrid_chain",
+///             "classical_only_ecdhe_enabled": false,
+///             "kyber_draft_enabled": false,
+///             "fips203_ek_validation_required": true,
+///             "hedged_encapsulation_rng_required": true,
+///             "zero_rtt_early_data_enabled": false
+///         }
+///     })),
+/// )
+/// .expect("valid Stage-1 Base settings must admit");
+/// let eip155 = Eip155Caip2ChainId::from_validated(ValidatedEip155Caip2ChainIdParams {
+///     chain_id: NonZeroU64::new(BASE_MAINNET_CHAIN_ID).expect("non-zero chain id"),
+/// });
+/// let caip2 = eip155.clone().into_caip2_chain_id();
+/// let scope = ChainAccessScope::from_validated(ValidatedChainAccessScopeParams {
+///     contract_binding: ValidatedChainContractBinding::Base {
+///         caip2_chain_id: eip155,
+///         allowlisted_contracts: None,
+///     },
+///     operations_and_namespaces: ValidatedOperationsAndNamespaces::NoNamespacesArchiveDisallowed {
+///         primary_operation: NonArchiveChainOperation::ReadServiceDeclaration,
+///         additional_operations: BTreeSet::new(),
+///     },
+/// });
+/// let port = NoopProbePort;
+/// let mut fut = read_base_service_declaration(
+///     BaseServiceDeclarationDeps { probe_port: &port },
+///     BaseServiceDeclarationParams {
+///         settings,
+///         request: ReadServiceDeclarationParams {
+///             expected_chain: ChainIdentifier::Base,
+///             required_access_scope: scope,
+///             release_compatibility_form: ReleaseCompatibilitySetFormDescriptor::DualStage,
+///             expected_tls_profile_form: TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel,
+///             target_minimum_tier: SettlementTierIdentifier::Soft,
+///         },
+///     },
+///     BaseServiceDeclarationPayload {
+///         request: ReadServiceDeclarationPayload {
+///             expected_caip2_chain_id: caip2,
+///             release_compatibility_set: None,
+///             active_tls_profile: None,
+///             observed_now_unix_seconds: 1_700_000_060,
+///         },
+///     },
+/// );
+///
+/// // Act
+/// let waker = Waker::noop();
+/// let mut cx = Context::from_waker(waker);
+/// let outcome = match Pin::as_mut(&mut fut).poll(&mut cx) {
+///     Poll::Ready(res) => res,
+///     Poll::Pending => unreachable!("pre-probe refusal future completes immediately"),
+/// };
+///
+/// // Assert
+/// let refusal = outcome.expect_err("TLS profile mismatch must refuse pre-probe");
+/// assert_eq!(refusal.failure_kind(), ServiceDeclarationFailureKind::TlsProfileRejected);
+/// ```
+pub fn read_base_service_declaration<'a>(
+    deps: BaseServiceDeclarationDeps<'a>,
+    params: BaseServiceDeclarationParams,
+    payload: BaseServiceDeclarationPayload,
+) -> ReadServiceDeclarationFuture<'a> {
+    self::reader::read_base_service_declaration_impl(deps, params, payload)
+}
