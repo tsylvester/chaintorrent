@@ -231,3 +231,102 @@
 //!   Decision: scrubs `master_ikm` and `aead_key` immediately on return and surfaces either `Ok(RecoveryBundleSecretMaterial)` or the exact `RecoveryBundleRefusal` (`KeyCommitmentMismatch`, `AeadAuthenticationFailed`, or `InvalidAadOrCiphertextFraming`) wrapped in `IdentityLifecycleError::RecoveryBundle`.
 //!   Dependency: `call_kdf` ([`kdf_port::call`]) and `decrypt_recovery_bundle_framing`.
 //!   Outcome: returns `Ok(RecoveryBundleSecretMaterial)` or `Err(IdentityLifecycleError::RecoveryBundle(refusal))`.
+
+mod crypto_ops;
+mod decrypt_framing;
+mod identifiers;
+mod interface;
+mod interface_ops;
+mod json_intake;
+mod kdf_ops;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_regressions;
+mod passphrase;
+mod provenance;
+mod records;
+mod records_codec;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_crypto_and_provenance;
+#[cfg(test)]
+mod test_parse_and_aad;
+#[cfg(test)]
+mod test_passphrase_and_generate;
+#[cfg(test)]
+mod test_proptest_and_regressions;
+#[cfg(test)]
+mod test_provenance_and_refusals;
+
+pub use self::crypto_ops::{seal_recovery_bundle, unseal_recovery_bundle};
+pub use self::decrypt_framing::decrypt_recovery_bundle_framing;
+pub use self::interface::{
+    AdmittedRecoveryBundle, AdmittedRecoveryBundleConstructorParams, AdmittedRecoveryBundleReturn,
+    EFF_DEFAULT_WORD_COUNT, EFF_HIGH_ASSURANCE_WORD_COUNT, EFF_LONG_WORDLIST_SIZE,
+    GenerateRecoverySecretFuture, GenerateRecoverySecretParams, GenerateRecoverySecretReturn,
+    HOLDER_SEED_BYTES, MAX_CAIP2_CHAIN_ID_BYTES, MAX_PASSPHRASE_UTF8_BYTES,
+    MAX_RECOVERY_BUNDLE_JSON_BYTES, MAX_RECOVERY_BUNDLE_JSON_DEPTH,
+    MAX_RECOVERY_BUNDLE_JSON_KEY_COUNT, MIN_CAIP2_CHAIN_ID_BYTES,
+    MIN_CUSTOM_PASSPHRASE_UNICODE_CHARS, PUBLISHER_DERIVATION_SEED_BYTES,
+    PassphraseStrengthAdvisory, RECOMMENDED_MIN_OFFLINE_ENTROPY_BITS,
+    RECOVERY_BUNDLE_AAD_DOMAIN_TAG, RECOVERY_BUNDLE_AEAD_KEY_BYTES, RECOVERY_BUNDLE_AEAD_KEY_LABEL,
+    RECOVERY_BUNDLE_CIPHERTEXT_HOLDER_ONLY_BYTES, RECOVERY_BUNDLE_CIPHERTEXT_WITH_PUBLISHER_BYTES,
+    RECOVERY_BUNDLE_CMT4_LABEL, RECOVERY_BUNDLE_KEY_COMMITMENT_BYTES,
+    RECOVERY_BUNDLE_MASTER_KEY_BYTES, RECOVERY_BUNDLE_NONCE_BYTES,
+    RECOVERY_BUNDLE_PLAINTEXT_HOLDER_ONLY_BYTES, RECOVERY_BUNDLE_PLAINTEXT_VERSION_V1,
+    RECOVERY_BUNDLE_PLAINTEXT_WITH_PUBLISHER_BYTES, RECOVERY_BUNDLE_PROVENANCE_CONTEXT,
+    RECOVERY_BUNDLE_PROVENANCE_DIGEST_DOMAIN, RECOVERY_BUNDLE_SALT_BYTES,
+    RECOVERY_BUNDLE_TAG_BYTES, RECOVERY_KEY_BYTES, RECOVERY_KEY_MASTER_KDF_LABEL,
+    RecoveryBundleAadHeader, RecoveryBundleAadHeaderConstructorParams, RecoveryBundleBindingStatus,
+    RecoveryBundleBytesReturn, RecoveryBundleCipherProfile, RecoveryBundleDecryptFramingReturn,
+    RecoveryBundleKdfParams, RecoveryBundleKdfParamsField, RecoveryBundleKdfProfile,
+    RecoveryBundlePqProvenance, RecoveryBundlePqProvenanceConstructorParams,
+    RecoveryBundleProvenanceDeps, RecoveryBundleProvenanceField, RecoveryBundleProvenanceStatus,
+    RecoveryBundleSealDeps, RecoveryBundleSealFuture, RecoveryBundleSealKdfSelection,
+    RecoveryBundleSealReturn, RecoveryBundleSecretMaterial, RecoveryBundleTopLevelField,
+    RecoveryBundleUnsealDeps, RecoveryBundleUnsealReturn, RecoveryBundleV2SeamKind,
+    RecoveryBundleVerifyProvenanceFuture, RecoveryBundleVerifyProvenanceReturn,
+    RecoveryBundleVersion, RecoveryPassphraseEvaluation, RecoveryPassphraseEvaluationReturn,
+    RecoveryPassphraseGenerationKind, RecoveryUnlockSecret, SealProvenanceSigningParams,
+    SealRecoveryBundleParams, SealedRecoveryBundleOutput, UnsealRecoveryBundleParams,
+    VerifyBundleProvenanceParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    MalformedRecoveryBundleDecryptFramingStrategy, MalformedRecoveryBundleJsonStrategy,
+    RecoveryBundleDecryptFramingRegressionCase, RecoveryBundleParseRegressionCase,
+    ValidRecoveryBundleJsonStrategy,
+};
+pub use self::json_intake::parse_and_admit_recovery_bundle_json;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AdmittedRecoveryBundleOverrides, RecoveryBundleAadHeaderOverrides,
+    RecoveryBundleDecryptFramingRegressionCaseOverrides,
+    RecoveryBundleParseRegressionCaseOverrides, RecoveryBundlePqProvenanceOverrides,
+    RecoveryBundleSecretMaterialOverrides, SealRecoveryBundleParamsOverrides,
+    UnsealRecoveryBundleParamsOverrides, build_admitted_recovery_bundle,
+    build_publisher_derivation_seed_wrapper, build_recovery_bundle_aad_header,
+    build_recovery_bundle_decrypt_framing_regression_case, build_recovery_bundle_execution_key,
+    build_recovery_bundle_parse_regression_case, build_recovery_bundle_pq_provenance,
+    build_recovery_bundle_secret_material, build_recovery_bundle_stage_key,
+    build_seal_recovery_bundle_params, build_unseal_recovery_bundle_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_malformed_recovery_bundle_decrypt_framing, arb_malformed_recovery_bundle_json,
+    arb_valid_recovery_bundle_json,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_regressions::{
+    decrypt_recovery_bundle_framing_with_key_bytes_for_fuzz,
+    evaluate_custom_passphrase_bytes_for_fuzz,
+    persisted_recovery_bundle_decrypt_framing_regression_cases,
+    persisted_recovery_bundle_parse_regression_cases,
+};
+pub use self::passphrase::{evaluate_custom_passphrase_policy, generate_recovery_secret};
+pub use self::provenance::verify_bundle_provenance_pre_kdf;
+pub use self::records_codec::encode_canonical_bundle_aad;
