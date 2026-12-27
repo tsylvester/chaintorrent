@@ -44,3 +44,180 @@
 //!   Decision: excludes `ApplyConsentedRule` and `FinalizeProvisionalRule` under disabled consent (`SI-19`) and omits `FirewallPortSelectionMode::ExplicitRange` under `max_explicit_range_ports == 1_u16` (`120` base forms), inserts only `QueryRuleState` and `CompensateRule` under `FirewallConsentPolicy::Disabled` (`240` accepted rule forms), and constructs `FirewallMemberDeclaration` via `FirewallMemberDeclaration::try_new`.
 //!   Dependency: `WindowsFirewallSettings` getters from [`crate::settings`], `FirewallConsentPolicy::into_narrowing` and `FirewallMemberDeclaration::try_new` from [`firewall_port::declaration`], and `PrincipalIdFormDescriptor::ALL` from [`protocol_products::deployment_identity`].
 //!   Outcome: returns `Ok(FirewallMemberDeclaration)` for `FirewallIdentifier::Windows` with `240` accepted rule forms containing solely `QueryRuleState` and `CompensateRule` under `FirewallConsentPolicy::Disabled` (zero `ExplicitRange` forms), `max_explicit_range_ports == 1_u16`, `3` accepted presence forms, and `1` mandatory cross-slot relation.
+
+mod interface;
+pub use interface::*;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+#[cfg(test)]
+mod test;
+
+use std::collections::BTreeSet;
+
+use firewall_port::declaration::{
+    FirewallConsentPolicyNarrowing, FirewallInterfaceScope, FirewallMemberDeclaration,
+    FirewallMemberDeclarationConstructorParams, FirewallPortMappingPolicy,
+    FirewallPortSelectionMode, FirewallRuleBaseForm, FirewallRuleFormDescriptor,
+    FirewallTransportProtocol,
+};
+use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+
+const SINGLE_PORT_SELECTION_MODES: [FirewallPortSelectionMode; 2] = [
+    FirewallPortSelectionMode::Random,
+    FirewallPortSelectionMode::ExplicitPort,
+];
+
+/// Builds the static pre-fold [`FirewallMemberDeclaration`] for [`WINDOWS_FIREWALL_IDENTIFIER`] from validated [`crate::settings::WindowsFirewallSettings`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-19, ST-06, BRANCH-DECLARATION-ACTIVE-CONSENT-FULL-OPERATIONS
+/// // Contract: Default admitted WindowsFirewallSettings (Prompt consent, max_explicit_range_ports = 16) builds a FirewallMemberDeclaration for FirewallIdentifier::Windows with 720 accepted rule forms, 3 presence forms, 1 cross-slot relation, 0 inner family selections, and FIREWALL_OUTPUT_INHERITANCE_RULES.
+/// // Arrange: Default WindowsFirewallSettings admitted from schema_version 1 JSON and empty deps/params.
+/// // Act:     Call windows_firewall_declaration(&deps, params, payload).
+/// // Assert:  Declaration identifier is Windows, accepted_rule_forms has 720 entries, accepted_presence_forms has 3 entries, required_cross_slot_relations has 1 entry, inner_family_selection_count is 0, and output_inheritance_rules equals FIREWALL_OUTPUT_INHERITANCE_RULES.
+/// use adapter_firewall_windows::declaration::{
+///     WINDOWS_FIREWALL_INNER_FAMILY_SELECTION_COUNT, WindowsFirewallDeclarationDeps,
+///     WindowsFirewallDeclarationParams, WindowsFirewallDeclarationPayload,
+///     windows_firewall_declaration,
+/// };
+/// use adapter_firewall_windows::settings::{
+///     AdmitWindowsFirewallSettingsDeps, AdmitWindowsFirewallSettingsParams,
+///     admit_windows_firewall_settings,
+/// };
+/// use firewall_port::declaration::{FIREWALL_OUTPUT_INHERITANCE_RULES, FirewallIdentifier};
+/// use serde_json::json;
+///
+/// // Arrange
+/// let settings = admit_windows_firewall_settings(
+///     &AdmitWindowsFirewallSettingsDeps {},
+///     AdmitWindowsFirewallSettingsParams {},
+///     json!({ "schema_version": 1 }),
+/// )?;
+/// let deps = WindowsFirewallDeclarationDeps {};
+/// let params = WindowsFirewallDeclarationParams {};
+/// let payload = WindowsFirewallDeclarationPayload { settings };
+///
+/// // Act
+/// let declaration = windows_firewall_declaration(&deps, params, payload)?;
+///
+/// // Assert
+/// assert_eq!(declaration.identifier(), FirewallIdentifier::Windows);
+/// assert_eq!(declaration.accepted_rule_forms().len(), 720);
+/// assert_eq!(declaration.accepted_presence_forms().len(), 3);
+/// assert_eq!(declaration.required_cross_slot_relations().len(), 1);
+/// assert_eq!(
+///     declaration.inner_family_selection_count(),
+///     WINDOWS_FIREWALL_INNER_FAMILY_SELECTION_COUNT
+/// );
+/// assert_eq!(
+///     declaration.output_inheritance_rules(),
+///     &FIREWALL_OUTPUT_INHERITANCE_RULES
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn windows_firewall_declaration(
+    _deps: &WindowsFirewallDeclarationDeps,
+    _params: WindowsFirewallDeclarationParams,
+    payload: WindowsFirewallDeclarationPayload,
+) -> WindowsFirewallDeclarationReturn {
+    let settings = payload.settings;
+    let consent_policy = settings.consent_policy();
+    let privilege_scope = settings.privilege_scope();
+    let max_explicit_range_ports = settings.max_explicit_range_ports();
+    let port_selection_modes: &[FirewallPortSelectionMode] =
+        if max_explicit_range_ports >= WINDOWS_FIREWALL_MIN_EXPLICIT_RANGE_PORTS {
+            &FirewallPortSelectionMode::ALL
+        } else {
+            &SINGLE_PORT_SELECTION_MODES
+        };
+    let narrowing = consent_policy.into_narrowing();
+
+    let mut accepted_rule_forms = BTreeSet::new();
+    for &protocol in &FirewallTransportProtocol::ALL {
+        for &port_selection_mode in port_selection_modes {
+            for &interface_scope in &FirewallInterfaceScope::ALL {
+                for &port_mapping in &FirewallPortMappingPolicy::ALL {
+                    for &principal_form in &PrincipalIdFormDescriptor::ALL {
+                        let base = FirewallRuleBaseForm {
+                            platform: WINDOWS_FIREWALL_IDENTIFIER,
+                            protocol,
+                            port_selection_mode,
+                            interface_scope,
+                            port_mapping,
+                            privilege_scope,
+                            principal_form,
+                        };
+                        match narrowing {
+                            FirewallConsentPolicyNarrowing::Active(active_policy) => {
+                                let _ = accepted_rule_forms.insert(
+                                    FirewallRuleFormDescriptor::ApplyConsentedRule {
+                                        base,
+                                        consent_policy: active_policy,
+                                    },
+                                );
+                                let _ = accepted_rule_forms.insert(
+                                    FirewallRuleFormDescriptor::FinalizeProvisionalRule {
+                                        base,
+                                        consent_policy: active_policy,
+                                    },
+                                );
+                                let _ = accepted_rule_forms.insert(
+                                    FirewallRuleFormDescriptor::QueryRuleState {
+                                        base,
+                                        consent_policy,
+                                    },
+                                );
+                                let _ = accepted_rule_forms.insert(
+                                    FirewallRuleFormDescriptor::CompensateRule {
+                                        base,
+                                        consent_policy,
+                                    },
+                                );
+                            }
+                            FirewallConsentPolicyNarrowing::Disabled => {
+                                let _ = accepted_rule_forms.insert(
+                                    FirewallRuleFormDescriptor::QueryRuleState {
+                                        base,
+                                        consent_policy,
+                                    },
+                                );
+                                let _ = accepted_rule_forms.insert(
+                                    FirewallRuleFormDescriptor::CompensateRule {
+                                        base,
+                                        consent_policy,
+                                    },
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    FirewallMemberDeclaration::try_new(FirewallMemberDeclarationConstructorParams {
+        identifier: WINDOWS_FIREWALL_IDENTIFIER,
+        accepted_rule_forms,
+        accepted_presence_forms: WINDOWS_FIREWALL_ACCEPTED_PRESENCE_FORMS
+            .into_iter()
+            .collect(),
+        required_cross_slot_relations: WINDOWS_FIREWALL_REQUIRED_CROSS_SLOT_RELATIONS
+            .into_iter()
+            .collect(),
+        admitted_port_envelope: settings.port_envelope(),
+        max_explicit_range_ports,
+        supported_finality_modes: WINDOWS_FIREWALL_SUPPORTED_FINALITY_MODES
+            .into_iter()
+            .collect(),
+        supported_crash_repetitions: WINDOWS_FIREWALL_SUPPORTED_CRASH_REPETITIONS
+            .into_iter()
+            .collect(),
+        refusal_posture: WINDOWS_FIREWALL_REFUSAL_POSTURE,
+    })
+}
