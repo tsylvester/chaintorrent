@@ -396,3 +396,63 @@ fn invoke_returns_observed_unfiltered_candidates_across_v4_v6_merkle_native_and_
         assert_eq!(v6_decoded.view.endpoint, ep_v6);
     });
 } // invoke_returns_observed_unfiltered_candidates_across_v4_v6_merkle_native_and_truncates_at_limit
+
+/// Covers: SW-02@v3, RO-04, RO-05@v2, BRANCH-INVOKE-SUCCESS-CANDIDATE-BATCH
+/// Contract: IDiscoveryPort::invoke with 0 retries waits past 16 non-blocking WouldBlock polls when a loopback KRPC responder yields 64 times before replying, reproducing and preventing the macOS XNU netisr delivery race.
+/// Arrange: a LoopbackKrpcServer scripted with DelayedPeers { yield_count: 64, endpoints: [1.1.1.1:6881] } paired with a 0-retry LoopbackOnly DhtDiscoveryAdapter and a BitTorrentV1 FieldFrame query.
+/// Act: invoke the adapter once under armed telemetry_capture::capture.
+/// Assert: invoke succeeds on attempt 1, decodes the exact expected IPv4 candidate attributed to Dht for the query root, emits outcome = ok, and records zero measured durations.
+#[test]
+fn invoke_zero_retry_succeeds_against_delayed_loopback_krpc_reply_past_old_poll_cap() {
+    block_on_current_thread(async {
+        // Arrange
+        let expected_ep = CandidatePeerEndpoint::Ipv4(Ipv4PeerEndpoint {
+            octets: [1, 1, 1, 1],
+            port: 6_881,
+        });
+        let server = LoopbackKrpcServer::spawn(MockKrpcReplyMode::DelayedPeers {
+            yield_count: 64,
+            endpoints: vec![expected_ep.clone()],
+        })
+        .await;
+        let (adapter, _) = build_loopback_adapter(
+            DhtDiscoverySettingsOverrides {
+                udp_bind_scope: Some(DhtUdpBindScope::LoopbackOnly),
+                max_retry_attempts: Some(0),
+                ..Default::default()
+            },
+            vec![server.addr],
+            0,
+            ClockSubstituteServiceState::Operational,
+        );
+        let (expected_root, query) = build_bt_v1_query(0xA1, 0xA2, SwarmCodecKind::FieldFrame);
+        let params = build_dht_port_params(SwarmCodecKind::FieldFrame, 16);
+
+        // Act
+        let guard = arm_adapter_telemetry(32);
+        let batch = adapter
+            .invoke(params, build_fresh_payload(query))
+            .await
+            .expect("0-retry DHT lookup succeeds despite 64-yield delayed loopback reply");
+        let captured = guard.finish();
+
+        // Assert
+        assert_eq!(server.received_query_count(), 1);
+        assert_eq!(batch.candidates().len(), 1);
+        let decoded = batch.candidates()[0]
+            .decode_receipt(DecodeCandidatePeerParams {
+                accepted_form: CandidatePeerForm::ObservedUnfiltered {
+                    scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+                    codec_kind: SwarmCodecKind::FieldFrame,
+                },
+            })
+            .expect("delayed candidate decodes");
+        assert_eq!(decoded.view.source_id, DiscoverySourceId::Dht);
+        assert_eq!(decoded.view.object_root, expected_root);
+        assert_eq!(decoded.view.endpoint, expected_ep);
+        assert!(captured.events.iter().any(|ev| {
+            ev.field("outcome") == Some("ok") && ev.field("candidate_count") == Some("1")
+        }));
+        assert_zero_measured_durations(&captured);
+    });
+} // invoke_zero_retry_succeeds_against_delayed_loopback_krpc_reply_past_old_poll_cap

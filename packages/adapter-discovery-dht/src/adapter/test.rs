@@ -253,6 +253,10 @@ pub(super) fn build_fresh_payload(query: DiscoveryLocatorQuery) -> DiscoveryInvo
 #[derive(Clone, Debug)]
 pub(super) enum MockKrpcReplyMode {
     Peers(Vec<CandidatePeerEndpoint>),
+    DelayedPeers {
+        yield_count: usize,
+        endpoints: Vec<CandidatePeerEndpoint>,
+    },
     RemoteError,
     MalformedBencode,
     WrongTransactionId,
@@ -326,7 +330,9 @@ pub(super) fn encode_krpc_peers_reply(
 
 fn encode_krpc_reply_for_mode(mode: &MockKrpcReplyMode, tx_id: [u8; 2]) -> Option<Vec<u8>> {
     match mode {
-        MockKrpcReplyMode::Peers(endpoints) => Some(encode_krpc_peers_reply(tx_id, endpoints)),
+        MockKrpcReplyMode::Peers(endpoints) | MockKrpcReplyMode::DelayedPeers { endpoints, .. } => {
+            Some(encode_krpc_peers_reply(tx_id, endpoints))
+        }
         MockKrpcReplyMode::RemoteError => {
             let mut out = Vec::new();
             out.extend_from_slice(b"d1:eli202e11:unavailablee1:t2:");
@@ -391,6 +397,11 @@ impl LoopbackKrpcServer {
                         .map(|guard| guard.clone())
                         .unwrap_or(MockKrpcReplyMode::Silent)
                 });
+                if let MockKrpcReplyMode::DelayedPeers { yield_count, .. } = &current_mode {
+                    for _ in 0..*yield_count {
+                        tokio::task::yield_now().await;
+                    }
+                }
                 if let Some(reply) = encode_krpc_reply_for_mode(&current_mode, tx_id) {
                     let _ = socket.send_to(&reply, peer).await;
                 }

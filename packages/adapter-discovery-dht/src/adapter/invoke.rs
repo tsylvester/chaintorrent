@@ -57,7 +57,8 @@ use super::telemetry::{
     emit_outcome_ok, emit_outcome_refusal_err, emit_retry_backoff, invocation_span,
 };
 
-const MAX_NONBLOCKING_RECV_POLLS: usize = 16_usize;
+const MAX_NONBLOCKING_RECV_POLLS: usize = 4_096_usize;
+const OS_YIELD_POLL_STRIDE: usize = 16_usize;
 const WSAEMSGSIZE_RAW_OS_CODE: i32 = 10_040_i32;
 
 fn is_retryable_socket_error(kind: ErrorKind) -> bool {
@@ -144,7 +145,7 @@ impl DhtDiscoveryAdapter {
         idempotency_key: StageIdempotencyKey,
         deadline_monotonic_millis: u64,
         attempts_completed: u8,
-    ) -> Result<(), DhtDiscoveryError> {
+    ) -> Result<u64, DhtDiscoveryError> {
         let now_monotonic_millis = self.sample_monotonic_millis(idempotency_key)?;
         if now_monotonic_millis >= deadline_monotonic_millis {
             let deadline_millis = self.declaration.call_deadline_millis();
@@ -156,7 +157,7 @@ impl DhtDiscoveryAdapter {
                 },
             ));
         }
-        Ok(())
+        Ok(now_monotonic_millis)
     }
 
     async fn await_retry_backoff(
@@ -298,7 +299,9 @@ impl DhtDiscoveryAdapter {
             let mut responses_received: usize = 0;
 
             if !expected_tx_ids.is_empty() {
-                for _poll in 0..MAX_NONBLOCKING_RECV_POLLS {
+                let mut last_observed_monotonic_millis = start_monotonic_millis;
+                let mut stationary_clock_polls: usize = 0;
+                loop {
                     match socket.try_recv_from(&mut recv_buf) {
                         Ok((len, _peer_addr)) => {
                             match decode_krpc_response(
@@ -335,11 +338,23 @@ impl DhtDiscoveryAdapter {
                             if received_valid_response {
                                 break;
                             }
-                            self.enforce_deadline(
+                            let now = self.enforce_deadline(
                                 idempotency_key,
                                 deadline_monotonic_millis,
                                 attempts_completed,
                             )?;
+                            if now > last_observed_monotonic_millis {
+                                last_observed_monotonic_millis = now;
+                                stationary_clock_polls = 0;
+                            } else {
+                                stationary_clock_polls = stationary_clock_polls.saturating_add(1);
+                                if stationary_clock_polls >= MAX_NONBLOCKING_RECV_POLLS {
+                                    break;
+                                }
+                            }
+                            if stationary_clock_polls.is_multiple_of(OS_YIELD_POLL_STRIDE) {
+                                std::thread::yield_now();
+                            }
                             tokio::task::yield_now().await;
                         }
                         Err(io_err) if io_err.raw_os_error() == Some(WSAEMSGSIZE_RAW_OS_CODE) => {
