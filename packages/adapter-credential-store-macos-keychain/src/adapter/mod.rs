@@ -128,3 +128,49 @@
 //!   Decision: formats non-secret closed-set `name()` spellings, numeric cardinality bounds, and declaration/settings metadata alone without exposing secret material or backend handles (`CR-07`, `XA-04@v2`), and returns `Some(inner)` from `Error::source` solely on `IdempotencyStoreAcceptance(inner)` (`None` on local setup variants).
 //!   Dependency: `CredentialStoreIdentifier::name`, `IdempotencyStoreIdentifier::name`, `IdempotencyRecordTableKind::name`, `IdempotencyStoreOperationKind::name`, `SettlementOutcomeRecordVersion::name`, and `std::fmt::Formatter`.
 //!   Outcome: writes secret-free diagnostic output and returns the exact underlying `Option<&(dyn std::error::Error + 'static)>`.
+
+mod backend;
+#[cfg(any(test, feature = "test-support"))]
+mod backend_in_memory;
+mod inspect;
+mod interface;
+mod invoke;
+mod invoke_adapter_managed;
+mod invoke_direct;
+mod invoke_settlement;
+mod invoke_store;
+mod sealing;
+mod setup;
+mod traits;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::MacosKeychainSimulatedFault;
+pub use self::interface::{
+    MACOS_KEYCHAIN_FINGERPRINT_KEY_DOMAIN, MACOS_KEYCHAIN_OUTCOME_SLOT_INDEX,
+    MACOS_KEYCHAIN_SETTLED_RECEIPT_WITNESS_BYTES, MACOS_KEYCHAIN_STAGE_FINGERPRINT_CUSTOMIZATION,
+    MACOS_KEYCHAIN_TELEMETRY_TARGET, MacosKeychainAdapter, MacosKeychainAdapterConstructorParams,
+    MacosKeychainAdapterDeps, MacosKeychainAdapterParams, MacosKeychainAdapterSetupError,
+    MacosKeychainAdapterTryNewReturn,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    MacosKeychainAdapterConstructorParamsOverrides, MacosKeychainAdapterDepsOverrides,
+    MacosKeychainAdapterParamsOverrides, build_macos_keychain_adapter_constructor_params,
+    build_macos_keychain_adapter_deps, build_macos_keychain_adapter_params,
+};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts_and_telemetry;
+#[cfg(test)]
+mod test_inspect;
+#[cfg(test)]
+mod test_invoke_and_load;
+#[cfg(test)]
+mod test_irreversible_and_inspect;
+#[cfg(test)]
+mod test_reconcile_and_settle_failure;
