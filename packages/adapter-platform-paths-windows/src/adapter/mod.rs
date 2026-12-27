@@ -85,3 +85,145 @@
 //!   Decision: encodes all six `StoreRootDirectoryProduct` wrappers via `StoreRootDirectoryProduct::try_new`, constructs the validated bundle via `DiscoveredPlatformPaths::try_new` conforming to `expected_output_forms`, and emits a secret-free structured success outcome event inside the `platform_paths_windows.discover` span naming `outcome = "ok"`, `member = "windows"`, `permission_scope`, `known_folder`, and `store_root_count = 6` with zero raw paths and zero measured durations (`SI-03`, `SI-05`, `ST-02`, `RO-04`, `RO-05@v2`).
 //!   Dependency: `accept_platform_paths` from [`platform_paths_port::acceptance`], `PlatformPathsDiscoveryInput::decode_receipt`, `StoreRootDirectoryProduct::try_new`, and `DiscoveredPlatformPaths::try_new` from [`platform_paths_port::port`], `WindowsPlatformPathsSettings::override_for` from [`crate::settings`], `WindowsKnownFolderKind` from [`crate::error`], and `tracing`.
 //!   Outcome: returns `Ok(DiscoveredPlatformPaths)` inside `PlatformPathsCallFuture` covering all six distinct principal-exclusive non-coincident `ST-02` Windows store-root directory products, with one span and one success outcome event recorded.
+
+mod discover;
+mod interface;
+mod paths;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test;
+
+#[cfg(test)]
+mod test_contracts;
+
+#[cfg(test)]
+mod test_resolution;
+
+#[cfg(test)]
+mod test_retry_and_telemetry;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+#[cfg(any(test, feature = "test-support"))]
+use std::collections::VecDeque;
+use std::fmt;
+use std::sync::Arc;
+#[cfg(any(test, feature = "test-support"))]
+use std::sync::Mutex;
+
+use platform_paths_port::call::{
+    PlatformPathsRegisteredMember, ValidatedPlatformPathsRegisteredMemberParams,
+};
+use platform_paths_port::declaration::{
+    PlatformPathsCallBounds, PlatformPathsIdentifier, PlatformPathsMemberDeclaration,
+};
+use platform_paths_port::port::IPlatformPathsPort;
+
+use crate::declaration::{
+    WINDOWS_PLATFORM_PATHS_MEMBER, WindowsPlatformPathsDeclarationDeps,
+    WindowsPlatformPathsDeclarationParams, WindowsPlatformPathsDeclarationPayload,
+    windows_platform_paths_member_declaration,
+};
+use crate::settings::WindowsPlatformPathsSettings;
+
+impl WindowsPlatformPathsAdapter {
+    /// Constructs a production [`WindowsPlatformPathsAdapter`] infallibly from pre-fold validated settings (`SI-03`, `SI-05`, `ST-02`).
+    #[must_use]
+    pub fn from_validated(params: WindowsPlatformPathsAdapterConstructorParams) -> Self {
+        let declaration = windows_platform_paths_member_declaration(
+            &WindowsPlatformPathsDeclarationDeps {},
+            WindowsPlatformPathsDeclarationParams {},
+            WindowsPlatformPathsDeclarationPayload {
+                settings: params.settings.clone(),
+            },
+        );
+        Self {
+            settings: params.settings,
+            declaration,
+            backend: WindowsKnownFolderBackend::LiveOsKnownFolderEnv,
+        }
+    }
+
+    /// Constructs a deterministic [`WindowsPlatformPathsAdapter`] backed by an in-memory KnownFolders script without mutating process-global environment variables.
+    #[cfg(any(test, feature = "test-support"))]
+    #[must_use]
+    pub fn from_deterministic_fixture(params: DeterministicWindowsAdapterParams) -> Self {
+        let declaration = windows_platform_paths_member_declaration(
+            &WindowsPlatformPathsDeclarationDeps {},
+            WindowsPlatformPathsDeclarationParams {},
+            WindowsPlatformPathsDeclarationPayload {
+                settings: params.settings.clone(),
+            },
+        );
+        Self {
+            settings: params.settings,
+            declaration,
+            backend: WindowsKnownFolderBackend::DeterministicFixture(
+                DeterministicWindowsKnownFolderBackend {
+                    scripted_outcomes: Mutex::new(VecDeque::from(params.scripted_outcomes)),
+                    local_app_data_outcome: params.local_app_data_outcome,
+                    program_data_outcome: params.program_data_outcome,
+                },
+            ),
+        }
+    }
+
+    /// Returns the fixed `platform-paths-port` member identifier (`PlatformPathsIdentifier::Windows`).
+    #[must_use]
+    pub const fn member(&self) -> PlatformPathsIdentifier {
+        let _ = self;
+        WINDOWS_PLATFORM_PATHS_MEMBER
+    }
+
+    /// Returns a shared reference to the admitted [`WindowsPlatformPathsSettings`].
+    #[must_use]
+    pub const fn settings(&self) -> &WindowsPlatformPathsSettings {
+        &self.settings
+    }
+
+    /// Returns a shared reference to the static Windows [`PlatformPathsMemberDeclaration`].
+    #[must_use]
+    pub const fn declaration(&self) -> &PlatformPathsMemberDeclaration {
+        &self.declaration
+    }
+
+    /// Returns a shared reference to the admitted [`PlatformPathsCallBounds`].
+    #[must_use]
+    pub const fn call_bounds(&self) -> &PlatformPathsCallBounds {
+        self.settings.call_bounds()
+    }
+
+    /// Coerces this adapter into a dynamically dispatchable `Arc<dyn IPlatformPathsPort>` without `as` conversions.
+    #[must_use]
+    pub fn into_port_arc(self) -> Arc<dyn IPlatformPathsPort> {
+        let port: Arc<dyn IPlatformPathsPort> = Arc::new(self);
+        port
+    }
+
+    /// Registers this adapter and its static declaration into a [`PlatformPathsRegisteredMember`].
+    #[must_use]
+    pub fn into_registered_member(self) -> PlatformPathsRegisteredMember {
+        let declaration = self.declaration.clone();
+        PlatformPathsRegisteredMember::from_validated(
+            ValidatedPlatformPathsRegisteredMemberParams {
+                declaration,
+                port: self.into_port_arc(),
+            },
+        )
+    }
+}
+
+impl fmt::Debug for WindowsPlatformPathsAdapter {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("WindowsPlatformPathsAdapter")
+            .field("member", &self.member())
+            .field("declaration", &self.declaration)
+            .field("call_bounds", self.call_bounds())
+            .finish_non_exhaustive()
+    }
+}
