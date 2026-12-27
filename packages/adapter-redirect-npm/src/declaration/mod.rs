@@ -60,3 +60,251 @@
 //!   Decision: delegates execution-idempotency scope validation to `RedirectOperationKind::admits_execution_scope`.
 //!   Dependency: `RedirectOperationKind::admits_execution_scope` from [`redirect_port::declaration`].
 //!   Outcome: returns `false`.
+
+mod interface;
+
+#[cfg(test)]
+mod test;
+
+pub use interface::{
+    NPM_REDIRECT_CAN_RAISE_POST_ADMISSION_REFUSAL, NPM_REDIRECT_CRASH_REPETITION_MODE,
+    NPM_REDIRECT_FINALITY_MODE, NPM_REDIRECT_IDENTIFIER, NPM_REDIRECT_INNER_SELECTION_POSTURE,
+    NPM_REDIRECT_MAX_PRESENCE_NONCE_BYTES, NPM_REDIRECT_MIN_PRESENCE_NONCE_BYTES,
+    NPM_REDIRECT_PERFORMS_IRREVERSIBLE_EFFECT, NPM_REDIRECT_POST_EFFECT_REFUSAL_POSSIBLE,
+};
+
+use std::collections::BTreeSet;
+
+use boundary_wrappers::idempotency_primitives::ExecutionIdempotencyScopeKind;
+use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+use protocol_products::merkle_commitment::{CommitmentSchemeId, MerkleCodecKind};
+use redirect_port::declaration::{
+    RedirectBackupPolicy, RedirectCrossSlotRelation, RedirectMemberDeclaration,
+    RedirectMemberDeclarationParams, RedirectMemberDeclarationReturn, RedirectOperationKind,
+    RedirectPresenceNonceLength, RedirectPresenceNonceLengthParams,
+    RedirectPresenceNonceLengthReturn, RedirectScope, RedirectTargetBindingKind,
+};
+
+use crate::settings::NpmRedirectSettings;
+
+fn build_npm_member_declaration(
+    accepted_scopes: BTreeSet<RedirectScope>,
+    accepted_target_bindings: BTreeSet<RedirectTargetBindingKind>,
+    accepted_backup_policies: BTreeSet<RedirectBackupPolicy>,
+) -> RedirectMemberDeclarationReturn {
+    let min_presence_nonce_bytes =
+        RedirectPresenceNonceLength::try_new(RedirectPresenceNonceLengthParams {
+            declared_byte_length: NPM_REDIRECT_MIN_PRESENCE_NONCE_BYTES,
+        })?;
+    let max_presence_nonce_bytes =
+        RedirectPresenceNonceLength::try_new(RedirectPresenceNonceLengthParams {
+            declared_byte_length: NPM_REDIRECT_MAX_PRESENCE_NONCE_BYTES,
+        })?;
+    RedirectMemberDeclaration::try_new(RedirectMemberDeclarationParams {
+        identifier: NPM_REDIRECT_IDENTIFIER,
+        accepted_scopes,
+        accepted_target_bindings,
+        accepted_backup_policies,
+        accepted_principal_forms: PrincipalIdFormDescriptor::ALL.into_iter().collect(),
+        accepted_commitment_schemes: CommitmentSchemeId::ALL.into_iter().collect(),
+        accepted_merkle_codecs: MerkleCodecKind::ALL.into_iter().collect(),
+        accepted_operations: RedirectOperationKind::ALL.into_iter().collect(),
+        required_relations: RedirectCrossSlotRelation::ALL.into_iter().collect(),
+        min_presence_nonce_bytes,
+        max_presence_nonce_bytes,
+        inner_selection_posture: NPM_REDIRECT_INNER_SELECTION_POSTURE,
+        performs_irreversible_effect: NPM_REDIRECT_PERFORMS_IRREVERSIBLE_EFFECT,
+        finality_mode: NPM_REDIRECT_FINALITY_MODE,
+        crash_repetition_mode: NPM_REDIRECT_CRASH_REPETITION_MODE,
+        can_raise_post_admission_refusal: NPM_REDIRECT_CAN_RAISE_POST_ADMISSION_REFUSAL,
+        post_effect_refusal_possible: NPM_REDIRECT_POST_EFFECT_REFUSAL_POSSIBLE,
+    })
+}
+
+/// Constructs the static full-capability [`RedirectMemberDeclaration`] for [`redirect_port::declaration::RedirectIdentifier::Npm`] across Stage-1 `Base` and Stage-2 `Chain_PQ` (`SI-07`, `IC-06`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-07, IC-06, BRANCH-NPM-DECL-STATIC-VALID
+/// // Contract: npm_redirect_member_declaration returns the full-capability Compensable declaration for RedirectIdentifier::Npm.
+/// // Arrange: no runtime state or host filesystem access.
+/// // Act: invoke npm_redirect_member_declaration().
+/// // Assert: declaration carries Npm, Compensable finality, None inner posture, and 16..=128 byte nonce bounds.
+/// use adapter_redirect_npm::declaration::{
+///     NPM_REDIRECT_FINALITY_MODE, NPM_REDIRECT_IDENTIFIER, NPM_REDIRECT_INNER_SELECTION_POSTURE,
+///     NPM_REDIRECT_MAX_PRESENCE_NONCE_BYTES, NPM_REDIRECT_MIN_PRESENCE_NONCE_BYTES,
+///     npm_redirect_member_declaration,
+/// };
+/// use redirect_port::declaration::RedirectDeclarationError;
+///
+/// // Arrange
+/// let expected_id = NPM_REDIRECT_IDENTIFIER;
+///
+/// // Act
+/// let declaration = npm_redirect_member_declaration()?;
+///
+/// // Assert
+/// assert_eq!(declaration.identifier(), expected_id);
+/// assert_eq!(declaration.finality_mode(), NPM_REDIRECT_FINALITY_MODE);
+/// assert_eq!(
+///     declaration.inner_selection_posture(),
+///     NPM_REDIRECT_INNER_SELECTION_POSTURE
+/// );
+/// assert_eq!(
+///     declaration.min_presence_nonce_bytes().get(),
+///     NPM_REDIRECT_MIN_PRESENCE_NONCE_BYTES
+/// );
+/// assert_eq!(
+///     declaration.max_presence_nonce_bytes().get(),
+///     NPM_REDIRECT_MAX_PRESENCE_NONCE_BYTES
+/// );
+/// # Ok::<(), RedirectDeclarationError>(())
+/// ```
+pub fn npm_redirect_member_declaration() -> RedirectMemberDeclarationReturn {
+    build_npm_member_declaration(
+        RedirectScope::ALL.into_iter().collect(),
+        RedirectTargetBindingKind::ALL.into_iter().collect(),
+        RedirectBackupPolicy::ALL.into_iter().collect(),
+    )
+}
+
+/// Projects a pre-fold validated [`NpmRedirectSettings`] onto the static [`redirect_port::declaration::RedirectIdentifier::Npm`] declaration (`SI-07`, `IC-06`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-07, IC-06, BRANCH-NPM-DECL-FOR-SETTINGS-PROJECTS-BOUNDS
+/// // Contract: npm_redirect_member_declaration_for_settings narrows accepted scopes, target bindings, and backup policies to the validated settings subsets.
+/// // Arrange: a validated v1 NpmRedirectSettings admitting only Project scope, DirectoryRootCommitted binding, and FailClosedOnConfigDrift policy.
+/// // Act: project the settings into a RedirectMemberDeclaration via npm_redirect_member_declaration_for_settings.
+/// // Assert: projected declaration accepts only Project, DirectoryRootCommitted, and FailClosedOnConfigDrift while retaining Npm identity.
+/// use std::collections::BTreeSet;
+///
+/// use adapter_redirect_npm::declaration::{
+///     NPM_REDIRECT_IDENTIFIER, npm_redirect_member_declaration_for_settings,
+/// };
+/// use adapter_redirect_npm::settings::admit_npm_redirect_settings_bytes;
+/// use redirect_port::declaration::{
+///     RedirectBackupPolicy, RedirectScope, RedirectTargetBindingKind,
+/// };
+///
+/// // Arrange
+/// let raw = br#"{"schema_version":1,"allowed_scopes":["project"],"allowed_target_bindings":["directory_root_committed"],"workspace_root_prefix":"/workspaces/app","allowed_backup_policies":["fail_closed_on_config_drift"]}"#;
+/// let settings = admit_npm_redirect_settings_bytes(raw)?;
+///
+/// // Act
+/// let declaration = npm_redirect_member_declaration_for_settings(&settings)?;
+///
+/// // Assert
+/// assert_eq!(declaration.identifier(), NPM_REDIRECT_IDENTIFIER);
+/// assert_eq!(
+///     declaration.accepted_scopes(),
+///     &BTreeSet::from([RedirectScope::Project])
+/// );
+/// assert_eq!(
+///     declaration.accepted_target_bindings(),
+///     &BTreeSet::from([RedirectTargetBindingKind::DirectoryRootCommitted])
+/// );
+/// assert_eq!(
+///     declaration.accepted_backup_policies(),
+///     &BTreeSet::from([RedirectBackupPolicy::FailClosedOnConfigDrift])
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn npm_redirect_member_declaration_for_settings(
+    settings: &NpmRedirectSettings,
+) -> RedirectMemberDeclarationReturn {
+    build_npm_member_declaration(
+        settings.target_bounds().allowed_scopes().clone(),
+        settings.target_bounds().allowed_target_bindings().clone(),
+        settings
+            .backup_and_passthrough()
+            .allowed_backup_policies()
+            .clone(),
+    )
+}
+
+/// Validates a [`SingleUseFormDescriptor`] as a `PresenceConfirmationNonce` within `16..=128` bytes, refusing secret-backed or non-presence descriptors fail-closed (`SI-07`, `IC-06`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-07, IC-06, BRANCH-NPM-DECL-PRESENCE-FORM-ADMITTED, BRANCH-NPM-DECL-PRESENCE-FORM-REFUSED
+/// // Contract: npm_redirect_admits_single_use_presence_form admits 16..=128 byte PresenceConfirmationNonce descriptors and refuses secret-backed forms.
+/// // Arrange: a 32-byte PresenceConfirmationNonce descriptor and a secret-backed Unscoped descriptor.
+/// // Act: evaluate npm_redirect_admits_single_use_presence_form on both descriptors.
+/// // Assert: the 32-byte presence nonce is admitted with get() == 32 while the secret-backed form returns InvalidPresenceNonceDescriptor.
+/// use adapter_redirect_npm::declaration::npm_redirect_admits_single_use_presence_form;
+/// use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+/// use boundary_wrappers::single_use_wrapper::{
+///     PublicSingleUseMaterialKind, SingleUseFormDescriptor,
+/// };
+/// use redirect_port::declaration::RedirectDeclarationError;
+///
+/// // Arrange
+/// let valid_form = SingleUseFormDescriptor::PublicUnscoped {
+///     material_kind: PublicSingleUseMaterialKind::PresenceConfirmationNonce,
+///     declared_byte_length: 32,
+/// };
+/// let secret_backed = SingleUseFormDescriptor::Unscoped {
+///     secret_form: SecretFormDescriptor::PieceGroupKey {
+///         declared_byte_length: 32,
+///     },
+/// };
+///
+/// // Act
+/// let admitted = npm_redirect_admits_single_use_presence_form(valid_form)?;
+/// let refused = npm_redirect_admits_single_use_presence_form(secret_backed);
+///
+/// // Assert
+/// assert_eq!(admitted.get(), 32);
+/// assert_eq!(
+///     refused,
+///     Err(RedirectDeclarationError::InvalidPresenceNonceDescriptor {
+///         actual_descriptor: secret_backed,
+///     })
+/// );
+/// # Ok::<(), RedirectDeclarationError>(())
+/// ```
+pub fn npm_redirect_admits_single_use_presence_form(
+    form: SingleUseFormDescriptor,
+) -> RedirectPresenceNonceLengthReturn {
+    RedirectPresenceNonceLength::from_single_use_form(form)
+}
+
+/// Validates whether `scope_kind` is an admitted [`ExecutionIdempotencyScopeKind`] for `operation` on `adapter-redirect-npm` (`SI-07`, `IC-06`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-07, IC-06, BRANCH-NPM-DECL-EXECUTION-SCOPE-ADMITTED, BRANCH-NPM-DECL-EXECUTION-SCOPE-REFUSED
+/// // Contract: npm_redirect_admits_execution_scope admits compatible (operation, scope_kind) pairs and refuses incompatible ones.
+/// // Arrange: BackupAndApply with StageExecution (admitted) and FinalizeRedirect with StageExecution (refused).
+/// // Act: evaluate npm_redirect_admits_execution_scope on both pairs.
+/// // Assert: BackupAndApply + StageExecution returns true and FinalizeRedirect + StageExecution returns false.
+/// use adapter_redirect_npm::declaration::npm_redirect_admits_execution_scope;
+/// use boundary_wrappers::idempotency_primitives::ExecutionIdempotencyScopeKind;
+/// use redirect_port::declaration::RedirectOperationKind;
+///
+/// // Arrange
+/// let scope_kind = ExecutionIdempotencyScopeKind::StageExecution;
+///
+/// // Act
+/// let apply_admitted =
+///     npm_redirect_admits_execution_scope(RedirectOperationKind::BackupAndApply, scope_kind);
+/// let finalize_admitted =
+///     npm_redirect_admits_execution_scope(RedirectOperationKind::FinalizeRedirect, scope_kind);
+///
+/// // Assert
+/// assert!(apply_admitted);
+/// assert!(!finalize_admitted);
+/// ```
+#[must_use]
+pub const fn npm_redirect_admits_execution_scope(
+    operation: RedirectOperationKind,
+    scope_kind: ExecutionIdempotencyScopeKind,
+) -> bool {
+    operation.admits_execution_scope(scope_kind)
+}
