@@ -128,3 +128,44 @@
 //!   Decision: exhaustive `match` formats a secret-free diagnostic message from numeric bounds or `SettlementTierIdentifier::name()` alone, and `source(&self)` returns `None` for every leaf policy-refusal variant.
 //!   Dependency: `SettlementTierIdentifier::name` from [`protocol_products::deployment_identity`] and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes a secret-free diagnostic message returning `std::fmt::Result` on `fmt`, and returns `None` on `source`.
+
+mod declaration_impl;
+mod error_fmt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod output_bundle;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admission;
+#[cfg(test)]
+mod test_output_bundles;
+
+pub use self::declaration_impl::{
+    account_lifecycle_member_declaration, account_lifecycle_side_effect_for_operation,
+    admit_plan_parameters_for_settings,
+};
+pub use self::interface::{
+    ACCOUNT_LIFECYCLE_ACCEPTED_HANDSHAKE_FORMS, ACCOUNT_LIFECYCLE_ACCEPTED_PAIRWISE_POP_FORMS,
+    ACCOUNT_LIFECYCLE_ACCEPTED_PAIRWISE_PUBLIC_KEY_FORMS,
+    ACCOUNT_LIFECYCLE_ACCEPTED_PAIRWISE_WRAP_COINS_FORMS,
+    ACCOUNT_LIFECYCLE_ACCEPTED_RECIPIENT_POP_FORMS,
+    ACCOUNT_LIFECYCLE_ACCEPTED_RECIPIENT_PUBLIC_KEY_FORMS, ACCOUNT_LIFECYCLE_CHAIN_FORM_COUNT,
+    ACCOUNT_LIFECYCLE_CROSS_SLOT_RELATION_COUNT, ACCOUNT_LIFECYCLE_CUSTODY_CAPABILITY_COUNT,
+    ACCOUNT_LIFECYCLE_DEVICE_ROLE_COUNT, ACCOUNT_LIFECYCLE_DID_ANCHOR_FORM_COUNT,
+    ACCOUNT_LIFECYCLE_HANDSHAKE_FORM_COUNT, ACCOUNT_LIFECYCLE_IDENTIFIER,
+    ACCOUNT_LIFECYCLE_INNER_FAMILY_COUNT, ACCOUNT_LIFECYCLE_INTENT_FORM_COUNT,
+    ACCOUNT_LIFECYCLE_OPERATION_COUNT, ACCOUNT_LIFECYCLE_PAIRWISE_ENVELOPE_FORM_COUNT,
+    ACCOUNT_LIFECYCLE_PQ_COMMITMENT_FORM_COUNT, ACCOUNT_LIFECYCLE_RECIPIENT_ENVELOPE_FORM_COUNT,
+    ACCOUNT_LIFECYCLE_SIGNING_ORIGIN_COUNT, ACCOUNT_LIFECYCLE_SUBMISSION_MODE_COUNT,
+    AccountLifecycleAdmittedPlan, AccountLifecycleDeclarationError,
+    AccountLifecycleMemberDeclarationReturn, AccountLifecycleOutputFormBundleReturn,
+    AccountLifecyclePlanAdmissionParams, AccountLifecyclePlanAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AccountLifecycleAdmittedPlanOverrides, AccountLifecyclePlanAdmissionParamsOverrides,
+    build_account_lifecycle_admitted_plan, build_account_lifecycle_plan_admission_params,
+};
+pub use self::output_bundle::account_lifecycle_output_form_bundle;
