@@ -138,3 +138,454 @@
 //!   Decision: compares `disposition()`, `operation_kind()`, cause (`WindowsDpapiBackendDetail::eq` or `IdempotencyStoreError::eq`), and constant-time `CredentialStoreUnconsumedInputs::eq` (treating post-custody arms as empty).
 //!   Dependency: `WindowsDpapiBackendDetail::eq`, `IdempotencyStoreError::eq`, and `CredentialStoreUnconsumedInputs::eq`.
 //!   Outcome: returns `true` iff disposition, operation kind, cause, and constant-time unconsumed-wrapper state all match, and `false` otherwise.
+
+mod error_traits;
+mod identifiers;
+mod interface;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test;
+
+#[cfg(test)]
+mod test_recovery_and_traits;
+
+use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+use credential_store_port::declaration::{CredentialStoreIdentifier, CredentialStoreOperationKind};
+use credential_store_port::error::{
+    CredentialStoreDisposition, CredentialStoreDispositionNarrowing, CredentialStoreError,
+    CredentialStoreUnconsumedInputs, PostCustodyCredentialStoreDisposition,
+    PostCustodyMemberErrorParams, PreEffectCredentialStoreDisposition, PreEffectMemberErrorParams,
+};
+use idempotency_store_port::declaration::IdempotencyStoreOperationKind;
+use idempotency_store_port::error::{IdempotencyStoreDisposition, IdempotencyStoreError};
+
+use crate::declaration::WINDOWS_DPAPI_IDENTIFIER;
+
+use identifiers::map_idempotency_disposition;
+use interface::WindowsDpapiErrorState;
+
+pub use interface::{
+    FromIdempotencyStoreErrorParams, IdempotencyStoreErrorParams, PostCustodyBackendErrorParams,
+    PreEffectBackendErrorParams, WindowsDpapiBackendDetail, WindowsDpapiBackendFailureKind,
+    WindowsDpapiCauseInput, WindowsDpapiCauseView, WindowsDpapiError, WindowsDpapiErrorCauseKind,
+    WindowsDpapiErrorConstructorParams, WindowsDpapiErrorReturn, WindowsDpapiErrorSplit,
+    WindowsDpapiErrorValidationError,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    FromIdempotencyStoreErrorParamsOverrides, IdempotencyStoreErrorParamsOverrides,
+    PostCustodyBackendErrorParamsOverrides, PreEffectBackendErrorParamsOverrides,
+    WindowsDpapiBackendDetailOverrides, WindowsDpapiErrorConstructorParamsOverrides,
+    WindowsDpapiErrorSplitOverrides, build_from_idempotency_store_error_params,
+    build_idempotency_store_error_params, build_post_custody_backend_error_params,
+    build_post_custody_backend_windows_dpapi_error,
+    build_post_custody_idempotency_store_windows_dpapi_error,
+    build_pre_effect_backend_error_params, build_pre_effect_backend_windows_dpapi_error,
+    build_pre_effect_idempotency_store_windows_dpapi_error, build_windows_dpapi_backend_detail,
+    build_windows_dpapi_error, build_windows_dpapi_error_constructor_params,
+    build_windows_dpapi_error_split,
+};
+
+impl WindowsDpapiError {
+    /// Infallibly boxes a pre-effect local Windows DPAPI backend error alongside unconsumed wrappers for move recovery.
+    #[must_use]
+    pub fn new_pre_effect_backend(params: PreEffectBackendErrorParams) -> Self {
+        Self {
+            state: Box::new(WindowsDpapiErrorState::PreEffectBackend {
+                disposition: params.disposition,
+                operation_kind: params.operation_kind,
+                detail: params.detail,
+                unconsumed_inputs: params.unconsumed_inputs,
+            }),
+        }
+    }
+
+    /// Infallibly boxes a post-custody or unsettled in-flight local Windows DPAPI backend error carrying zero unconsumed-wrapper storage.
+    #[must_use]
+    pub fn new_post_custody_backend(params: PostCustodyBackendErrorParams) -> Self {
+        Self {
+            state: Box::new(WindowsDpapiErrorState::PostCustodyBackend {
+                disposition: params.disposition,
+                operation_kind: params.operation_kind,
+                detail: params.detail,
+            }),
+        }
+    }
+
+    /// Infallibly derives the outer pre-effect or post-custody arm from `params.source.disposition()` while preserving the inner [`IdempotencyStoreError`] unchanged.
+    #[must_use]
+    pub fn new_idempotency_store(params: IdempotencyStoreErrorParams) -> Self {
+        let state = match params.source.disposition() {
+            IdempotencyStoreDisposition::ValueRefusal => {
+                WindowsDpapiErrorState::PreEffectIdempotencyStore {
+                    disposition: PreEffectCredentialStoreDisposition::ValueRefusal,
+                    operation_kind: params.operation_kind,
+                    source: params.source,
+                    unconsumed_inputs: CredentialStoreUnconsumedInputs::empty(),
+                }
+            }
+            IdempotencyStoreDisposition::PreEffectFailure => {
+                WindowsDpapiErrorState::PreEffectIdempotencyStore {
+                    disposition: PreEffectCredentialStoreDisposition::PreEffectFailure,
+                    operation_kind: params.operation_kind,
+                    source: params.source,
+                    unconsumed_inputs: CredentialStoreUnconsumedInputs::empty(),
+                }
+            }
+            IdempotencyStoreDisposition::SettledPostEffectFailure => {
+                WindowsDpapiErrorState::PostCustodyIdempotencyStore {
+                    disposition: PostCustodyCredentialStoreDisposition::SettledPostEffectFailure,
+                    operation_kind: params.operation_kind,
+                    source: params.source,
+                }
+            }
+            IdempotencyStoreDisposition::AmbiguousInFlightFailure => {
+                WindowsDpapiErrorState::PostCustodyIdempotencyStore {
+                    disposition: PostCustodyCredentialStoreDisposition::AmbiguousInFlightFailure,
+                    operation_kind: params.operation_kind,
+                    source: params.source,
+                }
+            }
+        };
+        Self {
+            state: Box::new(state),
+        }
+    }
+
+    /// Propagates an inner [`IdempotencyStoreError`] unchanged, deriving the outer [`CredentialStoreDisposition`] and enforcing empty unconsumed inputs on post-custody dispositions.
+    pub fn from_idempotency_store_error(
+        params: FromIdempotencyStoreErrorParams,
+    ) -> WindowsDpapiErrorReturn {
+        match params.source.disposition() {
+            IdempotencyStoreDisposition::ValueRefusal => Ok(Self {
+                state: Box::new(WindowsDpapiErrorState::PreEffectIdempotencyStore {
+                    disposition: PreEffectCredentialStoreDisposition::ValueRefusal,
+                    operation_kind: params.operation_kind,
+                    source: params.source,
+                    unconsumed_inputs: params.unconsumed_inputs,
+                }),
+            }),
+            IdempotencyStoreDisposition::PreEffectFailure => Ok(Self {
+                state: Box::new(WindowsDpapiErrorState::PreEffectIdempotencyStore {
+                    disposition: PreEffectCredentialStoreDisposition::PreEffectFailure,
+                    operation_kind: params.operation_kind,
+                    source: params.source,
+                    unconsumed_inputs: params.unconsumed_inputs,
+                }),
+            }),
+            IdempotencyStoreDisposition::SettledPostEffectFailure
+            | IdempotencyStoreDisposition::AmbiguousInFlightFailure => {
+                if !params.unconsumed_inputs.is_empty() {
+                    let disposition = map_idempotency_disposition(params.source.disposition());
+                    drop(params.unconsumed_inputs);
+                    return Err(
+                        WindowsDpapiErrorValidationError::UnconsumedInputsOnPostCustodyDisposition {
+                            disposition,
+                        },
+                    );
+                }
+                Ok(Self::new_idempotency_store(IdempotencyStoreErrorParams {
+                    operation_kind: params.operation_kind,
+                    source: params.source,
+                }))
+            }
+        }
+    }
+
+    /// Validates post-custody empty-inputs and idempotency-disposition alignment invariants before constructing a pointer-sized [`WindowsDpapiError`].
+    pub fn try_new(params: WindowsDpapiErrorConstructorParams) -> WindowsDpapiErrorReturn {
+        let narrowing = params.disposition.into_narrowing();
+        if matches!(
+            narrowing,
+            CredentialStoreDispositionNarrowing::PostCustody(_)
+        ) && !params.unconsumed_inputs.is_empty()
+        {
+            drop(params.unconsumed_inputs);
+            return Err(
+                WindowsDpapiErrorValidationError::UnconsumedInputsOnPostCustodyDisposition {
+                    disposition: params.disposition,
+                },
+            );
+        }
+
+        match params.cause {
+            WindowsDpapiCauseInput::DpapiBackend(detail) => match narrowing {
+                CredentialStoreDispositionNarrowing::PreEffect(disposition) => {
+                    Ok(Self::new_pre_effect_backend(PreEffectBackendErrorParams {
+                        disposition,
+                        operation_kind: params.operation_kind,
+                        detail,
+                        unconsumed_inputs: params.unconsumed_inputs,
+                    }))
+                }
+                CredentialStoreDispositionNarrowing::PostCustody(disposition) => Ok(
+                    Self::new_post_custody_backend(PostCustodyBackendErrorParams {
+                        disposition,
+                        operation_kind: params.operation_kind,
+                        detail,
+                    }),
+                ),
+            },
+            WindowsDpapiCauseInput::IdempotencyStore(source) => {
+                let inner_disposition = source.disposition();
+                if map_idempotency_disposition(inner_disposition) != params.disposition {
+                    drop(params.unconsumed_inputs);
+                    return Err(
+                        WindowsDpapiErrorValidationError::IdempotencyDispositionMismatch {
+                            declared: params.disposition,
+                            inner: inner_disposition,
+                        },
+                    );
+                }
+                match narrowing {
+                    CredentialStoreDispositionNarrowing::PreEffect(disposition) => Ok(Self {
+                        state: Box::new(WindowsDpapiErrorState::PreEffectIdempotencyStore {
+                            disposition,
+                            operation_kind: params.operation_kind,
+                            source,
+                            unconsumed_inputs: params.unconsumed_inputs,
+                        }),
+                    }),
+                    CredentialStoreDispositionNarrowing::PostCustody(_) => {
+                        Ok(Self::new_idempotency_store(IdempotencyStoreErrorParams {
+                            operation_kind: params.operation_kind,
+                            source,
+                        }))
+                    }
+                }
+            }
+        }
+    }
+
+    /// Returns the fixed [`WINDOWS_DPAPI_IDENTIFIER`] member identifier.
+    #[must_use]
+    pub const fn member_identifier(&self) -> CredentialStoreIdentifier {
+        WINDOWS_DPAPI_IDENTIFIER
+    }
+
+    /// Returns the concrete-independent [`CredentialStoreDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> CredentialStoreDisposition {
+        match &*self.state {
+            WindowsDpapiErrorState::PreEffectBackend { disposition, .. }
+            | WindowsDpapiErrorState::PreEffectIdempotencyStore { disposition, .. } => {
+                disposition.into_disposition()
+            }
+            WindowsDpapiErrorState::PostCustodyBackend { disposition, .. }
+            | WindowsDpapiErrorState::PostCustodyIdempotencyStore { disposition, .. } => {
+                disposition.into_disposition()
+            }
+        }
+    }
+
+    /// Returns the [`CredentialStoreOperationKind`] on which this error occurred.
+    #[must_use]
+    pub const fn operation_kind(&self) -> CredentialStoreOperationKind {
+        match &*self.state {
+            WindowsDpapiErrorState::PreEffectBackend { operation_kind, .. }
+            | WindowsDpapiErrorState::PostCustodyBackend { operation_kind, .. }
+            | WindowsDpapiErrorState::PreEffectIdempotencyStore { operation_kind, .. }
+            | WindowsDpapiErrorState::PostCustodyIdempotencyStore { operation_kind, .. } => {
+                *operation_kind
+            }
+        }
+    }
+
+    /// Returns the closed [`WindowsDpapiErrorCauseKind`] partitioning backend from idempotency-store failures.
+    #[must_use]
+    pub const fn cause_kind(&self) -> WindowsDpapiErrorCauseKind {
+        match &*self.state {
+            WindowsDpapiErrorState::PreEffectBackend { .. }
+            | WindowsDpapiErrorState::PostCustodyBackend { .. } => {
+                WindowsDpapiErrorCauseKind::DpapiBackend
+            }
+            WindowsDpapiErrorState::PreEffectIdempotencyStore { .. }
+            | WindowsDpapiErrorState::PostCustodyIdempotencyStore { .. } => {
+                WindowsDpapiErrorCauseKind::IdempotencyStore
+            }
+        }
+    }
+
+    /// Borrows the structured [`WindowsDpapiCauseView`] without cloning or exposing secrets.
+    #[must_use]
+    pub fn cause(&self) -> WindowsDpapiCauseView<'_> {
+        match &*self.state {
+            WindowsDpapiErrorState::PreEffectBackend { detail, .. }
+            | WindowsDpapiErrorState::PostCustodyBackend { detail, .. } => {
+                WindowsDpapiCauseView::DpapiBackend(detail)
+            }
+            WindowsDpapiErrorState::PreEffectIdempotencyStore { source, .. }
+            | WindowsDpapiErrorState::PostCustodyIdempotencyStore { source, .. } => {
+                WindowsDpapiCauseView::IdempotencyStore(source)
+            }
+        }
+    }
+
+    /// Borrows the local [`WindowsDpapiBackendDetail`] when `cause_kind() == DpapiBackend`.
+    #[must_use]
+    pub const fn backend_detail(&self) -> Option<&WindowsDpapiBackendDetail> {
+        match &*self.state {
+            WindowsDpapiErrorState::PreEffectBackend { detail, .. }
+            | WindowsDpapiErrorState::PostCustodyBackend { detail, .. } => Some(detail),
+            WindowsDpapiErrorState::PreEffectIdempotencyStore { .. }
+            | WindowsDpapiErrorState::PostCustodyIdempotencyStore { .. } => None,
+        }
+    }
+
+    /// Borrows the unchanged inner [`IdempotencyStoreError`] when `cause_kind() == IdempotencyStore`.
+    #[must_use]
+    pub const fn idempotency_store_error(&self) -> Option<&IdempotencyStoreError> {
+        match &*self.state {
+            WindowsDpapiErrorState::PreEffectIdempotencyStore { source, .. }
+            | WindowsDpapiErrorState::PostCustodyIdempotencyStore { source, .. } => Some(source),
+            WindowsDpapiErrorState::PreEffectBackend { .. }
+            | WindowsDpapiErrorState::PostCustodyBackend { .. } => None,
+        }
+    }
+
+    /// Projects the inner [`IdempotencyStoreOperationKind`] when `cause_kind() == IdempotencyStore`.
+    #[must_use]
+    pub const fn idempotency_store_operation(&self) -> Option<IdempotencyStoreOperationKind> {
+        match &*self.state {
+            WindowsDpapiErrorState::PreEffectIdempotencyStore { source, .. }
+            | WindowsDpapiErrorState::PostCustodyIdempotencyStore { source, .. } => {
+                Some(source.operation_kind())
+            }
+            WindowsDpapiErrorState::PreEffectBackend { .. }
+            | WindowsDpapiErrorState::PostCustodyBackend { .. } => None,
+        }
+    }
+
+    /// Reports whether this error carries at least one unconsumed single-use or secret wrapper.
+    #[must_use]
+    pub const fn has_unconsumed_inputs(&self) -> bool {
+        match &*self.state {
+            WindowsDpapiErrorState::PreEffectBackend {
+                unconsumed_inputs, ..
+            }
+            | WindowsDpapiErrorState::PreEffectIdempotencyStore {
+                unconsumed_inputs, ..
+            } => !unconsumed_inputs.is_empty(),
+            WindowsDpapiErrorState::PostCustodyBackend { .. }
+            | WindowsDpapiErrorState::PostCustodyIdempotencyStore { .. } => false,
+        }
+    }
+
+    /// Projects the non-secret [`SingleUseFormDescriptor`] of any unconsumed single-use wrapping key.
+    #[must_use]
+    pub fn unconsumed_single_use_form(&self) -> Option<SingleUseFormDescriptor> {
+        match &*self.state {
+            WindowsDpapiErrorState::PreEffectBackend {
+                unconsumed_inputs, ..
+            }
+            | WindowsDpapiErrorState::PreEffectIdempotencyStore {
+                unconsumed_inputs, ..
+            } => unconsumed_inputs.single_use_form_descriptor(),
+            WindowsDpapiErrorState::PostCustodyBackend { .. }
+            | WindowsDpapiErrorState::PostCustodyIdempotencyStore { .. } => None,
+        }
+    }
+
+    /// Projects the non-secret [`SecretFormDescriptor`] of any unconsumed secret wrapper.
+    #[must_use]
+    pub fn unconsumed_secret_form(&self) -> Option<SecretFormDescriptor> {
+        match &*self.state {
+            WindowsDpapiErrorState::PreEffectBackend {
+                unconsumed_inputs, ..
+            }
+            | WindowsDpapiErrorState::PreEffectIdempotencyStore {
+                unconsumed_inputs, ..
+            } => unconsumed_inputs.secret_form_descriptor(),
+            WindowsDpapiErrorState::PostCustodyBackend { .. }
+            | WindowsDpapiErrorState::PostCustodyIdempotencyStore { .. } => None,
+        }
+    }
+
+    /// Consumes this error and returns unconsumed single-use and secret wrappers by move on pre-effect arms or empty on post-custody arms.
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> CredentialStoreUnconsumedInputs {
+        match *self.state {
+            WindowsDpapiErrorState::PreEffectBackend {
+                unconsumed_inputs, ..
+            }
+            | WindowsDpapiErrorState::PreEffectIdempotencyStore {
+                unconsumed_inputs, ..
+            } => unconsumed_inputs,
+            WindowsDpapiErrorState::PostCustodyBackend { .. }
+            | WindowsDpapiErrorState::PostCustodyIdempotencyStore { .. } => {
+                CredentialStoreUnconsumedInputs::empty()
+            }
+        }
+    }
+
+    /// Detaches unconsumed wrappers by move while preserving this [`WindowsDpapiError`] and any inner [`IdempotencyStoreError`] unchanged.
+    #[must_use]
+    pub fn split_unconsumed_inputs(self) -> WindowsDpapiErrorSplit {
+        match *self.state {
+            WindowsDpapiErrorState::PreEffectBackend {
+                disposition,
+                operation_kind,
+                detail,
+                unconsumed_inputs,
+            } => WindowsDpapiErrorSplit {
+                error_without_inputs: Self::new_pre_effect_backend(PreEffectBackendErrorParams {
+                    disposition,
+                    operation_kind,
+                    detail,
+                    unconsumed_inputs: CredentialStoreUnconsumedInputs::empty(),
+                }),
+                unconsumed_inputs,
+            },
+            WindowsDpapiErrorState::PreEffectIdempotencyStore {
+                operation_kind,
+                source,
+                unconsumed_inputs,
+                ..
+            } => WindowsDpapiErrorSplit {
+                error_without_inputs: Self::new_idempotency_store(IdempotencyStoreErrorParams {
+                    operation_kind,
+                    source,
+                }),
+                unconsumed_inputs,
+            },
+            WindowsDpapiErrorState::PostCustodyBackend { .. }
+            | WindowsDpapiErrorState::PostCustodyIdempotencyStore { .. } => {
+                WindowsDpapiErrorSplit {
+                    error_without_inputs: self,
+                    unconsumed_inputs: CredentialStoreUnconsumedInputs::empty(),
+                }
+            }
+        }
+    }
+
+    /// Converts this adapter error into a family [`CredentialStoreError`] bound to [`WINDOWS_DPAPI_IDENTIFIER`], moving any unconsumed wrappers intact and boxing the error as its opaque member source.
+    #[must_use]
+    pub fn into_credential_store_error(self) -> CredentialStoreError {
+        let operation_kind = self.operation_kind();
+        match self.disposition().into_narrowing() {
+            CredentialStoreDispositionNarrowing::PreEffect(disposition) => {
+                let split = self.split_unconsumed_inputs();
+                CredentialStoreError::new_pre_effect_member_source(PreEffectMemberErrorParams {
+                    disposition,
+                    operation_kind,
+                    member_identifier: WINDOWS_DPAPI_IDENTIFIER,
+                    source: Box::new(split.error_without_inputs),
+                    unconsumed_inputs: split.unconsumed_inputs,
+                })
+            }
+            CredentialStoreDispositionNarrowing::PostCustody(disposition) => {
+                CredentialStoreError::new_post_custody_member_source(PostCustodyMemberErrorParams {
+                    disposition,
+                    operation_kind,
+                    member_identifier: WINDOWS_DPAPI_IDENTIFIER,
+                    source: Box::new(self),
+                })
+            }
+        }
+    }
+}
