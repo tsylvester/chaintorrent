@@ -40,3 +40,161 @@
 //!   Decision: copies `payload.settings.path_byte_limit()` and `payload.settings.call_bounds().retryable_transient_failures()` verbatim alongside the fixed Windows member-declaration constants into `ValidatedPlatformPathsMemberDeclarationParams` and delegates infallibly to `PlatformPathsMemberDeclaration::from_validated` (`SI-03`, `SI-05`, `ST-02`).
 //!   Dependency: `WindowsPlatformPathsSettings::path_byte_limit`, `WindowsPlatformPathsSettings::call_bounds`, `PlatformPathsCallBounds::retryable_transient_failures`, and `PlatformPathsMemberDeclaration::from_validated`.
 //!   Outcome: returns `PlatformPathsMemberDeclaration` for `PlatformPathsIdentifier::Windows` with `PathSyntaxKind::WindowsAbsolute`, `max_supported_path_bytes() == payload.settings.path_byte_limit()`, `has_inner_family_selections() == false`, and `retryable_transient_failures()` equal to `payload.settings.call_bounds().retryable_transient_failures()`.
+
+mod interface;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+use platform_paths_port::declaration::{
+    PlatformPathsMemberDeclaration, ValidatedPlatformPathsMemberDeclarationParams,
+};
+
+/// Assembles the static Windows [`PlatformPathsMemberDeclaration`] infallibly from admitted [`crate::settings::WindowsPlatformPathsSettings`] (`SI-03`, `SI-05`, `ST-02`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-03, SI-05, ST-02, BRANCH-WINDOWS-DECL-NO-RETRIES
+/// // Contract: zero-retry admitted WindowsPlatformPathsSettings produces a WindowsAbsolute PlatformPathsMemberDeclaration with matching path_byte_limit, empty retryable_transient_failures, and has_inner_family_selections == false.
+/// // Arrange: admitted WindowsPlatformPathsSettings with max_path_bytes = 260 and max_retry_attempts = 0.
+/// // Act: call windows_platform_paths_member_declaration.
+/// // Assert: member is Windows, path_syntax is WindowsAbsolute, max_supported_path_bytes_u16 is 260, retryable_transient_failures is empty, and has_inner_family_selections is false.
+/// use std::collections::{BTreeMap, BTreeSet};
+///
+/// use adapter_platform_paths_windows::declaration::{
+///     WindowsPlatformPathsDeclarationDeps, WindowsPlatformPathsDeclarationParams,
+///     WindowsPlatformPathsDeclarationPayload, windows_platform_paths_member_declaration,
+/// };
+/// use adapter_platform_paths_windows::settings::{
+///     WINDOWS_PLATFORM_PATHS_SETTINGS_SCHEMA_VERSION, WindowsPlatformPathsSettings,
+///     WindowsPlatformPathsSettingsConstructorParams, WindowsPlatformPathsSettingsError,
+/// };
+/// use platform_paths_port::declaration::{
+///     PathSyntaxKind, PlatformPathsCallBoundsConstructorParams, PlatformPathsIdentifier,
+/// };
+///
+/// // Arrange
+/// let settings = WindowsPlatformPathsSettings::try_new(
+///     WindowsPlatformPathsSettingsConstructorParams {
+///         schema_version: WINDOWS_PLATFORM_PATHS_SETTINGS_SCHEMA_VERSION,
+///         max_path_bytes: 260,
+///         call_bounds: PlatformPathsCallBoundsConstructorParams {
+///             deadline_millis: 1_000,
+///             max_retry_attempts: 0,
+///             retry_base_backoff_millis: 0,
+///             retryable_transient_failures: BTreeSet::new(),
+///         },
+///         store_root_overrides: BTreeMap::new(),
+///     },
+/// )?;
+/// let deps = WindowsPlatformPathsDeclarationDeps {};
+/// let params = WindowsPlatformPathsDeclarationParams {};
+/// let payload = WindowsPlatformPathsDeclarationPayload { settings };
+///
+/// // Act
+/// let declaration = windows_platform_paths_member_declaration(&deps, params, payload);
+///
+/// // Assert
+/// assert_eq!(declaration.member(), PlatformPathsIdentifier::Windows);
+/// assert_eq!(declaration.path_syntax(), PathSyntaxKind::WindowsAbsolute);
+/// assert_eq!(declaration.max_supported_path_bytes_u16(), 260);
+/// assert!(declaration.retryable_transient_failures().is_empty());
+/// assert!(!declaration.has_inner_family_selections());
+/// Ok::<(), WindowsPlatformPathsSettingsError>(())
+/// ```
+///
+/// ```
+/// // Covers: SI-03, SI-05, ST-02, BRANCH-WINDOWS-DECL-WITH-RETRIES
+/// // Contract: retry-enabled admitted WindowsPlatformPathsSettings produces a WindowsAbsolute PlatformPathsMemberDeclaration preserving path_byte_limit and retryable_transient_failures verbatim.
+/// // Arrange: admitted WindowsPlatformPathsSettings with max_path_bytes = 1_024, max_retry_attempts = 2, and retryable_transient_failures = {OsEnvironmentLookupBusy}.
+/// // Act: call windows_platform_paths_member_declaration.
+/// // Assert: member is Windows, path_syntax is WindowsAbsolute, max_supported_path_bytes_u16 is 1_024, retryable_transient_failures equals {OsEnvironmentLookupBusy}, and has_inner_family_selections is false.
+/// use std::collections::{BTreeMap, BTreeSet};
+///
+/// use adapter_platform_paths_windows::declaration::{
+///     WindowsPlatformPathsDeclarationDeps, WindowsPlatformPathsDeclarationParams,
+///     WindowsPlatformPathsDeclarationPayload, windows_platform_paths_member_declaration,
+/// };
+/// use adapter_platform_paths_windows::settings::{
+///     WINDOWS_PLATFORM_PATHS_SETTINGS_SCHEMA_VERSION, WindowsPlatformPathsSettings,
+///     WindowsPlatformPathsSettingsConstructorParams, WindowsPlatformPathsSettingsError,
+/// };
+/// use platform_paths_port::declaration::{
+///     PathSyntaxKind, PlatformPathsCallBoundsConstructorParams, PlatformPathsIdentifier,
+///     PlatformPathsTransientFailureClass,
+/// };
+///
+/// // Arrange
+/// let expected_failures =
+///     BTreeSet::from([PlatformPathsTransientFailureClass::OsEnvironmentLookupBusy]);
+/// let settings = WindowsPlatformPathsSettings::try_new(
+///     WindowsPlatformPathsSettingsConstructorParams {
+///         schema_version: WINDOWS_PLATFORM_PATHS_SETTINGS_SCHEMA_VERSION,
+///         max_path_bytes: 1_024,
+///         call_bounds: PlatformPathsCallBoundsConstructorParams {
+///             deadline_millis: 2_000,
+///             max_retry_attempts: 2,
+///             retry_base_backoff_millis: 50,
+///             retryable_transient_failures: expected_failures.clone(),
+///         },
+///         store_root_overrides: BTreeMap::new(),
+///     },
+/// )?;
+/// let deps = WindowsPlatformPathsDeclarationDeps {};
+/// let params = WindowsPlatformPathsDeclarationParams {};
+/// let payload = WindowsPlatformPathsDeclarationPayload { settings };
+///
+/// // Act
+/// let declaration = windows_platform_paths_member_declaration(&deps, params, payload);
+///
+/// // Assert
+/// assert_eq!(declaration.member(), PlatformPathsIdentifier::Windows);
+/// assert_eq!(declaration.path_syntax(), PathSyntaxKind::WindowsAbsolute);
+/// assert_eq!(declaration.max_supported_path_bytes_u16(), 1_024);
+/// assert_eq!(declaration.retryable_transient_failures(), &expected_failures);
+/// assert!(!declaration.has_inner_family_selections());
+/// Ok::<(), WindowsPlatformPathsSettingsError>(())
+/// ```
+#[must_use]
+pub fn windows_platform_paths_member_declaration(
+    deps: &WindowsPlatformPathsDeclarationDeps,
+    params: WindowsPlatformPathsDeclarationParams,
+    payload: WindowsPlatformPathsDeclarationPayload,
+) -> WindowsPlatformPathsDeclarationReturn {
+    let _ = (deps, params);
+    let [primary_principal_form, rest_principal_forms @ ..] =
+        WINDOWS_PLATFORM_PATHS_ACCEPTED_PRINCIPAL_FORMS;
+    let [primary_architecture, rest_architectures @ ..] =
+        WINDOWS_PLATFORM_PATHS_SUPPORTED_ARCHITECTURES;
+    let [primary_permission_scope, rest_permission_scopes @ ..] =
+        WINDOWS_PLATFORM_PATHS_SUPPORTED_PERMISSION_SCOPES;
+    let [primary_execution_scope, rest_execution_scopes @ ..] =
+        WINDOWS_PLATFORM_PATHS_ADMITTED_EXECUTION_SCOPES;
+
+    PlatformPathsMemberDeclaration::from_validated(ValidatedPlatformPathsMemberDeclarationParams {
+        member: WINDOWS_PLATFORM_PATHS_MEMBER,
+        path_syntax: WINDOWS_PLATFORM_PATHS_PATH_SYNTAX,
+        primary_principal_form,
+        additional_principal_forms: rest_principal_forms.into_iter().collect(),
+        primary_architecture,
+        additional_architectures: rest_architectures.into_iter().collect(),
+        primary_permission_scope,
+        additional_permission_scopes: rest_permission_scopes.into_iter().collect(),
+        max_supported_path_bytes: payload.settings.path_byte_limit(),
+        primary_execution_scope,
+        additional_execution_scopes: rest_execution_scopes.into_iter().collect(),
+        retryable_transient_failures: payload
+            .settings
+            .call_bounds()
+            .retryable_transient_failures()
+            .clone(),
+    })
+}
