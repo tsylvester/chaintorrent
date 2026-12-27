@@ -47,3 +47,165 @@
 //! - `BRANCH-DECLARE-CONSENT-AND-PRESENCE-INVARIANTS`: Condition: any validated `MacosFirewallSettings` is supplied to `declare_macos_firewall_member`.
 //!   Decision: populates `ApplyConsentedRule` and `FinalizeProvisionalRule` strictly over `FirewallActiveConsentPolicy::ALL` (`Prompt`, `PreConsented`, excluding `Disabled` by construction; `SI-19`), populates `QueryRuleState` and `CompensateRule` over `FirewallConsentPolicy::ALL`, supplies `MACOS_FIREWALL_ACCEPTED_PRESENCE_FORMS`, `MACOS_FIREWALL_REQUIRED_CROSS_SLOT_RELATIONS`, `MACOS_FIREWALL_SUPPORTED_FINALITY_MODES`, `MACOS_FIREWALL_SUPPORTED_CRASH_REPETITIONS`, and `MACOS_FIREWALL_REFUSAL_POSTURE`, and delegates to `FirewallMemberDeclaration::try_new`. Dependency: `FirewallMemberDeclaration::try_new` from [`firewall_port::declaration`].
 //!   Outcome: returns `Ok(FirewallMemberDeclaration)` satisfying every `firewall-port/declaration` cross-slot, platform-parity (`FirewallIdentifier::Macos`), finality, crash-repetition, and refusal-posture invariant, or propagates `Err(FirewallDeclarationError)` unchanged if `FirewallMemberDeclaration::try_new` refuses any parameter.
+
+mod interface;
+pub use interface::*;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+#[cfg(test)]
+mod test;
+
+use std::collections::BTreeSet;
+
+use firewall_port::declaration::{
+    FirewallActiveConsentPolicy, FirewallConsentPolicy, FirewallInterfaceScope,
+    FirewallMemberDeclaration, FirewallMemberDeclarationConstructorParams,
+    FirewallPortMappingPolicy, FirewallPortSelectionMode, FirewallPrivilegeScope,
+    FirewallRuleBaseForm, FirewallRuleFormDescriptor, FirewallTransportProtocol,
+};
+use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+
+/// Builds the static pre-fold [`FirewallMemberDeclaration`] for `FirewallIdentifier::Macos` from a validated [`crate::settings::MacosFirewallSettings`] value object (`SI-19`, `ST-06`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-19, ST-06, BRANCH-DECLARE-APP-FIREWALL-ONLY, BRANCH-DECLARE-MULTI-PORT-SPAN-ADMITS-EXPLICIT-RANGE, BRANCH-DECLARE-CONSENT-AND-PRESENCE-INVARIANTS
+/// // Contract: declare_macos_firewall_member builds a validated FirewallMemberDeclaration for FirewallIdentifier::Macos admitting UnprivilegedApplicationPrompt forms, all port selection modes for span >= 2, and mandatory single-use presence invariants.
+/// // Arrange: default validated MacosFirewallSettings admitted from minimal schema_version 1 JSON.
+/// // Act: call declare_macos_firewall_member with fieldless deps, fieldless params, and the validated settings payload.
+/// // Assert: returns Ok(declaration) for FirewallIdentifier::Macos with PreEffectRefusalOnly posture, inner_family_selection_count 0, and FIREWALL_OUTPUT_INHERITANCE_RULES.
+/// use adapter_firewall_macos::declaration::{
+///     DeclareMacosFirewallMemberDeps, DeclareMacosFirewallMemberParams,
+///     DeclareMacosFirewallMemberPayload, MACOS_FIREWALL_DECLARATION_IDENTIFIER,
+///     MACOS_FIREWALL_INNER_FAMILY_SELECTION_COUNT, MACOS_FIREWALL_REFUSAL_POSTURE,
+///     declare_macos_firewall_member,
+/// };
+/// use adapter_firewall_macos::settings::{
+///     AdmitMacosFirewallSettingsDeps, AdmitMacosFirewallSettingsParams,
+///     admit_macos_firewall_settings,
+/// };
+/// use firewall_port::declaration::FIREWALL_OUTPUT_INHERITANCE_RULES;
+/// use serde_json::json;
+///
+/// // Arrange
+/// let settings = admit_macos_firewall_settings(
+///     &AdmitMacosFirewallSettingsDeps {},
+///     AdmitMacosFirewallSettingsParams {},
+///     json!({ "schema_version": 1 }),
+/// )?;
+/// let deps = DeclareMacosFirewallMemberDeps {};
+/// let params = DeclareMacosFirewallMemberParams {};
+/// let payload = DeclareMacosFirewallMemberPayload { settings };
+///
+/// // Act
+/// let declaration = declare_macos_firewall_member(&deps, params, payload)?;
+///
+/// // Assert
+/// assert_eq!(declaration.identifier(), MACOS_FIREWALL_DECLARATION_IDENTIFIER);
+/// assert_eq!(declaration.refusal_posture(), MACOS_FIREWALL_REFUSAL_POSTURE);
+/// assert_eq!(
+///     declaration.inner_family_selection_count(),
+///     MACOS_FIREWALL_INNER_FAMILY_SELECTION_COUNT
+/// );
+/// assert_eq!(
+///     declaration.output_inheritance_rules(),
+///     &FIREWALL_OUTPUT_INHERITANCE_RULES
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn declare_macos_firewall_member(
+    _deps: &DeclareMacosFirewallMemberDeps,
+    _params: DeclareMacosFirewallMemberParams,
+    payload: DeclareMacosFirewallMemberPayload,
+) -> DeclareMacosFirewallMemberReturn {
+    let settings = payload.settings;
+    let admitted_port_selection_modes: &[FirewallPortSelectionMode] =
+        if settings.max_explicit_port_span() >= MIN_MACOS_EXPLICIT_RANGE_PORTS {
+            &FirewallPortSelectionMode::ALL
+        } else {
+            &[
+                FirewallPortSelectionMode::Random,
+                FirewallPortSelectionMode::ExplicitPort,
+            ]
+        };
+
+    let mut accepted_rule_forms = BTreeSet::new();
+    for protocol in FirewallTransportProtocol::ALL {
+        for &port_selection_mode in admitted_port_selection_modes {
+            for interface_scope in FirewallInterfaceScope::ALL {
+                for port_mapping in FirewallPortMappingPolicy::ALL {
+                    for privilege_scope in FirewallPrivilegeScope::ALL {
+                        if !settings
+                            .backend_mode()
+                            .admits_privilege_scope(privilege_scope)
+                        {
+                            continue;
+                        }
+                        for principal_form in PrincipalIdFormDescriptor::ALL {
+                            let base = FirewallRuleBaseForm {
+                                platform: MACOS_FIREWALL_DECLARATION_IDENTIFIER,
+                                protocol,
+                                port_selection_mode,
+                                interface_scope,
+                                port_mapping,
+                                privilege_scope,
+                                principal_form,
+                            };
+                            for consent_policy in FirewallActiveConsentPolicy::ALL {
+                                accepted_rule_forms.insert(
+                                    FirewallRuleFormDescriptor::ApplyConsentedRule {
+                                        base,
+                                        consent_policy,
+                                    },
+                                );
+                                accepted_rule_forms.insert(
+                                    FirewallRuleFormDescriptor::FinalizeProvisionalRule {
+                                        base,
+                                        consent_policy,
+                                    },
+                                );
+                            }
+                            for consent_policy in FirewallConsentPolicy::ALL {
+                                accepted_rule_forms.insert(
+                                    FirewallRuleFormDescriptor::QueryRuleState {
+                                        base,
+                                        consent_policy,
+                                    },
+                                );
+                                accepted_rule_forms.insert(
+                                    FirewallRuleFormDescriptor::CompensateRule {
+                                        base,
+                                        consent_policy,
+                                    },
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    FirewallMemberDeclaration::try_new(FirewallMemberDeclarationConstructorParams {
+        identifier: MACOS_FIREWALL_DECLARATION_IDENTIFIER,
+        accepted_rule_forms,
+        accepted_presence_forms: MACOS_FIREWALL_ACCEPTED_PRESENCE_FORMS.into_iter().collect(),
+        required_cross_slot_relations: MACOS_FIREWALL_REQUIRED_CROSS_SLOT_RELATIONS
+            .into_iter()
+            .collect(),
+        admitted_port_envelope: settings.admitted_port_envelope(),
+        max_explicit_range_ports: settings.max_explicit_port_span(),
+        supported_finality_modes: MACOS_FIREWALL_SUPPORTED_FINALITY_MODES
+            .into_iter()
+            .collect(),
+        supported_crash_repetitions: MACOS_FIREWALL_SUPPORTED_CRASH_REPETITIONS
+            .into_iter()
+            .collect(),
+        refusal_posture: MACOS_FIREWALL_REFUSAL_POSTURE,
+    })
+}
