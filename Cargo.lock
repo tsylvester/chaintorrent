@@ -297,6 +297,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "adapter-transport-rqbit"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "clock-port",
+ "concrete-hashing-blake3-bao",
+ "concrete-hashing-ct-merkle",
+ "hashing-port",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "telemetry-capture",
+ "tokio",
+ "tracing",
+ "transport-port",
+]
+
+[[package]]
 name = "aead"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

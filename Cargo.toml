@@ -17,6 +17,7 @@ members = [
     "packages/adapter-storage-redb",
     "packages/adapter-submission-paymaster",
     "packages/adapter-submission-relayer",
+    "packages/adapter-transport-rqbit",
     "packages/artifact-verifier-port",
     "packages/at-rest-cipher-port",
     "packages/boundary-wrappers",

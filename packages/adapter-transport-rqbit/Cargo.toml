@@ -1,0 +1,42 @@
+[package]
+name = "adapter-transport-rqbit"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "boundary-wrappers/test-support",
+    "clock-port/test-support",
+    "hashing-port/test-support",
+    "protocol-products/test-support",
+    "transport-port/test-support",
+    "dep:proptest",
+]
+
+[dependencies]
+boundary-wrappers = { path = "../boundary-wrappers" }
+clock-port = { path = "../clock-port" }
+hashing-port = { path = "../hashing-port" }
+proptest = { workspace = true, optional = true }
+protocol-products = { path = "../protocol-products" }
+serde_json.workspace = true
+tracing.workspace = true
+transport-port = { path = "../transport-port" }
+
+[dev-dependencies]
+boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
+clock-port = { path = "../clock-port", features = ["test-support"] }
+concrete-hashing-blake3-bao = { path = "../concrete-hashing-blake3-bao" }
+concrete-hashing-ct-merkle = { path = "../concrete-hashing-ct-merkle" }
+hashing-port = { path = "../hashing-port", features = ["test-support"] }
+proptest.workspace = true
+protocol-products = { path = "../protocol-products", features = ["test-support"] }
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
+tokio = { workspace = true, features = ["rt"] }
+transport-port = { path = "../transport-port", features = ["test-support"] }
