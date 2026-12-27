@@ -60,3 +60,214 @@
 //!   Decision: formats a secret-free diagnostic message for each variant and delegates `Error::source` solely to the inner `SubmissionDeclarationError` (`Some(error)` on `SubmissionDeclaration`, `None` on `UnsupportedFinalityMode`).
 //!   Dependency: `SubmissionFinalityMode::name` and `SubmissionDeclarationError` from [`submission_port::declaration`].
 //!   Outcome: writes the formatted diagnostic message and returns `None` or `Some(&SubmissionDeclarationError)`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+use std::collections::BTreeSet;
+use std::error::Error;
+use std::fmt;
+
+use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+use submission_port::declaration::{
+    SUBMISSION_RECEIPT_FIELD_INHERITANCE, SubmissionCrashRepetitionPolicy, SubmissionFinalityMode,
+    SubmissionMemberDeclaration, SubmissionMemberDeclarationConstructorParams,
+    signed_intent_single_use_form_descriptor,
+};
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+/// Projects an already-admitted [`crate::settings::PaymasterSubmissionSettings`] and requested [`SubmissionFinalityMode`] into a validated [`SubmissionMemberDeclaration`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: LC-13, LC07, RO-01, RO-02, XA-11, X33, BRANCH-PAYMASTER-DECLARATION-COMPENSABLE-VALID, BRANCH-PAYMASTER-DECLARATION-RESUMABLE-VALID, BRANCH-PAYMASTER-DECLARATION-UNSUPPORTED-FINALITY, BRANCH-PAYMASTER-DECLARATION-ERROR-DISPLAY-AND-SOURCE
+/// // Contract: declare_paymaster_submission_member admits Compensable and Resumable declarations over validated PaymasterSubmissionSettings and refuses Terminal finality with a secret-free PaymasterDeclarationError.
+/// // Arrange: admit valid PaymasterSubmissionSettings from minimal JSON bytes and construct PaymasterDeclarationDeps and PaymasterDeclarationPayload.
+/// // Act: invoke declare_paymaster_submission_member for Compensable, Resumable, and Terminal finality modes.
+/// // Assert: Compensable and Resumable return validated Sponsored Paymaster declarations; Terminal returns UnsupportedFinalityMode with Display text and source() == None.
+/// use std::error::Error;
+/// use adapter_submission_paymaster::declaration::{
+///     PaymasterDeclarationDeps, PaymasterDeclarationError, PaymasterDeclarationParams,
+///     PaymasterDeclarationPayload, declare_paymaster_submission_member,
+/// };
+/// use adapter_submission_paymaster::settings::admit_paymaster_settings_from_bytes;
+/// use submission_port::declaration::{
+///     SubmissionFinalityMode, SubmissionFundingMode, SubmissionIdentifier,
+/// };
+///
+/// // Arrange
+/// let raw = br#"{"schema_version":"v1","endpoint_url":"https://paymaster.example.invalid/v1/rpc","admitted_chain_ids":["eip155:8453","chainpq:512001"]}"#;
+/// let settings = admit_paymaster_settings_from_bytes(raw)?;
+/// let deps = PaymasterDeclarationDeps {};
+/// let payload = PaymasterDeclarationPayload {
+///     settings: &settings,
+/// };
+///
+/// // Act
+/// let compensable = declare_paymaster_submission_member(
+///     &deps,
+///     PaymasterDeclarationParams {
+///         finality_mode: SubmissionFinalityMode::Compensable,
+///     },
+///     payload,
+/// )?;
+/// let resumable = declare_paymaster_submission_member(
+///     &deps,
+///     PaymasterDeclarationParams {
+///         finality_mode: SubmissionFinalityMode::Resumable,
+///     },
+///     payload,
+/// )?;
+/// let terminal_result = declare_paymaster_submission_member(
+///     &deps,
+///     PaymasterDeclarationParams {
+///         finality_mode: SubmissionFinalityMode::Terminal,
+///     },
+///     payload,
+/// );
+///
+/// // Assert
+/// assert_eq!(compensable.identifier(), SubmissionIdentifier::Paymaster);
+/// assert_eq!(compensable.funding_mode(), SubmissionFundingMode::Sponsored);
+/// assert!(compensable.performs_irreversible_effect());
+/// assert!(!resumable.performs_irreversible_effect());
+/// assert_eq!(
+///     terminal_result,
+///     Err(PaymasterDeclarationError::UnsupportedFinalityMode {
+///         finality_mode: SubmissionFinalityMode::Terminal,
+///     })
+/// );
+/// if let Err(error) = terminal_result {
+///     assert!(error.to_string().contains("terminal"));
+///     assert!(error.source().is_none());
+/// }
+/// # Ok::<(), Box<dyn Error>>(())
+/// ```
+pub fn declare_paymaster_submission_member(
+    _deps: &PaymasterDeclarationDeps,
+    params: PaymasterDeclarationParams,
+    payload: PaymasterDeclarationPayload<'_>,
+) -> PaymasterDeclarationReturn {
+    let (
+        performs_irreversible_effect,
+        supported_operations,
+        supports_idempotent_finalizer,
+        supports_idempotent_compensation,
+        crash_repetition_policy,
+        can_raise_post_admission_refusal,
+        refusal_can_follow_own_effect,
+    ) = match params.finality_mode {
+        SubmissionFinalityMode::Terminal => {
+            return Err(PaymasterDeclarationError::UnsupportedFinalityMode {
+                finality_mode: SubmissionFinalityMode::Terminal,
+            });
+        }
+        SubmissionFinalityMode::Compensable => (
+            true,
+            BTreeSet::from(PAYMASTER_COMPENSABLE_OPERATIONS),
+            true,
+            true,
+            SubmissionCrashRepetitionPolicy::KeyedLeaseReconciliation,
+            true,
+            true,
+        ),
+        SubmissionFinalityMode::Resumable => (
+            false,
+            BTreeSet::from(PAYMASTER_RESUMABLE_OPERATIONS),
+            false,
+            false,
+            SubmissionCrashRepetitionPolicy::DirectIdempotentRetry,
+            true,
+            false,
+        ),
+    };
+
+    let accepted_chain_namespaces = payload.settings.accepted_chain_namespaces().clone();
+    let accepted_signed_intent_forms = payload.settings.accepted_signed_intent_forms().clone();
+    for &form in &accepted_signed_intent_forms {
+        let _single_use_form: SingleUseFormDescriptor =
+            signed_intent_single_use_form_descriptor(form);
+    }
+
+    let declaration =
+        SubmissionMemberDeclaration::try_new(SubmissionMemberDeclarationConstructorParams {
+            identifier: PAYMASTER_SUBMISSION_IDENTIFIER,
+            funding_mode: PAYMASTER_FUNDING_MODE,
+            accepted_chain_namespaces,
+            accepted_signed_intent_forms,
+            accepted_tls_profile_forms: BTreeSet::from([payload
+                .settings
+                .tls_profile()
+                .form_descriptor()]),
+            accepted_sponsorship_envelope_forms: payload
+                .settings
+                .accepted_sponsorship_envelope_forms()
+                .clone(),
+            accepted_quota_allowance_forms: payload
+                .settings
+                .accepted_quota_allowance_forms()
+                .clone(),
+            accepted_payment_classes: BTreeSet::from([PAYMASTER_PAYMENT_CLASS]),
+            accepted_actions: payload.settings.accepted_actions().clone(),
+            supported_operations,
+            supported_confirmation_tiers: BTreeSet::from(PAYMASTER_SUPPORTED_CONFIRMATION_TIERS),
+            emitted_outcome_record_versions: BTreeSet::from([
+                PAYMASTER_EMITTED_OUTCOME_RECORD_VERSION,
+            ]),
+            output_field_inheritance: BTreeSet::from(SUBMISSION_RECEIPT_FIELD_INHERITANCE),
+            replay_keying_mode: PAYMASTER_REPLAY_KEYING_MODE,
+            requires_zero_rtt_disabled: PAYMASTER_REQUIRES_ZERO_RTT_DISABLED,
+            max_call_payload_bytes: payload.settings.max_call_payload_bytes(),
+            max_sponsor_units: payload
+                .settings
+                .liability_bounds()
+                .max_sponsor_units_per_intent(),
+            has_fixed_inner_family_selections: PAYMASTER_HAS_FIXED_INNER_FAMILY_SELECTIONS,
+            performs_irreversible_effect,
+            finality_mode: params.finality_mode,
+            supports_idempotent_finalizer,
+            supports_idempotent_compensation,
+            crash_repetition_policy,
+            can_raise_post_admission_refusal,
+            refusal_can_follow_own_effect,
+        })
+        .map_err(PaymasterDeclarationError::SubmissionDeclaration)?;
+
+    declaration
+        .admits_tls_profile(payload.settings.tls_profile())
+        .map_err(PaymasterDeclarationError::SubmissionDeclaration)?;
+
+    Ok(declaration)
+}
+
+impl fmt::Display for PaymasterDeclarationError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnsupportedFinalityMode { finality_mode } => write!(
+                formatter,
+                "paymaster submission member does not support finality mode `{}`",
+                finality_mode.name()
+            ),
+            Self::SubmissionDeclaration(error) => write!(
+                formatter,
+                "paymaster submission member declaration validation failed: {error}"
+            ),
+        }
+    }
+}
+
+impl Error for PaymasterDeclarationError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::UnsupportedFinalityMode { .. } => None,
+            Self::SubmissionDeclaration(error) => Some(error),
+        }
+    }
+}
