@@ -149,3 +149,251 @@
     any(test, feature = "test-support"),
     doc = "Test-support inner port substitute integration: [`entropy_port::port_substitute`] (`EntropyPortSubstitute`)."
 )]
+
+mod classify;
+mod context_and_entropy;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_sample_helpers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_sample_source;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_sample_transfer;
+mod operations;
+mod prove_transfer;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_prove_and_verify;
+#[cfg(test)]
+mod test_prove_mint;
+
+use std::fmt;
+
+use hash_to_scalar_capability::keccak256_scalar::{
+    Keccak256ScalarHasher, Keccak256ScalarHasherConstructorParams,
+};
+use hash_to_scalar_capability::scalar_hash_trait::HashToScalarAlgorithmId;
+use pairing_capability::bls12_381_arkworks::{
+    Bls12_381ArkworksCapability, Bls12_381ArkworksConstructorParams,
+};
+use pairing_capability::pairing_trait::PairingCurveIdentifier;
+use pairing_protocol_capability::schnorr_prover::{
+    SchnorrProverCapability, SchnorrProverCapabilityConstructorParams,
+};
+use pairing_protocol_capability::schnorr_verifier::{
+    SchnorrVerifierCapability, SchnorrVerifierCapabilityFromProverParams,
+};
+use proof_port::declaration::{
+    DeliveryProofCollaboratorRole, DeliveryProofMemberDeclaration, DeliveryProofOperationKind,
+};
+use proof_port::port::{
+    DeliveryProofPortBox, IDeliveryProofPort, ProveMintParams, ProveMintPayload,
+    ProveMintPortFuture, ProveTransferParams, ProveTransferPayload, ProveTransferPortFuture,
+    VerifyDeliveryParams, VerifyDeliveryPayload, VerifyDeliveryPortFuture,
+};
+
+use crate::declaration::{
+    SchnorrBls12_381ArkworksDeclaration, SchnorrBls12_381ArkworksInnerSelections,
+};
+use crate::error::{SchnorrBls12_381ArkworksArithmeticStage, SchnorrBls12_381ArkworksError};
+use crate::settings::SchnorrBls12_381ArkworksSettings;
+
+pub use self::interface::{
+    MINT_NONCE_LABELS, PROVER_MASKING_NONCE_DRAW_BYTES, SchnorrBls12_381ArkworksConcrete,
+    SchnorrBls12_381ArkworksConcreteDeps, SchnorrBls12_381ArkworksConcreteParams,
+    SchnorrBls12_381ArkworksConcreteReturn, TRANSFER_NONCE_LABELS,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    SchnorrBls12_381ArkworksConcreteDepsOverrides, SchnorrBls12_381ArkworksConcreteParamsOverrides,
+    build_schnorr_bls12_381_arkworks_concrete, build_schnorr_bls12_381_arkworks_concrete_deps,
+    build_schnorr_bls12_381_arkworks_concrete_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_sample_source::SchnorrBls12_381ArkworksValidSampleSource;
+
+impl fmt::Debug for SchnorrBls12_381ArkworksConcreteDeps {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SchnorrBls12_381ArkworksConcreteDeps")
+            .field("entropy_call_deps", &self.entropy_call_deps)
+            .field("hashing_call_deps", &self.hashing_call_deps)
+            .field("chain_forms_call_deps", &self.chain_forms_call_deps)
+            .field("kem_call_deps", &self.kem_call_deps)
+            .field("envelope_call_deps", &self.envelope_call_deps)
+            .finish()
+    }
+}
+
+impl fmt::Debug for SchnorrBls12_381ArkworksConcrete {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SchnorrBls12_381ArkworksConcrete")
+            .field("declaration", &self.declaration)
+            .field("deps", &self.deps)
+            .finish()
+    }
+}
+
+impl SchnorrBls12_381ArkworksConcrete {
+    /// Constructs a validated `BLS12-381` `arkworks` `E_o`-chained `G2DirectMsm` Schnorr [`IDeliveryProofPort`] concrete after checking `entropy_handle_scope` encloses [`PROVER_MASKING_NONCE_DRAW_BYTES`] (`64`) and all five declared inner family collaborators are registered (`CD-01`, `CD-02`, `CD-03`, `CD-08`, `CR-09`).
+    pub fn try_new(
+        deps: SchnorrBls12_381ArkworksConcreteDeps,
+        params: SchnorrBls12_381ArkworksConcreteParams,
+    ) -> SchnorrBls12_381ArkworksConcreteReturn {
+        let inner = params.declaration.inner_selections();
+        let bounds = inner.entropy_handle_scope().allowed_draw_bounds();
+        if bounds.min_draw_byte_length() > PROVER_MASKING_NONCE_DRAW_BYTES {
+            return Err(SchnorrBls12_381ArkworksError::MaskingEntropyWidth {
+                operation: DeliveryProofOperationKind::ProveMint,
+                expected_byte_length: PROVER_MASKING_NONCE_DRAW_BYTES,
+                actual_byte_length: bounds.min_draw_byte_length(),
+            });
+        }
+        if bounds.max_draw_byte_length() < PROVER_MASKING_NONCE_DRAW_BYTES {
+            return Err(SchnorrBls12_381ArkworksError::MaskingEntropyWidth {
+                operation: DeliveryProofOperationKind::ProveMint,
+                expected_byte_length: PROVER_MASKING_NONCE_DRAW_BYTES,
+                actual_byte_length: bounds.max_draw_byte_length(),
+            });
+        }
+
+        if !deps
+            .entropy_call_deps
+            .members
+            .contains_key(&inner.entropy_identifier())
+        {
+            return Err(SchnorrBls12_381ArkworksError::CollaboratorOutputMismatch {
+                operation: DeliveryProofOperationKind::Verify,
+                role: DeliveryProofCollaboratorRole::ProverMaskingEntropy,
+            });
+        }
+        let hashing_valid = deps
+            .hashing_call_deps
+            .members
+            .get(&inner.hashing_identifier())
+            .is_some_and(|member| member.declaration.identifier() == inner.hashing_identifier());
+        if !hashing_valid {
+            return Err(SchnorrBls12_381ArkworksError::CollaboratorOutputMismatch {
+                operation: DeliveryProofOperationKind::Verify,
+                role: DeliveryProofCollaboratorRole::TranscriptDigestAndXof,
+            });
+        }
+        if !deps
+            .chain_forms_call_deps
+            .members
+            .contains_key(&inner.chain_forms_identifier())
+        {
+            return Err(SchnorrBls12_381ArkworksError::CollaboratorOutputMismatch {
+                operation: DeliveryProofOperationKind::Verify,
+                role: DeliveryProofCollaboratorRole::CanonicalChainForms,
+            });
+        }
+        if !deps
+            .kem_call_deps
+            .members
+            .contains_key(&inner.kem_identifier())
+        {
+            return Err(SchnorrBls12_381ArkworksError::CollaboratorOutputMismatch {
+                operation: DeliveryProofOperationKind::Verify,
+                role: DeliveryProofCollaboratorRole::CredentialKemSlot,
+            });
+        }
+        if !deps
+            .envelope_call_deps
+            .members
+            .contains_key(&inner.envelope_identifier())
+        {
+            return Err(SchnorrBls12_381ArkworksError::CollaboratorOutputMismatch {
+                operation: DeliveryProofOperationKind::Verify,
+                role: DeliveryProofCollaboratorRole::RecipientEnvelopeSlot,
+            });
+        }
+
+        let pairing = Bls12_381ArkworksCapability::try_new(Bls12_381ArkworksConstructorParams)
+            .map_err(|_| SchnorrBls12_381ArkworksError::ProvingArithmetic {
+                operation: DeliveryProofOperationKind::Verify,
+                stage: SchnorrBls12_381ArkworksArithmeticStage::GroupCommitmentEvaluation,
+            })?;
+        let scalar_hash = Keccak256ScalarHasher::new(Keccak256ScalarHasherConstructorParams);
+        let prover = SchnorrProverCapability::try_new(SchnorrProverCapabilityConstructorParams {
+            expected_curve: PairingCurveIdentifier::Bls12_381,
+            expected_scalar_hash_algorithm: HashToScalarAlgorithmId::Keccak256,
+            pairing,
+            scalar_hash,
+        })
+        .map_err(|_| SchnorrBls12_381ArkworksError::ProvingArithmetic {
+            operation: DeliveryProofOperationKind::Verify,
+            stage: SchnorrBls12_381ArkworksArithmeticStage::GroupCommitmentEvaluation,
+        })?;
+        let verifier =
+            SchnorrVerifierCapability::from_prover(SchnorrVerifierCapabilityFromProverParams {
+                prover,
+            });
+
+        Ok(Self {
+            deps,
+            declaration: params.declaration,
+            verifier,
+        })
+    }
+
+    /// Borrows the validated [`SchnorrBls12_381ArkworksDeclaration`] bound to this concrete.
+    #[must_use]
+    pub const fn declaration(&self) -> &SchnorrBls12_381ArkworksDeclaration {
+        &self.declaration
+    }
+
+    /// Borrows the validated [`DeliveryProofMemberDeclaration`] for registration in `proof-port/call`.
+    #[must_use]
+    pub const fn member_declaration(&self) -> &DeliveryProofMemberDeclaration {
+        self.declaration.member_declaration()
+    }
+
+    /// Projects the admitted zero-setting witness [`SchnorrBls12_381ArkworksSettings`].
+    #[must_use]
+    pub const fn admitted_settings(&self) -> SchnorrBls12_381ArkworksSettings {
+        self.declaration.admitted_settings()
+    }
+
+    /// Projects the five fixed inner family selections and least-authority `EntropyHandleScope`.
+    #[must_use]
+    pub const fn inner_selections(&self) -> SchnorrBls12_381ArkworksInnerSelections {
+        self.declaration.inner_selections()
+    }
+
+    /// Consumes `self` and boxes it as a dynamically dispatchable [`DeliveryProofPortBox`].
+    #[must_use]
+    pub fn into_port_box(self) -> DeliveryProofPortBox {
+        Box::new(self)
+    }
+}
+
+impl IDeliveryProofPort for SchnorrBls12_381ArkworksConcrete {
+    fn prove_mint<'a>(
+        &'a self,
+        params: ProveMintParams,
+        payload: ProveMintPayload,
+    ) -> ProveMintPortFuture<'a> {
+        self.execute_prove_mint(params, payload)
+    }
+
+    fn prove_transfer<'a>(
+        &'a self,
+        params: ProveTransferParams,
+        payload: ProveTransferPayload,
+    ) -> ProveTransferPortFuture<'a> {
+        self.execute_prove_transfer(params, payload)
+    }
+
+    fn verify<'a>(
+        &'a self,
+        params: VerifyDeliveryParams,
+        payload: VerifyDeliveryPayload,
+    ) -> VerifyDeliveryPortFuture<'a> {
+        self.execute_verify(params, payload)
+    }
+}
