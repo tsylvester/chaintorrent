@@ -219,10 +219,13 @@ use self::validation::validate_resolve_pre_dispatch;
 
 pub(crate) use self::interface::{
     CacheOnlyResolverDeps, HedgedResolverDeps, HedgedResolverRemoteDeps, LocalResolutionCallConfig,
-    RemoteResolutionCallConfig, ResolvePackageFn, ResolvePackageFuture, ResolvePackageParams,
-    ResolvePackagePayload, ResolvePackageReturn, SourceAttemptOutcome, SynthesizeOutagePackumentFn,
-    SynthesizeOutagePackumentFuture, SynthesizeOutagePackumentParams,
-    SynthesizeOutagePackumentPayload, SynthesizeOutagePackumentReturn,
+    RemoteResolutionCallConfig, ResolvePackageFuture, ResolvePackageParams, ResolvePackagePayload,
+    SynthesizeOutagePackumentParams, SynthesizeOutagePackumentPayload,
+};
+#[cfg(test)]
+pub(crate) use self::interface::{
+    ResolvePackageFn, ResolvePackageReturn, SourceAttemptOutcome, SynthesizeOutagePackumentFn,
+    SynthesizeOutagePackumentFuture, SynthesizeOutagePackumentReturn,
 };
 #[cfg(test)]
 pub(crate) use self::mock::{

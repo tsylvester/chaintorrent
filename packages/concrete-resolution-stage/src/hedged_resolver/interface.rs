@@ -186,6 +186,7 @@ pub(crate) type ResolvePackageFuture<'a> =
     Pin<Box<dyn Future<Output = ResolvePackageReturn> + Send + 'a>>;
 
 /// Function-pointer signature alias implemented by [`super::resolve_package`].
+#[cfg(test)]
 pub(crate) type ResolvePackageFn = for<'a> fn(
     &'a HedgedResolverDeps<'a>,
     ResolvePackageParams<'a>,
@@ -223,6 +224,7 @@ pub(crate) type SynthesizeOutagePackumentFuture<'a> =
     Pin<Box<dyn Future<Output = SynthesizeOutagePackumentReturn> + Send + 'a>>;
 
 /// Function-pointer signature alias implemented by [`super::synthesize_outage_packument`].
+#[cfg(test)]
 pub(crate) type SynthesizeOutagePackumentFn = for<'a> fn(
     &'a HedgedResolverDeps<'a>,
     SynthesizeOutagePackumentParams<'a>,

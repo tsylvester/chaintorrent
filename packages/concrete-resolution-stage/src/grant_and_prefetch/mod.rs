@@ -203,14 +203,18 @@ mod test_prefetch;
 pub(crate) use self::grant_batch::enqueue_grant_request_batch;
 pub(crate) use self::health::evaluate_independence_health;
 pub(crate) use self::interface::{
-    CacheOnlyHealthDeps, EnqueueGrantRequestBatchError, EnqueueGrantRequestBatchFn,
-    EnqueueGrantRequestBatchFuture, EnqueueGrantRequestBatchParams,
-    EnqueueGrantRequestBatchPayload, EnqueueGrantRequestBatchReturn, EvaluateIndependenceHealthFn,
-    EvaluateIndependenceHealthFuture, EvaluateIndependenceHealthParams,
-    EvaluateIndependenceHealthPayload, EvaluateIndependenceHealthReturn, GrantAndPrefetchDeps,
-    GrantAndPrefetchRemoteDeps, LocalHealthCallConfig, PrefetchSetMatchFn, PrefetchSetMatchFuture,
-    PrefetchSetMatchParams, PrefetchSetMatchPayload, PrefetchSetMatchReturn,
+    CacheOnlyHealthDeps, EnqueueGrantRequestBatchError, EnqueueGrantRequestBatchParams,
+    EnqueueGrantRequestBatchPayload, EvaluateIndependenceHealthParams,
+    EvaluateIndependenceHealthPayload, GrantAndPrefetchDeps, GrantAndPrefetchRemoteDeps,
+    LocalHealthCallConfig, PrefetchSetMatchParams, PrefetchSetMatchPayload,
     RemoteGrantAndPrefetchCallConfig,
+};
+#[cfg(test)]
+pub(crate) use self::interface::{
+    EnqueueGrantRequestBatchFn, EnqueueGrantRequestBatchFuture, EnqueueGrantRequestBatchReturn,
+    EvaluateIndependenceHealthFn, EvaluateIndependenceHealthFuture,
+    EvaluateIndependenceHealthReturn, PrefetchSetMatchFn, PrefetchSetMatchFuture,
+    PrefetchSetMatchReturn,
 };
 #[cfg(test)]
 pub(crate) use self::mock::{

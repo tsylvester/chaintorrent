@@ -226,6 +226,7 @@ pub(crate) type EnqueueGrantRequestBatchFuture<'a> =
     Pin<Box<dyn Future<Output = EnqueueGrantRequestBatchReturn> + Send + 'a>>;
 
 /// Function-pointer signature alias implemented by [`super::enqueue_grant_request_batch`].
+#[cfg(test)]
 pub(crate) type EnqueueGrantRequestBatchFn = for<'a> fn(
     &'a GrantAndPrefetchDeps<'a>,
     EnqueueGrantRequestBatchParams<'a>,
@@ -262,6 +263,7 @@ pub(crate) type PrefetchSetMatchFuture<'a> =
     Pin<Box<dyn Future<Output = PrefetchSetMatchReturn> + Send + 'a>>;
 
 /// Function-pointer signature alias implemented by [`super::prefetch_set_match`].
+#[cfg(test)]
 pub(crate) type PrefetchSetMatchFn = for<'a> fn(
     &'a GrantAndPrefetchDeps<'a>,
     PrefetchSetMatchParams<'a>,
@@ -299,6 +301,7 @@ pub(crate) type EvaluateIndependenceHealthFuture<'a> =
     Pin<Box<dyn Future<Output = EvaluateIndependenceHealthReturn> + Send + 'a>>;
 
 /// Function-pointer signature alias implemented by [`super::evaluate_independence_health`].
+#[cfg(test)]
 pub(crate) type EvaluateIndependenceHealthFn = for<'a> fn(
     &'a GrantAndPrefetchDeps<'a>,
     EvaluateIndependenceHealthParams<'a>,
