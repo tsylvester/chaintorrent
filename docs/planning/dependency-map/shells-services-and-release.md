@@ -2,7 +2,8 @@
 
 Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./README.md](./README.md)
 
-**Role & granularity.** Terminal composition-root packages mapped as **composition-root clusters**: TypeScript onboarding and control shells (`shells/vscode-extension`, `shells/npm-bootstrap` holding flat `[folder].ts` `/** @module */` and `[folder].fuzz.ts` node folders under zero-advisory `npm audit`/`pnpm audit` `NF-M13`), desktop and CLI control surfaces (`apps/desktop`, `apps/cli` carrying per-story end-to-end test folders kept outside package checks per [e2e.md](../../agents/standards/testing/scopes/e2e.md)), off-read-path network services (`apps/relayer`, `apps/claim-verifier`, non-authoritative `apps/seed-host` `SW-08` + static `site`), and zero-read-network browser read-path demonstration (`apps/wasm-demo`, `US-DEV-BROWSER-DEMO`).
+**Role & granularity.** Terminal composition-root packages mapped as **refined `<package>/<folder>` source-unit rows** for Stage-1 `Base` `ERC-4337` `apps/relayer` (`7` flat node folders + thin `src/main.rs`, `2` coverage-guided fuzz targets, named plan tests; Stage-2 `Chain_PQ` `LC07` widening deferred to `Sponsored relayer Stage-2 Chain_PQ widening`) and **composition-root clusters** for the remaining surfaces.
+The remaining unrefined clusters cover TypeScript onboarding and control shells (`shells/vscode-extension`, `shells/npm-bootstrap` holding flat `[folder].ts` `/** @module */` and `[folder].fuzz.ts` node folders under zero-advisory `npm audit`/`pnpm audit` `NF-M13`), desktop and CLI control surfaces (`apps/desktop`, `apps/cli` carrying per-story end-to-end test folders kept outside package checks per [e2e.md](../../agents/standards/testing/scopes/e2e.md)), remaining off-read-path network services (`apps/claim-verifier`, non-authoritative `apps/seed-host` `SW-08` + static `site`), and zero-read-network browser read-path demonstration (`apps/wasm-demo`, `US-DEV-BROWSER-DEMO`).
 Also maps the unshipped developer-only end-to-end compatibility-matrix and empirical calibration composition root (`apps/calibration`, `publish = false`, `US-DEV-COMPAT-CALIBRATION`, `IC-09`, `CD-07`, `Q15`, `AS-21`), containing zero non-code prose gates and zero outbound compile-time dependencies.
 
 ---
@@ -15,67 +16,67 @@ Also maps the unshipped developer-only end-to-end compatibility-matrix and empir
 
 ### Import: protocol-products
 - **Upstream source:** [foundation-and-core-primitives.md — Export: protocol-products](./foundation-and-core-primitives.md#export-protocol-products)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer/{settings,error,budget_ledger,http_codec,composition,server}`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: entropy-port
 - **Upstream source:** [process-and-custody-ports.md — Export: entropy-port](./process-and-custody-ports.md#export-entropy-port)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer/composition`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: clock-port
 - **Upstream source:** [process-and-custody-ports.md — Export: clock-port](./process-and-custody-ports.md#export-clock-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
+- **Consumed by:** `apps/relayer/{budget_ledger,composition,server}`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: filesystem-port
 - **Upstream source:** [process-and-custody-ports.md — Export: filesystem-port](./process-and-custody-ports.md#export-filesystem-port)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer/composition`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
 
 ### Import: idempotency-store-port
 - **Upstream source:** [process-and-custody-ports.md — Export: idempotency-store-port](./process-and-custody-ports.md#export-idempotency-store-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
+- **Consumed by:** `apps/relayer/{composition,server}`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
 
 ### Import: at-rest-cipher-port
 - **Upstream source:** [process-and-custody-ports.md — Export: at-rest-cipher-port](./process-and-custody-ports.md#export-at-rest-cipher-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
+- **Consumed by:** `apps/relayer/composition`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
 
 ### Import: operator-escalation-port
 - **Upstream source:** [process-and-custody-ports.md — Export: operator-escalation-port](./process-and-custody-ports.md#export-operator-escalation-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`
+- **Consumed by:** `apps/relayer/composition`, `apps/claim-verifier`, `apps/seed-host`
 
 ### Import: hashing-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: hashing-port](./cryptographic-delivery-families.md#export-hashing-port)
-- **Consumed by:** `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
+- **Consumed by:** `apps/relayer/composition`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: kdf-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: kdf-port](./cryptographic-delivery-families.md#export-kdf-port)
-- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
+- **Consumed by:** `apps/relayer/composition`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: signature-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: signature-port](./cryptographic-delivery-families.md#export-signature-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
+- **Consumed by:** `apps/relayer/composition`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
 
 ### Import: chain-forms-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: chain-forms-port](./cryptographic-delivery-families.md#export-chain-forms-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
+- **Consumed by:** `apps/relayer/composition`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
 
 ### Import: kem-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: kem-port](./cryptographic-delivery-families.md#export-kem-port)
-- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
+- **Consumed by:** `apps/relayer/composition`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: envelope-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: envelope-port](./cryptographic-delivery-families.md#export-envelope-port)
-- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
+- **Consumed by:** `apps/relayer/composition`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: proof-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: proof-port](./cryptographic-delivery-families.md#export-proof-port)
-- **Consumed by:** `apps/seed-host`, `apps/calibration`
+- **Consumed by:** `apps/relayer/composition`, `apps/seed-host`, `apps/calibration`
 
 ### Import: chain-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: chain-port](./ledger-and-swarm-ports.md#export-chain-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
+- **Consumed by:** `apps/relayer/composition`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: storage-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: storage-port](./ledger-and-swarm-ports.md#export-storage-port)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer/{budget_ledger,composition}`, `apps/claim-verifier`, `apps/seed-host`
 
 ### Import: transport-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: transport-port](./ledger-and-swarm-ports.md#export-transport-port)
@@ -115,7 +116,7 @@ Also maps the unshipped developer-only end-to-end compatibility-matrix and empir
 
 ### Import: settlement-and-claim-ports
 - **Upstream source:** [settlement-and-claim-ports.md — Export: settlement-and-claim-ports](./settlement-and-claim-ports.md#export-settlement-and-claim-ports)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer/{settings,error,budget_ledger,http_codec,composition,server}`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
 
 ### Import: consumption-and-delivery-stage-ports
 - **Upstream source:** [consumption-and-delivery-stage-ports.md — Export: consumption-and-delivery-stage-ports](./consumption-and-delivery-stage-ports.md#export-consumption-and-delivery-stage-ports)
@@ -127,35 +128,35 @@ Also maps the unshipped developer-only end-to-end compatibility-matrix and empir
 
 ### Import: primary-entropy-adapter
 - **Upstream source:** [cryptographic-and-process-concretes.md — Export: primary-entropy-adapter](./cryptographic-and-process-concretes.md#export-primary-entropy-adapter)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer/composition`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: primary-and-symmetric-cryptographic-concretes
 - **Upstream source:** [cryptographic-and-process-concretes.md — Export: primary-and-symmetric-cryptographic-concretes](./cryptographic-and-process-concretes.md#export-primary-and-symmetric-cryptographic-concretes)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
+- **Consumed by:** `apps/relayer/composition`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: process-and-custody-adapters
 - **Upstream source:** [process-and-custody-adapters.md — Export: process-and-custody-adapters](./process-and-custody-adapters.md#export-process-and-custody-adapters)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer/composition`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
 
 ### Import: signature-and-chain-forms-concretes
 - **Upstream source:** [signature-and-chain-forms-concretes.md — Export: signature-and-chain-forms-concretes](./signature-and-chain-forms-concretes.md#export-signature-and-chain-forms-concretes)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
+- **Consumed by:** `apps/relayer/composition`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
 
 ### Import: kem-concretes
 - **Upstream source:** [kem-concretes.md — Export: kem-concretes](./kem-concretes.md#export-kem-concretes)
-- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
+- **Consumed by:** `apps/relayer/composition`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: envelope-concretes
 - **Upstream source:** [envelope-concretes.md — Export: envelope-concretes](./envelope-concretes.md#export-envelope-concretes)
-- **Consumed by:** `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
+- **Consumed by:** `apps/relayer/composition`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: delivery-proof-concretes
 - **Upstream source:** [delivery-proof-concretes.md — Export: delivery-proof-concretes](./delivery-proof-concretes.md#export-delivery-proof-concretes)
-- **Consumed by:** `apps/seed-host`, `apps/calibration`
+- **Consumed by:** `apps/relayer/composition`, `apps/seed-host`, `apps/calibration`
 
 ### Import: swarm-and-storage-adapters
 - **Upstream source:** [swarm-and-storage-adapters.md — Export: swarm-and-storage-adapters](./swarm-and-storage-adapters.md#export-swarm-and-storage-adapters)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`
+- **Consumed by:** `apps/relayer/composition`, `apps/claim-verifier`, `apps/seed-host`
 
 ### Import: platform-boundary-adapters
 - **Upstream source:** [platform-boundary-adapters.md — Export: platform-boundary-adapters](./platform-boundary-adapters.md#export-platform-boundary-adapters)
@@ -171,7 +172,7 @@ Also maps the unshipped developer-only end-to-end compatibility-matrix and empir
 
 ### Import: core-custody-identity-and-sponsored-submission-adapters
 - **Upstream source:** [core-custody-identity-and-sponsored-submission-adapters.md — Export: core-custody-identity-and-sponsored-submission-adapters](./core-custody-identity-and-sponsored-submission-adapters.md#export-core-custody-identity-and-sponsored-submission-adapters)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/seed-host`, `apps/calibration`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer/composition`, `apps/seed-host`, `apps/calibration`
 
 ### Import: onboarding-identity-and-resolution-stage-concretes
 - **Upstream source:** [onboarding-identity-and-resolution-stage-concretes.md — Export: onboarding-identity-and-resolution-stage-concretes](./onboarding-identity-and-resolution-stage-concretes.md#export-onboarding-identity-and-resolution-stage-concretes)
@@ -179,7 +180,7 @@ Also maps the unshipped developer-only end-to-end compatibility-matrix and empir
 
 ### Import: chain-and-settlement-adapters
 - **Upstream source:** [host-custody-and-submission-adapters.md — Export: chain-and-settlement-adapters](./host-custody-and-submission-adapters.md#export-chain-and-settlement-adapters)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
+- **Consumed by:** `apps/relayer/composition`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`
 
 ### Import: host-cas-and-custody-adapters
 - **Upstream source:** [host-custody-and-submission-adapters.md — Export: host-cas-and-custody-adapters](./host-custody-and-submission-adapters.md#export-host-cas-and-custody-adapters)
@@ -191,7 +192,7 @@ Also maps the unshipped developer-only end-to-end compatibility-matrix and empir
 
 ### Import: plan-orchestrator
 - **Upstream source:** [workflows-and-composition.md — Export: plan-orchestrator](./workflows-and-composition.md#export-plan-orchestrator)
-- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
+- **Consumed by:** `apps/desktop`, `apps/cli`, `apps/relayer/{error,composition,server}`, `apps/claim-verifier`, `apps/seed-host`, `apps/wasm-demo`, `apps/calibration`
 
 ### Import: settings-catalogue
 - **Upstream source:** [workflows-and-composition.md — Export: settings-catalogue](./workflows-and-composition.md#export-settings-catalogue)
@@ -205,13 +206,19 @@ Also maps the unshipped developer-only end-to-end compatibility-matrix and empir
 
 ## Components
 
-| Composition-root cluster | Package role & owns | Depends on | Proves |
+| Source unit / Composition-root cluster | Package role & owns | Depends on | Proves |
 | --- | --- | --- | --- |
 | `shells/vscode-extension` | See [shells/vscode-extension ownership](#shellsvscode-extension-ownership) below | [settings-catalogue](#import-settings-catalogue), [installer-and-daemon-roots](#import-installer-and-daemon-roots) | SI-01, SI-16, SI-19, SI-20, IC-01, IC-04, IC-08, IC-10, IW-05, PR-12, SW-07, ST-01 to ST-08, RO-05, XA-04, NF-M13 primary VS Code onboarding and control shell |
 | `shells/npm-bootstrap` | TypeScript composition root: `postinstall`-free `npx chaintorrent` CLI package (flat child node folders under `src/` with `[folder].ts` carrying `/** @module */` executable spec & implementation, runtime `unknown` guards, `[folder].fuzz.ts`, `npm audit`/`pnpm audit` `NF-M13`, and outer-boundary integration tests) invoking signed `apps/installer` | [settings-catalogue](#import-settings-catalogue), [installer-and-daemon-roots](#import-installer-and-daemon-roots) | SI-02, SI-19, SI-20, IC-01, NF-M13 single-command `npx chaintorrent` onboarding shell |
 | `apps/desktop` | See [apps/desktop and apps/cli ownership](#appsdesktop-and-appscli-ownership) below | See [apps/desktop and apps/cli ownership](#appsdesktop-and-appscli-ownership) below | SI-16, SI-19, SI-20, IC-04, IC-08, IC-10, IW-05, PR-12, SW-07, ST-01 to ST-08, RO-05, XA-04, NF-R13 desktop control application and plan tests |
 | `apps/cli` | See [apps/desktop and apps/cli ownership](#appsdesktop-and-appscli-ownership) below | See [apps/desktop and apps/cli ownership](#appsdesktop-and-appscli-ownership) below | SI-16, SI-19, SI-20, IC-04, IC-08, IC-10, IW-05, PR-12, SW-07, ST-01 to ST-08, RO-05, XA-04, NF-R13 scriptable CLI control surface and plan tests |
-| `apps/relayer` | See [apps/relayer ownership](#appsrelayer-ownership) below | See [apps/relayer ownership](#appsrelayer-ownership) below | LC-10, LC-13, LC07, RO-01, RO-02, XA-11, NF-R13 sponsored relayer composition root and plan tests |
+| `apps/relayer/settings` | Composition root: Phase (1) pre-parse JSON byte-ceiling & additive `v1` settings admission narrowing `serde_json::Value` on entry for listen address, `0-RTT`-rejecting `XA-11@v2` TLS 1.3 profile (`0x11ED`/`0x11EC`, `FIPS 203` §7.2 `ek`, pinned `ML-DSA-87`), checked-arithmetic `LC-10` global/per-identity budget & liability caps, `RO-01`/`RO-02`/`X33` guards, `NF-R13` drain deadline, Stage-1 `Base` member settings envelopes, & `fuzz/fuzz_targets/settings.rs` | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [settlement-and-claim-ports](#import-settlement-and-claim-ports) | LC-10, LC-13@v3, RO-01@v3, RO-02@v2, XA-01, XA-11@v2, NF-R13, X33@v3 Stage-1 `Base` relayer configuration admission |
+| `apps/relayer/error` | Composition root: uniquely owned secret-free `Send + Sync + 'static` `RelayerError` (zero vendor HTTP/TLS/alloy/redb types) preserving `ConfigurationRefusal`, `ServiceDeclarationRefusal`, `CompositionRefusal`, opaque `OrchestratorError`, `LC-10` budget refusals, `RO-02` nonzero/lock refusals, and HTTP/TLS intake refusals with deterministic HTTP status & JSON error mapping | `apps/relayer/settings`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [settlement-and-claim-ports](#import-settlement-and-claim-ports), [plan-orchestrator](#import-plan-orchestrator) | LC-10, RO-01@v3, RO-02@v2, XA-04@v4, XA-11@v2 intact typed relayer error fidelity |
+| `apps/relayer/budget_ledger` | Composition root: checked-arithmetic `LC-10` global per-window expenditure budgets, max sponsored liability caps, & per-identity window/intent-count limits persisted via `storage-port/call` and stamped via direct-return no-deadline `clock-port/call` (`XA-10@v3`), refusing nonzero purchases & `IntentActionKind::Lock`, enforcing `X33@v3` `IntentNonce` monotonicity, & serving `GET /cost` and `GET /budget` snapshots (zero lock guards across `.await`) | `apps/relayer/settings`, `apps/relayer/error`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [clock-port](#import-clock-port), [storage-port](#import-storage-port), [settlement-and-claim-ports](#import-settlement-and-claim-ports) | LC-10, LC-13@v3, RO-01@v3, RO-02@v2, XA-03@v2, XA-10@v3, X33@v3 checked-arithmetic sponsorship budget accounting |
+| `apps/relayer/http_codec` | Composition root: pre-parse HTTP body byte-ceiling check (`XA-01`), closed 6-endpoint router (`POST /sponsor/{binding,device,requests,mint}`, `GET /{cost,budget}`) narrowing untrusted JSON into `SignedIntentProduct` & `StageIdempotencyKey` while refusing `IntentActionKind::Lock` and nonzero purchases (`RO-02@v2`), secret-free receipt/cost/budget/`XA-04@v4` error encoding, & `fuzz/fuzz_targets/http_codec.rs` | `apps/relayer/settings`, `apps/relayer/error`, `apps/relayer/budget_ledger`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [settlement-and-claim-ports](#import-settlement-and-claim-ports) | LC-10, LC-13@v3, RO-01@v3, RO-02@v2, XA-01, XA-04@v4, X33@v3 bounded relayer HTTP request/response framing |
+| `apps/relayer/telemetry_collector` | Composition root: private-library instrumentation collector using its own time (never `clock-port`), timestamping adapter spans and outcome events with zero measured durations, rendering `SecretWrapper`/`SingleUseWrapper` solely via closed form descriptors (`CR-07`, `RO-03`), & exposing idempotent `flush()` invoked strictly last on `NF-R13` teardown | `apps/relayer/settings`, `apps/relayer/error`, [boundary-wrappers](#import-boundary-wrappers) | CR-07, RO-03, RO-04, RO-05@v2, NF-R13 private-library collector and last-flush teardown |
+| `apps/relayer/composition` | See [apps/relayer/composition ownership](#appsrelayercomposition-ownership) below | See [apps/relayer/composition ownership](#appsrelayercomposition-ownership) below | IC-05, IC-09, SI-10, LC-10, LC-13@v3, RO-01@v3, RO-02@v2, XA-03@v2, XA-04@v4, XA-10@v3, XA-11@v2, NF-R13, X33@v3, AS-27 Stage-1 `Base` 5-phase startup, reverse-order teardown, & named plan tests |
+| `apps/relayer/server` | See [apps/relayer/server ownership](#appsrelayerserver-ownership) below | See [apps/relayer/server ownership](#appsrelayerserver-ownership) below | LC-10, LC-13@v3, RO-01@v3, RO-02@v2, XA-03@v2, XA-04@v4, XA-11@v2, NF-R13, X33@v3, AS-27 Stage-1 `Base` `XA-11` TLS 1.3 driving relayer server |
 | `apps/claim-verifier` | See [apps/claim-verifier ownership](#appsclaim-verifier-ownership) below | See [apps/claim-verifier ownership](#appsclaim-verifier-ownership) below | PC-03 to PC-07, XA-11, NF-R13, X33 claim-verifier service and plan tests |
 | `apps/seed-host` | See [apps/seed-host ownership](#appsseed-host-ownership) below | See [apps/seed-host ownership](#appsseed-host-ownership) below | SW-08, FF-09, LI-01, XA-11, NF-R13 non-authoritative first-seeder, grantor, and static-site composition root |
 | `apps/wasm-demo` | See [apps/wasm-demo ownership](#appswasm-demo-ownership) below | See [apps/wasm-demo ownership](#appswasm-demo-ownership) below | Zero-read-network browser WASM read-path demonstration over real concretes |
@@ -229,11 +236,18 @@ Also maps the unshipped developer-only end-to-end compatibility-matrix and empir
 - `apps/desktop` (`Tauri 2` graphical composition root + zero-secret plain TypeScript flat-folder webview `[folder].ts` / `[folder].fuzz.ts`, `X-UX-01`, W3C WCAG 2.2 AA & WCAG2ICT `IC-10`/`SC 3.3.8` audited across Windows UIA/WebView2, macOS NSAccessibility/WKWebView, and Linux AT-SPI2/WebKitGTK) and `apps/cli` (`clap` scriptable CLI supporting `--identity=new|restore`, hidden-echo `/dev/tty`/`CONIN$` or non-bypassing `--passphrase-fd <N>` transmitted exclusively in `SecretWrapper`-framed local `ipc-port` messages `E-UX-05` with zero CLI/env secrets `X-UX-03`, and UTF-8 `C-KIT-COMPANION-SHEET` + `NO_COLOR` parity).
 - Both surfaces expose identical `SI-19`/`SI-20` consent & `PCN-CACHE-ONLY-MODE` (zero recovery UX), `ST-01`–`ST-08` settings across all 6 `ST-02` store roots, `concrete-q17g-pairing-stage` pairing, device admission/revocation, `IW-04`/`IW-05` custody upgrade and `.ctrecovery.json` `v1` backup/restore/4-phase verification ([root-custody-recovery-ux-conclusion.md](../../research/root-custody-recovery-ux-conclusion.md)), seeding archive (`SW-07`), 5-state independence health (`IC-08`, `PR-12`), `RO-05`/`XA-04` intact two-arm diagnostics, repair (`SI-16`), and state-preserving uninstall with reverse-order drain-to-deadline teardown (`NF-R13`).
 
-#### apps/relayer ownership
+#### apps/relayer/composition ownership
 
-- Upstream product & port imports: [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [entropy-port](#import-entropy-port), [clock-port](#import-clock-port), [filesystem-port](#import-filesystem-port), [idempotency-store-port](#import-idempotency-store-port), [at-rest-cipher-port](#import-at-rest-cipher-port), [operator-escalation-port](#import-operator-escalation-port), [signature-port](#import-signature-port), [chain-forms-port](#import-chain-forms-port), [chain-port](#import-chain-port), [storage-port](#import-storage-port), and [settlement-and-claim-ports](#import-settlement-and-claim-ports).
-- Upstream implementation & orchestrator imports: [primary-entropy-adapter](#import-primary-entropy-adapter), [primary-and-symmetric-cryptographic-concretes](#import-primary-and-symmetric-cryptographic-concretes), [process-and-custody-adapters](#import-process-and-custody-adapters), [signature-and-chain-forms-concretes](#import-signature-and-chain-forms-concretes), [swarm-and-storage-adapters](#import-swarm-and-storage-adapters), [core-custody-identity-and-sponsored-submission-adapters](#import-core-custody-identity-and-sponsored-submission-adapters), [chain-and-settlement-adapters](#import-chain-and-settlement-adapters), and [plan-orchestrator](#import-plan-orchestrator).
-- Rust service composition root (`0-RTT`-rejecting `XA-11` `rustls` `RFC 10024` `0x11ED`/`0x11EC` TLS 1.3 + pinned pure `ML-DSA-87`): orchestrates Stage-1 `Base` `ERC-4337` (`adapter-submission-paymaster`) and Stage-2 `Chain_PQ` native `LC07` `Sponsorship Envelope` & `QuotaAllowance` (`adapter-submission-relayer`) sponsorship plans via `plan-orchestrator` and `submission-port`, configures and flushes the instrumentation collector last (`NF-R13`), and proves checked-arithmetic `LC-10` global per-window budgets, max liability caps, per-identity limits, and `RO-01`/`RO-02` nonzero-lock refusal via named plan tests.
+- Local imports: `apps/relayer/settings`, `apps/relayer/error`, `apps/relayer/budget_ledger`, and `apps/relayer/telemetry_collector`.
+- Upstream product & port imports: [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [entropy-port](#import-entropy-port), [clock-port](#import-clock-port), [filesystem-port](#import-filesystem-port), [idempotency-store-port](#import-idempotency-store-port), [at-rest-cipher-port](#import-at-rest-cipher-port), [operator-escalation-port](#import-operator-escalation-port), [hashing-port](#import-hashing-port), [kdf-port](#import-kdf-port), [signature-port](#import-signature-port), [chain-forms-port](#import-chain-forms-port), [kem-port](#import-kem-port), [envelope-port](#import-envelope-port), [proof-port](#import-proof-port), [chain-port](#import-chain-port), [storage-port](#import-storage-port), and [settlement-and-claim-ports](#import-settlement-and-claim-ports).
+- Upstream Stage-1 `Base` implementation & orchestrator imports: [primary-entropy-adapter](#import-primary-entropy-adapter), [primary-and-symmetric-cryptographic-concretes](#import-primary-and-symmetric-cryptographic-concretes), [process-and-custody-adapters](#import-process-and-custody-adapters), [signature-and-chain-forms-concretes](#import-signature-and-chain-forms-concretes), [kem-concretes](#import-kem-concretes), [envelope-concretes](#import-envelope-concretes), [delivery-proof-concretes](#import-delivery-proof-concretes), [swarm-and-storage-adapters](#import-swarm-and-storage-adapters), [core-custody-identity-and-sponsored-submission-adapters](#import-core-custody-identity-and-sponsored-submission-adapters) (`adapter-submission-paymaster`), [chain-and-settlement-adapters](#import-chain-and-settlement-adapters) (`adapter-chain-base`), and [plan-orchestrator](#import-plan-orchestrator) (zero `telemetry-capture` dependency).
+- Executes Phases (1)–(4) startup (`plan_intake`, `declaration_graph` cycle check, member `settings` admissions, pre-fold read-only `adapter-chain-base/service_declaration` probes, `plan-orchestrator/fold` across `sponsor_binding`/`sponsor_device`/`sponsor_requests`/`sponsor_mint`, deepest-inner-first least-authority construction, and `telemetry_collector` initialization), reverse-order drain-to-deadline teardown flushing `telemetry_collector` last (`NF-R13`), and Stage-1 `Base` `ERC-4337` named plan tests over `plan-orchestrator`, real in-process concretes, and external-service `port_substitute`s (`AS-27`; Stage-2 `Chain_PQ` `LC07` widening via `adapter-submission-relayer`, `adapter-chain-pq`, and `concrete-chain-forms-pq` deferred to `Sponsored relayer Stage-2 Chain_PQ widening`).
+
+#### apps/relayer/server ownership
+
+- Local imports: `apps/relayer/settings`, `apps/relayer/error`, `apps/relayer/budget_ledger`, `apps/relayer/http_codec`, `apps/relayer/telemetry_collector`, and `apps/relayer/composition`.
+- Upstream imports: [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [clock-port](#import-clock-port), [idempotency-store-port](#import-idempotency-store-port), [settlement-and-claim-ports](#import-settlement-and-claim-ports), and [plan-orchestrator](#import-plan-orchestrator).
+- Phase (5) driving `0-RTT`-rejecting `XA-11@v2` `rustls` (`aws-lc-rs`, `tokio-rustls`, `hyper`) TLS 1.3 HTTP listener (`RFC 10024` `0x11ED`/`0x11EC`, `FIPS 203` §7.2 `ek`, pinned pure `ML-DSA-87`) serving the 6 closed endpoints via `http_codec`, `budget_ledger`, and `composition`'s folded Stage-1 `Base` plans over `plan-orchestrator/saga_runner`, driving background `plan-orchestrator/completer`, and stopping intake on shutdown ahead of `composition` teardown (invoked by thin `src/main.rs`).
 
 #### apps/claim-verifier ownership
 
@@ -284,9 +298,27 @@ flowchart TB
         app_cli["apps/cli (clap)"]
     end
 
-    subgraph svc_roots["Off-Read-Path Services & Browser Read-Path Demo"]
+    subgraph relayer_root["apps/relayer (Refined Stage-1 Base ERC-4337 Composition Root)"]
         direction TB
-        app_rel["apps/relayer (XA-11 TLS 1.3 sponsorship)"]
+        rel_set["apps/relayer/settings (+ fuzz)"]
+        rel_err["apps/relayer/error"]
+        rel_bud["apps/relayer/budget_ledger"]
+        rel_http["apps/relayer/http_codec (+ fuzz)"]
+        rel_tel["apps/relayer/telemetry_collector"]
+        rel_comp["apps/relayer/composition (+ plan tests)"]
+        rel_srv["apps/relayer/server (XA-11 TLS 1.3)"]
+        rel_set --> rel_err
+        rel_err --> rel_bud
+        rel_bud --> rel_http
+        rel_err --> rel_tel
+        rel_bud --> rel_comp
+        rel_tel --> rel_comp
+        rel_http --> rel_srv
+        rel_comp --> rel_srv
+    end
+
+    subgraph svc_roots["Remaining Off-Read-Path Services & Browser Read-Path Demo"]
+        direction TB
         app_clm["apps/claim-verifier (XA-11 TLS 1.3 vouchers)"]
         app_seed["apps/seed-host (+ static site)"]
         app_wasm["apps/wasm-demo (wasm-bindgen)"]
@@ -302,6 +334,9 @@ flowchart TB
     u_ports --> app_cli
     u_impls --> app_desk
     u_impls --> app_cli
+    u_ports --> relayer_root
+    u_impls --> rel_comp
+    u_orch --> relayer_root
     u_ports --> svc_roots
     u_impls --> svc_roots
     u_orch --> svc_roots
