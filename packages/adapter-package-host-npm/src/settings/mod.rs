@@ -135,3 +135,343 @@
 //!   Decision: composes shrinking malformed `serde_json::Value` documents covering non-object roots, over-depth/oversized objects, unknown or authority-widening keys, unsupported schema versions, wrong scalar types, integer overflows, privileged/zero ports, out-of-bounds ceilings, non-portable/loopback/port-bearing hosts, unknown alias policies, and out-of-bounds deadlines or concurrency (`XA-01`).
 //!   Dependency: none.
 //!   Outcome: returns `BoxedStrategy<serde_json::Value>` emitting shrinking malformed settings documents refused by `admit_npm_package_host_settings`.
+
+mod impl_identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admission;
+
+use package_host_port::declaration::{
+    AliasEvidencePolicy, CanonicalRegistryHost, CanonicalRegistryHostConstructorParams,
+    DistTagsTrustClass, MetadataStorePolicy, PackageHostAuthorityScope, PackageHostIdentifier,
+    PackageNamespaceIdentifier, PreParseRequestCeiling, PreParseRequestCeilingConstructorParams,
+};
+use serde_json::Value;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+impl NpmPackageHostSettings {
+    /// Validates and seals [`NpmPackageHostSettingsConstructorParams`] into [`Self`].
+    pub fn try_new(
+        params: NpmPackageHostSettingsConstructorParams,
+    ) -> NpmPackageHostSettingsReturn {
+        if !(MIN_LOOPBACK_BIND_PORT..=MAX_LOOPBACK_BIND_PORT).contains(&params.loopback_bind_port) {
+            return Err(NpmPackageHostSettingsError::LoopbackBindPortOutOfBounds {
+                attempted_port: params.loopback_bind_port,
+                min_port: MIN_LOOPBACK_BIND_PORT,
+                max_port: MAX_LOOPBACK_BIND_PORT,
+            });
+        }
+        if !(MIN_CALL_DEADLINE_MILLIS..=MAX_CALL_DEADLINE_MILLIS)
+            .contains(&params.call_deadline_millis)
+        {
+            return Err(NpmPackageHostSettingsError::CallDeadlineOutOfBounds {
+                attempted_millis: params.call_deadline_millis,
+                min_millis: MIN_CALL_DEADLINE_MILLIS,
+                max_millis: MAX_CALL_DEADLINE_MILLIS,
+            });
+        }
+        if !(MIN_CONCURRENT_LOOPBACK_REQUESTS..=MAX_CONCURRENT_LOOPBACK_REQUESTS)
+            .contains(&params.max_concurrent_loopback_requests)
+        {
+            return Err(
+                NpmPackageHostSettingsError::MaxConcurrentRequestsOutOfBounds {
+                    attempted_requests: params.max_concurrent_loopback_requests,
+                    min_requests: MIN_CONCURRENT_LOOPBACK_REQUESTS,
+                    max_requests: MAX_CONCURRENT_LOOPBACK_REQUESTS,
+                },
+            );
+        }
+        let pre_parse_request_ceiling =
+            PreParseRequestCeiling::try_new(PreParseRequestCeilingConstructorParams {
+                max_bytes: params.pre_parse_request_ceiling_bytes,
+            })
+            .map_err(NpmPackageHostSettingsError::PackageHostDeclaration)?;
+        let canonical_registry_host =
+            CanonicalRegistryHost::try_new(CanonicalRegistryHostConstructorParams {
+                origin: params.canonical_registry_host,
+            })
+            .map_err(NpmPackageHostSettingsError::PackageHostDeclaration)?;
+        Ok(Self {
+            schema_version: params.schema_version,
+            loopback_bind_port: params.loopback_bind_port,
+            pre_parse_request_ceiling,
+            canonical_registry_host,
+            alias_evidence_policy: params.alias_evidence_policy,
+            call_deadline_millis: params.call_deadline_millis,
+            max_concurrent_loopback_requests: params.max_concurrent_loopback_requests,
+        })
+    }
+
+    /// Returns the admitted settings schema version.
+    #[must_use]
+    pub const fn schema_version(&self) -> NpmPackageHostSettingsSchemaVersion {
+        self.schema_version
+    }
+
+    /// Returns the validated non-privileged loopback bind port.
+    #[must_use]
+    pub const fn loopback_bind_port(&self) -> u16 {
+        self.loopback_bind_port
+    }
+
+    /// Returns the validated pre-parse loopback HTTP request byte ceiling.
+    #[must_use]
+    pub const fn pre_parse_request_ceiling(&self) -> PreParseRequestCeiling {
+        self.pre_parse_request_ceiling
+    }
+
+    /// Returns the validated portable canonical HTTPS registry host origin.
+    #[must_use]
+    pub fn canonical_registry_host(&self) -> &CanonicalRegistryHost {
+        &self.canonical_registry_host
+    }
+
+    /// Returns the admitted client-evidence alias policy.
+    #[must_use]
+    pub const fn alias_evidence_policy(&self) -> AliasEvidencePolicy {
+        self.alias_evidence_policy
+    }
+
+    /// Returns the validated process-boundary call deadline in milliseconds.
+    #[must_use]
+    pub const fn call_deadline_millis(&self) -> u32 {
+        self.call_deadline_millis
+    }
+
+    /// Returns the validated maximum concurrent loopback requests ceiling.
+    #[must_use]
+    pub const fn max_concurrent_loopback_requests(&self) -> u16 {
+        self.max_concurrent_loopback_requests
+    }
+
+    /// Returns the fixed non-configurable package-host member identifier (`PackageHostIdentifier::Npm`).
+    #[must_use]
+    pub const fn member_identifier(&self) -> PackageHostIdentifier {
+        PackageHostIdentifier::Npm
+    }
+
+    /// Returns the fixed non-configurable package namespace (`PackageNamespaceIdentifier::Npm`).
+    #[must_use]
+    pub const fn namespace(&self) -> PackageNamespaceIdentifier {
+        PackageNamespaceIdentifier::Npm
+    }
+
+    /// Returns the fixed non-configurable least-authority scope (`PackageHostAuthorityScope::ReadOnlyResolutionAndCasServe`).
+    #[must_use]
+    pub const fn authority_scope(&self) -> PackageHostAuthorityScope {
+        PackageHostAuthorityScope::ReadOnlyResolutionAndCasServe
+    }
+
+    /// Returns the fixed non-configurable metadata store policy (`MetadataStorePolicy::ZeroLocalMetadataStore`).
+    #[must_use]
+    pub const fn metadata_store_policy(&self) -> MetadataStorePolicy {
+        MetadataStorePolicy::ZeroLocalMetadataStore
+    }
+
+    /// Returns the fixed non-configurable dist-tags trust class (`DistTagsTrustClass::BestEffortMutableSourceState`).
+    #[must_use]
+    pub const fn dist_tags_trust(&self) -> DistTagsTrustClass {
+        DistTagsTrustClass::BestEffortMutableSourceState
+    }
+}
+
+fn check_json_depth(root: &Value) -> Result<(), NpmPackageHostSettingsError> {
+    let mut stack = vec![(root, 1_usize)];
+    while let Some((node, depth)) = stack.pop() {
+        if depth > MAX_SETTINGS_JSON_DEPTH {
+            return Err(NpmPackageHostSettingsError::DocumentExceedsMaximumDepth {
+                max_depth: MAX_SETTINGS_JSON_DEPTH,
+            });
+        }
+        match node {
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+            Value::Array(items) => {
+                if !items.is_empty() {
+                    let next_depth = depth.checked_add(1).ok_or(
+                        NpmPackageHostSettingsError::DocumentExceedsMaximumDepth {
+                            max_depth: MAX_SETTINGS_JSON_DEPTH,
+                        },
+                    )?;
+                    if next_depth > MAX_SETTINGS_JSON_DEPTH {
+                        return Err(NpmPackageHostSettingsError::DocumentExceedsMaximumDepth {
+                            max_depth: MAX_SETTINGS_JSON_DEPTH,
+                        });
+                    }
+                    for item in items {
+                        stack.push((item, next_depth));
+                    }
+                }
+            }
+            Value::Object(map) => {
+                if !map.is_empty() {
+                    let next_depth = depth.checked_add(1).ok_or(
+                        NpmPackageHostSettingsError::DocumentExceedsMaximumDepth {
+                            max_depth: MAX_SETTINGS_JSON_DEPTH,
+                        },
+                    )?;
+                    if next_depth > MAX_SETTINGS_JSON_DEPTH {
+                        return Err(NpmPackageHostSettingsError::DocumentExceedsMaximumDepth {
+                            max_depth: MAX_SETTINGS_JSON_DEPTH,
+                        });
+                    }
+                    for value in map.values() {
+                        stack.push((value, next_depth));
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Narrows an untrusted `serde_json::Value` settings document for `PackageHostIdentifier::Npm` on entry ahead of fold admission (`XA-01`, `XA-02`, `PR-01`, `PR-02`, `PR-09`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, XA-02, PR-01, PR-02, PR-09, BRANCH-ADMIT-SETTINGS-DEFAULTS-AND-OVERRIDES-VALID, BRANCH-ADMIT-SETTINGS-UNKNOWN-FIELD-REFUSAL
+/// // Contract: admit_npm_package_host_settings backfills omitted keys in `{}` from shipped defaults and refuses unknown keys fail-closed.
+/// // Arrange: `{}` and an object containing an unrecognized `"bind_address"` key.
+/// // Act: invoke admit_npm_package_host_settings on both payloads.
+/// // Assert: `{}` returns shipped defaults and `"bind_address"` returns UnknownSettingsField.
+/// use adapter_package_host_npm::settings::{
+///     AdmitNpmPackageHostSettingsDeps, AdmitNpmPackageHostSettingsParams,
+///     DEFAULT_LOOPBACK_BIND_PORT, NpmPackageHostSettingsError, admit_npm_package_host_settings,
+/// };
+/// use serde_json::{Map, Value};
+///
+/// // Arrange
+/// let deps = AdmitNpmPackageHostSettingsDeps {};
+/// let params = AdmitNpmPackageHostSettingsParams {};
+/// let empty = Value::Object(Map::new());
+/// let mut bad_map = Map::new();
+/// bad_map.insert("bind_address".to_owned(), Value::String("0.0.0.0".to_owned()));
+///
+/// // Act
+/// let ok = admit_npm_package_host_settings(&deps, params, empty)?;
+/// let err = admit_npm_package_host_settings(&deps, params, Value::Object(bad_map));
+///
+/// // Assert
+/// assert_eq!(ok.loopback_bind_port(), DEFAULT_LOOPBACK_BIND_PORT);
+/// assert_eq!(
+///     err,
+///     Err(NpmPackageHostSettingsError::UnknownSettingsField {
+///         field_name: "bind_address".to_owned(),
+///     })
+/// );
+/// # Ok::<(), NpmPackageHostSettingsError>(())
+/// ```
+pub fn admit_npm_package_host_settings(
+    _deps: &AdmitNpmPackageHostSettingsDeps,
+    _params: AdmitNpmPackageHostSettingsParams,
+    payload: Value,
+) -> AdmitNpmPackageHostSettingsReturn {
+    check_json_depth(&payload)?;
+    let serialized = serde_json::to_vec(&payload)
+        .map_err(|_| NpmPackageHostSettingsError::DocumentNotJsonObject)?;
+    if serialized.len() > MAX_SETTINGS_DOCUMENT_BYTES {
+        return Err(NpmPackageHostSettingsError::DocumentExceedsMaximumBytes {
+            actual_bytes: serialized.len(),
+            max_bytes: MAX_SETTINGS_DOCUMENT_BYTES,
+        });
+    }
+    let Value::Object(map) = payload else {
+        return Err(NpmPackageHostSettingsError::DocumentNotJsonObject);
+    };
+
+    let mut typed_entries = Vec::with_capacity(map.len());
+    for (key, value) in map {
+        let field = NpmPackageHostSettingsField::try_from_name(&key).map_err(|_| {
+            NpmPackageHostSettingsError::UnknownSettingsField {
+                field_name: key.clone(),
+            }
+        })?;
+        typed_entries.push((field, value));
+    }
+
+    let mut schema_version_text: Option<String> = None;
+    let mut loopback_bind_port = DEFAULT_LOOPBACK_BIND_PORT;
+    let mut pre_parse_request_ceiling_bytes = DEFAULT_PRE_PARSE_REQUEST_CEILING_BYTES;
+    let mut canonical_registry_host = DEFAULT_CANONICAL_REGISTRY_HOST.to_owned();
+    let mut alias_evidence_policy_text: Option<String> = None;
+    let mut call_deadline_millis = DEFAULT_CALL_DEADLINE_MILLIS;
+    let mut max_concurrent_loopback_requests = DEFAULT_MAX_CONCURRENT_LOOPBACK_REQUESTS;
+
+    for (field, value) in typed_entries {
+        match field {
+            NpmPackageHostSettingsField::SchemaVersion => {
+                let Value::String(text) = value else {
+                    return Err(NpmPackageHostSettingsError::InvalidFieldType { field });
+                };
+                schema_version_text = Some(text);
+            }
+            NpmPackageHostSettingsField::LoopbackBindPort => {
+                let raw = value
+                    .as_u64()
+                    .ok_or(NpmPackageHostSettingsError::InvalidFieldType { field })?;
+                loopback_bind_port = u16::try_from(raw)
+                    .map_err(|_| NpmPackageHostSettingsError::IntegerOverflow { field })?;
+            }
+            NpmPackageHostSettingsField::PreParseRequestCeilingBytes => {
+                let raw = value
+                    .as_u64()
+                    .ok_or(NpmPackageHostSettingsError::InvalidFieldType { field })?;
+                pre_parse_request_ceiling_bytes = u32::try_from(raw)
+                    .map_err(|_| NpmPackageHostSettingsError::IntegerOverflow { field })?;
+            }
+            NpmPackageHostSettingsField::CanonicalRegistryHost => {
+                let Value::String(text) = value else {
+                    return Err(NpmPackageHostSettingsError::InvalidFieldType { field });
+                };
+                canonical_registry_host = text;
+            }
+            NpmPackageHostSettingsField::AliasEvidencePolicy => {
+                let Value::String(text) = value else {
+                    return Err(NpmPackageHostSettingsError::InvalidFieldType { field });
+                };
+                alias_evidence_policy_text = Some(text);
+            }
+            NpmPackageHostSettingsField::CallDeadlineMillis => {
+                let raw = value
+                    .as_u64()
+                    .ok_or(NpmPackageHostSettingsError::InvalidFieldType { field })?;
+                call_deadline_millis = u32::try_from(raw)
+                    .map_err(|_| NpmPackageHostSettingsError::IntegerOverflow { field })?;
+            }
+            NpmPackageHostSettingsField::MaxConcurrentLoopbackRequests => {
+                let raw = value
+                    .as_u64()
+                    .ok_or(NpmPackageHostSettingsError::InvalidFieldType { field })?;
+                max_concurrent_loopback_requests = u16::try_from(raw)
+                    .map_err(|_| NpmPackageHostSettingsError::IntegerOverflow { field })?;
+            }
+        }
+    }
+
+    let schema_version = match schema_version_text {
+        Some(text) => NpmPackageHostSettingsSchemaVersion::try_from_name(&text)?,
+        None => NpmPackageHostSettingsSchemaVersion::V1,
+    };
+    let alias_evidence_policy = match alias_evidence_policy_text {
+        Some(text) => AliasEvidencePolicy::try_from_name(&text)
+            .map_err(NpmPackageHostSettingsError::PackageHostDeclaration)?,
+        None => DEFAULT_ALIAS_EVIDENCE_POLICY,
+    };
+
+    NpmPackageHostSettings::try_new(NpmPackageHostSettingsConstructorParams {
+        schema_version,
+        loopback_bind_port,
+        pre_parse_request_ceiling_bytes,
+        canonical_registry_host,
+        alias_evidence_policy,
+        call_deadline_millis,
+        max_concurrent_loopback_requests,
+    })
+}
