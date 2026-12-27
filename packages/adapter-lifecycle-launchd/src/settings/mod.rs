@@ -202,3 +202,20 @@
 //!   Decision: seals private fields into immutable `LaunchdLifecycleSettings` bound to `LAUNCHD_MEMBER_IDENTIFIER` and `LAUNCHD_HOST_PLATFORM`.
 //!   Dependency: none.
 //!   Outcome: returns `Ok(LaunchdLifecycleSettings)`.
+
+mod admission;
+mod identifiers;
+mod interface;
+
+pub use admission::{admit_launchd_settings_bytes, admit_launchd_settings_value};
+pub use interface::*;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_identifiers;
