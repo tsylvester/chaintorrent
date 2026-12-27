@@ -103,3 +103,461 @@
 //!
 //! Branches (`WindowsDpapiSettingsError::fmt` for `std::fmt::Display`):
 //! - `BRANCH-SETTINGS-ERROR-DISPLAY-SECRET-FREE`: Condition: any `WindowsDpapiSettingsError` variant is formatted via `std::fmt::Display`. Decision: exhaustive `match` formats a secret-free diagnostic message strictly from `WindowsDpapiSettingsField::name`, numeric bounds, byte offsets, wire codes, and fixed static text with zero echoed untrusted input (`CR-07`). Dependency: `WindowsDpapiSettingsField::name` and `std::fmt::Formatter::write_fmt`. Outcome: writes a secret-free diagnostic message and returns `std::fmt::Result`.
+
+mod display;
+mod interface;
+mod parser;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test;
+
+#[cfg(test)]
+mod test_admission;
+
+#[cfg(test)]
+mod test_errors;
+
+use std::io;
+
+use credential_store_port::declaration::{
+    CredentialStoreIdentifier, MAX_HOLDER_SCOPE_PRINCIPALS, MAX_KEYSTORE_NAMESPACE_LABEL_BYTES,
+    MIN_HOLDER_SCOPE_PRINCIPALS,
+};
+use serde_json::Value;
+
+pub use interface::{
+    ADAPTER_IDENTIFIER, AdmitWindowsDpapiSettingsBytesFn, AdmitWindowsDpapiSettingsDeps,
+    AdmitWindowsDpapiSettingsErrorReturn, AdmitWindowsDpapiSettingsFn,
+    AdmitWindowsDpapiSettingsParams, AdmitWindowsDpapiSettingsReturn,
+    AdmitWindowsDpapiSettingsSuccessReturn, DEFAULT_CALL_DEADLINE_MILLIS, DEFAULT_ENTROPY_LABEL,
+    DEFAULT_ENTROPY_SCOPE, DEFAULT_KEYSTORE_NAMESPACE, DEFAULT_MAX_AUTHORIZED_PRINCIPALS,
+    DEFAULT_MAX_RETRY_ATTEMPTS, DEFAULT_RETRY_BASE_BACKOFF_MILLIS,
+    DEFAULT_RETRY_MAX_BACKOFF_MILLIS, DpapiEntropyScope, DpapiEntropyScopeAdmissionReturn,
+    MAX_CALL_DEADLINE_MILLIS, MAX_DPAPI_ENTROPY_LABEL_BYTES, MAX_FUZZ_DURATION_SECS,
+    MAX_FUZZ_INPUT_BYTES, MAX_FUZZ_RUNS, MAX_RETRY_ATTEMPTS, MAX_RETRY_BASE_BACKOFF_MILLIS,
+    MAX_RETRY_MAX_BACKOFF_MILLIS, MAX_SETTINGS_JSON_BYTES, MAX_SETTINGS_JSON_DEPTH,
+    MAX_SETTINGS_JSON_NODES, MIN_CALL_DEADLINE_MILLIS, MIN_DPAPI_ENTROPY_LABEL_BYTES,
+    MIN_RETRY_ATTEMPTS, MIN_RETRY_BASE_BACKOFF_MILLIS, MIN_RETRY_MAX_BACKOFF_MILLIS,
+    WINDOWS_DPAPI_ALLOW_MEMORY_ONLY_PERSISTENCE, WINDOWS_DPAPI_CURRENT_USER_ONLY,
+    WINDOWS_DPAPI_PROMPT_SUPPRESSED, WINDOWS_DPAPI_SETTINGS_SCHEMA_VERSION,
+    WINDOWS_DPAPI_ZEROIZE_PLAINTEXT_ON_DROP, WindowsDpapiSettings, WindowsDpapiSettingsError,
+    WindowsDpapiSettingsField, WindowsDpapiSettingsFieldAdmissionReturn,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    WindowsDpapiSettingsOverrides, build_admit_windows_dpapi_settings_deps,
+    build_admit_windows_dpapi_settings_params, build_valid_windows_dpapi_settings_bytes,
+    build_valid_windows_dpapi_settings_json, build_windows_dpapi_settings,
+    malformed_windows_dpapi_settings_bytes_strategy,
+    malformed_windows_dpapi_settings_value_strategy,
+    persisted_windows_dpapi_settings_regression_fixtures,
+};
+
+impl WindowsDpapiSettings {
+    /// Constructs a valid fail-closed [`WindowsDpapiSettings`] populated with all declared defaults.
+    #[must_use]
+    pub fn fail_closed_defaults() -> Self {
+        Self {
+            schema_version: WINDOWS_DPAPI_SETTINGS_SCHEMA_VERSION,
+            keystore_namespace: DEFAULT_KEYSTORE_NAMESPACE.to_owned(),
+            entropy_scope: DEFAULT_ENTROPY_SCOPE,
+            entropy_label: DEFAULT_ENTROPY_LABEL.to_owned(),
+            max_authorized_principals: DEFAULT_MAX_AUTHORIZED_PRINCIPALS,
+            call_deadline_millis: DEFAULT_CALL_DEADLINE_MILLIS,
+            max_retry_attempts: DEFAULT_MAX_RETRY_ATTEMPTS,
+            retry_base_backoff_millis: DEFAULT_RETRY_BASE_BACKOFF_MILLIS,
+            retry_max_backoff_millis: DEFAULT_RETRY_MAX_BACKOFF_MILLIS,
+        }
+    }
+
+    /// Fixed credential-store adapter identifier ([`ADAPTER_IDENTIFIER`]).
+    #[must_use]
+    pub const fn adapter_identifier(&self) -> CredentialStoreIdentifier {
+        ADAPTER_IDENTIFIER
+    }
+
+    /// Admitted settings document schema version.
+    #[must_use]
+    pub const fn schema_version(&self) -> u32 {
+        self.schema_version
+    }
+
+    /// Admitted visible-ASCII keystore namespace prefix.
+    #[must_use]
+    pub fn keystore_namespace(&self) -> &str {
+        &self.keystore_namespace
+    }
+
+    /// Admitted DPAPI optional-entropy binding scope.
+    #[must_use]
+    pub const fn entropy_scope(&self) -> DpapiEntropyScope {
+        self.entropy_scope
+    }
+
+    /// Admitted non-secret DPAPI optional-entropy domain-separation label.
+    #[must_use]
+    pub fn entropy_label(&self) -> &str {
+        &self.entropy_label
+    }
+
+    /// Admitted maximum authorized holder principal allowlist ceiling.
+    #[must_use]
+    pub const fn max_authorized_principals(&self) -> usize {
+        self.max_authorized_principals
+    }
+
+    /// Admitted per-call DPAPI operation deadline in milliseconds.
+    #[must_use]
+    pub const fn call_deadline_millis(&self) -> u64 {
+        self.call_deadline_millis
+    }
+
+    /// Admitted maximum transient DPAPI retry attempts.
+    #[must_use]
+    pub const fn max_retry_attempts(&self) -> u8 {
+        self.max_retry_attempts
+    }
+
+    /// Admitted base exponential retry backoff delay in milliseconds.
+    #[must_use]
+    pub const fn retry_base_backoff_millis(&self) -> u64 {
+        self.retry_base_backoff_millis
+    }
+
+    /// Admitted maximum exponential retry backoff ceiling in milliseconds.
+    #[must_use]
+    pub const fn retry_max_backoff_millis(&self) -> u64 {
+        self.retry_max_backoff_millis
+    }
+}
+
+struct ByteCountingWriter {
+    count: usize,
+}
+
+impl io::Write for ByteCountingWriter {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.count = self.count.saturating_add(buf.len());
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+fn scan_value_bounds(value: &Value) -> Result<(), WindowsDpapiSettingsError> {
+    let mut stack: Vec<(&Value, usize)> = vec![(value, 0)];
+    let mut nodes: usize = 0;
+    while let Some((current, depth)) = stack.pop() {
+        let Some(next_nodes) = nodes.checked_add(1) else {
+            return Err(WindowsDpapiSettingsError::JsonNodeCountExceedsMaximum {
+                max_nodes: MAX_SETTINGS_JSON_NODES,
+            });
+        };
+        if next_nodes > MAX_SETTINGS_JSON_NODES {
+            return Err(WindowsDpapiSettingsError::JsonNodeCountExceedsMaximum {
+                max_nodes: MAX_SETTINGS_JSON_NODES,
+            });
+        }
+        nodes = next_nodes;
+        match current {
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+            Value::Array(items) => {
+                let Some(next_depth) = depth.checked_add(1) else {
+                    return Err(WindowsDpapiSettingsError::JsonDepthExceedsMaximum {
+                        max_depth: MAX_SETTINGS_JSON_DEPTH,
+                    });
+                };
+                if next_depth > MAX_SETTINGS_JSON_DEPTH {
+                    return Err(WindowsDpapiSettingsError::JsonDepthExceedsMaximum {
+                        max_depth: MAX_SETTINGS_JSON_DEPTH,
+                    });
+                }
+                for item in items {
+                    stack.push((item, next_depth));
+                }
+            }
+            Value::Object(map) => {
+                let Some(next_depth) = depth.checked_add(1) else {
+                    return Err(WindowsDpapiSettingsError::JsonDepthExceedsMaximum {
+                        max_depth: MAX_SETTINGS_JSON_DEPTH,
+                    });
+                };
+                if next_depth > MAX_SETTINGS_JSON_DEPTH {
+                    return Err(WindowsDpapiSettingsError::JsonDepthExceedsMaximum {
+                        max_depth: MAX_SETTINGS_JSON_DEPTH,
+                    });
+                }
+                for child in map.values() {
+                    stack.push((child, next_depth));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_visible_ascii_label(
+    field: WindowsDpapiSettingsField,
+    raw: &str,
+    max_byte_length: usize,
+) -> Result<String, WindowsDpapiSettingsError> {
+    if raw.is_empty() {
+        return Err(WindowsDpapiSettingsError::EmptyLabel { field });
+    }
+    if raw.len() > max_byte_length {
+        return Err(WindowsDpapiSettingsError::LabelExceedsMaximum {
+            field,
+            actual_byte_length: raw.len(),
+            max_byte_length,
+        });
+    }
+    for (byte_offset, &offending_byte) in raw.as_bytes().iter().enumerate() {
+        if !(0x21_u8..=0x7E_u8).contains(&offending_byte) {
+            return Err(WindowsDpapiSettingsError::InvalidLabelByte {
+                field,
+                byte_offset,
+                offending_byte,
+            });
+        }
+    }
+    Ok(raw.to_owned())
+}
+
+/// Admits an untrusted `serde_json::Value` configuration document into a validated [`WindowsDpapiSettings`] record.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, IW-04, CR-07, BRANCH-ADMIT-VALUE-VALID
+/// // Contract: admit_windows_dpapi_settings admits a bounded JSON object and fills omitted fields with fail-closed defaults.
+/// // Arrange: fieldless deps/params and a JSON object setting call_deadline_millis to 2000.
+/// // Act: invoke admit_windows_dpapi_settings.
+/// // Assert: returns Ok with call_deadline_millis == 2000 and default single-holder max_authorized_principals == 1.
+/// use adapter_credential_store_windows_dpapi::settings::{
+///     AdmitWindowsDpapiSettingsDeps, AdmitWindowsDpapiSettingsParams,
+///     DEFAULT_MAX_AUTHORIZED_PRINCIPALS, WindowsDpapiSettingsError, admit_windows_dpapi_settings,
+/// };
+///
+/// // Arrange
+/// let deps = AdmitWindowsDpapiSettingsDeps {};
+/// let params = AdmitWindowsDpapiSettingsParams {};
+/// let payload = serde_json::json!({ "call_deadline_millis": 2_000 });
+///
+/// // Act
+/// let settings = admit_windows_dpapi_settings(&deps, params, payload)?;
+///
+/// // Assert
+/// assert_eq!(settings.call_deadline_millis(), 2_000);
+/// assert_eq!(settings.max_authorized_principals(), DEFAULT_MAX_AUTHORIZED_PRINCIPALS);
+/// Ok::<(), WindowsDpapiSettingsError>(())
+/// ```
+pub fn admit_windows_dpapi_settings(
+    _deps: &AdmitWindowsDpapiSettingsDeps,
+    _params: AdmitWindowsDpapiSettingsParams,
+    payload: Value,
+) -> AdmitWindowsDpapiSettingsReturn {
+    scan_value_bounds(&payload)?;
+    let mut counter = ByteCountingWriter { count: 0 };
+    if serde_json::to_writer(&mut counter, &payload).is_err() {
+        return Err(WindowsDpapiSettingsError::MalformedJsonDocument);
+    }
+    if counter.count > MAX_SETTINGS_JSON_BYTES {
+        return Err(WindowsDpapiSettingsError::InputBytesExceedMaximum {
+            actual_byte_length: counter.count,
+            max_byte_length: MAX_SETTINGS_JSON_BYTES,
+        });
+    }
+    let Value::Object(map) = payload else {
+        return Err(WindowsDpapiSettingsError::NonObjectSettingsDocument);
+    };
+    for key in map.keys() {
+        if WindowsDpapiSettingsField::try_from_name(key).is_err() {
+            return Err(WindowsDpapiSettingsError::UnknownSettingsField);
+        }
+    }
+
+    let mut settings = WindowsDpapiSettings::fail_closed_defaults();
+    for (key, value) in &map {
+        let Ok(field) = WindowsDpapiSettingsField::try_from_name(key) else {
+            return Err(WindowsDpapiSettingsError::UnknownSettingsField);
+        };
+        match field {
+            WindowsDpapiSettingsField::SchemaVersion => {
+                let Some(actual) = value.as_u64().and_then(|v| u32::try_from(v).ok()) else {
+                    return Err(WindowsDpapiSettingsError::InvalidFieldType { field });
+                };
+                if actual != WINDOWS_DPAPI_SETTINGS_SCHEMA_VERSION {
+                    return Err(WindowsDpapiSettingsError::UnsupportedSchemaVersion {
+                        actual,
+                        expected: WINDOWS_DPAPI_SETTINGS_SCHEMA_VERSION,
+                    });
+                }
+                settings.schema_version = actual;
+            }
+            WindowsDpapiSettingsField::KeystoreNamespace => {
+                let Some(raw) = value.as_str() else {
+                    return Err(WindowsDpapiSettingsError::InvalidFieldType { field });
+                };
+                settings.keystore_namespace =
+                    validate_visible_ascii_label(field, raw, MAX_KEYSTORE_NAMESPACE_LABEL_BYTES)?;
+            }
+            WindowsDpapiSettingsField::EntropyScope => {
+                let Some(raw) = value.as_str() else {
+                    return Err(WindowsDpapiSettingsError::InvalidFieldType { field });
+                };
+                settings.entropy_scope = DpapiEntropyScope::try_from_name(raw)?;
+            }
+            WindowsDpapiSettingsField::EntropyLabel => {
+                let Some(raw) = value.as_str() else {
+                    return Err(WindowsDpapiSettingsError::InvalidFieldType { field });
+                };
+                settings.entropy_label =
+                    validate_visible_ascii_label(field, raw, MAX_DPAPI_ENTROPY_LABEL_BYTES)?;
+            }
+            WindowsDpapiSettingsField::MaxAuthorizedPrincipals => {
+                let Some(actual) = value.as_u64().and_then(|v| usize::try_from(v).ok()) else {
+                    return Err(WindowsDpapiSettingsError::InvalidFieldType { field });
+                };
+                if !(MIN_HOLDER_SCOPE_PRINCIPALS..=MAX_HOLDER_SCOPE_PRINCIPALS).contains(&actual) {
+                    return Err(WindowsDpapiSettingsError::PrincipalLimitOutOfBounds {
+                        actual,
+                        min: MIN_HOLDER_SCOPE_PRINCIPALS,
+                        max: MAX_HOLDER_SCOPE_PRINCIPALS,
+                    });
+                }
+                settings.max_authorized_principals = actual;
+            }
+            WindowsDpapiSettingsField::CallDeadlineMillis => {
+                let Some(actual_millis) = value.as_u64() else {
+                    return Err(WindowsDpapiSettingsError::InvalidFieldType { field });
+                };
+                if !(MIN_CALL_DEADLINE_MILLIS..=MAX_CALL_DEADLINE_MILLIS).contains(&actual_millis) {
+                    return Err(WindowsDpapiSettingsError::CallDeadlineOutOfBounds {
+                        actual_millis,
+                        min_millis: MIN_CALL_DEADLINE_MILLIS,
+                        max_millis: MAX_CALL_DEADLINE_MILLIS,
+                    });
+                }
+                settings.call_deadline_millis = actual_millis;
+            }
+            WindowsDpapiSettingsField::MaxRetryAttempts => {
+                let Some(actual) = value.as_u64().and_then(|v| u8::try_from(v).ok()) else {
+                    return Err(WindowsDpapiSettingsError::InvalidFieldType { field });
+                };
+                if !(MIN_RETRY_ATTEMPTS..=MAX_RETRY_ATTEMPTS).contains(&actual) {
+                    return Err(WindowsDpapiSettingsError::RetryAttemptsOutOfBounds {
+                        actual,
+                        min: MIN_RETRY_ATTEMPTS,
+                        max: MAX_RETRY_ATTEMPTS,
+                    });
+                }
+                settings.max_retry_attempts = actual;
+            }
+            WindowsDpapiSettingsField::RetryBaseBackoffMillis => {
+                let Some(actual_millis) = value.as_u64() else {
+                    return Err(WindowsDpapiSettingsError::InvalidFieldType { field });
+                };
+                if !(MIN_RETRY_BASE_BACKOFF_MILLIS..=MAX_RETRY_BASE_BACKOFF_MILLIS)
+                    .contains(&actual_millis)
+                {
+                    return Err(WindowsDpapiSettingsError::RetryBaseBackoffOutOfBounds {
+                        actual_millis,
+                        min_millis: MIN_RETRY_BASE_BACKOFF_MILLIS,
+                        max_millis: MAX_RETRY_BASE_BACKOFF_MILLIS,
+                    });
+                }
+                settings.retry_base_backoff_millis = actual_millis;
+            }
+            WindowsDpapiSettingsField::RetryMaxBackoffMillis => {
+                let Some(actual_millis) = value.as_u64() else {
+                    return Err(WindowsDpapiSettingsError::InvalidFieldType { field });
+                };
+                if !(MIN_RETRY_MAX_BACKOFF_MILLIS..=MAX_RETRY_MAX_BACKOFF_MILLIS)
+                    .contains(&actual_millis)
+                {
+                    return Err(WindowsDpapiSettingsError::RetryMaxBackoffOutOfBounds {
+                        actual_millis,
+                        min_millis: MIN_RETRY_MAX_BACKOFF_MILLIS,
+                        max_millis: MAX_RETRY_MAX_BACKOFF_MILLIS,
+                    });
+                }
+                settings.retry_max_backoff_millis = actual_millis;
+            }
+        }
+    }
+
+    if settings.retry_base_backoff_millis > settings.retry_max_backoff_millis {
+        return Err(WindowsDpapiSettingsError::RetryBaseExceedsMaxBackoff {
+            base_millis: settings.retry_base_backoff_millis,
+            max_millis: settings.retry_max_backoff_millis,
+        });
+    }
+    if settings.retry_max_backoff_millis > settings.call_deadline_millis {
+        return Err(
+            WindowsDpapiSettingsError::RetryMaxBackoffExceedsCallDeadline {
+                max_backoff_millis: settings.retry_max_backoff_millis,
+                call_deadline_millis: settings.call_deadline_millis,
+            },
+        );
+    }
+
+    Ok(settings)
+}
+
+/// Admits raw untrusted UTF-8 JSON bytes into a validated [`WindowsDpapiSettings`] record, enforcing pre-parse byte, depth, node, unknown-key, and duplicate-key ceilings.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, IW-04, CR-07, BRANCH-ADMIT-BYTES-DELEGATE-VALUE, BRANCH-ADMIT-BYTES-DUPLICATE-FIELD
+/// // Contract: admit_windows_dpapi_settings_bytes admits valid JSON bytes and refuses duplicate top-level keys.
+/// // Arrange: valid UTF-8 JSON bytes and duplicate-key UTF-8 JSON bytes.
+/// // Act: call admit_windows_dpapi_settings_bytes on both slices.
+/// // Assert: valid bytes succeed and duplicate key fails with DuplicateSettingsField.
+/// use adapter_credential_store_windows_dpapi::settings::{
+///     AdmitWindowsDpapiSettingsDeps, AdmitWindowsDpapiSettingsParams,
+///     WindowsDpapiSettingsError, WindowsDpapiSettingsField, admit_windows_dpapi_settings_bytes,
+/// };
+///
+/// // Arrange
+/// let deps = AdmitWindowsDpapiSettingsDeps {};
+/// let params = AdmitWindowsDpapiSettingsParams {};
+///
+/// // Act
+/// let ok = admit_windows_dpapi_settings_bytes(&deps, params, br#"{"schema_version":1}"#)?;
+/// let dup = admit_windows_dpapi_settings_bytes(
+///     &deps,
+///     params,
+///     br#"{"schema_version":1,"schema_version":1}"#,
+/// );
+///
+/// // Assert
+/// assert_eq!(ok.schema_version(), 1);
+/// assert_eq!(
+///     dup,
+///     Err(WindowsDpapiSettingsError::DuplicateSettingsField {
+///         field: WindowsDpapiSettingsField::SchemaVersion,
+///     })
+/// );
+/// Ok::<(), WindowsDpapiSettingsError>(())
+/// ```
+pub fn admit_windows_dpapi_settings_bytes(
+    deps: &AdmitWindowsDpapiSettingsDeps,
+    params: AdmitWindowsDpapiSettingsParams,
+    payload: &[u8],
+) -> AdmitWindowsDpapiSettingsReturn {
+    if payload.len() > MAX_SETTINGS_JSON_BYTES {
+        return Err(WindowsDpapiSettingsError::InputBytesExceedMaximum {
+            actual_byte_length: payload.len(),
+            max_byte_length: MAX_SETTINGS_JSON_BYTES,
+        });
+    }
+    let value = parser::parse_bounded_settings_json_bytes(payload)?;
+    admit_windows_dpapi_settings(deps, params, value)
+}
