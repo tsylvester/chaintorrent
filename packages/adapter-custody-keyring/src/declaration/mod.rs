@@ -66,3 +66,178 @@
 //!   Decision: builds `CustodyRoleTopologySpec::ReaderOnly` with `SharedCompensableOperation::ALL`, `SharedResumableOperation::ALL`, and `supports_read_operation == true` (exactly the `6` `KEYRING_READER_SUPPORTED_OPERATIONS`, omitting `Root`-only operations), paired with `KEYRING_CUSTODY_IDENTIFIER`, `payload.settings` blob-version, wrapping-protection, KDF, and user-presence policy sets, `KEYRING_READER_SIGNING_SCHEMES` (`{SignatureSchemeId::MlDsa87}`), `PrincipalIdFormDescriptor::ALL`, `HandshakeKeyCommitmentFormDescriptor::ALL`, `RecipientEnvelopeAlgebra::ALL`, `CredentialForm::ALL`, `{KEYRING_EMITTED_OUTCOME_RECORD_VERSION}`, and `KEYRING_CRASH_REPETITION_BEHAVIOR` (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
 //!   Dependency: `CustodyMemberDeclaration::new` from [`custody_port::declaration`].
 //!   Outcome: returns `CustodyMemberDeclaration` with `supported_device_roles == {DeviceRole::Reader}`, `multi_device_mode == MultiDeviceCustodyMode::AccountRegistryPairedReaders`, `device_admission == DeviceAdmissionCapability::AccountSignerAndRoleDelegation`, `supports_root_publisher_seed == false`, empty `supported_erased_rz_issuance_forms`, empty `supported_pq_anchor_forms`, empty `supported_recovery_modes`, `supported_signing_schemes == {SignatureSchemeId::MlDsa87}`, `KEYRING_READER_SUPPORTED_OPERATIONS`, and `has_fixed_inner_family_selections() == false`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+use std::collections::BTreeSet;
+
+use custody_port::declaration::{
+    CustodyMemberDeclaration, CustodyMemberDeclarationInfallibleParams, CustodyOperationKind,
+    CustodyRecoveryMode, CustodyRoleTopologySpec, DeviceAdmissionCapability, DeviceRole,
+    MultiDeviceCustodyMode, RecipientEnvelopeAlgebra, SharedCompensableOperation,
+    SharedResumableOperation,
+};
+use protocol_products::credential_forms::{CredentialForm, IssuanceSecretFormDescriptor};
+use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+use protocol_products::key_commitment::{
+    HandshakeKeyCommitmentFormDescriptor, PqKeyCommitmentFormDescriptor, SignatureSchemeId,
+};
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+/// Projects an already-admitted [`crate::settings::KeyringCustodySettings`] into a validated [`CustodyMemberDeclaration`] infallibly ahead of the composition-root DAG fold (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IW-02, IW-04, IW-05, CR-07, BRANCH-KEYRING-DECLARATION-ROOT-AND-PAIRED-READERS
+/// // Contract: declare_keyring_custody_member projects shipped_defaults KeyringCustodySettings into a RootAndPairedReaders CustodyMemberDeclaration with Keyring identity, V1 blobs, all 9 Root operations including ReadCustodiedMaterial, and has_fixed_inner_family_selections() == false.
+/// // Arrange: shipped_defaults KeyringCustodySettings and four-slot declaration inputs.
+/// // Act: invoke declare_keyring_custody_member.
+/// // Assert: returned declaration carries Keyring identity, Root and Reader roles, AccountSignerAndRoleDelegation, all 9 Root operations, and has_fixed_inner_family_selections() == false.
+/// use std::collections::BTreeSet;
+///
+/// use adapter_custody_keyring::declaration::{
+///     KEYRING_CUSTODY_IDENTIFIER, KEYRING_EMITTED_BLOB_VERSION,
+///     KEYRING_ROOT_SUPPORTED_OPERATIONS, KeyringDeclarationDeps, KeyringDeclarationParams,
+///     KeyringDeclarationPayload, declare_keyring_custody_member,
+/// };
+/// use adapter_custody_keyring::settings::KeyringCustodySettings;
+/// use custody_port::declaration::{
+///     DeviceAdmissionCapability, DeviceRole, MultiDeviceCustodyMode,
+/// };
+///
+/// // Arrange
+/// let settings = KeyringCustodySettings::shipped_defaults();
+/// let deps = KeyringDeclarationDeps {};
+/// let params = KeyringDeclarationParams {};
+/// let payload = KeyringDeclarationPayload {
+///     settings: &settings,
+/// };
+///
+/// // Act
+/// let declaration = declare_keyring_custody_member(&deps, params, payload);
+///
+/// // Assert
+/// assert_eq!(declaration.identifier(), KEYRING_CUSTODY_IDENTIFIER);
+/// assert_eq!(declaration.emitted_blob_version(), KEYRING_EMITTED_BLOB_VERSION);
+/// assert_eq!(
+///     declaration.supported_device_roles(),
+///     &BTreeSet::from([DeviceRole::Root, DeviceRole::Reader])
+/// );
+/// assert_eq!(
+///     declaration.multi_device_mode(),
+///     MultiDeviceCustodyMode::AccountRegistryPairedReaders
+/// );
+/// assert_eq!(
+///     declaration.device_admission(),
+///     DeviceAdmissionCapability::AccountSignerAndRoleDelegation
+/// );
+/// assert_eq!(
+///     declaration.supported_operations(),
+///     &BTreeSet::from(KEYRING_ROOT_SUPPORTED_OPERATIONS)
+/// );
+/// assert!(!declaration.has_fixed_inner_family_selections());
+/// ```
+#[must_use]
+pub fn declare_keyring_custody_member(
+    _deps: &KeyringDeclarationDeps,
+    _params: KeyringDeclarationParams,
+    payload: KeyringDeclarationPayload<'_>,
+) -> KeyringDeclarationReturn {
+    let settings = payload.settings;
+    let (role_topology, primary_signing_scheme, additional_signing_schemes) = match settings
+        .device_role()
+    {
+        DeviceRole::Root => {
+            let topology = match settings.multi_device_mode() {
+                MultiDeviceCustodyMode::SingleRootOnly => {
+                    CustodyRoleTopologySpec::RootSingleDevice {
+                        device_admission: DeviceAdmissionCapability::Disabled,
+                        primary_issuance_form: IssuanceSecretFormDescriptor::C12MpCat5Asset,
+                        additional_issuance_forms: BTreeSet::from(
+                            IssuanceSecretFormDescriptor::ALL,
+                        ),
+                        primary_pq_anchor_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+                        additional_pq_anchor_forms: BTreeSet::from(
+                            PqKeyCommitmentFormDescriptor::ALL,
+                        ),
+                        primary_recovery_mode: CustodyRecoveryMode::PreserveBindings,
+                        additional_recovery_modes: BTreeSet::from(CustodyRecoveryMode::ALL),
+                        supports_root_publisher_seed: settings.allow_root_publisher_seed(),
+                        primary_operation: CustodyOperationKind::ProvisionRootAuthority,
+                        additional_operations: BTreeSet::from(KEYRING_ROOT_SUPPORTED_OPERATIONS),
+                    }
+                }
+                MultiDeviceCustodyMode::AccountRegistryPairedReaders => {
+                    CustodyRoleTopologySpec::RootAndPairedReaders {
+                        primary_issuance_form: IssuanceSecretFormDescriptor::C12MpCat5Asset,
+                        additional_issuance_forms: BTreeSet::from(
+                            IssuanceSecretFormDescriptor::ALL,
+                        ),
+                        primary_pq_anchor_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+                        additional_pq_anchor_forms: BTreeSet::from(
+                            PqKeyCommitmentFormDescriptor::ALL,
+                        ),
+                        primary_recovery_mode: CustodyRecoveryMode::PreserveBindings,
+                        additional_recovery_modes: BTreeSet::from(CustodyRecoveryMode::ALL),
+                        supports_root_publisher_seed: settings.allow_root_publisher_seed(),
+                        primary_operation: CustodyOperationKind::ProvisionRootAuthority,
+                        additional_operations: BTreeSet::from(KEYRING_ROOT_SUPPORTED_OPERATIONS),
+                    }
+                }
+            };
+            (
+                topology,
+                SignatureSchemeId::MlDsa87,
+                BTreeSet::from(KEYRING_ROOT_SIGNING_SCHEMES),
+            )
+        }
+        DeviceRole::Reader => (
+            CustodyRoleTopologySpec::ReaderOnly {
+                primary_shared_compensable:
+                    SharedCompensableOperation::ProvisionDeviceAndEnvelopeSecrets,
+                additional_shared_compensable: BTreeSet::from(SharedCompensableOperation::ALL),
+                shared_resumable_operations: BTreeSet::from(SharedResumableOperation::ALL),
+                supports_read_operation: true,
+            },
+            SignatureSchemeId::MlDsa87,
+            BTreeSet::from(KEYRING_READER_SIGNING_SCHEMES),
+        ),
+    };
+
+    CustodyMemberDeclaration::new(CustodyMemberDeclarationInfallibleParams {
+        identifier: KEYRING_CUSTODY_IDENTIFIER,
+        emitted_blob_version: settings.emitted_blob_version(),
+        additional_readable_blob_versions: settings.readable_blob_versions().clone(),
+        primary_outcome_record_version: KEYRING_EMITTED_OUTCOME_RECORD_VERSION,
+        additional_outcome_record_versions: BTreeSet::new(),
+        role_topology,
+        primary_wrapping_protection: settings.default_wrapping_key_protection(),
+        additional_wrapping_protections: settings.allowed_wrapping_key_protections().clone(),
+        primary_kdf_profile: settings.default_kdf_profile(),
+        additional_kdf_profiles: settings.allowed_kdf_profiles().clone(),
+        primary_user_presence_mode: settings.default_user_presence_mode(),
+        additional_user_presence_modes: settings.allowed_user_presence_modes().clone(),
+        primary_signing_scheme,
+        additional_signing_schemes,
+        primary_principal_id_form: PrincipalIdFormDescriptor::EvmBytes20,
+        additional_principal_id_forms: BTreeSet::from(PrincipalIdFormDescriptor::ALL),
+        primary_handshake_commitment_form:
+            HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+        additional_handshake_commitment_forms: BTreeSet::from(
+            HandshakeKeyCommitmentFormDescriptor::ALL,
+        ),
+        primary_recipient_envelope_algebra: RecipientEnvelopeAlgebra::ModuleLweCat5,
+        additional_recipient_envelope_algebras: BTreeSet::from(RecipientEnvelopeAlgebra::ALL),
+        primary_upgrade_verification_suite: CredentialForm::C12MpCat5Asset,
+        additional_upgrade_verification_suites: BTreeSet::from(CredentialForm::ALL),
+        crash_repetition_behavior: KEYRING_CRASH_REPETITION_BEHAVIOR,
+    })
+}
