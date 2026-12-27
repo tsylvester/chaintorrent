@@ -105,3 +105,384 @@
 //! - `BRANCH-ERROR-SOURCE-LEAF-NONE`: Condition: `std::error::Error::source` is called on `SocketIo`, `CallDeadlineExpired`, `MalformedPeerDatagram`, or `RetryBudgetExhausted`.
 //!   Decision: confirms zero underlying `std::error::Error` object is retained on leaf local-socket, deadline, datagram, or retry-budget failures. Dependency: none.
 //!   Outcome: returns `None`.
+
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error;
+
+use std::error::Error;
+use std::fmt::{Display, Formatter};
+
+use clock_port::declaration::ClockOperationKind;
+use clock_port::error::{ClockDisposition, ClockError};
+use discovery_port::declaration::DiscoveryIdentifier;
+use discovery_port::error::{
+    DiscoveryDisposition, DiscoveryError, DiscoveryMemberSourceErrorParams,
+};
+
+use crate::declaration::LocalDiscoveryDeclarationError;
+
+use self::interface::LocalDiscoveryErrorRepr;
+
+pub use self::interface::{
+    CallDeadlineExpiredErrorParams, ClockDependencyErrorParams, DeclarationInvariantErrorParams,
+    LocalDiscoveryError, LocalDiscoveryFailureKind, LocalDiscoveryRecoveryAction,
+    LocalDiscoverySocketErrorKind, LocalDiscoverySocketPhase, MalformedPeerDatagramErrorParams,
+    RetryBudgetExhaustedErrorParams, SocketIoErrorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CallDeadlineExpiredErrorParamsOverrides, ClockDependencyErrorParamsOverrides,
+    DeclarationInvariantErrorParamsOverrides, LocalDiscoveryErrorOverrides,
+    MalformedPeerDatagramErrorParamsOverrides, RetryBudgetExhaustedErrorParamsOverrides,
+    SocketIoErrorParamsOverrides, build_call_deadline_expired_error_params,
+    build_clock_dependency_error_params, build_clock_local_discovery_error,
+    build_declaration_invariant_error_params, build_local_discovery_error,
+    build_malformed_peer_datagram_error_params, build_retry_budget_exhausted_error_params,
+    build_socket_io_error_params, build_socket_io_local_discovery_error,
+};
+
+impl LocalDiscoveryError {
+    /// Constructs a [`LocalDiscoveryError`] preserving an upstream [`ClockError`] and its
+    /// [`ClockOperationKind`] unchanged (`XA-04@v4`).
+    #[must_use]
+    pub fn from_clock_error(params: ClockDependencyErrorParams) -> Self {
+        Self {
+            repr: Box::new(LocalDiscoveryErrorRepr::ClockDependency {
+                operation: params.operation,
+                source: params.source,
+            }),
+        }
+    }
+
+    /// Constructs a [`LocalDiscoveryError`] preserving an inner [`LocalDiscoveryDeclarationError`]
+    /// unchanged (`SW-02@v2`, `XA-04@v4`).
+    #[must_use]
+    pub fn from_declaration_error(params: DeclarationInvariantErrorParams) -> Self {
+        Self {
+            repr: Box::new(LocalDiscoveryErrorRepr::DeclarationInvariant {
+                source: params.source,
+            }),
+        }
+    }
+
+    /// Constructs a [`LocalDiscoveryError`] from closed local-socket phase, I/O classification,
+    /// and optional raw OS error code (`SW-02@v2`, `XA-04@v4`).
+    #[must_use]
+    pub fn from_socket_io(params: SocketIoErrorParams) -> Self {
+        Self {
+            repr: Box::new(LocalDiscoveryErrorRepr::SocketIo {
+                phase: params.phase,
+                io_kind: params.io_kind,
+                raw_os_code: params.raw_os_code,
+            }),
+        }
+    }
+
+    /// Constructs a [`LocalDiscoveryError`] recording an expired operational call deadline ceiling
+    /// and completed attempt count with zero measured elapsed duration (`SW-02@v2`, `XA-04@v4`).
+    #[must_use]
+    pub fn from_call_deadline_expired(params: CallDeadlineExpiredErrorParams) -> Self {
+        Self {
+            repr: Box::new(LocalDiscoveryErrorRepr::CallDeadlineExpired {
+                deadline_millis: params.deadline_millis,
+                attempts_completed: params.attempts_completed,
+            }),
+        }
+    }
+
+    /// Constructs a [`LocalDiscoveryError`] recording a rejected LAN peer datagram's byte length
+    /// without retaining raw packet bytes (`SW-02@v2`, `XA-04@v4`).
+    #[must_use]
+    pub fn from_malformed_peer_datagram(params: MalformedPeerDatagramErrorParams) -> Self {
+        Self {
+            repr: Box::new(LocalDiscoveryErrorRepr::MalformedPeerDatagram {
+                datagram_byte_length: params.datagram_byte_length,
+            }),
+        }
+    }
+
+    /// Constructs a [`LocalDiscoveryError`] recording an exhausted bounded retry budget and its
+    /// configured call deadline ceiling (`SW-02@v2`, `XA-04@v4`).
+    #[must_use]
+    pub fn from_retry_budget_exhausted(params: RetryBudgetExhaustedErrorParams) -> Self {
+        Self {
+            repr: Box::new(LocalDiscoveryErrorRepr::RetryBudgetExhausted {
+                max_retry_attempts: params.max_retry_attempts,
+                deadline_millis: params.deadline_millis,
+            }),
+        }
+    }
+
+    /// Returns the emitting discovery member identifier, always [`DiscoveryIdentifier::Local`].
+    #[must_use]
+    pub const fn member(&self) -> DiscoveryIdentifier {
+        let _ = self;
+        DiscoveryIdentifier::Local
+    }
+
+    /// Returns the closed [`LocalDiscoveryFailureKind`] classifying this error.
+    #[must_use]
+    pub const fn kind(&self) -> LocalDiscoveryFailureKind {
+        match &*self.repr {
+            LocalDiscoveryErrorRepr::ClockDependency { .. } => {
+                LocalDiscoveryFailureKind::ClockDependency
+            }
+            LocalDiscoveryErrorRepr::DeclarationInvariant { .. } => {
+                LocalDiscoveryFailureKind::DeclarationInvariant
+            }
+            LocalDiscoveryErrorRepr::SocketIo { .. } => LocalDiscoveryFailureKind::SocketIo,
+            LocalDiscoveryErrorRepr::CallDeadlineExpired { .. } => {
+                LocalDiscoveryFailureKind::CallDeadlineExpired
+            }
+            LocalDiscoveryErrorRepr::MalformedPeerDatagram { .. } => {
+                LocalDiscoveryFailureKind::MalformedPeerDatagram
+            }
+            LocalDiscoveryErrorRepr::RetryBudgetExhausted { .. } => {
+                LocalDiscoveryFailureKind::RetryBudgetExhausted
+            }
+        }
+    }
+
+    /// Projects this error onto its concrete-independent [`DiscoveryDisposition`] (`SW-02@v2`, `XA-04@v4`).
+    #[must_use]
+    pub const fn disposition(&self) -> DiscoveryDisposition {
+        match &*self.repr {
+            LocalDiscoveryErrorRepr::ClockDependency { source, .. } => match source.disposition() {
+                ClockDisposition::ValueRefusal => DiscoveryDisposition::ValueRefusal,
+                ClockDisposition::PreEffectFailure => DiscoveryDisposition::PreEffectFailure,
+                ClockDisposition::SettledPostEffectFailure => {
+                    DiscoveryDisposition::SettledPostEffectFailure
+                }
+                ClockDisposition::AmbiguousInFlightFailure => {
+                    DiscoveryDisposition::AmbiguousInFlightFailure
+                }
+            },
+            LocalDiscoveryErrorRepr::DeclarationInvariant { .. }
+            | LocalDiscoveryErrorRepr::MalformedPeerDatagram { .. } => {
+                DiscoveryDisposition::ValueRefusal
+            }
+            LocalDiscoveryErrorRepr::SocketIo { .. }
+            | LocalDiscoveryErrorRepr::CallDeadlineExpired { .. }
+            | LocalDiscoveryErrorRepr::RetryBudgetExhausted { .. } => {
+                DiscoveryDisposition::PreEffectFailure
+            }
+        }
+    }
+
+    /// Returns the closed, secret-free [`LocalDiscoveryRecoveryAction`] paired with this error (`XA-04@v4`).
+    #[must_use]
+    pub const fn recovery_action(&self) -> LocalDiscoveryRecoveryAction {
+        match &*self.repr {
+            LocalDiscoveryErrorRepr::DeclarationInvariant { .. } => {
+                LocalDiscoveryRecoveryAction::CheckClockOrDeclarationConfig
+            }
+            LocalDiscoveryErrorRepr::ClockDependency { source, .. } => match source.disposition() {
+                ClockDisposition::ValueRefusal => {
+                    LocalDiscoveryRecoveryAction::CheckClockOrDeclarationConfig
+                }
+                ClockDisposition::PreEffectFailure
+                | ClockDisposition::SettledPostEffectFailure
+                | ClockDisposition::AmbiguousInFlightFailure => {
+                    LocalDiscoveryRecoveryAction::RetryWithBoundedBackoff
+                }
+            },
+            LocalDiscoveryErrorRepr::SocketIo { phase, .. } => match phase {
+                LocalDiscoverySocketPhase::Bind | LocalDiscoverySocketPhase::MulticastJoin => {
+                    LocalDiscoveryRecoveryAction::InspectLocalNetworkInterface
+                }
+                LocalDiscoverySocketPhase::BroadcastSend
+                | LocalDiscoverySocketPhase::DatagramReceive => {
+                    LocalDiscoveryRecoveryAction::RetryWithBoundedBackoff
+                }
+            },
+            LocalDiscoveryErrorRepr::MalformedPeerDatagram { .. } => {
+                LocalDiscoveryRecoveryAction::IsolateMalformedLanSource
+            }
+            LocalDiscoveryErrorRepr::CallDeadlineExpired { .. }
+            | LocalDiscoveryErrorRepr::RetryBudgetExhausted { .. } => {
+                LocalDiscoveryRecoveryAction::RetryWithBoundedBackoff
+            }
+        }
+    }
+
+    /// Returns the failed [`ClockOperationKind`] when this error is a `ClockDependency` failure.
+    #[must_use]
+    pub const fn clock_operation(&self) -> Option<ClockOperationKind> {
+        match &*self.repr {
+            LocalDiscoveryErrorRepr::ClockDependency { operation, .. } => Some(*operation),
+            LocalDiscoveryErrorRepr::DeclarationInvariant { .. }
+            | LocalDiscoveryErrorRepr::SocketIo { .. }
+            | LocalDiscoveryErrorRepr::CallDeadlineExpired { .. }
+            | LocalDiscoveryErrorRepr::MalformedPeerDatagram { .. }
+            | LocalDiscoveryErrorRepr::RetryBudgetExhausted { .. } => None,
+        }
+    }
+
+    /// Borrows the preserved inner [`ClockError`] when this error is a `ClockDependency` failure.
+    #[must_use]
+    pub const fn clock_error(&self) -> Option<&ClockError> {
+        match &*self.repr {
+            LocalDiscoveryErrorRepr::ClockDependency { source, .. } => Some(source),
+            LocalDiscoveryErrorRepr::DeclarationInvariant { .. }
+            | LocalDiscoveryErrorRepr::SocketIo { .. }
+            | LocalDiscoveryErrorRepr::CallDeadlineExpired { .. }
+            | LocalDiscoveryErrorRepr::MalformedPeerDatagram { .. }
+            | LocalDiscoveryErrorRepr::RetryBudgetExhausted { .. } => None,
+        }
+    }
+
+    /// Borrows the preserved inner [`LocalDiscoveryDeclarationError`] when this error is a
+    /// `DeclarationInvariant` failure.
+    #[must_use]
+    pub const fn declaration_error(&self) -> Option<&LocalDiscoveryDeclarationError> {
+        match &*self.repr {
+            LocalDiscoveryErrorRepr::DeclarationInvariant { source } => Some(source),
+            LocalDiscoveryErrorRepr::ClockDependency { .. }
+            | LocalDiscoveryErrorRepr::SocketIo { .. }
+            | LocalDiscoveryErrorRepr::CallDeadlineExpired { .. }
+            | LocalDiscoveryErrorRepr::MalformedPeerDatagram { .. }
+            | LocalDiscoveryErrorRepr::RetryBudgetExhausted { .. } => None,
+        }
+    }
+
+    /// Returns the closed [`LocalDiscoverySocketPhase`] when this error is a `SocketIo` failure.
+    #[must_use]
+    pub const fn socket_phase(&self) -> Option<LocalDiscoverySocketPhase> {
+        match &*self.repr {
+            LocalDiscoveryErrorRepr::SocketIo { phase, .. } => Some(*phase),
+            LocalDiscoveryErrorRepr::ClockDependency { .. }
+            | LocalDiscoveryErrorRepr::DeclarationInvariant { .. }
+            | LocalDiscoveryErrorRepr::CallDeadlineExpired { .. }
+            | LocalDiscoveryErrorRepr::MalformedPeerDatagram { .. }
+            | LocalDiscoveryErrorRepr::RetryBudgetExhausted { .. } => None,
+        }
+    }
+
+    /// Returns the closed [`LocalDiscoverySocketErrorKind`] when this error is a `SocketIo` failure.
+    #[must_use]
+    pub const fn socket_error_kind(&self) -> Option<LocalDiscoverySocketErrorKind> {
+        match &*self.repr {
+            LocalDiscoveryErrorRepr::SocketIo { io_kind, .. } => Some(*io_kind),
+            LocalDiscoveryErrorRepr::ClockDependency { .. }
+            | LocalDiscoveryErrorRepr::DeclarationInvariant { .. }
+            | LocalDiscoveryErrorRepr::CallDeadlineExpired { .. }
+            | LocalDiscoveryErrorRepr::MalformedPeerDatagram { .. }
+            | LocalDiscoveryErrorRepr::RetryBudgetExhausted { .. } => None,
+        }
+    }
+
+    /// Returns the optional raw OS error code when this error is a `SocketIo` failure.
+    #[must_use]
+    pub const fn raw_os_code(&self) -> Option<i32> {
+        match &*self.repr {
+            LocalDiscoveryErrorRepr::SocketIo { raw_os_code, .. } => *raw_os_code,
+            LocalDiscoveryErrorRepr::ClockDependency { .. }
+            | LocalDiscoveryErrorRepr::DeclarationInvariant { .. }
+            | LocalDiscoveryErrorRepr::CallDeadlineExpired { .. }
+            | LocalDiscoveryErrorRepr::MalformedPeerDatagram { .. }
+            | LocalDiscoveryErrorRepr::RetryBudgetExhausted { .. } => None,
+        }
+    }
+
+    /// Moves `self` unchanged into the family [`DiscoveryError`] attributed to
+    /// [`DiscoveryIdentifier::Local`] (`SW-02@v2`, `XA-04@v4`).
+    #[must_use]
+    pub fn into_discovery_error(self) -> DiscoveryError {
+        let disposition = self.disposition();
+        DiscoveryError::from_member_source(DiscoveryMemberSourceErrorParams {
+            disposition,
+            member: DiscoveryIdentifier::Local,
+            source: Box::new(self),
+        })
+    }
+}
+
+impl PartialEq for LocalDiscoveryError {
+    fn eq(&self, other: &Self) -> bool {
+        self.repr.as_ref() == other.repr.as_ref()
+    }
+}
+
+impl Eq for LocalDiscoveryError {}
+
+impl Display for LocalDiscoveryError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "discovery member {} failed ({}, disposition={}, recovery={}): ",
+            self.member().name(),
+            self.kind().name(),
+            self.disposition().name(),
+            self.recovery_action().name(),
+        )?;
+        match &*self.repr {
+            LocalDiscoveryErrorRepr::ClockDependency { operation, source } => {
+                write!(f, "clock operation {} failed: {}", operation.name(), source)
+            }
+            LocalDiscoveryErrorRepr::DeclarationInvariant { source } => {
+                write!(f, "declaration invariant violated: {source}")
+            }
+            LocalDiscoveryErrorRepr::SocketIo {
+                phase,
+                io_kind,
+                raw_os_code,
+            } => {
+                write!(
+                    f,
+                    "socket phase {} failed with {}",
+                    phase.name(),
+                    io_kind.name()
+                )?;
+                if let Some(code) = raw_os_code {
+                    write!(f, " (os_code={code})")?;
+                }
+                Ok(())
+            }
+            LocalDiscoveryErrorRepr::CallDeadlineExpired {
+                deadline_millis,
+                attempts_completed,
+            } => {
+                write!(
+                    f,
+                    "call deadline {deadline_millis} ms expired after {attempts_completed} completed attempts"
+                )
+            }
+            LocalDiscoveryErrorRepr::MalformedPeerDatagram {
+                datagram_byte_length,
+            } => {
+                write!(
+                    f,
+                    "rejected malformed LAN peer datagram of {datagram_byte_length} bytes"
+                )
+            }
+            LocalDiscoveryErrorRepr::RetryBudgetExhausted {
+                max_retry_attempts,
+                deadline_millis,
+            } => {
+                write!(
+                    f,
+                    "retry budget of {max_retry_attempts} attempts exhausted within {deadline_millis} ms deadline"
+                )
+            }
+        }
+    }
+}
+
+impl Error for LocalDiscoveryError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match &*self.repr {
+            LocalDiscoveryErrorRepr::ClockDependency { source, .. } => Some(source),
+            LocalDiscoveryErrorRepr::DeclarationInvariant { source } => Some(source),
+            LocalDiscoveryErrorRepr::SocketIo { .. }
+            | LocalDiscoveryErrorRepr::CallDeadlineExpired { .. }
+            | LocalDiscoveryErrorRepr::MalformedPeerDatagram { .. }
+            | LocalDiscoveryErrorRepr::RetryBudgetExhausted { .. } => None,
+        }
+    }
+}
