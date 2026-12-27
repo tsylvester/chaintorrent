@@ -23,6 +23,7 @@ members = [
     "packages/adapter-firewall-macos",
     "packages/adapter-firewall-windows",
     "packages/adapter-idempotency-store-redb",
+    "packages/adapter-ingest-npm",
     "packages/adapter-ipc-named-pipe",
     "packages/adapter-ipc-unix-socket",
     "packages/adapter-lifecycle-launchd",
