@@ -339,11 +339,9 @@ dependencies = [
  "proptest",
  "protocol-products",
  "serde_json",
- "subtle",
  "telemetry-capture",
  "tokio",
  "tracing",
- "zeroize",
 ]
 
 [[package]]

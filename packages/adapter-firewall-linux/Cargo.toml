@@ -25,10 +25,8 @@ idempotency-store-port = { path = "../idempotency-store-port" }
 proptest = { workspace = true, optional = true }
 protocol-products = { path = "../protocol-products" }
 serde_json.workspace = true
-subtle.workspace = true
 tokio = { workspace = true, features = ["rt", "time"] }
 tracing.workspace = true
-zeroize.workspace = true
 
 [dev-dependencies]
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
