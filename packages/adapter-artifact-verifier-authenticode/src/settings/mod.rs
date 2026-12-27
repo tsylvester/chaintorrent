@@ -158,3 +158,330 @@
 //!   Decision: exhaustive `match` renders a secret-free diagnostic summary carrying canonical field/kind/identifier names and numeric bounds alone (never untrusted JSON text or raw bytes), while `source` returns `Some(inner)` for `Declaration(inner)` and `None` for direct variants.
 //!   Dependency: each closed-set identifier's `name` and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free `Display` output or returns the underlying `Option<&(dyn std::error::Error + 'static)>`.
+
+mod error_impl;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admission;
+#[cfg(test)]
+mod test_policy_and_error;
+mod types_impl;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+use std::collections::BTreeSet;
+
+use artifact_verifier_port::declaration::{
+    ArtifactTargetArchitecture, ArtifactUpdateChannel, ArtifactVerifierDeclarationError,
+    NativeArtifactRole,
+};
+use serde_json::{Map, Value};
+
+/// Admits an untrusted `&serde_json::Value` configuration document into validated [`AuthenticodeVerifierSettings`] (`XA-01`, `SI-04@v2`, `IC-02`, `XA-08@v2`, `S30@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, SI-04@v2, IC-02, XA-08@v2, S30@v2, BRANCH-ADMIT-DEFAULTS-AND-DELEGATE, BRANCH-ADMIT-UNKNOWN-FIELD
+/// // Contract: admit_authenticode_verifier_settings admits minimal {"schema_version":"v1"} with fail-closed defaults and refuses unknown fields.
+/// // Arrange: minimal v1 object and an object with an unrecognized field.
+/// // Act: call admit_authenticode_verifier_settings on both payloads.
+/// // Assert: minimal object yields Windows-only OfflineCrlBundleOnly settings with 0 retries; unknown key yields UnknownSettingsField.
+/// use adapter_artifact_verifier_authenticode::settings::{
+///     AdmitAuthenticodeVerifierSettingsDeps, AdmitAuthenticodeVerifierSettingsParams,
+///     AuthenticodeRevocationCheckMode, AuthenticodeVerifierSettingsError,
+///     admit_authenticode_verifier_settings,
+/// };
+/// use serde_json::json;
+///
+/// // Arrange
+/// let deps = AdmitAuthenticodeVerifierSettingsDeps {};
+/// let params = AdmitAuthenticodeVerifierSettingsParams {};
+/// let minimal = json!({ "schema_version": "v1" });
+/// let unknown = json!({ "schema_version": "v1", "extra": true });
+///
+/// // Act
+/// let ok = admit_authenticode_verifier_settings(&deps, params, &minimal)?;
+/// let err = admit_authenticode_verifier_settings(&deps, params, &unknown);
+///
+/// // Assert
+/// assert_eq!(
+///     ok.revocation_check_mode(),
+///     AuthenticodeRevocationCheckMode::OfflineCrlBundleOnly
+/// );
+/// assert_eq!(ok.max_retry_attempts(), 0);
+/// assert_eq!(
+///     err,
+///     Err(AuthenticodeVerifierSettingsError::UnknownSettingsField)
+/// );
+/// # Ok::<(), AuthenticodeVerifierSettingsError>(())
+/// ```
+pub fn admit_authenticode_verifier_settings(
+    _deps: &AdmitAuthenticodeVerifierSettingsDeps,
+    _params: AdmitAuthenticodeVerifierSettingsParams,
+    payload: &Value,
+) -> AuthenticodeVerifierSettingsReturn {
+    let Value::Object(map) = payload else {
+        return Err(AuthenticodeVerifierSettingsError::RootMustBeJsonObject);
+    };
+
+    for key in map.keys() {
+        let _ = AuthenticodeSettingsField::try_from_name(key)?;
+    }
+
+    let schema_version = decode_schema_version(map)?;
+    let allowed_target_architectures = decode_optional_identifier_set(
+        map,
+        AuthenticodeSettingsField::AllowedTargetArchitectures,
+        ArtifactTargetArchitecture::try_from_name,
+        || ArtifactTargetArchitecture::ALL.into_iter().collect(),
+    )?;
+    let allowed_artifact_roles = decode_optional_identifier_set(
+        map,
+        AuthenticodeSettingsField::AllowedArtifactRoles,
+        NativeArtifactRole::try_from_name,
+        || NativeArtifactRole::ALL.into_iter().collect(),
+    )?;
+    let allowed_update_channels = decode_optional_identifier_set(
+        map,
+        AuthenticodeSettingsField::AllowedUpdateChannels,
+        ArtifactUpdateChannel::try_from_name,
+        || BTreeSet::from([ArtifactUpdateChannel::Stable]),
+    )?;
+
+    let max_artifact_bytes = decode_optional_u64(map, AuthenticodeSettingsField::MaxArtifactBytes)?
+        .unwrap_or(DEFAULT_MAX_ARTIFACT_BYTES);
+    let max_signature_bundle_bytes =
+        decode_optional_usize(map, AuthenticodeSettingsField::MaxSignatureBundleBytes)?
+            .unwrap_or(DEFAULT_MAX_SIGNATURE_BUNDLE_BYTES);
+    let max_provenance_payload_bytes =
+        decode_optional_usize(map, AuthenticodeSettingsField::MaxProvenancePayloadBytes)?
+            .unwrap_or(DEFAULT_MAX_PROVENANCE_PAYLOAD_BYTES);
+    let max_trusted_signer_keys =
+        decode_optional_usize(map, AuthenticodeSettingsField::MaxTrustedSignerKeys)?
+            .unwrap_or(DEFAULT_MAX_TRUSTED_SIGNER_KEYS);
+    let max_trusted_root_certs =
+        decode_optional_usize(map, AuthenticodeSettingsField::MaxTrustedRootCerts)?
+            .unwrap_or(DEFAULT_MAX_TRUSTED_ROOT_CERTS);
+    let max_certificate_chain_depth =
+        decode_optional_u8(map, AuthenticodeSettingsField::MaxCertificateChainDepth)?
+            .unwrap_or(DEFAULT_AUTHENTICODE_CERT_CHAIN_DEPTH);
+    let max_countersignature_clock_skew_seconds = decode_optional_u64(
+        map,
+        AuthenticodeSettingsField::MaxCountersignatureClockSkewSeconds,
+    )?
+    .unwrap_or(DEFAULT_COUNTERSIGNATURE_CLOCK_SKEW_SECONDS);
+    let revocation_check_mode = decode_optional_revocation_mode(map)?;
+    let call_deadline_millis =
+        decode_optional_u64(map, AuthenticodeSettingsField::CallDeadlineMillis)?
+            .unwrap_or(DEFAULT_AUTHENTICODE_CALL_DEADLINE_MILLIS);
+    let max_retry_attempts = decode_optional_u8(map, AuthenticodeSettingsField::MaxRetryAttempts)?
+        .unwrap_or(DEFAULT_AUTHENTICODE_RETRY_ATTEMPTS);
+
+    let explicit_base =
+        decode_optional_u64(map, AuthenticodeSettingsField::RetryBaseBackoffMillis)?;
+    let explicit_max = decode_optional_u64(map, AuthenticodeSettingsField::RetryMaxBackoffMillis)?;
+
+    let (retry_base_backoff_millis, retry_max_backoff_millis) = if max_retry_attempts == 0 {
+        (explicit_base, explicit_max)
+    } else {
+        (
+            Some(explicit_base.unwrap_or(DEFAULT_AUTHENTICODE_RETRY_BASE_BACKOFF_MILLIS)),
+            Some(explicit_max.unwrap_or(DEFAULT_AUTHENTICODE_RETRY_MAX_BACKOFF_MILLIS)),
+        )
+    };
+
+    AuthenticodeVerifierSettings::try_new(AuthenticodeVerifierSettingsConstructorParams {
+        schema_version,
+        allowed_target_architectures,
+        allowed_artifact_roles,
+        allowed_update_channels,
+        max_artifact_bytes,
+        max_signature_bundle_bytes,
+        max_provenance_payload_bytes,
+        max_trusted_signer_keys,
+        max_trusted_root_certs,
+        max_certificate_chain_depth,
+        max_countersignature_clock_skew_seconds,
+        revocation_check_mode,
+        call_deadline_millis,
+        max_retry_attempts,
+        retry_base_backoff_millis,
+        retry_max_backoff_millis,
+    })
+}
+
+/// Admits a bounded raw UTF-8 JSON byte slice into validated [`AuthenticodeVerifierSettings`], enforcing [`MAX_AUTHENTICODE_SETTINGS_JSON_BYTES`] strictly before JSON parsing (`XA-01`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, BRANCH-ADMIT-BYTES-EMPTY, BRANCH-ADMIT-BYTES-DELEGATED
+/// // Contract: admit_authenticode_verifier_settings_bytes refuses empty buffers before parsing and delegates bounded valid JSON bytes.
+/// // Arrange: empty byte slice and minimal {"schema_version":"v1"} byte slice.
+/// // Act: invoke admit_authenticode_verifier_settings_bytes on both slices.
+/// // Assert: empty slice yields EmptySettingsDocument and valid slice admits V1 settings.
+/// use adapter_artifact_verifier_authenticode::settings::{
+///     AdmitAuthenticodeVerifierSettingsBytesDeps, AdmitAuthenticodeVerifierSettingsBytesParams,
+///     AuthenticodeSettingsSchemaVersion, AuthenticodeVerifierSettingsError,
+///     admit_authenticode_verifier_settings_bytes,
+/// };
+///
+/// // Arrange
+/// let deps = AdmitAuthenticodeVerifierSettingsBytesDeps {};
+/// let params = AdmitAuthenticodeVerifierSettingsBytesParams {};
+///
+/// // Act
+/// let empty = admit_authenticode_verifier_settings_bytes(&deps, params, b"");
+/// let ok = admit_authenticode_verifier_settings_bytes(&deps, params, br#"{"schema_version":"v1"}"#)?;
+///
+/// // Assert
+/// assert_eq!(
+///     empty,
+///     Err(AuthenticodeVerifierSettingsError::EmptySettingsDocument)
+/// );
+/// assert_eq!(ok.schema_version(), AuthenticodeSettingsSchemaVersion::V1);
+/// # Ok::<(), AuthenticodeVerifierSettingsError>(())
+/// ```
+pub fn admit_authenticode_verifier_settings_bytes(
+    _deps: &AdmitAuthenticodeVerifierSettingsBytesDeps,
+    _params: AdmitAuthenticodeVerifierSettingsBytesParams,
+    payload: &[u8],
+) -> AuthenticodeVerifierSettingsReturn {
+    if payload.is_empty() {
+        return Err(AuthenticodeVerifierSettingsError::EmptySettingsDocument);
+    }
+    if payload.len() > MAX_AUTHENTICODE_SETTINGS_JSON_BYTES {
+        return Err(
+            AuthenticodeVerifierSettingsError::SettingsDocumentExceedsMaximum {
+                actual_bytes: payload.len(),
+                max_bytes: MAX_AUTHENTICODE_SETTINGS_JSON_BYTES,
+            },
+        );
+    }
+    let Ok(value) = serde_json::from_slice::<Value>(payload) else {
+        return Err(AuthenticodeVerifierSettingsError::MalformedJsonDocument);
+    };
+    admit_authenticode_verifier_settings(
+        &AdmitAuthenticodeVerifierSettingsDeps {},
+        AdmitAuthenticodeVerifierSettingsParams {},
+        &value,
+    )
+}
+
+fn decode_schema_version(
+    map: &Map<String, Value>,
+) -> AuthenticodeSettingsSchemaVersionAdmissionReturn {
+    let Some(raw) = map.get(AuthenticodeSettingsField::SchemaVersion.name()) else {
+        return Err(AuthenticodeVerifierSettingsError::MissingRequiredField {
+            field: AuthenticodeSettingsField::SchemaVersion,
+        });
+    };
+    let Some(text) = raw.as_str() else {
+        return Err(AuthenticodeVerifierSettingsError::InvalidFieldType {
+            field: AuthenticodeSettingsField::SchemaVersion,
+            expected: AuthenticodeSettingsValueKind::String,
+        });
+    };
+    AuthenticodeSettingsSchemaVersion::try_from_name(text)
+}
+
+fn decode_optional_revocation_mode(
+    map: &Map<String, Value>,
+) -> AuthenticodeRevocationCheckModeAdmissionReturn {
+    let Some(raw) = map.get(AuthenticodeSettingsField::RevocationCheckMode.name()) else {
+        return Ok(AuthenticodeRevocationCheckMode::OfflineCrlBundleOnly);
+    };
+    let Some(text) = raw.as_str() else {
+        return Err(AuthenticodeVerifierSettingsError::InvalidFieldType {
+            field: AuthenticodeSettingsField::RevocationCheckMode,
+            expected: AuthenticodeSettingsValueKind::String,
+        });
+    };
+    AuthenticodeRevocationCheckMode::try_from_name(text)
+}
+
+fn decode_optional_u64(
+    map: &Map<String, Value>,
+    field: AuthenticodeSettingsField,
+) -> Result<Option<u64>, AuthenticodeVerifierSettingsError> {
+    let Some(raw) = map.get(field.name()) else {
+        return Ok(None);
+    };
+    let Value::Number(num) = raw else {
+        return Err(AuthenticodeVerifierSettingsError::InvalidFieldType {
+            field,
+            expected: AuthenticodeSettingsValueKind::UnsignedInteger,
+        });
+    };
+    let Some(parsed) = num.as_u64() else {
+        return Err(AuthenticodeVerifierSettingsError::IntegerOutOfTypeRange { field });
+    };
+    Ok(Some(parsed))
+}
+
+fn decode_optional_u8(
+    map: &Map<String, Value>,
+    field: AuthenticodeSettingsField,
+) -> Result<Option<u8>, AuthenticodeVerifierSettingsError> {
+    let Some(raw) = decode_optional_u64(map, field)? else {
+        return Ok(None);
+    };
+    u8::try_from(raw)
+        .map(Some)
+        .map_err(|_| AuthenticodeVerifierSettingsError::IntegerOutOfTypeRange { field })
+}
+
+fn decode_optional_usize(
+    map: &Map<String, Value>,
+    field: AuthenticodeSettingsField,
+) -> Result<Option<usize>, AuthenticodeVerifierSettingsError> {
+    let Some(raw) = decode_optional_u64(map, field)? else {
+        return Ok(None);
+    };
+    usize::try_from(raw)
+        .map(Some)
+        .map_err(|_| AuthenticodeVerifierSettingsError::IntegerOutOfTypeRange { field })
+}
+
+fn decode_optional_identifier_set<T, F, D>(
+    map: &Map<String, Value>,
+    field: AuthenticodeSettingsField,
+    admit: F,
+    default_set: D,
+) -> Result<BTreeSet<T>, AuthenticodeVerifierSettingsError>
+where
+    T: Ord,
+    F: Fn(&str) -> Result<T, ArtifactVerifierDeclarationError>,
+    D: FnOnce() -> BTreeSet<T>,
+{
+    let Some(raw) = map.get(field.name()) else {
+        return Ok(default_set());
+    };
+    let Value::Array(items) = raw else {
+        return Err(AuthenticodeVerifierSettingsError::InvalidFieldType {
+            field,
+            expected: AuthenticodeSettingsValueKind::StringArray,
+        });
+    };
+    let mut set = BTreeSet::new();
+    for item in items {
+        let Some(text) = item.as_str() else {
+            return Err(AuthenticodeVerifierSettingsError::InvalidFieldType {
+                field,
+                expected: AuthenticodeSettingsValueKind::StringArray,
+            });
+        };
+        let admitted = admit(text).map_err(AuthenticodeVerifierSettingsError::Declaration)?;
+        if !set.insert(admitted) {
+            return Err(AuthenticodeVerifierSettingsError::DuplicateListEntry { field });
+        }
+    }
+    Ok(set)
+}
