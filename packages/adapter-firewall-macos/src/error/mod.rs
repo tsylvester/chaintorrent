@@ -140,3 +140,23 @@
 //! - `BRANCH-CONSTRUCTION-ERROR-DISPLAY-AND-SOURCE`: Condition: any `MacosFirewallErrorConstructionError` variant is formatted via `std::fmt::Display` or queried via `std::error::Error::source`.
 //!   Decision: exhaustive `match` formats canonical closed-set `name()` spellings and numeric bounds with zero secret or nonce bytes and returns `None` from `std::error::Error::source`. Dependency: `MacosFirewallErrorDomain::name`, `MacosFirewallFailureKind::name`, `FirewallDisposition::name`, `FirewallPostCustodyDisposition::name` from [`firewall_port::error`], and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes a secret-free diagnostic message (`std::fmt::Result`) and returns `None` for the lower error source.
+
+mod error_fmt;
+mod identifiers;
+mod interface;
+pub use interface::*;
+mod macos_error;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+#[cfg(test)]
+mod test;
+
+#[cfg(test)]
+mod test_constructors;
+
+#[cfg(test)]
+mod test_recovery_and_formatting;
