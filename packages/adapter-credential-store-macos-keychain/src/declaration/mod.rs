@@ -56,3 +56,163 @@
 //! - `BRANCH-DECLARATION-ERROR-SOURCE`: Condition: `MacosKeychainDeclarationError` is queried via `std::error::Error::source`.
 //!   Decision: exhaustive `match` returns `Some(inner)` on `PortDeclaration(inner)` preserving `CredentialStoreDeclarationError` downcasting by reference, and `None` on `AuthorizedPrincipalsExceedConfiguredMaximum`. Dependency: none.
 //!   Outcome: returns `Some(&(dyn std::error::Error + 'static))` on `PortDeclaration` and `None` on adapter-local variants.
+
+mod interface;
+pub use interface::*;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+#[cfg(test)]
+mod test;
+
+use std::collections::BTreeSet;
+use std::fmt;
+
+use credential_store_port::declaration::{
+    CohesiveCredentialStoreDeclarationParams, CredentialStoreDeclaration,
+    CredentialStoreHolderScope, CredentialStoreHolderScopeConstructorParams, WrappingKeyWidthClass,
+};
+
+use crate::settings::MACOS_KEYCHAIN_MEMBER_IDENTIFIER;
+
+/// Builds the static holder-scoped [`CredentialStoreDeclaration`] for `CredentialStoreIdentifier::MacosKeychain`.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IW-04, CR-07, BRANCH-DECLARE-VALID, BRANCH-DECLARE-PRINCIPALS-EXCEED-CONFIGURED-MAX
+/// // Contract: declare_macos_keychain_member binds admitted MacosKeychainSettings and a bounded PrincipalId set into a cohesive MacosKeychain declaration and refuses principal sets exceeding max_authorized_principals().
+/// // Arrange: admitted MacosKeychainSettings (max_authorized_principals = 1) and one-principal / two-principal sets.
+/// // Act: invoke declare_macos_keychain_member with one principal and then two principals.
+/// // Assert: one principal returns Ok(CredentialStoreDeclaration) for MacosKeychain; two principals returns Err(AuthorizedPrincipalsExceedConfiguredMaximum { actual_count: 2, configured_max_count: 1 }).
+/// use std::collections::BTreeSet;
+/// use adapter_credential_store_macos_keychain::declaration::{
+///     DeclareMacosKeychainMemberDeps, DeclareMacosKeychainMemberParams,
+///     DeclareMacosKeychainMemberPayload, MacosKeychainDeclarationError,
+///     declare_macos_keychain_member,
+/// };
+/// use adapter_credential_store_macos_keychain::settings::{
+///     AdmitMacosKeychainSettingsBytesDeps, AdmitMacosKeychainSettingsBytesParams,
+///     admit_macos_keychain_settings_bytes,
+/// };
+/// use credential_store_port::declaration::CredentialStoreIdentifier;
+/// use protocol_products::deployment_identity::{
+///     EVM_PRINCIPAL_ID_BYTES, EvmBytes20PrincipalView, PrincipalId, PrincipalIdConstructorParams,
+///     PrincipalIdFormDescriptor, PrincipalIdView,
+/// };
+///
+/// // Arrange
+/// let settings = admit_macos_keychain_settings_bytes(
+///     &AdmitMacosKeychainSettingsBytesDeps {},
+///     AdmitMacosKeychainSettingsBytesParams {},
+///     br#"{"schema_version":"v1"}"#,
+/// )?;
+/// let first_principal = PrincipalId::try_new(PrincipalIdConstructorParams {
+///     form_descriptor: PrincipalIdFormDescriptor::EvmBytes20,
+///     view: PrincipalIdView::EvmBytes20(EvmBytes20PrincipalView {
+///         bytes: [0x11_u8; EVM_PRINCIPAL_ID_BYTES],
+///     }),
+/// })?;
+/// let second_principal = PrincipalId::try_new(PrincipalIdConstructorParams {
+///     form_descriptor: PrincipalIdFormDescriptor::EvmBytes20,
+///     view: PrincipalIdView::EvmBytes20(EvmBytes20PrincipalView {
+///         bytes: [0x22_u8; EVM_PRINCIPAL_ID_BYTES],
+///     }),
+/// })?;
+///
+/// // Act
+/// let declaration = declare_macos_keychain_member(
+///     &DeclareMacosKeychainMemberDeps {},
+///     DeclareMacosKeychainMemberParams {
+///         settings: settings.clone(),
+///     },
+///     DeclareMacosKeychainMemberPayload {
+///         authorized_principals: BTreeSet::from([first_principal.clone()]),
+///     },
+/// )?;
+/// let exceeded = declare_macos_keychain_member(
+///     &DeclareMacosKeychainMemberDeps {},
+///     DeclareMacosKeychainMemberParams { settings },
+///     DeclareMacosKeychainMemberPayload {
+///         authorized_principals: BTreeSet::from([first_principal, second_principal]),
+///     },
+/// );
+///
+/// // Assert
+/// assert_eq!(declaration.identifier(), CredentialStoreIdentifier::MacosKeychain);
+/// assert_eq!(declaration.holder_scope().authorized_principals().len(), 1);
+/// assert_eq!(
+///     exceeded,
+///     Err(MacosKeychainDeclarationError::AuthorizedPrincipalsExceedConfiguredMaximum {
+///         actual_count: 2,
+///         configured_max_count: 1,
+///     })
+/// );
+/// Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn declare_macos_keychain_member(
+    deps: &DeclareMacosKeychainMemberDeps,
+    params: DeclareMacosKeychainMemberParams,
+    payload: DeclareMacosKeychainMemberPayload,
+) -> DeclareMacosKeychainMemberReturn {
+    let _ = deps;
+    let configured_max_count = params.settings.max_authorized_principals();
+    let actual_count = payload.authorized_principals.len();
+    if actual_count > configured_max_count {
+        return Err(
+            MacosKeychainDeclarationError::AuthorizedPrincipalsExceedConfiguredMaximum {
+                actual_count,
+                configured_max_count,
+            },
+        );
+    }
+
+    let holder_scope =
+        CredentialStoreHolderScope::try_new(CredentialStoreHolderScopeConstructorParams {
+            keystore_namespace: params.settings.keystore_namespace().to_owned(),
+            authorized_principals: payload.authorized_principals,
+        })
+        .map_err(MacosKeychainDeclarationError::PortDeclaration)?;
+
+    Ok(CredentialStoreDeclaration::new_cohesive_adapter(
+        CohesiveCredentialStoreDeclarationParams {
+            identifier: MACOS_KEYCHAIN_MEMBER_IDENTIFIER,
+            holder_scope,
+            primary_wrapping_key_width: MACOS_KEYCHAIN_PRIMARY_WRAPPING_KEY_WIDTH,
+            additional_wrapping_key_widths: BTreeSet::from([WrappingKeyWidthClass::Bits512]),
+            crash_repetition_policy: MACOS_KEYCHAIN_CRASH_REPETITION_POLICY,
+            post_effect_refusal_capability: MACOS_KEYCHAIN_POST_EFFECT_REFUSAL_CAPABILITY,
+            primary_outcome_record_version: MACOS_KEYCHAIN_PRIMARY_OUTCOME_RECORD_VERSION,
+            additional_outcome_record_versions: BTreeSet::new(),
+        },
+    ))
+}
+
+impl fmt::Display for MacosKeychainDeclarationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::AuthorizedPrincipalsExceedConfiguredMaximum {
+                actual_count,
+                configured_max_count,
+            } => write!(
+                f,
+                "authorized principal count {actual_count} exceeds configured macOS Keychain maximum {configured_max_count}"
+            ),
+            Self::PortDeclaration(inner) => {
+                write!(f, "macOS Keychain port declaration refused: {inner}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for MacosKeychainDeclarationError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::AuthorizedPrincipalsExceedConfiguredMaximum { .. } => None,
+            Self::PortDeclaration(inner) => Some(inner),
+        }
+    }
+}
