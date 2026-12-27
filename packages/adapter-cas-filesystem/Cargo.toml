@@ -1,0 +1,49 @@
+[package]
+name = "adapter-cas-filesystem"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "boundary-wrappers/test-support",
+    "cas-port/test-support",
+    "filesystem-port/test-support",
+    "hashing-port/test-support",
+    "idempotency-store-port/test-support",
+    "protocol-products/test-support",
+    "storage-port/test-support",
+    "dep:proptest",
+]
+
+[dependencies]
+boundary-wrappers = { path = "../boundary-wrappers" }
+cas-port = { path = "../cas-port" }
+filesystem-port = { path = "../filesystem-port" }
+hashing-port = { path = "../hashing-port" }
+idempotency-store-port = { path = "../idempotency-store-port" }
+proptest = { workspace = true, optional = true }
+protocol-products = { path = "../protocol-products" }
+serde_json.workspace = true
+storage-port = { path = "../storage-port" }
+subtle.workspace = true
+tokio = { workspace = true, features = ["rt", "time"] }
+tracing.workspace = true
+
+[dev-dependencies]
+boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
+cas-port = { path = "../cas-port", features = ["test-support"] }
+concrete-hashing-ct-merkle = { path = "../concrete-hashing-ct-merkle" }
+filesystem-port = { path = "../filesystem-port", features = ["test-support"] }
+hashing-port = { path = "../hashing-port", features = ["test-support"] }
+idempotency-store-port = { path = "../idempotency-store-port", features = ["test-support"] }
+proptest.workspace = true
+protocol-products = { path = "../protocol-products", features = ["test-support"] }
+storage-port = { path = "../storage-port", features = ["test-support"] }
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
+tokio = { workspace = true, features = ["rt", "time", "test-util"] }

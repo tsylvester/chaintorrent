@@ -78,6 +78,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "adapter-cas-filesystem"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "cas-port",
+ "concrete-hashing-ct-merkle",
+ "filesystem-port",
+ "hashing-port",
+ "idempotency-store-port",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "storage-port",
+ "subtle",
+ "telemetry-capture",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "adapter-chain-base"
 version = "0.1.0"
 dependencies = [

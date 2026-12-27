@@ -5,6 +5,7 @@ members = [
     "packages/adapter-artifact-verifier-authenticode",
     "packages/adapter-artifact-verifier-sigstore",
     "packages/adapter-at-rest-cipher-aes-gcm",
+    "packages/adapter-cas-filesystem",
     "packages/adapter-chain-base",
     "packages/adapter-clock-os",
     "packages/adapter-credential-store-linux-secret-service",
