@@ -1,0 +1,40 @@
+[package]
+name = "adapter-artifact-verifier-apple-notarization"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "artifact-verifier-port/test-support",
+    "boundary-wrappers/test-support",
+    "protocol-products/test-support",
+    "dep:proptest",
+]
+
+[dependencies]
+artifact-verifier-port = { path = "../artifact-verifier-port" }
+boundary-wrappers = { path = "../boundary-wrappers" }
+fips204 = { workspace = true, features = ["ml-dsa-87"] }
+p256 = { workspace = true, features = ["ecdsa"] }
+proptest = { workspace = true, optional = true }
+protocol-products = { path = "../protocol-products" }
+serde_json.workspace = true
+sha2.workspace = true
+subtle.workspace = true
+tokio = { workspace = true, features = ["rt", "time"] }
+tracing.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+artifact-verifier-port = { path = "../artifact-verifier-port", features = ["test-support"] }
+boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
+proptest.workspace = true
+protocol-products = { path = "../protocol-products", features = ["test-support"] }
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
+tokio = { workspace = true, features = ["rt", "time", "test-util"] }
