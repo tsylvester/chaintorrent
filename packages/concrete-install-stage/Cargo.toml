@@ -1,0 +1,141 @@
+[package]
+name = "concrete-install-stage"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "artifact-verifier-port/test-support",
+    "at-rest-cipher-port/test-support",
+    "boundary-wrappers/test-support",
+    "cas-port/test-support",
+    "chain-forms-port/test-support",
+    "chain-port/test-support",
+    "claim-verifier-port/test-support",
+    "credential-store-port/test-support",
+    "custody-port/test-support",
+    "discovery-port/test-support",
+    "entropy-port/test-support",
+    "envelope-port/test-support",
+    "filesystem-port/test-support",
+    "firewall-port/test-support",
+    "hashing-port/test-support",
+    "idempotency-store-port/test-support",
+    "identity-port/test-support",
+    "ingest-port/test-support",
+    "install-stage-port/test-support",
+    "ipc-port/test-support",
+    "kdf-port/test-support",
+    "lifecycle-port/test-support",
+    "package-host-port/test-support",
+    "pairing-stage-port/test-support",
+    "payment-port/test-support",
+    "platform-paths-port/test-support",
+    "protocol-products/test-support",
+    "publisher-proof-port/test-support",
+    "redirect-port/test-support",
+    "seed-host-port/test-support",
+    "signature-port/test-support",
+    "storage-port/test-support",
+    "submission-port/test-support",
+    "transport-port/test-support",
+    "wallet-port/test-support",
+    "dep:proptest",
+]
+
+[dependencies]
+artifact-verifier-port = { path = "../artifact-verifier-port" }
+at-rest-cipher-port = { path = "../at-rest-cipher-port" }
+boundary-wrappers = { path = "../boundary-wrappers" }
+cas-port = { path = "../cas-port" }
+chain-forms-port = { path = "../chain-forms-port" }
+chain-port = { path = "../chain-port" }
+claim-verifier-port = { path = "../claim-verifier-port" }
+credential-store-port = { path = "../credential-store-port" }
+custody-port = { path = "../custody-port" }
+discovery-port = { path = "../discovery-port" }
+entropy-port = { path = "../entropy-port" }
+envelope-port = { path = "../envelope-port" }
+filesystem-port = { path = "../filesystem-port" }
+firewall-port = { path = "../firewall-port" }
+hashing-port = { path = "../hashing-port" }
+idempotency-store-port = { path = "../idempotency-store-port" }
+identity-port = { path = "../identity-port" }
+ingest-port = { path = "../ingest-port" }
+install-stage-port = { path = "../install-stage-port" }
+ipc-port = { path = "../ipc-port" }
+kdf-port = { path = "../kdf-port" }
+lifecycle-port = { path = "../lifecycle-port" }
+package-host-port = { path = "../package-host-port" }
+pairing-stage-port = { path = "../pairing-stage-port" }
+payment-port = { path = "../payment-port" }
+platform-paths-port = { path = "../platform-paths-port" }
+proptest = { workspace = true, optional = true }
+protocol-products = { path = "../protocol-products" }
+publisher-proof-port = { path = "../publisher-proof-port" }
+redirect-port = { path = "../redirect-port" }
+seed-host-port = { path = "../seed-host-port" }
+serde_json.workspace = true
+signature-port = { path = "../signature-port" }
+storage-port = { path = "../storage-port" }
+submission-port = { path = "../submission-port" }
+transport-port = { path = "../transport-port" }
+wallet-port = { path = "../wallet-port" }
+
+[dev-dependencies]
+artifact-verifier-port = { path = "../artifact-verifier-port", features = ["test-support"] }
+at-rest-cipher-port = { path = "../at-rest-cipher-port", features = ["test-support"] }
+boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
+cas-port = { path = "../cas-port", features = ["test-support"] }
+chain-forms-port = { path = "../chain-forms-port", features = ["test-support"] }
+chain-port = { path = "../chain-port", features = ["test-support"] }
+claim-verifier-port = { path = "../claim-verifier-port", features = ["test-support"] }
+concrete-chain-forms-evm = { path = "../concrete-chain-forms-evm" }
+concrete-chain-forms-pq = { path = "../concrete-chain-forms-pq" }
+concrete-envelope-elgamal-bls12-381-arkworks = { path = "../concrete-envelope-elgamal-bls12-381-arkworks" }
+concrete-envelope-mlwe-cat5 = { path = "../concrete-envelope-mlwe-cat5" }
+concrete-hashing-blake3-bao = { path = "../concrete-hashing-blake3-bao" }
+concrete-hashing-ct-merkle = { path = "../concrete-hashing-ct-merkle" }
+concrete-identity-publisher-authority = { path = "../concrete-identity-publisher-authority" }
+concrete-kdf-blake3-keyed = { path = "../concrete-kdf-blake3-keyed" }
+concrete-kdf-kmac256 = { path = "../concrete-kdf-kmac256" }
+concrete-signature-ml-dsa-65 = { path = "../concrete-signature-ml-dsa-65" }
+concrete-signature-ml-dsa-87 = { path = "../concrete-signature-ml-dsa-87" }
+concrete-signature-p256 = { path = "../concrete-signature-p256" }
+concrete-signature-secp256k1 = { path = "../concrete-signature-secp256k1" }
+credential-store-port = { path = "../credential-store-port", features = ["test-support"] }
+custody-port = { path = "../custody-port", features = ["test-support"] }
+discovery-port = { path = "../discovery-port", features = ["test-support"] }
+entropy-port = { path = "../entropy-port", features = ["test-support"] }
+envelope-port = { path = "../envelope-port", features = ["test-support"] }
+filesystem-port = { path = "../filesystem-port", features = ["test-support"] }
+firewall-port = { path = "../firewall-port", features = ["test-support"] }
+hashing-port = { path = "../hashing-port", features = ["test-support"] }
+idempotency-store-port = { path = "../idempotency-store-port", features = ["test-support"] }
+identity-port = { path = "../identity-port", features = ["test-support"] }
+ingest-port = { path = "../ingest-port", features = ["test-support"] }
+install-stage-port = { path = "../install-stage-port", features = ["test-support"] }
+ipc-port = { path = "../ipc-port", features = ["test-support"] }
+kdf-port = { path = "../kdf-port", features = ["test-support"] }
+lifecycle-port = { path = "../lifecycle-port", features = ["test-support"] }
+package-host-port = { path = "../package-host-port", features = ["test-support"] }
+pairing-stage-port = { path = "../pairing-stage-port", features = ["test-support"] }
+payment-port = { path = "../payment-port", features = ["test-support"] }
+platform-paths-port = { path = "../platform-paths-port", features = ["test-support"] }
+proptest.workspace = true
+protocol-products = { path = "../protocol-products", features = ["test-support"] }
+publisher-proof-port = { path = "../publisher-proof-port", features = ["test-support"] }
+redirect-port = { path = "../redirect-port", features = ["test-support"] }
+seed-host-port = { path = "../seed-host-port", features = ["test-support"] }
+signature-port = { path = "../signature-port", features = ["test-support"] }
+storage-port = { path = "../storage-port", features = ["test-support"] }
+submission-port = { path = "../submission-port", features = ["test-support"] }
+tokio = { workspace = true, features = ["rt"] }
+transport-port = { path = "../transport-port", features = ["test-support"] }
+wallet-port = { path = "../wallet-port", features = ["test-support"] }

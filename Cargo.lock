@@ -1801,6 +1801,63 @@ dependencies = [
 ]
 
 [[package]]
+name = "concrete-install-stage"
+version = "0.1.0"
+dependencies = [
+ "artifact-verifier-port",
+ "at-rest-cipher-port",
+ "boundary-wrappers",
+ "cas-port",
+ "chain-forms-port",
+ "chain-port",
+ "claim-verifier-port",
+ "concrete-chain-forms-evm",
+ "concrete-chain-forms-pq",
+ "concrete-envelope-elgamal-bls12-381-arkworks",
+ "concrete-envelope-mlwe-cat5",
+ "concrete-hashing-blake3-bao",
+ "concrete-hashing-ct-merkle",
+ "concrete-identity-publisher-authority",
+ "concrete-kdf-blake3-keyed",
+ "concrete-kdf-kmac256",
+ "concrete-signature-ml-dsa-65",
+ "concrete-signature-ml-dsa-87",
+ "concrete-signature-p256",
+ "concrete-signature-secp256k1",
+ "credential-store-port",
+ "custody-port",
+ "discovery-port",
+ "entropy-port",
+ "envelope-port",
+ "filesystem-port",
+ "firewall-port",
+ "hashing-port",
+ "idempotency-store-port",
+ "identity-port",
+ "ingest-port",
+ "install-stage-port",
+ "ipc-port",
+ "kdf-port",
+ "lifecycle-port",
+ "package-host-port",
+ "pairing-stage-port",
+ "payment-port",
+ "platform-paths-port",
+ "proptest",
+ "protocol-products",
+ "publisher-proof-port",
+ "redirect-port",
+ "seed-host-port",
+ "serde_json",
+ "signature-port",
+ "storage-port",
+ "submission-port",
+ "tokio",
+ "transport-port",
+ "wallet-port",
+]
+
+[[package]]
 name = "concrete-kdf-blake3-keyed"
 version = "0.1.0"
 dependencies = [
