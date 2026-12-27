@@ -162,3 +162,231 @@
 //!   Decision: admits the narrowed, validated, data-only `RelayerSubmissionSettings` ahead of the composition-root DAG fold.
 //!   Dependency: `RelayerEndpointUrl::try_new`, `TlsProfileDescriptor::try_new`, `RelayerLiabilityCeilings::try_new`, `RelayerRetryBackoffPolicy::try_new`, and `RelayerSubmissionSettings::try_new`.
 //!   Outcome: returns `Ok(RelayerSubmissionSettings)`.
+
+mod bounds;
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod json_admission;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_json_admission;
+#[cfg(test)]
+mod test_settings_try_new;
+#[cfg(test)]
+mod test_url_and_bounds;
+mod url;
+
+use std::collections::BTreeSet;
+
+use protocol_products::deployment_identity::SettlementTierIdentifier;
+use protocol_products::intent_and_voucher_forms::{
+    Caip2ChainNamespace, IntentActionKind, MAX_INTENT_CALL_PAYLOAD_BYTES,
+    MIN_INTENT_CALL_PAYLOAD_BYTES,
+};
+use protocol_products::key_commitment::{
+    ReplayKeyingModeIdentifier, TlsProfileDescriptor, TlsProfileDescriptorFormDescriptor,
+    TlsProfileDescriptorReceiptParams,
+};
+use submission_port::declaration::{
+    MAX_QUOTA_ALLOWED_ACTIONS, QuotaAllowanceFormDescriptor, SponsorshipEnvelopeFormDescriptor,
+    SubmissionFundingMode, SubmissionPaymentClassForm, is_action_sponsorable_on_free_path,
+};
+
+pub use interface::*;
+pub use json_admission::{
+    admit_relayer_submission_settings, admit_relayer_submission_settings_bytes,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_proptest::*;
+
+impl RelayerSubmissionSettings {
+    /// Validates and constructs an immutable, strictly data-only [`RelayerSubmissionSettings`].
+    pub fn try_new(
+        params: RelayerSubmissionSettingsConstructorParams,
+    ) -> RelayerSettingsAdmissionReturn {
+        let actual_form = params.tls_profile.form_descriptor();
+        if actual_form != TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel {
+            return Err(
+                RelayerSubmissionSettingsError::TlsProfileRequiresPinnedMlDsa87Channel {
+                    actual_form,
+                },
+            );
+        }
+        params
+            .tls_profile
+            .decode_receipt(TlsProfileDescriptorReceiptParams {
+                accepted_form: TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel,
+            })
+            .map_err(RelayerSubmissionSettingsError::KeyCommitment)?;
+
+        if params.accepted_chain_namespaces.is_empty() {
+            return Err(RelayerSubmissionSettingsError::EmptyAcceptedChainNamespaces);
+        }
+        if params.accepted_sponsorship_envelope_forms.is_empty() {
+            return Err(RelayerSubmissionSettingsError::EmptyAcceptedSponsorshipEnvelopeForms);
+        }
+        let sponsorship_namespaces: BTreeSet<Caip2ChainNamespace> = params
+            .accepted_sponsorship_envelope_forms
+            .iter()
+            .map(|form| form.caip2_namespace())
+            .collect();
+        if sponsorship_namespaces != params.accepted_chain_namespaces {
+            return Err(RelayerSubmissionSettingsError::SponsorshipNamespaceSetMismatch);
+        }
+        let accepts_chain_pq = params
+            .accepted_chain_namespaces
+            .contains(&Caip2ChainNamespace::ChainPq);
+        if accepts_chain_pq && params.accepted_quota_allowance_forms.is_empty() {
+            return Err(RelayerSubmissionSettingsError::MissingQuotaAllowanceFormsForChainPq);
+        }
+        if !accepts_chain_pq && !params.accepted_quota_allowance_forms.is_empty() {
+            return Err(
+                RelayerSubmissionSettingsError::UnexpectedQuotaAllowanceFormsWithoutChainPq,
+            );
+        }
+        if params.accepted_actions.is_empty() {
+            return Err(RelayerSubmissionSettingsError::EmptyAcceptedActions);
+        }
+        if params.accepted_actions.len() > MAX_QUOTA_ALLOWED_ACTIONS {
+            return Err(
+                RelayerSubmissionSettingsError::AcceptedActionCountExceedsMaximum {
+                    actual_count: params.accepted_actions.len(),
+                    max_count: MAX_QUOTA_ALLOWED_ACTIONS,
+                },
+            );
+        }
+        for &action_kind in &params.accepted_actions {
+            if !is_action_sponsorable_on_free_path(action_kind) {
+                return Err(RelayerSubmissionSettingsError::UnsponsorableActionRefused {
+                    action_kind,
+                });
+            }
+        }
+        if params.supported_confirmation_tiers.is_empty() {
+            return Err(RelayerSubmissionSettingsError::EmptySupportedConfirmationTiers);
+        }
+        if !(MIN_INTENT_CALL_PAYLOAD_BYTES..=MAX_INTENT_CALL_PAYLOAD_BYTES)
+            .contains(&params.max_call_payload_bytes)
+        {
+            return Err(
+                RelayerSubmissionSettingsError::CallPayloadBoundOutOfBounds {
+                    actual_bytes: params.max_call_payload_bytes,
+                    min_bytes: MIN_INTENT_CALL_PAYLOAD_BYTES,
+                    max_bytes: MAX_INTENT_CALL_PAYLOAD_BYTES,
+                },
+            );
+        }
+        if !(MIN_RELAYER_RESPONSE_BODY_BYTES..=MAX_RELAYER_RESPONSE_BODY_BYTES)
+            .contains(&params.max_response_body_bytes)
+        {
+            return Err(
+                RelayerSubmissionSettingsError::ResponseBodyBoundOutOfBounds {
+                    actual_bytes: params.max_response_body_bytes,
+                    min_bytes: MIN_RELAYER_RESPONSE_BODY_BYTES,
+                    max_bytes: MAX_RELAYER_RESPONSE_BODY_BYTES,
+                },
+            );
+        }
+
+        Ok(Self {
+            schema_version: params.schema_version,
+            endpoint_url: params.endpoint_url,
+            tls_profile: params.tls_profile,
+            accepted_chain_namespaces: params.accepted_chain_namespaces,
+            accepted_sponsorship_envelope_forms: params.accepted_sponsorship_envelope_forms,
+            accepted_quota_allowance_forms: params.accepted_quota_allowance_forms,
+            accepted_actions: params.accepted_actions,
+            supported_confirmation_tiers: params.supported_confirmation_tiers,
+            liability_ceilings: params.liability_ceilings,
+            retry_backoff: params.retry_backoff,
+            max_call_payload_bytes: params.max_call_payload_bytes,
+            max_response_body_bytes: params.max_response_body_bytes,
+        })
+    }
+
+    /// Returns the admitted settings schema version.
+    pub const fn schema_version(&self) -> RelayerSettingsSchemaVersion {
+        self.schema_version
+    }
+
+    /// Returns the normalized `https://` relayer endpoint URL.
+    pub fn endpoint_url(&self) -> &RelayerEndpointUrl {
+        &self.endpoint_url
+    }
+
+    /// Returns the receipt-verified `0-RTT`-rejecting `XA-11` TLS 1.3 profile descriptor.
+    pub fn tls_profile(&self) -> &TlsProfileDescriptor {
+        &self.tls_profile
+    }
+
+    /// Returns the non-empty set of admitted `CAIP-2` chain namespaces.
+    pub fn accepted_chain_namespaces(&self) -> &BTreeSet<Caip2ChainNamespace> {
+        &self.accepted_chain_namespaces
+    }
+
+    /// Returns the non-empty set of admitted sponsorship envelope form descriptors.
+    pub fn accepted_sponsorship_envelope_forms(
+        &self,
+    ) -> &BTreeSet<SponsorshipEnvelopeFormDescriptor> {
+        &self.accepted_sponsorship_envelope_forms
+    }
+
+    /// Returns the admitted `LC07` quota allowance form descriptors.
+    pub fn accepted_quota_allowance_forms(&self) -> &BTreeSet<QuotaAllowanceFormDescriptor> {
+        &self.accepted_quota_allowance_forms
+    }
+
+    /// Returns the non-empty set of admitted free-path sponsorable actions.
+    pub fn accepted_actions(&self) -> &BTreeSet<IntentActionKind> {
+        &self.accepted_actions
+    }
+
+    /// Returns the non-empty set of supported settlement confirmation tiers.
+    pub fn supported_confirmation_tiers(&self) -> &BTreeSet<SettlementTierIdentifier> {
+        &self.supported_confirmation_tiers
+    }
+
+    /// Returns the validated `LC-10` / `LC07` sponsorship liability ceilings.
+    pub const fn liability_ceilings(&self) -> RelayerLiabilityCeilings {
+        self.liability_ceilings
+    }
+
+    /// Returns the validated operational deadline and exponential retry-backoff policy.
+    pub const fn retry_backoff(&self) -> RelayerRetryBackoffPolicy {
+        self.retry_backoff
+    }
+
+    /// Returns the validated maximum signed-intent call payload byte ceiling.
+    pub const fn max_call_payload_bytes(&self) -> usize {
+        self.max_call_payload_bytes
+    }
+
+    /// Returns the validated maximum relayer HTTP/JSON-RPC response body byte ceiling.
+    pub const fn max_response_body_bytes(&self) -> usize {
+        self.max_response_body_bytes
+    }
+
+    /// Fixed-policy projection: sponsored relayer submission (`RO-01`).
+    pub const fn funding_mode(&self) -> SubmissionFundingMode {
+        SubmissionFundingMode::Sponsored
+    }
+
+    /// Fixed-policy projection: zero-priced free-path sponsorship (`RO-02`).
+    pub const fn payment_class(&self) -> SubmissionPaymentClassForm {
+        SubmissionPaymentClassForm::ZeroPricedFreePath
+    }
+
+    /// Fixed-policy projection: explicit monotonic `IntentNonce` replay keying (`X33`).
+    pub const fn replay_keying_mode(&self) -> ReplayKeyingModeIdentifier {
+        ReplayKeyingModeIdentifier::IntentCounter
+    }
+}
