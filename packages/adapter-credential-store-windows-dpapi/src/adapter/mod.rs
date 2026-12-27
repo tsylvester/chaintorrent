@@ -81,7 +81,7 @@
 //!   Outcome: returns `Ok(WindowsDpapiCredentialStoreAdapter)`.
 //!
 //! Branches (`ICredentialStorePort::invoke` on `WindowsDpapiCredentialStoreAdapter`, executed inside `WINDOWS_DPAPI_SPAN_INVOKE` with structured secret-free outcome events and zero measured durations):
-//! - `BRANCH-INVOKE-PRE-DECODE-ACCEPTANCE-OR-PRINCIPAL-REFUSED`: Condition: `payload.envelope` is `Fresh(input)` and either `accept_credential_store` against `effective_declaration()` returns `Err(_)`, `input.holder_principal().decode_receipt(PrincipalIdReceiptParams { expected_form: params.stage_plan_params.holder_principal().form_descriptor() })` returns `Err(_)`, or `input.holder_principal() != params.stage_plan_params.holder_principal()`; or `payload.envelope` is `ResumeByKey` and `accept_credential_store` against `effective_declaration()` refuses the operation, scope, or holder principal.
+//! - `BRANCH-INVOKE-PRE-DECODE-ACCEPTANCE-OR-PRINCIPAL-REFUSED`: Condition: `payload.envelope` is `Fresh(input)` and either `accept_credential_store` against `effective_declaration()` returns `Err(_)`, `input.holder_principal().decode_receipt(PrincipalIdReceiptParams { accepted_form: params.stage_plan_params.holder_principal().form_descriptor() })` returns `Err(_)`, or `input.holder_principal() != params.stage_plan_params.holder_principal()`; or `payload.envelope` is `ResumeByKey` and `accept_credential_store` against `effective_declaration()` refuses the operation, scope, or holder principal.
 //!   Decision: refuses unaccepted stage plans, unauthorized holders, or malformed/mismatched principals ahead of DPAPI or idempotency-store calls, extracts any `SingleUseWrapper` via `payload.into_unconsumed_inputs()`, emits a secret-free refusal event carrying disposition and refusal detail in `WINDOWS_DPAPI_SPAN_INVOKE`, and converts `WindowsDpapiError::new_pre_effect_backend` via `into_credential_store_error` (`IW-04`, `CR-07`, `XA-04@v2`, `RO-04`, `RO-05@v2`).
 //!   Dependency: `accept_credential_store` from [`credential_store_port::acceptance`], `PrincipalId::decode_receipt` from [`protocol_products::deployment_identity`], `CredentialStorePortPayload::into_unconsumed_inputs` from [`credential_store_port::port`], and `WindowsDpapiError::{new_pre_effect_backend, into_credential_store_error}` from [`crate::error`].
 //!   Outcome: resolves to `Err(CredentialStoreError)` (`CredentialStoreDisposition::ValueRefusal`, `WindowsDpapiError` opaque source, unconsumed `SingleUseWrapper` returned by move).
@@ -115,7 +115,7 @@
 //!   Outcome: resolves to `Err(CredentialStoreError)` recovering `&WindowsDpapiError` via `member_source_as::<WindowsDpapiError>()` and any inner `&IdempotencyStoreError` via `Error::source()`.
 //!
 //! Branches (`ICredentialStorePort::inspect_slot` on `WindowsDpapiCredentialStoreAdapter`, executed inside `WINDOWS_DPAPI_SPAN_INSPECT_SLOT` with structured secret-free outcome events and zero measured durations):
-//! - `BRANCH-INSPECT-SLOT-UNAUTHORIZED-OR-INVALID-PRINCIPAL`: Condition: `params.holder_principal.decode_receipt(PrincipalIdReceiptParams { expected_form: params.holder_principal.form_descriptor() })` fails or `!self.effective_declaration().holder_scope().contains_principal(&params.holder_principal)`.
+//! - `BRANCH-INSPECT-SLOT-UNAUTHORIZED-OR-INVALID-PRINCIPAL`: Condition: `params.holder_principal.decode_receipt(PrincipalIdReceiptParams { accepted_form: params.holder_principal.form_descriptor() })` fails or `!self.effective_declaration().holder_scope().contains_principal(&params.holder_principal)`.
 //!   Decision: refuses non-secret slot inspection for malformed or unauthorized holder principals without touching private DPAPI metadata, emits a secret-free refusal outcome event in `WINDOWS_DPAPI_SPAN_INSPECT_SLOT`, and returns `WindowsDpapiError::new_pre_effect_backend` (`ValueRefusal`, `HolderPrincipalUnauthorized`) converted via `into_credential_store_error` (`IW-04`, `XA-04@v2`, `RO-04`, `RO-05@v2`).
 //!   Dependency: `PrincipalId::decode_receipt` from [`protocol_products::deployment_identity`], `CredentialStoreHolderScope::contains_principal` from [`credential_store_port::declaration`], and `WindowsDpapiError::{new_pre_effect_backend, into_credential_store_error}` from [`crate::error`].
 //!   Outcome: resolves to `Err(CredentialStoreError)` (`ValueRefusal`, `WindowsDpapiError` opaque source).
@@ -133,3 +133,426 @@
 //!   Decision: exhaustive `match` renders secret-free diagnostics strictly from closed identifier `name()` spellings, principal counts, `WindowsDpapiSettings`, `CredentialStoreDeclaration`, and inner secret-free error messages with zero raw secret bytes or OS handle addresses (`CR-07`, `XA-04@v2`), and `Error::source` returns `Some(inner)` on `IdempotencyStoreAcceptance` and `Declaration` and `None` on local setup variants.
 //!   Dependency: `CredentialStoreIdentifier::name`, `IdempotencyStoreIdentifier::name`, `IdempotencyStoreOperationKind::name`, `SettlementOutcomeRecordVersion::name`, and `std::fmt::Formatter`.
 //!   Outcome: writes secret-free diagnostic output and preserves standard `Error::source` chains.
+
+mod dpapi_backend;
+mod interface;
+mod port_impl;
+mod port_intake;
+mod slot_encoding;
+mod slot_ops;
+mod store_bridge;
+mod store_settle;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts_and_telemetry;
+#[cfg(test)]
+mod test_faults;
+#[cfg(test)]
+mod test_lifecycle;
+
+use std::error::Error;
+use std::fmt;
+use std::sync::{Arc, Mutex};
+
+use boundary_wrappers::idempotency_primitives::{
+    IdempotencyScopeKind, SettlementOutcomeRecordVersion,
+};
+use credential_store_port::declaration::{
+    CredentialStoreDeclaration, CredentialStoreDeclarationConstructorParams,
+    CredentialStoreHolderScope,
+};
+use idempotency_store_port::acceptance::{
+    IdempotencyStoreAcceptanceDeps, IdempotencyStoreAcceptanceParams,
+    IdempotencyStoreAcceptancePayload, IdempotencyStoreOperationSlotForms,
+    accept_idempotency_store_forms,
+};
+use idempotency_store_port::call::IdempotencyStoreCallParams;
+use idempotency_store_port::declaration::IdempotencyStoreOperationKind;
+
+use crate::declaration::WINDOWS_DPAPI_IDENTIFIER;
+use crate::settings::WindowsDpapiSettings;
+
+use dpapi_backend::DpapiBackendState;
+#[cfg(test)]
+use dpapi_backend::{DpapiTestFault, lock_backend};
+use store_settle::expected_public_outcome_form;
+
+pub use interface::{
+    MAX_WINDOWS_DPAPI_ADAPTER_SETUP_ERROR_BYTES, ScopeWindowsDpapiAdapterParams,
+    ScopeWindowsDpapiAdapterPayload, WINDOWS_DPAPI_ADAPTER_TRACING_TARGET,
+    WINDOWS_DPAPI_ENTROPY_DERIVATION_CUSTOMIZATION, WINDOWS_DPAPI_SPAN_INSPECT_SLOT,
+    WINDOWS_DPAPI_SPAN_INVOKE, WINDOWS_DPAPI_STAGE_FINGERPRINT_CUSTOMIZATION,
+    WindowsDpapiAdapterConstructorParams, WindowsDpapiAdapterReturn, WindowsDpapiAdapterSetupError,
+    WindowsDpapiCredentialStoreAdapter,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    ScopeWindowsDpapiAdapterParamsOverrides, ScopeWindowsDpapiAdapterPayloadOverrides,
+    WindowsDpapiAdapterConstructorParamsOverrides, WindowsDpapiContractSubjectFactory,
+    build_scope_windows_dpapi_adapter_params, build_scope_windows_dpapi_adapter_payload,
+    build_windows_dpapi_adapter_constructor_params, build_windows_dpapi_credential_store_adapter,
+};
+
+const REQUIRED_IDEMPOTENCY_STORE_OPERATIONS: [IdempotencyStoreOperationKind; 3] = [
+    IdempotencyStoreOperationKind::AcquireStageLease,
+    IdempotencyStoreOperationKind::ResumeStageByKey,
+    IdempotencyStoreOperationKind::SettleStageOutcome,
+];
+
+fn build_scoped_declaration(
+    base: &CredentialStoreDeclaration,
+    confined_scope: &CredentialStoreHolderScope,
+) -> CredentialStoreDeclaration {
+    match CredentialStoreDeclaration::try_new(CredentialStoreDeclarationConstructorParams {
+        identifier: base.identifier(),
+        holder_scope: confined_scope.clone(),
+        accepted_wrapping_key_widths: base.accepted_wrapping_key_widths().clone(),
+        supported_operations: base.supported_operations().clone(),
+        required_slot_relations: base.required_slot_relations().clone(),
+        inner_selection_policy: base.inner_selection_policy(),
+        performs_irreversible_effect: base.performs_irreversible_effect(),
+        supported_finality_modes: base.supported_finality_modes().clone(),
+        crash_repetition_policy: base.crash_repetition_policy(),
+        can_raise_post_admission_refusal_or_failure: base
+            .can_raise_post_admission_refusal_or_failure(),
+        post_effect_refusal_capability: base.post_effect_refusal_capability(),
+        supported_outcome_record_versions: base.supported_outcome_record_versions().clone(),
+    }) {
+        Ok(scoped) => scoped,
+        Err(_) => base.clone(),
+    }
+}
+
+impl fmt::Display for WindowsDpapiAdapterSetupError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::DeclarationIdentifierMismatch { expected, actual } => write!(
+                f,
+                "Windows DPAPI adapter declaration identifier mismatch: expected {}, got {}",
+                expected.name(),
+                actual.name()
+            ),
+            Self::DeclarationNamespaceMismatch => write!(
+                f,
+                "Windows DPAPI adapter declaration keystore_namespace disagrees with settings"
+            ),
+            Self::DeclarationPrincipalsExceedSettingsLimit {
+                actual_count,
+                max_allowed_by_settings,
+            } => write!(
+                f,
+                "Windows DPAPI adapter declaration principal count {actual_count} exceeds settings limit {max_allowed_by_settings}"
+            ),
+            Self::UnsupportedOutcomeRecordVersion {
+                identifier,
+                record_version,
+            } => write!(
+                f,
+                "Windows DPAPI adapter {} does not support outcome record version {}",
+                identifier.name(),
+                record_version.name()
+            ),
+            Self::ConfinedScopeExceedsDeclaration {
+                unauthorized_principal_count,
+            } => write!(
+                f,
+                "Windows DPAPI adapter confined holder scope exceeds active scope ({unauthorized_principal_count} unauthorized principals)"
+            ),
+            Self::IdempotencyStoreMemberUnselected { identifier } => write!(
+                f,
+                "Windows DPAPI adapter backing idempotency store member {} is not selected",
+                identifier.name()
+            ),
+            Self::MissingRequiredIdempotencyStoreOperation { missing_operation } => write!(
+                f,
+                "Windows DPAPI adapter backing idempotency store plan omits required operation {}",
+                missing_operation.name()
+            ),
+            Self::IdempotencyStoreAcceptance(refusal) => {
+                write!(
+                    f,
+                    "Windows DPAPI adapter backing idempotency store acceptance refused: {refusal}"
+                )
+            }
+            Self::Declaration(err) => {
+                write!(f, "Windows DPAPI adapter declaration error: {err}")
+            }
+        }
+    }
+}
+
+impl Error for WindowsDpapiAdapterSetupError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::IdempotencyStoreAcceptance(refusal) => Some(refusal.as_ref()),
+            Self::Declaration(err) => Some(err),
+            Self::DeclarationIdentifierMismatch { .. }
+            | Self::DeclarationNamespaceMismatch
+            | Self::DeclarationPrincipalsExceedSettingsLimit { .. }
+            | Self::UnsupportedOutcomeRecordVersion { .. }
+            | Self::ConfinedScopeExceedsDeclaration { .. }
+            | Self::IdempotencyStoreMemberUnselected { .. }
+            | Self::MissingRequiredIdempotencyStoreOperation { .. } => None,
+        }
+    }
+}
+
+impl fmt::Debug for WindowsDpapiAdapterConstructorParams {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("WindowsDpapiAdapterConstructorParams")
+            .field("settings", &self.settings)
+            .field("declaration", &self.declaration)
+            .field("idempotency_store_deps", &self.idempotency_store_deps)
+            .field("idempotency_store_params", &self.idempotency_store_params)
+            .field("outcome_record_version", &self.outcome_record_version)
+            .field("confined_holder_scope", &self.confined_holder_scope)
+            .finish()
+    }
+}
+
+impl fmt::Debug for WindowsDpapiCredentialStoreAdapter {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("WindowsDpapiCredentialStoreAdapter")
+            .field("settings", &self.settings)
+            .field("declaration", &self.declaration)
+            .field("idempotency_store_params", &self.idempotency_store_params)
+            .field("outcome_record_version", &self.outcome_record_version)
+            .field("confined_holder_scope", &self.confined_holder_scope)
+            .finish()
+    }
+}
+
+impl WindowsDpapiCredentialStoreAdapter {
+    /// Validates declaration alignment, outcome record version, optional holder-scope confinement, and backing `idempotency-store-port` wiring, then initializes a [`WindowsDpapiCredentialStoreAdapter`] handle.
+    pub fn try_new(params: WindowsDpapiAdapterConstructorParams) -> WindowsDpapiAdapterReturn {
+        if params.declaration.identifier() != WINDOWS_DPAPI_IDENTIFIER {
+            return Err(
+                WindowsDpapiAdapterSetupError::DeclarationIdentifierMismatch {
+                    expected: WINDOWS_DPAPI_IDENTIFIER,
+                    actual: params.declaration.identifier(),
+                },
+            );
+        }
+        if params.declaration.holder_scope().keystore_namespace()
+            != params.settings.keystore_namespace()
+        {
+            return Err(WindowsDpapiAdapterSetupError::DeclarationNamespaceMismatch);
+        }
+        let actual_count = params
+            .declaration
+            .holder_scope()
+            .authorized_principals()
+            .len();
+        let max_allowed_by_settings = params.settings.max_authorized_principals();
+        if actual_count > max_allowed_by_settings {
+            return Err(
+                WindowsDpapiAdapterSetupError::DeclarationPrincipalsExceedSettingsLimit {
+                    actual_count,
+                    max_allowed_by_settings,
+                },
+            );
+        }
+        if !params
+            .declaration
+            .supported_outcome_record_versions()
+            .contains(&params.outcome_record_version)
+        {
+            return Err(
+                WindowsDpapiAdapterSetupError::UnsupportedOutcomeRecordVersion {
+                    identifier: WINDOWS_DPAPI_IDENTIFIER,
+                    record_version: params.outcome_record_version,
+                },
+            );
+        }
+        if let Some(ref confined) = params.confined_holder_scope {
+            let declared = params.declaration.holder_scope();
+            let unauthorized_principal_count = confined
+                .authorized_principals()
+                .difference(declared.authorized_principals())
+                .count();
+            if confined.keystore_namespace() != declared.keystore_namespace()
+                || unauthorized_principal_count > 0_usize
+            {
+                return Err(
+                    WindowsDpapiAdapterSetupError::ConfinedScopeExceedsDeclaration {
+                        unauthorized_principal_count,
+                    },
+                );
+            }
+        }
+
+        let Some(registered_member) = params
+            .idempotency_store_deps
+            .members
+            .get(&params.idempotency_store_params.identifier)
+        else {
+            return Err(
+                WindowsDpapiAdapterSetupError::IdempotencyStoreMemberUnselected {
+                    identifier: params.idempotency_store_params.identifier,
+                },
+            );
+        };
+        if registered_member.declaration.identifier() != params.idempotency_store_params.identifier
+        {
+            return Err(
+                WindowsDpapiAdapterSetupError::IdempotencyStoreMemberUnselected {
+                    identifier: params.idempotency_store_params.identifier,
+                },
+            );
+        }
+
+        let admitted_ops = params
+            .idempotency_store_params
+            .plan_params
+            .admitted_operations();
+        for required_op in REQUIRED_IDEMPOTENCY_STORE_OPERATIONS {
+            if !admitted_ops.contains(&required_op) {
+                return Err(
+                    WindowsDpapiAdapterSetupError::MissingRequiredIdempotencyStoreOperation {
+                        missing_operation: required_op,
+                    },
+                );
+            }
+        }
+
+        let (_slot_decl, expected_outcome_form) =
+            expected_public_outcome_form(params.outcome_record_version);
+        let operation_slots = IdempotencyStoreOperationSlotForms::ResumeStageByKey {
+            scope_kind: IdempotencyScopeKind::StageExecution,
+            custodied_input_slots: Vec::new(),
+            expected_outcome_form,
+        };
+        let input_form = operation_slots.to_input_form();
+        accept_idempotency_store_forms(
+            &IdempotencyStoreAcceptanceDeps,
+            IdempotencyStoreAcceptanceParams {
+                declaration: registered_member.declaration.clone(),
+                plan_params: params.idempotency_store_params.plan_params.clone(),
+            },
+            IdempotencyStoreAcceptancePayload {
+                input_form,
+                operation_slots,
+            },
+        )
+        .map_err(|refusal| {
+            WindowsDpapiAdapterSetupError::IdempotencyStoreAcceptance(Box::new(refusal))
+        })?;
+
+        let backend_state = DpapiBackendState::try_new_for_settings(&params.settings)
+            .map_err(|_| WindowsDpapiAdapterSetupError::DeclarationNamespaceMismatch)?;
+        let backend = Arc::new(Mutex::new(backend_state));
+        Ok(Self {
+            settings: params.settings,
+            declaration: params.declaration,
+            idempotency_store_deps: params.idempotency_store_deps,
+            idempotency_store_params: params.idempotency_store_params,
+            outcome_record_version: params.outcome_record_version,
+            confined_holder_scope: params.confined_holder_scope,
+            backend,
+        })
+    }
+
+    #[cfg(any(test, feature = "test-support"))]
+    pub(super) fn new_fallback_from_validated_parts(
+        params: WindowsDpapiAdapterConstructorParams,
+    ) -> Self {
+        let backend = Arc::new(Mutex::new(
+            DpapiBackendState::new_fallback_for_test_support(&params.settings),
+        ));
+        Self {
+            settings: params.settings,
+            declaration: params.declaration,
+            idempotency_store_deps: params.idempotency_store_deps,
+            idempotency_store_params: params.idempotency_store_params,
+            outcome_record_version: params.outcome_record_version,
+            confined_holder_scope: params.confined_holder_scope,
+            backend,
+        }
+    }
+
+    /// Derives a narrowed least-authority handle sharing the private DPAPI backend and backing idempotency-store collaborators while refusing namespace changes or principal widening (`IW-04`).
+    pub fn scope_to_holder(
+        &self,
+        params: ScopeWindowsDpapiAdapterParams,
+        _payload: ScopeWindowsDpapiAdapterPayload,
+    ) -> WindowsDpapiAdapterReturn {
+        let active_scope = self
+            .confined_holder_scope
+            .as_ref()
+            .unwrap_or_else(|| self.declaration.holder_scope());
+        let unauthorized_principal_count = params
+            .confined_holder_scope
+            .authorized_principals()
+            .difference(active_scope.authorized_principals())
+            .count();
+        if params.confined_holder_scope.keystore_namespace() != active_scope.keystore_namespace()
+            || unauthorized_principal_count > 0_usize
+        {
+            return Err(
+                WindowsDpapiAdapterSetupError::ConfinedScopeExceedsDeclaration {
+                    unauthorized_principal_count,
+                },
+            );
+        }
+        Ok(Self {
+            settings: self.settings.clone(),
+            declaration: self.declaration.clone(),
+            idempotency_store_deps: self.idempotency_store_deps.clone(),
+            idempotency_store_params: self.idempotency_store_params.clone(),
+            outcome_record_version: self.outcome_record_version,
+            confined_holder_scope: Some(params.confined_holder_scope),
+            backend: Arc::clone(&self.backend),
+        })
+    }
+
+    /// Borrows the validated [`WindowsDpapiSettings`] governing this adapter handle.
+    #[must_use]
+    pub const fn settings(&self) -> &WindowsDpapiSettings {
+        &self.settings
+    }
+
+    /// Borrows the base [`CredentialStoreDeclaration`] bound to this adapter handle.
+    #[must_use]
+    pub const fn declaration(&self) -> &CredentialStoreDeclaration {
+        &self.declaration
+    }
+
+    /// Projects the effective [`CredentialStoreDeclaration`], applying `confined_holder_scope` when present.
+    #[must_use]
+    pub fn effective_declaration(&self) -> CredentialStoreDeclaration {
+        match &self.confined_holder_scope {
+            Some(confined) => build_scoped_declaration(&self.declaration, confined),
+            None => self.declaration.clone(),
+        }
+    }
+
+    /// Borrows the optional confining [`CredentialStoreHolderScope`] active on this handle.
+    #[must_use]
+    pub const fn confined_holder_scope(&self) -> Option<&CredentialStoreHolderScope> {
+        self.confined_holder_scope.as_ref()
+    }
+
+    /// Borrows the backing [`IdempotencyStoreCallParams`] configured for this adapter handle.
+    #[must_use]
+    pub const fn idempotency_store_params(&self) -> &IdempotencyStoreCallParams {
+        &self.idempotency_store_params
+    }
+
+    /// Returns the additive [`SettlementOutcomeRecordVersion`] bound to this adapter handle.
+    #[must_use]
+    pub const fn outcome_record_version(&self) -> SettlementOutcomeRecordVersion {
+        self.outcome_record_version
+    }
+
+    #[cfg(test)]
+    fn inject_dpapi_fault_for_test(&self, fault: DpapiTestFault) {
+        let mut guard = lock_backend(&self.backend);
+        guard.injected_fault = Some(fault);
+    }
+}
