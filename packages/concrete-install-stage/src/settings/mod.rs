@@ -1,6 +1,8 @@
 //! Plan-only untrusted JSON configuration admission for `concrete-install-stage` covering active probe timeout, checkpoint lease TTL, six-store-root defaults, service elevation policy, artifact ceiling, and `CacheOnly`/`FullNetworked` defaults (`+ fuzz/fuzz_targets/settings.rs`).
 //!
-//! Cross-references [`boundary_wrappers`], [`protocol_products`], and [`install_stage_port::declaration`].
+//! Cross-references:
+//! - Shared products: [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::compatibility_suite`]
+//! - Owning family port: [`install_stage_port::declaration`], [`install_stage_port::port`]
 //!
 //! Requirements:
 //! - `XA-01`

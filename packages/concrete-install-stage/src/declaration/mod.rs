@@ -1,6 +1,9 @@
 //! Plan-only static `InstallStageMemberDeclaration` for `InstallStageIdentifier::Coordinator` across all `10` input slots, `6` output slots, `9` slot relations, `32` inner families, `7` operations, `9` checkpoints, and `Compensable`/`Resumable` lease-fenced finality.
 //!
-//! Cross-references [`crate::settings`], [`boundary_wrappers`], [`protocol_products`], and [`install_stage_port::declaration`].
+//! Cross-references:
+//! - Intra-package: [`crate::settings`]
+//! - Shared products: [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::piece_geometry`], [`protocol_products::merkle_commitment`], [`protocol_products::key_commitment`], [`protocol_products::swarm_locators`], [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`], [`protocol_products::envelope_and_pop_forms`], [`protocol_products::delivery_statements`], [`protocol_products::intent_and_voucher_forms`], [`protocol_products::compatibility_suite`]
+//! - Owning family port: [`install_stage_port::declaration`]
 //!
 //! Requirements:
 //! - `SI-01`
