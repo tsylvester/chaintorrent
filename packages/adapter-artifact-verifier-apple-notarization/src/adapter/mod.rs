@@ -88,3 +88,193 @@
 //!   Decision: encodes `VerifiedArtifactAttestation::try_new` under `params.plan_params.expected_output_attestation_form()` (`FreshInstallActivation` or `AtomicUpgradeCutover`) with deterministic `verified_at_unix_millis = max(provenance_view.signed_at_unix_millis, execution_key.issued_at_unix_millis())`; if attestation encoding fails, returns `DeclarationBoundary` with any ticket unconsumed; otherwise commits any `Some(ticket)` once via `SingleUseWrapper::commit(SingleUseCommitParams { mode: SingleUseCommitMode::OutputEmission })` (returning `SingleUseWrapper` with unconsumed ticket if commit fails), emits a secret-free structured verified outcome event inside the operation span, and returns `Ok(ArtifactVerifierOutput)` (`SI-04@v2`, `IC-02`, `XA-04`, `XA-08@v2`, `S30@v2`, `RO-04`, `RO-05@v2`).
 //!   Dependency: `VerifiedArtifactAttestation::try_new` from [`artifact_verifier_port::declaration`], `SingleUseWrapper::commit` from [`boundary_wrappers::single_use_wrapper`], `AppleNotarizationVerifierError::from_detail` and `into_artifact_verifier_error` from [`crate::error`], and `tracing`.
 //!   Outcome: returns `Ok(ArtifactVerifierOutput { verified_attestation, single_use_commit_receipt })` (or `Err(ArtifactVerifierError)` with unconsumed ticket recovery if encoding or commit fails).
+
+mod crypto;
+mod crypto_ticket;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_policy_and_lifecycle;
+#[cfg(test)]
+mod test_verify_and_telemetry;
+mod verify;
+mod verify_checks;
+
+use std::fmt::{Debug, Formatter};
+
+use artifact_verifier_port::declaration::{
+    ArtifactTargetOs, ArtifactVerifierDeclaration, ArtifactVerifierIdentifier,
+};
+use artifact_verifier_port::port::{
+    ArtifactVerifierCallFuture, ArtifactVerifierPortParams, ArtifactVerifierPortPayload,
+    IArtifactVerifierPort,
+};
+
+use crate::declaration::{
+    APPLE_NOTARIZATION_TARGET_OS, APPLE_NOTARIZATION_VERIFIER_IDENTIFIER,
+    AppleNotarizationMemberDeclaration,
+};
+use crate::settings::AppleNotarizationVerifierSettings;
+
+pub use self::interface::{
+    APPLE_NOTARIZATION_ADAPTER_TRACING_TARGET, AppleNotarizationVerifierAdapter,
+    AppleNotarizationVerifierAdapterParams, AppleNotarizationVerifierConstructionDeps,
+    AppleNotarizationVerifierConstructionFn, AppleNotarizationVerifierConstructionParams,
+    AppleNotarizationVerifierConstructionPayload, AppleNotarizationVerifierConstructionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    AppleNotarizationTestBackendMode, AppleNotarizationTestFixture,
+    AppleNotarizationTestFixtureParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AppleNotarizationVerifierAdapterOverrides, AppleNotarizationVerifierAdapterParamsOverrides,
+    AppleNotarizationVerifierConstructionDepsOverrides,
+    AppleNotarizationVerifierConstructionParamsOverrides,
+    AppleNotarizationVerifierConstructionPayloadOverrides, build_apple_notarization_test_fixture,
+    build_apple_notarization_verifier_adapter_instance,
+    build_apple_notarization_verifier_adapter_params,
+    build_apple_notarization_verifier_construction_deps,
+    build_apple_notarization_verifier_construction_params,
+    build_apple_notarization_verifier_construction_payload,
+    mock_build_apple_notarization_verifier_adapter,
+};
+
+use self::interface::AppleNotarizationBackend;
+use self::verify::verify_artifact_impl;
+
+impl AppleNotarizationVerifierConstructionDeps {
+    /// Constructs the fieldless dependencies slot for [`build_apple_notarization_verifier_adapter`].
+    #[must_use]
+    pub const fn empty() -> Self {
+        Self {}
+    }
+}
+
+impl AppleNotarizationVerifierConstructionParams {
+    /// Constructs the fieldless parameters slot for [`build_apple_notarization_verifier_adapter`].
+    #[must_use]
+    pub const fn empty() -> Self {
+        Self {}
+    }
+}
+
+impl AppleNotarizationVerifierAdapter {
+    /// Infallibly binds an already-validated [`AppleNotarizationMemberDeclaration`] to the private production verification backend (`IC-02`, `S30@v2`).
+    #[must_use]
+    pub fn from_member_declaration(params: AppleNotarizationVerifierAdapterParams) -> Self {
+        Self {
+            member_declaration: params.member_declaration,
+            backend: AppleNotarizationBackend::Production,
+        }
+    }
+
+    /// Closed verifier member identifier bound to [`APPLE_NOTARIZATION_VERIFIER_IDENTIFIER`].
+    #[must_use]
+    pub const fn identifier(&self) -> ArtifactVerifierIdentifier {
+        APPLE_NOTARIZATION_VERIFIER_IDENTIFIER
+    }
+
+    /// MacOS-only target operating system bound to [`APPLE_NOTARIZATION_TARGET_OS`].
+    #[must_use]
+    pub const fn target_os(&self) -> ArtifactTargetOs {
+        APPLE_NOTARIZATION_TARGET_OS
+    }
+
+    /// Read-only borrow of the bound [`AppleNotarizationMemberDeclaration`].
+    #[must_use]
+    pub const fn member_declaration(&self) -> &AppleNotarizationMemberDeclaration {
+        &self.member_declaration
+    }
+
+    /// Read-only borrow of the canonical static [`ArtifactVerifierDeclaration`].
+    #[must_use]
+    pub const fn declaration(&self) -> &ArtifactVerifierDeclaration {
+        self.member_declaration.declaration()
+    }
+
+    /// Read-only borrow of the validated [`AppleNotarizationVerifierSettings`].
+    #[must_use]
+    pub const fn settings(&self) -> &AppleNotarizationVerifierSettings {
+        self.member_declaration.settings()
+    }
+}
+
+impl Debug for AppleNotarizationVerifierAdapter {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AppleNotarizationVerifierAdapter")
+            .field("identifier", &APPLE_NOTARIZATION_VERIFIER_IDENTIFIER.name())
+            .field("target_os", &APPLE_NOTARIZATION_TARGET_OS.name())
+            .field("declaration", self.declaration())
+            .field("settings", self.settings())
+            .finish()
+    }
+}
+
+/// Strict four-slot standalone adapter constructor binding a validated [`AppleNotarizationMemberDeclaration`] to the production Apple Developer ID and stapled notarization backend (`IC-02`, `XA-04`, `S30@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-02, XA-04, S30@v2, BRANCH-ADAPTER-CONSTRUCT-AND-INSPECT
+/// // Contract: build_apple_notarization_verifier_adapter constructs an AppleNotarizationVerifierAdapter bound to AppleNotarization and Macos.
+/// // Arrange: fieldless deps/params via empty() and a validated AppleNotarizationMemberDeclaration in payload.
+/// // Act: call build_apple_notarization_verifier_adapter(&deps, params, payload).
+/// // Assert: returned adapter reports AppleNotarization, Macos, and the exact handed settings.
+/// use adapter_artifact_verifier_apple_notarization::adapter::{
+///     AppleNotarizationVerifierConstructionDeps, AppleNotarizationVerifierConstructionParams,
+///     AppleNotarizationVerifierConstructionPayload, build_apple_notarization_verifier_adapter,
+/// };
+/// use adapter_artifact_verifier_apple_notarization::declaration::{
+///     APPLE_NOTARIZATION_TARGET_OS, APPLE_NOTARIZATION_VERIFIER_IDENTIFIER,
+///     AppleNotarizationMemberDeclaration, AppleNotarizationMemberDeclarationParams,
+/// };
+/// use adapter_artifact_verifier_apple_notarization::settings::AppleNotarizationVerifierSettings;
+///
+/// // Arrange
+/// let settings = AppleNotarizationVerifierSettings::shipped_defaults();
+/// let member_declaration = AppleNotarizationMemberDeclaration::from_validated_settings(
+///     AppleNotarizationMemberDeclarationParams {
+///         settings: settings.clone(),
+///     },
+/// );
+/// let deps = AppleNotarizationVerifierConstructionDeps::empty();
+/// let params = AppleNotarizationVerifierConstructionParams::empty();
+/// let payload = AppleNotarizationVerifierConstructionPayload { member_declaration };
+///
+/// // Act
+/// let adapter = build_apple_notarization_verifier_adapter(&deps, params, payload);
+///
+/// // Assert
+/// assert_eq!(adapter.identifier(), APPLE_NOTARIZATION_VERIFIER_IDENTIFIER);
+/// assert_eq!(adapter.target_os(), APPLE_NOTARIZATION_TARGET_OS);
+/// assert_eq!(adapter.settings(), &settings);
+/// ```
+#[must_use]
+pub fn build_apple_notarization_verifier_adapter(
+    _deps: &AppleNotarizationVerifierConstructionDeps,
+    _params: AppleNotarizationVerifierConstructionParams,
+    payload: AppleNotarizationVerifierConstructionPayload,
+) -> AppleNotarizationVerifierConstructionReturn {
+    AppleNotarizationVerifierAdapter::from_member_declaration(
+        AppleNotarizationVerifierAdapterParams {
+            member_declaration: payload.member_declaration,
+        },
+    )
+}
+
+impl IArtifactVerifierPort for AppleNotarizationVerifierAdapter {
+    fn verify_artifact<'a>(
+        &'a self,
+        params: ArtifactVerifierPortParams,
+        payload: ArtifactVerifierPortPayload,
+    ) -> ArtifactVerifierCallFuture<'a> {
+        verify_artifact_impl(self, params, payload)
+    }
+}
