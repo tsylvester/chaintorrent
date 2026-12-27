@@ -152,3 +152,433 @@
 //!   Decision: compares `operation`, `stage_idempotency_key`, disposition, recovery action, and `cause` structurally (comparing `ChainFormsError` by `PartialEq` under `#[cfg(any(test, feature = "test-support"))]` and by `(disposition, context, refusal_detail)` in production builds), and compares `unconsumed_signed_intent` by `Option<SignedIntentFormDescriptor>` in production builds or constant-time `SignedIntentProduct` equality under `#[cfg(any(test, feature = "test-support"))]`.
 //!   Dependency: `SignedIntentProduct::form_descriptor` (or `SignedIntentProduct::eq` under `test-support`) and inner error equality/inspectors.
 //!   Outcome: returns `true` when all compared fields match and `false` otherwise.
+
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error;
+mod traits_cause;
+mod traits_error;
+
+use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
+use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+use chain_forms_port::error::ChainFormsError;
+use chain_port::error::ChainError;
+use clock_port::error::ClockError;
+use idempotency_store_port::error::IdempotencyStoreError;
+use protocol_products::deployment_identity::PaymentAssetIdFormDescriptor;
+use protocol_products::intent_and_voucher_forms::{
+    SignedIntentFormDescriptor, SignedIntentProduct,
+};
+use signature_port::error::SignatureError;
+use submission_port::declaration::{
+    SubmissionOperationKind, signed_intent_single_use_form_descriptor,
+};
+use submission_port::error::{
+    SubmissionDisposition, SubmissionError, SubmissionMemberErrorOutcome, SubmissionRecoveryAction,
+    TypedSubmissionMemberErrorParams,
+};
+
+use crate::declaration::{RELAYER_SUBMISSION_IDENTIFIER, RelayerDeclarationError};
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+impl RelayerSubmissionCause {
+    /// Returns the closed copyable [`RelayerFailureCategory`] for this cause.
+    #[must_use]
+    pub const fn category(&self) -> RelayerFailureCategory {
+        match self {
+            Self::TlsChannelRejected { .. } => RelayerFailureCategory::TlsChannelViolation,
+            Self::TransportFault { .. } => RelayerFailureCategory::TransportExchange,
+            Self::WireResponseRejected { .. } => RelayerFailureCategory::WireResponseMalformed,
+            Self::NonzeroPaidIntentRefused { .. }
+            | Self::UnsponsorableActionRefused { .. }
+            | Self::SponsorshipFormRejected { .. } => {
+                RelayerFailureCategory::SponsorshipPolicyRefusal
+            }
+            Self::LiabilityCeilingBreached { .. } => {
+                RelayerFailureCategory::LiabilityCeilingExceeded
+            }
+            Self::NonceReplayRejected { .. } => RelayerFailureCategory::NonceReplayConflict,
+            Self::DeclarationMismatch(_) => RelayerFailureCategory::DeclarationMismatch,
+            Self::ClockPort { .. }
+            | Self::IdempotencyStorePort { .. }
+            | Self::SignaturePort { .. }
+            | Self::ChainFormsPort { .. }
+            | Self::ChainPort { .. } => RelayerFailureCategory::InnerPortFailure,
+        }
+    }
+
+    /// Returns the declared [`RelayerInnerPortFamily`] when this cause wraps an inner family port error, or `None` otherwise.
+    #[must_use]
+    pub const fn inner_port_family(&self) -> Option<RelayerInnerPortFamily> {
+        match self {
+            Self::ClockPort { .. } => Some(RelayerInnerPortFamily::Clock),
+            Self::IdempotencyStorePort { .. } => Some(RelayerInnerPortFamily::IdempotencyStore),
+            Self::SignaturePort { .. } => Some(RelayerInnerPortFamily::Signature),
+            Self::ChainFormsPort { .. } => Some(RelayerInnerPortFamily::ChainForms),
+            Self::ChainPort { .. } => Some(RelayerInnerPortFamily::Chain),
+            Self::TlsChannelRejected { .. }
+            | Self::TransportFault { .. }
+            | Self::WireResponseRejected { .. }
+            | Self::NonzeroPaidIntentRefused { .. }
+            | Self::UnsponsorableActionRefused { .. }
+            | Self::LiabilityCeilingBreached { .. }
+            | Self::NonceReplayRejected { .. }
+            | Self::SponsorshipFormRejected { .. }
+            | Self::DeclarationMismatch(_) => None,
+        }
+    }
+
+    /// Projects `NonzeroPaidIntentRefused` onto its required [`PaymentAssetIdFormDescriptor`] (`RO-02`), or returns `None` otherwise.
+    #[must_use]
+    pub const fn required_payment_asset_form(&self) -> Option<PaymentAssetIdFormDescriptor> {
+        match self {
+            Self::NonzeroPaidIntentRefused { payment_class } => {
+                payment_class.into_payment_class().payment_asset_form()
+            }
+            Self::TlsChannelRejected { .. }
+            | Self::TransportFault { .. }
+            | Self::WireResponseRejected { .. }
+            | Self::UnsponsorableActionRefused { .. }
+            | Self::LiabilityCeilingBreached { .. }
+            | Self::NonceReplayRejected { .. }
+            | Self::SponsorshipFormRejected { .. }
+            | Self::DeclarationMismatch(_)
+            | Self::ClockPort { .. }
+            | Self::IdempotencyStorePort { .. }
+            | Self::SignaturePort { .. }
+            | Self::ChainFormsPort { .. }
+            | Self::ChainPort { .. } => None,
+        }
+    }
+}
+
+impl RelayerSubmissionError {
+    /// Constructs a uniquely owned, pointer-sized [`RelayerSubmissionError`] infallibly from compile-time-valid [`RelayerSubmissionErrorParams`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: LC-13, LC07, RO-01, RO-02, XA-04, XA-11, X33, BRANCH-RELAYER-ERROR-NEW-PRE-EFFECT, BRANCH-RELAYER-ERROR-NEW-POST-EFFECT-OR-AMBIGUOUS, BRANCH-RELAYER-ERROR-METADATA-ACCESSORS, BRANCH-RELAYER-ERROR-INTO-SUBMISSION-ERROR
+    /// // Contract: RelayerSubmissionError::new constructs pointer-sized member errors for pre-effect and post-effect outcomes and converts infallibly into SubmissionError with typed downcast recovery.
+    /// // Arrange: construct a pre-effect NonzeroPaidIntentRefused error and a settled WireResponseRejected error.
+    /// // Act: inspect metadata accessors and convert both into SubmissionError via into_submission_error.
+    /// // Assert: size equals usize, required_payment_asset_form is Some(Caip19Native), and downcast_member_source recovers RelayerSubmissionError.
+    /// use adapter_submission_relayer::error::{
+    ///     RelayerFailureCategory, RelayerSubmissionCause, RelayerSubmissionError,
+    ///     RelayerSubmissionErrorOutcome, RelayerSubmissionErrorParams,
+    ///     RelayerWireResponseRejection,
+    /// };
+    /// use protocol_products::deployment_identity::PaymentAssetIdFormDescriptor;
+    /// use submission_port::declaration::{SubmissionIdentifier, SubmissionOperationKind};
+    /// use submission_port::error::{
+    ///     NonzeroPaidPaymentClassForm, SettledPostEffectRecoveryAction, SubmissionDisposition,
+    ///     ValueRefusalRecoveryAction,
+    /// };
+    ///
+    /// // Arrange
+    /// let pre_effect = RelayerSubmissionError::new(RelayerSubmissionErrorParams {
+    ///     operation: SubmissionOperationKind::SubmitIntent,
+    ///     stage_idempotency_key: None,
+    ///     cause: RelayerSubmissionCause::NonzeroPaidIntentRefused {
+    ///         payment_class: NonzeroPaidPaymentClassForm::Native,
+    ///     },
+    ///     outcome: RelayerSubmissionErrorOutcome::ValueRefusal {
+    ///         recovery_action: ValueRefusalRecoveryAction::FundSelfFundedRoute,
+    ///         unconsumed_signed_intent: None,
+    ///     },
+    /// });
+    /// let settled = RelayerSubmissionError::new(RelayerSubmissionErrorParams {
+    ///     operation: SubmissionOperationKind::FinalizeProvisional,
+    ///     stage_idempotency_key: None,
+    ///     cause: RelayerSubmissionCause::WireResponseRejected {
+    ///         rejection: RelayerWireResponseRejection::ReceiptCommitmentMismatch,
+    ///         http_status_code: Some(200_u16),
+    ///         observed_body_bytes: 128,
+    ///     },
+    ///     outcome: RelayerSubmissionErrorOutcome::SettledPostEffectFailure {
+    ///         recovery_action: SettledPostEffectRecoveryAction::InspectObservedSettlement,
+    ///     },
+    /// });
+    ///
+    /// // Act
+    /// assert_eq!(
+    ///     pre_effect.required_payment_asset_form(),
+    ///     Some(PaymentAssetIdFormDescriptor::Caip19Native)
+    /// );
+    /// assert_eq!(
+    ///     pre_effect.category(),
+    ///     RelayerFailureCategory::SponsorshipPolicyRefusal
+    /// );
+    /// let submission_pre = pre_effect.into_submission_error();
+    /// let submission_settled = settled.into_submission_error();
+    ///
+    /// // Assert
+    /// assert_eq!(std::mem::size_of::<RelayerSubmissionError>(), std::mem::size_of::<usize>());
+    /// assert_eq!(submission_pre.identifier(), Some(SubmissionIdentifier::Relayer));
+    /// assert_eq!(submission_pre.disposition(), SubmissionDisposition::ValueRefusal);
+    /// assert!(submission_pre.downcast_member_source::<RelayerSubmissionError>().is_some());
+    /// assert_eq!(
+    ///     submission_settled.disposition(),
+    ///     SubmissionDisposition::SettledPostEffectFailure
+    /// );
+    /// assert!(submission_settled.downcast_member_source::<RelayerSubmissionError>().is_some());
+    /// ```
+    #[must_use]
+    pub fn new(params: RelayerSubmissionErrorParams) -> Self {
+        let (disposition_and_action, unconsumed_signed_intent) = match params.outcome {
+            RelayerSubmissionErrorOutcome::ValueRefusal {
+                recovery_action,
+                unconsumed_signed_intent,
+            } => (
+                RelayerSubmissionDispositionAndAction::ValueRefusal(recovery_action),
+                unconsumed_signed_intent.map(Box::new),
+            ),
+            RelayerSubmissionErrorOutcome::PreEffectFailure {
+                recovery_action,
+                unconsumed_signed_intent,
+            } => (
+                RelayerSubmissionDispositionAndAction::PreEffectFailure(recovery_action),
+                unconsumed_signed_intent.map(Box::new),
+            ),
+            RelayerSubmissionErrorOutcome::SettledPostEffectFailure { recovery_action } => (
+                RelayerSubmissionDispositionAndAction::SettledPostEffectFailure(recovery_action),
+                None,
+            ),
+            RelayerSubmissionErrorOutcome::AmbiguousInFlightFailure { recovery_action } => (
+                RelayerSubmissionDispositionAndAction::AmbiguousInFlightFailure(recovery_action),
+                None,
+            ),
+        };
+
+        Self {
+            inner: Box::new(RelayerSubmissionErrorInner {
+                operation: params.operation,
+                stage_idempotency_key: params.stage_idempotency_key,
+                disposition_and_action,
+                cause: params.cause,
+                unconsumed_signed_intent,
+            }),
+        }
+    }
+
+    /// Returns the [`SubmissionOperationKind`] during which this error occurred.
+    #[must_use]
+    pub const fn operation(&self) -> SubmissionOperationKind {
+        self.inner.operation
+    }
+
+    /// Returns the concrete-independent [`SubmissionDisposition`] for this error.
+    #[must_use]
+    pub const fn disposition(&self) -> SubmissionDisposition {
+        match self.inner.disposition_and_action {
+            RelayerSubmissionDispositionAndAction::ValueRefusal(_) => {
+                SubmissionDisposition::ValueRefusal
+            }
+            RelayerSubmissionDispositionAndAction::PreEffectFailure(_) => {
+                SubmissionDisposition::PreEffectFailure
+            }
+            RelayerSubmissionDispositionAndAction::SettledPostEffectFailure(_) => {
+                SubmissionDisposition::SettledPostEffectFailure
+            }
+            RelayerSubmissionDispositionAndAction::AmbiguousInFlightFailure(_) => {
+                SubmissionDisposition::AmbiguousInFlightFailure
+            }
+        }
+    }
+
+    /// Returns the actionable `XA-04` [`SubmissionRecoveryAction`] for this error.
+    #[must_use]
+    pub const fn recovery_action(&self) -> SubmissionRecoveryAction {
+        match self.inner.disposition_and_action {
+            RelayerSubmissionDispositionAndAction::ValueRefusal(action) => {
+                action.into_recovery_action()
+            }
+            RelayerSubmissionDispositionAndAction::PreEffectFailure(action) => {
+                action.into_recovery_action()
+            }
+            RelayerSubmissionDispositionAndAction::SettledPostEffectFailure(action) => {
+                action.into_recovery_action()
+            }
+            RelayerSubmissionDispositionAndAction::AmbiguousInFlightFailure(action) => {
+                action.into_recovery_action()
+            }
+        }
+    }
+
+    /// Returns the closed copyable [`RelayerFailureCategory`] for this error.
+    #[must_use]
+    pub const fn category(&self) -> RelayerFailureCategory {
+        self.inner.cause.category()
+    }
+
+    /// Returns a shared borrow of the bound [`StageIdempotencyKey`], if present.
+    #[must_use]
+    pub const fn stage_idempotency_key(&self) -> Option<&StageIdempotencyKey> {
+        self.inner.stage_idempotency_key.as_ref()
+    }
+
+    /// Returns a shared borrow of the underlying [`RelayerSubmissionCause`].
+    #[must_use]
+    pub const fn cause(&self) -> &RelayerSubmissionCause {
+        &self.inner.cause
+    }
+
+    /// Returns the [`RelayerInnerPortFamily`] when this error wraps an inner family port error, or `None` otherwise.
+    #[must_use]
+    pub const fn inner_port_family(&self) -> Option<RelayerInnerPortFamily> {
+        self.inner.cause.inner_port_family()
+    }
+
+    /// Projects `NonzeroPaidIntentRefused` onto its required [`PaymentAssetIdFormDescriptor`], or returns `None` otherwise.
+    #[must_use]
+    pub const fn required_payment_asset_form(&self) -> Option<PaymentAssetIdFormDescriptor> {
+        self.inner.cause.required_payment_asset_form()
+    }
+
+    /// Borrows the preserved [`RelayerDeclarationError`] when the cause is `DeclarationMismatch`.
+    #[must_use]
+    pub fn declaration_error(&self) -> Option<&RelayerDeclarationError> {
+        if let RelayerSubmissionCause::DeclarationMismatch(error) = &self.inner.cause {
+            Some(error)
+        } else {
+            None
+        }
+    }
+
+    /// Borrows the preserved [`ClockError`] when the cause is `ClockPort`.
+    #[must_use]
+    pub fn clock_error(&self) -> Option<&ClockError> {
+        if let RelayerSubmissionCause::ClockPort { source, .. } = &self.inner.cause {
+            Some(source.as_ref())
+        } else {
+            None
+        }
+    }
+
+    /// Borrows the preserved [`IdempotencyStoreError`] when the cause is `IdempotencyStorePort`.
+    #[must_use]
+    pub fn idempotency_store_error(&self) -> Option<&IdempotencyStoreError> {
+        if let RelayerSubmissionCause::IdempotencyStorePort { source, .. } = &self.inner.cause {
+            Some(source.as_ref())
+        } else {
+            None
+        }
+    }
+
+    /// Borrows the preserved [`SignatureError`] when the cause is `SignaturePort`.
+    #[must_use]
+    pub fn signature_error(&self) -> Option<&SignatureError> {
+        if let RelayerSubmissionCause::SignaturePort { source, .. } = &self.inner.cause {
+            Some(source.as_ref())
+        } else {
+            None
+        }
+    }
+
+    /// Borrows the preserved [`ChainFormsError`] when the cause is `ChainFormsPort`.
+    #[must_use]
+    pub fn chain_forms_error(&self) -> Option<&ChainFormsError> {
+        if let RelayerSubmissionCause::ChainFormsPort { source, .. } = &self.inner.cause {
+            Some(source.as_ref())
+        } else {
+            None
+        }
+    }
+
+    /// Borrows the preserved [`ChainError`] when the cause is `ChainPort`.
+    #[must_use]
+    pub fn chain_error(&self) -> Option<&ChainError> {
+        if let RelayerSubmissionCause::ChainPort { source, .. } = &self.inner.cause {
+            Some(source.as_ref())
+        } else {
+            None
+        }
+    }
+
+    /// Returns `true` when this error holds an unconsumed move-only [`SignedIntentProduct`].
+    #[must_use]
+    pub const fn has_unconsumed_signed_intent(&self) -> bool {
+        self.inner.unconsumed_signed_intent.is_some()
+    }
+
+    /// Returns the [`SignedIntentFormDescriptor`] of any held unconsumed signed intent without exposing payload bytes.
+    #[must_use]
+    pub fn unconsumed_signed_intent_form(&self) -> Option<SignedIntentFormDescriptor> {
+        self.inner
+            .unconsumed_signed_intent
+            .as_deref()
+            .map(SignedIntentProduct::form_descriptor)
+    }
+
+    /// Projects any held unconsumed signed intent onto its [`SingleUseFormDescriptor`] without exposing payload bytes.
+    #[must_use]
+    pub fn unconsumed_single_use_form(&self) -> Option<SingleUseFormDescriptor> {
+        self.unconsumed_signed_intent_form()
+            .map(signed_intent_single_use_form_descriptor)
+    }
+
+    /// Consumes this error and moves out any held unconsumed [`SignedIntentProduct`].
+    #[must_use]
+    pub fn into_unconsumed_signed_intent(self) -> Option<SignedIntentProduct> {
+        self.inner.unconsumed_signed_intent.map(|boxed| *boxed)
+    }
+
+    /// Consumes this error and splits out any held unconsumed [`SignedIntentProduct`] while preserving all error diagnostics.
+    #[must_use]
+    pub fn into_recovery_split(mut self) -> RelayerSubmissionErrorRecoverySplit {
+        let unconsumed_signed_intent = self
+            .inner
+            .unconsumed_signed_intent
+            .take()
+            .map(|boxed| *boxed);
+        RelayerSubmissionErrorRecoverySplit {
+            error_without_input: self,
+            unconsumed_signed_intent,
+        }
+    }
+
+    /// Splits any unconsumed [`SignedIntentProduct`] by move and boxes `self` unchanged into a concrete-independent [`SubmissionError`].
+    #[must_use]
+    pub fn into_submission_error(self) -> SubmissionError {
+        let disposition_and_action = self.inner.disposition_and_action;
+        let RelayerSubmissionErrorRecoverySplit {
+            error_without_input,
+            unconsumed_signed_intent,
+        } = self.into_recovery_split();
+
+        let outcome = match disposition_and_action {
+            RelayerSubmissionDispositionAndAction::ValueRefusal(recovery_action) => {
+                SubmissionMemberErrorOutcome::ValueRefusal {
+                    recovery_action,
+                    unconsumed_signed_intent,
+                }
+            }
+            RelayerSubmissionDispositionAndAction::PreEffectFailure(recovery_action) => {
+                SubmissionMemberErrorOutcome::PreEffectFailure {
+                    recovery_action,
+                    unconsumed_signed_intent,
+                }
+            }
+            RelayerSubmissionDispositionAndAction::SettledPostEffectFailure(recovery_action) => {
+                SubmissionMemberErrorOutcome::SettledPostEffectFailure { recovery_action }
+            }
+            RelayerSubmissionDispositionAndAction::AmbiguousInFlightFailure(recovery_action) => {
+                SubmissionMemberErrorOutcome::AmbiguousInFlightFailure { recovery_action }
+            }
+        };
+
+        SubmissionError::from_typed_member_source(TypedSubmissionMemberErrorParams {
+            identifier: RELAYER_SUBMISSION_IDENTIFIER,
+            member_source: Box::new(error_without_input),
+            outcome,
+        })
+    }
+}
