@@ -206,3 +206,29 @@
 //!   Decision: reports no inner error source.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod admission;
+mod error_fmt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error;
+#[cfg(test)]
+mod test_json;
+
+pub use self::interface::{
+    DEFAULT_ACTIVE_PROBE_TIMEOUT_MILLIS, DEFAULT_CHECKPOINT_LEASE_TTL_MILLIS,
+    DEFAULT_MAX_INSTALL_ARTIFACT_BYTES, InstallSettingsError, InstallSettingsField,
+    MAX_SETTINGS_JSON_BYTES, MAX_SETTINGS_JSON_DEPTH, MIN_INSTALL_ARTIFACT_BYTES,
+    SETTINGS_SCHEMA_VERSION, ServiceElevationPolicy, ServiceElevationPolicyAdmissionReturn,
+    Settings, SettingsConstructorParams, SettingsReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    SETTINGS_REGRESSION_CASES, SettingsConstructorParamsOverrides,
+    arb_malformed_settings_json_bytes, arb_valid_settings, arb_valid_settings_json_bytes,
+    build_settings, build_settings_constructor_params,
+};
