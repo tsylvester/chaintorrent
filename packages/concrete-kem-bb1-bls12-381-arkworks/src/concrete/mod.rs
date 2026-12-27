@@ -26,7 +26,9 @@
 //!   - Keeps all fields private (`declaration: Bb1Bls12_381ArkworksDeclaration`, `deps: Bb1Bls12_381ArkworksConcreteDeps`, and private `bb1_capability: Bb1KemCapability<Bls12_381ArkworksCapability, Keccak256ScalarHasher>` constructed internally over [`pairing_capability::bls12_381_arkworks`], [`hash_to_scalar_capability::keccak256_scalar`], and [`pairing_protocol_capability::bb1_kem`]) so external callers cannot observe or inject algebraic capability types.
 //!   - Constructed exclusively via fallible `Bb1Bls12_381ArkworksConcrete::try_new(params: Bb1Bls12_381ArkworksConcreteConstructorParams) -> Bb1Bls12_381ArkworksConcreteReturn`.
 //!   - Exposes read-only metadata accessors `pub const fn declaration(&self) -> &Bb1Bls12_381ArkworksDeclaration` and `pub const fn settings(&self) -> Bb1Bls12_381ArkworksSettings`.
-//!   - Implements `IKemPort` from [`kem_port::port`] (`setup`, `issue`, `reissue`, `encapsulate`, and `decapsulate`) returning heap-allocated `Send` futures (`KemSetupCallFuture<'a>`, `KemIssueCallFuture<'a>`, `KemReissueCallFuture<'a>`, `KemEncapsulateCallFuture<'a>`, and `KemDecapsulateCallFuture<'a>`), computing `64`-byte `ParameterSetDigest` values via `call_hashing` (`DigestBytes64`, `DomainSeparated`) over canonical framed `(credential_form, identity_scope, g1, u0, u1, g2, hpub)`, deriving deterministic publisher setup and capsule coins via `call_kdf` (`Kmac256`) and fresh coins via `call_entropy` (`Os`, `64`-byte wide-reduction draws), and verifying `PublicPairingCredentialAndCapsuleCheck` (`EC-06`) before emitting `576`-byte `SingleUseEncapsulatedKeyProduct` outputs.
+//!   - Implements `IKemPort` from [`kem_port::port`] (`setup`, `issue`, `reissue`, `encapsulate`, and `decapsulate`) returning heap-allocated `Send` futures (`KemSetupCallFuture<'a>`, `KemIssueCallFuture<'a>`, `KemReissueCallFuture<'a>`, `KemEncapsulateCallFuture<'a>`, and `KemDecapsulateCallFuture<'a>`), computing `64`-byte `ParameterSetDigest` values via `call_hashing` (`DigestBytes64`, `DomainSeparated`) over canonical framed `(credential_form, identity_scope, g1, u0, u1, g2, hpub)`,
+//!     and expanding short `< 16`-byte (`MIN_KDF_KEY_BYTES`) `PublisherDerivationSeed` inputs to `64` bytes via `call_hashing` (`HashingIdentifier::CtMerkle`, `DigestBytes64`, `DomainSeparated`, `SecretMaterial` -> `SecretDigest`, tag `b"chaintorrent.bb1-bls12-381-arkworks.short-seed-expand.v1"`) before `call_kdf` (`Kmac256`) in `setup` and `encapsulate` (passing `>= 16`-byte seeds straight through),
+//!     deriving deterministic publisher setup and capsule coins via `call_kdf` (`Kmac256`) and fresh coins via `call_entropy` (`Os`, `64`-byte wide-reduction draws), and verifying `PublicPairingCredentialAndCapsuleCheck` (`EC-06`) before emitting `576`-byte `SingleUseEncapsulatedKeyProduct` outputs.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Owned-object builders `Bb1Bls12_381ArkworksConcreteDepsOverrides`, `build_bb1_bls12_381_arkworks_concrete_deps` (taking caller-handed `entropy_call_deps`, `hashing_call_deps`, and `kdf_call_deps` ahead of `overrides`), `Bb1Bls12_381ArkworksConcreteConstructorParamsOverrides`, `build_bb1_bls12_381_arkworks_concrete_constructor_params`, and `build_bb1_bls12_381_arkworks_concrete`.
 //!   - In-folder `#[cfg(test)]` contract tests wire `EntropyPortSubstitute` from `entropy_port::port_substitute`, real `concrete-hashing-ct-merkle`, and real `concrete-kdf-kmac256` strictly via `[dev-dependencies]`, executing `run_kem_producer_contract` and `run_kem_consumer_contract` from [`kem_port::call`] across both `IdentityScope::Asset` and `IdentityScope::Entitlement` (`CR-08`, `CD-08`, `EC-06`, `R01`, `R09`).
@@ -38,13 +40,8 @@
 //!   Decision: refuses missing or incompatible inner family collaborators before constructing pairing or hash-to-scalar capabilities, mapping missing inner collaborators to typed `Bb1Bls12_381ArkworksErrorCause::{Entropy, Hashing, Kdf}` with the upstream unselected-identifier error or `Bb1Bls12_381ArkworksErrorCause::Declaration` when `verify_inner_hashing_declaration` fails.
 //!   Dependency: `Bb1Bls12_381ArkworksDeclaration::verify_inner_hashing_declaration` from [`crate::declaration`], `EntropyError::from_refusal_detail` from [`entropy_port::error`], `HashingError::new` from [`hashing_port::error`], `KdfError::unselected_identifier` from [`kdf_port::error`], and `Bb1Bls12_381ArkworksError::new` from [`crate::error`].
 //!   Outcome: returns `Err(Bb1Bls12_381ArkworksError)` with zero leaked algebraic types.
-//! - `BRANCH-TRY-NEW-CAPABILITY-INIT-REFUSAL`:
-//!   Condition: inner collaborator presence and declaration checks pass, and `Bls12_381ArkworksCapability::try_new` or `Bb1KemCapability::try_new` returns `Err(error)`.
-//!   Decision: confines pairing or Boneh–Boyen capability initialization failure inside `Bb1Bls12_381ArkworksErrorCause::PairingVerification` without exposing vendor or capability error types on the public surface.
-//!   Dependency: `Bls12_381ArkworksCapability::try_new` from [`pairing_capability::bls12_381_arkworks`], `Keccak256ScalarHasher::new` from [`hash_to_scalar_capability::keccak256_scalar`], `Bb1KemCapability::try_new` from [`pairing_protocol_capability::bb1_kem`], and `Bb1Bls12_381ArkworksError::new` from [`crate::error`].
-//!   Outcome: returns `Err(Bb1Bls12_381ArkworksError)` (`Bb1Bls12_381ArkworksErrorKind::PairingVerification`).
 //! - `BRANCH-TRY-NEW-VALID`:
-//!   Condition: all three declared inner family collaborators (`EntropyIdentifier::Os`, compatible `HashingIdentifier::CtMerkle`, and `KdfIdentifier::Kmac256`) are present alongside admitted `params.settings` (`params.settings == params.declaration.settings()` by construction), and `Bls12_381ArkworksCapability::try_new`, `Keccak256ScalarHasher::new`, and `Bb1KemCapability::try_new` (`PairingCurveIdentifier::Bls12_381`, `HashToScalarAlgorithmId::Keccak256`) succeed.
+//!   Condition: all three declared inner family collaborators (`EntropyIdentifier::Os`, compatible `HashingIdentifier::CtMerkle`, and `KdfIdentifier::Kmac256`) are present alongside admitted `params.settings` (`params.settings == params.declaration.settings()` by construction), and `Bls12_381ArkworksCapability::try_new`, `Keccak256ScalarHasher::new`, and `Bb1KemCapability::try_new` (`PairingCurveIdentifier::Bls12_381`, `HashToScalarAlgorithmId::Keccak256`) succeed (defensive `Err` mappings into `Bb1Bls12_381ArkworksErrorCause::PairingVerification` are statically unreachable for these hardcoded curve and hash parameters).
 //!   Decision: stores `declaration`, `deps`, and private `bb1_capability` inside `Bb1Bls12_381ArkworksConcrete`.
 //!   Dependency: `Bls12_381ArkworksCapability::try_new` from [`pairing_capability::bls12_381_arkworks`], `Keccak256ScalarHasher::new` from [`hash_to_scalar_capability::keccak256_scalar`], and `Bb1KemCapability::try_new` from [`pairing_protocol_capability::bb1_kem`].
 //!   Outcome: returns `Ok(Bb1Bls12_381ArkworksConcrete)`.
@@ -68,10 +65,10 @@
 //!   Dependency: `SecretWrapper::form_descriptor` and `SecretFormDescriptor::material_kind` from [`boundary_wrappers::secret_wrapper`], and `Bb1Bls12_381ArkworksError::into_kem_error` from [`crate::error`].
 //!   Outcome: resolves to `Err(KemError)` (`KemDisposition::ValueRefusal`, opaque member source `Bb1Bls12_381ArkworksError` with `Bb1Bls12_381ArkworksErrorCause::InputEncoding`, `unconsumed_single_use: None`).
 //! - `BRANCH-SETUP-INNER-ENTROPY-OR-KDF-FAILURE`:
-//!   Condition: pre-decode acceptance and seed-kind checks pass, and deriving child keys (`StageIdempotencyKey::derive_child`) or acquiring the three `64`-byte setup coins (`master_scalar_coin`, `u0_coin`, `u1_coin`) via `call_entropy` (`FreshEntropy`, `EntropyIdentifier::Os`, `64` bytes) or `call_kdf` (`PublisherDerived`, `KdfIdentifier::Kmac256`, `ParameterSetIssuanceSeed` and `ParameterSetPublicCoins`, `64` bytes) returns an error.
-//!   Decision: preserves the inner `EntropyError` or `KdfError` unchanged inside `Bb1Bls12_381ArkworksErrorCause::Entropy` or `Bb1Bls12_381ArkworksErrorCause::Kdf` and lifts via `into_kem_error` with `unconsumed_single_use: None`.
-//!   Dependency: `StageIdempotencyKey::derive_child` from [`boundary_wrappers::idempotency_primitives`], `call_entropy` from [`entropy_port::call`], `EntropyDrawProduct::decode_receipt` from [`entropy_port::declaration`], `call_kdf` from [`kdf_port::call`], and `Bb1Bls12_381ArkworksError::into_kem_error` from [`crate::error`].
-//!   Outcome: resolves to `Err(KemError)` preserving `Bb1Bls12_381ArkworksError` and its inner `EntropyError` or `KdfError` intact (`ValueRefusal` or `PreEffectFailure`, `unconsumed_single_use: None`).
+//!   Condition: pre-decode acceptance and seed-kind checks pass, and deriving child keys (`StageIdempotencyKey::derive_child`), normalizing a short `< 16`-byte (`MIN_KDF_KEY_BYTES`) `PublisherDerived` seed via `call_hashing` (`HashingIdentifier::CtMerkle`, `DigestBytes64`, `DomainSeparated`, `SecretMaterial` -> `SecretDigest`), or acquiring the three `64`-byte setup coins (`master_scalar_coin`, `u0_coin`, `u1_coin`) via `call_entropy` (`FreshEntropy`, `EntropyIdentifier::Os`, `64` bytes) or `call_kdf` (`PublisherDerived`, `KdfIdentifier::Kmac256`, `ParameterSetIssuanceSeed` and `ParameterSetPublicCoins`, `64` bytes) returns an error.
+//!   Decision: preserves the inner `EntropyError`, `HashingError`, or `KdfError` unchanged inside `Bb1Bls12_381ArkworksErrorCause::Entropy`, `Bb1Bls12_381ArkworksErrorCause::Hashing`, or `Bb1Bls12_381ArkworksErrorCause::Kdf` and lifts via `into_kem_error` with `unconsumed_single_use: None`.
+//!   Dependency: `StageIdempotencyKey::derive_child` from [`boundary_wrappers::idempotency_primitives`], `call_entropy` from [`entropy_port::call`], `EntropyDrawProduct::decode_receipt` from [`entropy_port::declaration`], `call_hashing` from [`hashing_port::call`], `call_kdf` from [`kdf_port::call`], and `Bb1Bls12_381ArkworksError::into_kem_error` from [`crate::error`].
+//!   Outcome: resolves to `Err(KemError)` preserving `Bb1Bls12_381ArkworksError` and its inner `EntropyError`, `HashingError`, or `KdfError` intact (`ValueRefusal` or `PreEffectFailure`, `unconsumed_single_use: None`).
 //! - `BRANCH-SETUP-INNER-HASHING-OR-CAPABILITY-FAILURE`:
 //!   Condition: setup coins are acquired, and `IBb1KemCapability::setup`, `call_hashing` (`HashingIdentifier::CtMerkle`, `DigestBytes64`, `DomainSeparated` for `ParameterSetDigest`), `ParameterSetDigest::try_new`, `ParameterSetProduct::try_new`, or `IBb1KemCapability::seal_issuance_secret` returns an error.
 //!   Decision: preserves any inner `HashingError` unchanged inside `Bb1Bls12_381ArkworksErrorCause::Hashing` and confines local scalar, pairing, or output-product encoding failures inside `Bb1Bls12_381ArkworksErrorCause::{ScalarArithmetic, PairingVerification, OutputEncoding}`, lifting via `into_kem_error`.
@@ -139,9 +136,9 @@
 //!   Dependency: `SecretWrapper::form_descriptor` and `SecretFormDescriptor::material_kind` from [`boundary_wrappers::secret_wrapper`], and `Bb1Bls12_381ArkworksError::into_kem_error` from [`crate::error`].
 //!   Outcome: resolves to `Err(KemError)` (`KemDisposition::ValueRefusal`, opaque member source `Bb1Bls12_381ArkworksError` with `Bb1Bls12_381ArkworksErrorCause::InputEncoding`, `unconsumed_single_use: None`).
 //! - `BRANCH-ENCAPSULATE-DECODE-COIN-OR-CAPABILITY-FAILURE`:
-//!   Condition: pre-decode acceptance and seed-kind checks pass, and `IBb1KemCapability::decode_parameter_set`, acquiring the `64`-byte `encapsulation_coin_t` via `call_entropy` (`FreshEntropy`, `EntropyIdentifier::Os`, `64` bytes) or `call_kdf` (`PublisherDerived`, `KdfIdentifier::Kmac256`, `KdfDomainProfile::PieceGroupCapsuleCoins` over `deployment_id` and `piece_group_index`), `IBb1KemCapability::encapsulate`, or `EncapsulatedKeyProduct::into_single_use` fails.
-//!   Decision: preserves inner `EntropyError` or `KdfError` unchanged inside `Bb1Bls12_381ArkworksErrorCause::Entropy` or `Bb1Bls12_381ArkworksErrorCause::Kdf` and confines local decode, scalar, pairing, or output-encoding failures inside their closed `Bb1Bls12_381ArkworksErrorCause` variants, lifting via `into_kem_error`.
-//!   Dependency: `call_entropy` from [`entropy_port::call`], `call_kdf` from [`kdf_port::call`], `IBb1KemCapability::{decode_parameter_set, encapsulate}` from [`pairing_protocol_capability::bb1_kem`], `EncapsulatedKeyProduct::into_single_use` from [`protocol_products::capsule_and_key_forms`], and `Bb1Bls12_381ArkworksError::into_kem_error` from [`crate::error`].
+//!   Condition: pre-decode acceptance and seed-kind checks pass, and `IBb1KemCapability::decode_parameter_set`, normalizing a short `< 16`-byte (`MIN_KDF_KEY_BYTES`) `PublisherDerived` seed via `call_hashing` (`HashingIdentifier::CtMerkle`, `DigestBytes64`, `DomainSeparated`, `SecretMaterial` -> `SecretDigest`), acquiring the `64`-byte `encapsulation_coin_t` via `call_entropy` (`FreshEntropy`, `EntropyIdentifier::Os`, `64` bytes) or `call_kdf` (`PublisherDerived`, `KdfIdentifier::Kmac256`, `KdfDomainProfile::PieceGroupCapsuleCoins` over `deployment_id` and `piece_group_index`), `IBb1KemCapability::encapsulate`, or `EncapsulatedKeyProduct::into_single_use` fails.
+//!   Decision: preserves inner `EntropyError`, `HashingError`, or `KdfError` unchanged inside `Bb1Bls12_381ArkworksErrorCause::Entropy`, `Bb1Bls12_381ArkworksErrorCause::Hashing`, or `Bb1Bls12_381ArkworksErrorCause::Kdf` and confines local decode, scalar, pairing, or output-encoding failures inside their closed `Bb1Bls12_381ArkworksErrorCause` variants, lifting via `into_kem_error`.
+//!   Dependency: `call_entropy` from [`entropy_port::call`], `call_hashing` from [`hashing_port::call`], `call_kdf` from [`kdf_port::call`], `IBb1KemCapability::{decode_parameter_set, encapsulate}` from [`pairing_protocol_capability::bb1_kem`], `EncapsulatedKeyProduct::into_single_use` from [`protocol_products::capsule_and_key_forms`], and `Bb1Bls12_381ArkworksError::into_kem_error` from [`crate::error`].
 //!   Outcome: resolves to `Err(KemError)` (`ValueRefusal` or `PreEffectFailure`, opaque member source `Bb1Bls12_381ArkworksError`, `unconsumed_single_use: None`).
 //! - `BRANCH-ENCAPSULATE-SUCCESS`:
 //!   Condition: pre-decode acceptance, `decode_parameter_set`, `64`-byte `encapsulation_coin_t` acquisition (`FreshEntropy` or `PublisherDerived`), `IBb1KemCapability::encapsulate`, and `EncapsulatedKeyProduct::into_single_use` all succeed.
@@ -170,3 +167,286 @@
     any(test, feature = "test-support"),
     doc = "Test-support inner port substitute integration: [`entropy_port::port_substitute`]."
 )]
+
+mod error_map;
+mod inner_calls;
+mod inner_calls_digest;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod operations;
+mod operations_issue;
+mod operations_reissue_capsule;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_encap_decap;
+#[cfg(test)]
+mod test_lifecycle;
+#[cfg(test)]
+mod test_setup;
+
+use std::fmt;
+
+use entropy_port::declaration::EntropyIdentifier;
+use entropy_port::error::{
+    EntropyDisposition, EntropyError, EntropyRefusalDetail, EntropyRefusalParams,
+};
+use hash_to_scalar_capability::keccak256_scalar::{
+    Keccak256ScalarHasher, Keccak256ScalarHasherConstructorParams,
+};
+use hash_to_scalar_capability::scalar_hash_trait::HashToScalarAlgorithmId;
+use hashing_port::declaration::{HashingIdentifier, HashingOperationKind};
+use hashing_port::error::{
+    HashingError, HashingErrorConstructorParams, HashingErrorOrigin, HashingRecoverableDisposition,
+    HashingRecoverableRefusalDetail,
+};
+use kdf_port::declaration::{KdfDomainProfile, KdfIdentifier, KdfOperationMode};
+use kdf_port::error::{
+    KdfError, KdfPreEffectDisposition, KdfUnconsumedInputs, KdfUnselectedIdentifierErrorParams,
+};
+use kem_port::declaration::KemOperation;
+use kem_port::port::{
+    IKemPort, KemDecapsulateCallFuture, KemDecapsulateParams, KemDecapsulatePayload,
+    KemEncapsulateCallFuture, KemEncapsulateParams, KemEncapsulatePayload, KemIssueCallFuture,
+    KemIssueParams, KemIssuePayload, KemReissueCallFuture, KemReissueParams, KemReissuePayload,
+    KemSetupCallFuture, KemSetupParams, KemSetupPayload,
+};
+use pairing_capability::bls12_381_arkworks::{
+    Bls12_381ArkworksCapability, Bls12_381ArkworksConstructorParams,
+};
+use pairing_capability::pairing_trait::PairingCurveIdentifier;
+use pairing_protocol_capability::bb1_kem::{Bb1KemCapability, Bb1KemCapabilityConstructorParams};
+
+use crate::declaration::{
+    BB1_BLS12_381_ARKWORKS_MIN_ENTROPY_DRAW_BYTES, Bb1Bls12_381ArkworksDeclaration,
+};
+use crate::error::{
+    Bb1Bls12_381ArkworksError, Bb1Bls12_381ArkworksErrorCause, Bb1Bls12_381ArkworksErrorParams,
+    Bb1Bls12_381ArkworksPairingCheckFailure,
+};
+use crate::settings::Bb1Bls12_381ArkworksSettings;
+
+pub use self::interface::{
+    Bb1Bls12_381ArkworksConcrete, Bb1Bls12_381ArkworksConcreteConstructorParams,
+    Bb1Bls12_381ArkworksConcreteDeps, Bb1Bls12_381ArkworksConcreteReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Bb1Bls12_381ArkworksConcreteConstructorParamsOverrides,
+    Bb1Bls12_381ArkworksConcreteDepsOverrides, build_bb1_bls12_381_arkworks_concrete,
+    build_bb1_bls12_381_arkworks_concrete_constructor_params,
+    build_bb1_bls12_381_arkworks_concrete_deps,
+};
+
+impl fmt::Debug for Bb1Bls12_381ArkworksConcreteDeps {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("Bb1Bls12_381ArkworksConcreteDeps")
+            .field("entropy_call_deps", &self.entropy_call_deps)
+            .field("hashing_call_deps", &self.hashing_call_deps)
+            .field("kdf_call_deps", &self.kdf_call_deps)
+            .finish()
+    }
+}
+
+impl fmt::Debug for Bb1Bls12_381ArkworksConcrete {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("Bb1Bls12_381ArkworksConcrete")
+            .field(
+                "member",
+                &self.declaration.member_declaration().identifier(),
+            )
+            .field(
+                "verification_posture",
+                &self.declaration.verification_posture(),
+            )
+            .field("deps", &self.deps)
+            .finish()
+    }
+}
+
+impl Bb1Bls12_381ArkworksConcrete {
+    /// Constructs a validated `BLS12-381` `arkworks` depth-one Boneh–Boyen concrete `IKemPort` member (`CR-08`).
+    pub fn try_new(
+        params: Bb1Bls12_381ArkworksConcreteConstructorParams,
+    ) -> Bb1Bls12_381ArkworksConcreteReturn {
+        let Bb1Bls12_381ArkworksConcreteConstructorParams {
+            settings: _settings,
+            declaration,
+            deps,
+        } = params;
+
+        if !deps
+            .entropy_call_deps
+            .members
+            .contains_key(&EntropyIdentifier::Os)
+        {
+            return Err(Bb1Bls12_381ArkworksError::new(
+                Bb1Bls12_381ArkworksErrorParams {
+                    operation: KemOperation::Setup,
+                    cause: Bb1Bls12_381ArkworksErrorCause::Entropy {
+                        member: EntropyIdentifier::Os,
+                        requested_bytes: BB1_BLS12_381_ARKWORKS_MIN_ENTROPY_DRAW_BYTES,
+                        source: EntropyError::from_refusal_detail(EntropyRefusalParams {
+                            disposition: EntropyDisposition::ValueRefusal,
+                            detail: EntropyRefusalDetail::UnselectedIdentifier {
+                                identifier: EntropyIdentifier::Os,
+                            },
+                        }),
+                    },
+                },
+            ));
+        }
+
+        let Some(hashing_member) = deps
+            .hashing_call_deps
+            .members
+            .get(&HashingIdentifier::CtMerkle)
+        else {
+            return Err(Bb1Bls12_381ArkworksError::new(
+                Bb1Bls12_381ArkworksErrorParams {
+                    operation: KemOperation::Setup,
+                    cause: Bb1Bls12_381ArkworksErrorCause::Hashing {
+                        member: HashingIdentifier::CtMerkle,
+                        hashing_operation: HashingOperationKind::DigestBytes64,
+                        source: HashingError::new(HashingErrorConstructorParams {
+                            origin: HashingErrorOrigin::PreEffectRefusal {
+                                disposition: HashingRecoverableDisposition::ValueRefusal,
+                                detail: HashingRecoverableRefusalDetail::UnselectedIdentifier {
+                                    identifier: HashingIdentifier::CtMerkle,
+                                },
+                                unconsumed_single_use_inputs: Vec::new(),
+                            },
+                        }),
+                    },
+                },
+            ));
+        };
+        declaration
+            .verify_inner_hashing_declaration(&hashing_member.declaration)
+            .map_err(|err| {
+                Bb1Bls12_381ArkworksError::new(Bb1Bls12_381ArkworksErrorParams {
+                    operation: KemOperation::Setup,
+                    cause: Bb1Bls12_381ArkworksErrorCause::Declaration(err),
+                })
+            })?;
+
+        if !deps
+            .kdf_call_deps
+            .members
+            .contains_key(&KdfIdentifier::Kmac256)
+        {
+            return Err(Bb1Bls12_381ArkworksError::new(
+                Bb1Bls12_381ArkworksErrorParams {
+                    operation: KemOperation::Setup,
+                    cause: Bb1Bls12_381ArkworksErrorCause::Kdf {
+                        member: KdfIdentifier::Kmac256,
+                        operation_mode: KdfOperationMode::DomainSeparatedDerivation,
+                        domain_profile: KdfDomainProfile::ParameterSetIssuanceSeed,
+                        source: KdfError::unselected_identifier(
+                            KdfUnselectedIdentifierErrorParams {
+                                disposition: KdfPreEffectDisposition::ValueRefusal,
+                                identifier: KdfIdentifier::Kmac256,
+                                domain_profile: Some(KdfDomainProfile::ParameterSetIssuanceSeed),
+                                stage_key: None,
+                                unconsumed_inputs: KdfUnconsumedInputs::empty(),
+                            },
+                        ),
+                    },
+                },
+            ));
+        }
+
+        let posture = declaration.verification_posture();
+        let pairing = Bls12_381ArkworksCapability::try_new(Bls12_381ArkworksConstructorParams {})
+            .map_err(|_| {
+            Bb1Bls12_381ArkworksError::new(Bb1Bls12_381ArkworksErrorParams {
+                operation: KemOperation::Setup,
+                cause: Bb1Bls12_381ArkworksErrorCause::PairingVerification {
+                    posture,
+                    reason: Bb1Bls12_381ArkworksPairingCheckFailure::MalformedGroupPoint,
+                },
+            })
+        })?;
+        let scalar_hash = Keccak256ScalarHasher::new(Keccak256ScalarHasherConstructorParams {});
+        let bb1_capability = Bb1KemCapability::try_new(Bb1KemCapabilityConstructorParams {
+            expected_curve: PairingCurveIdentifier::Bls12_381,
+            expected_hash_algorithm: HashToScalarAlgorithmId::Keccak256,
+            pairing,
+            scalar_hash,
+        })
+        .map_err(|_| {
+            Bb1Bls12_381ArkworksError::new(Bb1Bls12_381ArkworksErrorParams {
+                operation: KemOperation::Setup,
+                cause: Bb1Bls12_381ArkworksErrorCause::PairingVerification {
+                    posture,
+                    reason: Bb1Bls12_381ArkworksPairingCheckFailure::MalformedGroupPoint,
+                },
+            })
+        })?;
+
+        Ok(Self {
+            declaration,
+            deps,
+            bb1_capability,
+        })
+    }
+
+    /// Returns the static concrete declaration bound to this `BLS12-381` `arkworks` Boneh–Boyen member.
+    #[must_use]
+    pub const fn declaration(&self) -> &Bb1Bls12_381ArkworksDeclaration {
+        &self.declaration
+    }
+
+    /// Returns the admitted zero-setting configuration bound to this `BLS12-381` `arkworks` Boneh–Boyen member.
+    #[must_use]
+    pub const fn settings(&self) -> Bb1Bls12_381ArkworksSettings {
+        self.declaration.settings()
+    }
+}
+
+impl IKemPort for Bb1Bls12_381ArkworksConcrete {
+    fn setup<'a>(
+        &'a self,
+        params: KemSetupParams,
+        payload: KemSetupPayload,
+    ) -> KemSetupCallFuture<'a> {
+        operations::execute_setup(self, params, payload)
+    }
+
+    fn issue<'a>(
+        &'a self,
+        params: KemIssueParams,
+        payload: KemIssuePayload,
+    ) -> KemIssueCallFuture<'a> {
+        operations_issue::execute_issue(self, params, payload)
+    }
+
+    fn reissue<'a>(
+        &'a self,
+        params: KemReissueParams,
+        payload: KemReissuePayload,
+    ) -> KemReissueCallFuture<'a> {
+        operations_reissue_capsule::execute_reissue(self, params, payload)
+    }
+
+    fn encapsulate<'a>(
+        &'a self,
+        params: KemEncapsulateParams,
+        payload: KemEncapsulatePayload,
+    ) -> KemEncapsulateCallFuture<'a> {
+        operations_reissue_capsule::execute_encapsulate(self, params, payload)
+    }
+
+    fn decapsulate<'a>(
+        &'a self,
+        params: KemDecapsulateParams,
+        payload: KemDecapsulatePayload,
+    ) -> KemDecapsulateCallFuture<'a> {
+        operations_reissue_capsule::execute_decapsulate(self, params, payload)
+    }
+}
