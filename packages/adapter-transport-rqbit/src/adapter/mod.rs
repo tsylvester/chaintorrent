@@ -121,3 +121,375 @@
 //!   Decision: constructs `VerifiedSeedStagingOutput` recording `registered_locators`, cumulative `staged_piece_count`, and `complete_object_staged == (staged_piece_count == target.piece_count())`, emits a structured success outcome event with zero durations (`RO-04`, `RO-05@v2`), and returns the receipt directly.
 //!   Dependency: `verify_transport_piece` from [`crate::piece_verifier`], `VerifiedSeedStagingOutput::try_new` from [`transport_port::declaration`].
 //!   Outcome: resolves to `Ok(TransportFamilyOutput::ObjectStagedForSeeding(output))`.
+
+mod acquire;
+mod clock_ops;
+mod engine;
+mod gates;
+mod interface;
+mod metainfo;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod operations;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_acquire_retry;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_fixtures;
+#[cfg(test)]
+mod test_invoke_gates;
+#[cfg(test)]
+mod test_operations;
+mod verify;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+use std::fmt;
+use std::sync::Arc;
+
+use clock_port::acceptance::{
+    AcceptClockFormsDeps, AcceptClockFormsParams, AcceptClockFormsPayload, accept_clock_forms,
+};
+use clock_port::declaration::{
+    ClockAuthorityScope, ClockIdentifier, ClockOperationKind, ClockRequestForm,
+    ClockStagePlanParams, RetryBackoffBounds, RetryBackoffBoundsParams,
+};
+use clock_port::error::{
+    ClockDisposition, ClockError, ClockErrorCause, ClockErrorConstructorParams, ClockProductSlot,
+    ClockRefusalDetail,
+};
+use hashing_port::declaration::{HashingIdentifier, HashingOperationKind};
+use hashing_port::error::{
+    HashingError, HashingErrorConstructorParams, HashingErrorOrigin, HashingRecoverableDisposition,
+    HashingRecoverableRefusalDetail,
+};
+use tracing::Instrument;
+use transport_port::declaration::{TransportFamilyOutput, TransportTransferEnvelope};
+use transport_port::port::{
+    ITransportPort, OwnedTransportPort, SharedTransportPort, TransportPortCallFuture,
+    TransportPortParams, TransportPortPayload,
+};
+
+use crate::declaration::{
+    DeclareRqbitTransportDeps, DeclareRqbitTransportParams, DeclareRqbitTransportPayload,
+    RqbitInnerHashingSelection, RqbitTransportDeclaration, declare_rqbit_transport,
+};
+use crate::error::{
+    RqbitClockErrorParams, RqbitDeclarationErrorParams, RqbitHashingErrorParams,
+    RqbitTransportError,
+};
+use crate::settings::RqbitTransportSettings;
+
+use self::engine::RqbitSessionEngine;
+
+fn validate_inner_hashing_deps(
+    hashing_deps: &hashing_port::call::HashingCallDeps,
+) -> Result<(), RqbitTransportError> {
+    let selection = RqbitInnerHashingSelection::fixed_v1();
+    for identifier in HashingIdentifier::ALL {
+        let Some(member) = hashing_deps.members.get(&identifier) else {
+            let source = HashingError::new(HashingErrorConstructorParams {
+                origin: HashingErrorOrigin::PreEffectRefusal {
+                    disposition: HashingRecoverableDisposition::ValueRefusal,
+                    detail: HashingRecoverableRefusalDetail::UnselectedIdentifier { identifier },
+                    unconsumed_single_use_inputs: Vec::new(),
+                },
+            });
+            return Err(RqbitTransportError::from_hashing_error(
+                RqbitHashingErrorParams {
+                    transport_operation: None,
+                    hashing_operation: HashingOperationKind::VerifySliceProof,
+                    source,
+                },
+            ));
+        };
+        selection
+            .accepts_hashing_member(&member.declaration)
+            .map_err(|error| {
+                RqbitTransportError::from_declaration_error(RqbitDeclarationErrorParams {
+                    operation_kind: None,
+                    error,
+                })
+            })?;
+    }
+    Ok(())
+}
+
+fn validate_inner_clock_deps(
+    clock_deps: &clock_port::call::CallClockDeps,
+    settings: &RqbitTransportSettings,
+) -> Result<Option<RetryBackoffBounds>, RqbitTransportError> {
+    let Some(clock_member) = clock_deps.members.get(&ClockIdentifier::OsClock) else {
+        let source = ClockError::new(ClockErrorConstructorParams {
+            disposition: ClockDisposition::ValueRefusal,
+            cause: ClockErrorCause::RefusalDetail(ClockRefusalDetail::UnselectedIdentifier {
+                identifier: ClockIdentifier::OsClock,
+            }),
+        });
+        return Err(RqbitTransportError::from_clock_error(
+            RqbitClockErrorParams {
+                transport_operation: None,
+                clock_operation: ClockOperationKind::MonotonicSample,
+                source,
+            },
+        ));
+    };
+
+    accept_clock_forms(
+        &AcceptClockFormsDeps {},
+        AcceptClockFormsParams {
+            declaration: clock_member.declaration.clone(),
+            plan_params: ClockStagePlanParams {
+                required_authority_scope: ClockAuthorityScope::MonotonicReadOnly,
+                requested_form: ClockRequestForm::MonotonicSample,
+            },
+        },
+        AcceptClockFormsPayload {
+            request_form: ClockRequestForm::MonotonicSample,
+        },
+    )
+    .map_err(|_| {
+        let source = ClockError::new(ClockErrorConstructorParams {
+            disposition: ClockDisposition::ValueRefusal,
+            cause: ClockErrorCause::RefusalDetail(ClockRefusalDetail::ReceiptFormRefusal {
+                expected_slot: ClockProductSlot::RequestInput,
+            }),
+        });
+        RqbitTransportError::from_clock_error(RqbitClockErrorParams {
+            transport_operation: None,
+            clock_operation: ClockOperationKind::MonotonicSample,
+            source,
+        })
+    })?;
+
+    if settings.max_retry_attempts() == 0 {
+        return Ok(None);
+    }
+
+    let retry_bounds = RetryBackoffBounds::try_new(RetryBackoffBoundsParams {
+        base_delay_millis: settings.retry_initial_backoff_millis(),
+        max_ceiling_millis: settings.retry_backoff_ceiling_millis(),
+        max_attempts: u32::from(settings.max_retry_attempts()),
+    })
+    .map_err(|_| {
+        let source = ClockError::new(ClockErrorConstructorParams {
+            disposition: ClockDisposition::ValueRefusal,
+            cause: ClockErrorCause::RefusalDetail(ClockRefusalDetail::ReceiptFormRefusal {
+                expected_slot: ClockProductSlot::RequestInput,
+            }),
+        });
+        RqbitTransportError::from_clock_error(RqbitClockErrorParams {
+            transport_operation: None,
+            clock_operation: ClockOperationKind::RetryBackoffWait,
+            source,
+        })
+    })?;
+
+    accept_clock_forms(
+        &AcceptClockFormsDeps {},
+        AcceptClockFormsParams {
+            declaration: clock_member.declaration.clone(),
+            plan_params: ClockStagePlanParams {
+                required_authority_scope: ClockAuthorityScope::MonotonicReadAndWait,
+                requested_form: ClockRequestForm::RetryBackoffWait(retry_bounds),
+            },
+        },
+        AcceptClockFormsPayload {
+            request_form: ClockRequestForm::RetryBackoffWait(retry_bounds),
+        },
+    )
+    .map_err(|_| {
+        let source = ClockError::new(ClockErrorConstructorParams {
+            disposition: ClockDisposition::ValueRefusal,
+            cause: ClockErrorCause::RefusalDetail(ClockRefusalDetail::ReceiptFormRefusal {
+                expected_slot: ClockProductSlot::RequestInput,
+            }),
+        });
+        RqbitTransportError::from_clock_error(RqbitClockErrorParams {
+            transport_operation: None,
+            clock_operation: ClockOperationKind::RetryBackoffWait,
+            source,
+        })
+    })?;
+
+    Ok(Some(retry_bounds))
+}
+
+impl RqbitTransportAdapter {
+    /// Validates wired inner `hashing-port` and split `clock-port` collaborators and initializes
+    /// the private `librqbit` `chaintorrent-overlay` session engine.
+    pub fn try_new(
+        params: RqbitTransportAdapterConstructorParams,
+    ) -> RqbitTransportAdapterTryNewReturn {
+        validate_inner_hashing_deps(&params.hashing_deps)?;
+        let retry_bounds = validate_inner_clock_deps(&params.clock_deps, &params.settings)?;
+        let engine = RqbitSessionEngine::initialize(&params.settings)?;
+        let declaration = declare_rqbit_transport(
+            &DeclareRqbitTransportDeps {},
+            DeclareRqbitTransportParams {},
+            DeclareRqbitTransportPayload::HolderScoped(params.settings.clone()),
+        );
+        Ok(Self {
+            settings: params.settings,
+            declaration,
+            hashing_deps: params.hashing_deps,
+            clock_deps: params.clock_deps,
+            retry_bounds,
+            engine: RqbitEngineState { inner: engine },
+        })
+    }
+
+    #[cfg(any(test, feature = "test-support"))]
+    pub(super) fn from_built_params(params: RqbitTransportAdapterConstructorParams) -> Self {
+        let retry_bounds = if params.settings.max_retry_attempts() > 0 {
+            RetryBackoffBounds::try_new(RetryBackoffBoundsParams {
+                base_delay_millis: params.settings.retry_initial_backoff_millis(),
+                max_ceiling_millis: params.settings.retry_backoff_ceiling_millis(),
+                max_attempts: u32::from(params.settings.max_retry_attempts()),
+            })
+            .ok()
+        } else {
+            None
+        };
+        let declaration = declare_rqbit_transport(
+            &DeclareRqbitTransportDeps {},
+            DeclareRqbitTransportParams {},
+            DeclareRqbitTransportPayload::HolderScoped(params.settings.clone()),
+        );
+        let engine = RqbitSessionEngine::from_built_settings(&params.settings);
+        Self {
+            settings: params.settings,
+            declaration,
+            hashing_deps: params.hashing_deps,
+            clock_deps: params.clock_deps,
+            retry_bounds,
+            engine: RqbitEngineState { inner: engine },
+        }
+    }
+
+    /// Borrows the admitted operational [`RqbitTransportSettings`] read-only.
+    #[must_use]
+    pub const fn settings(&self) -> &RqbitTransportSettings {
+        &self.settings
+    }
+
+    /// Borrows the holder-scoped [`RqbitTransportDeclaration`] read-only.
+    #[must_use]
+    pub const fn declaration(&self) -> &RqbitTransportDeclaration {
+        &self.declaration
+    }
+
+    #[cfg(test)]
+    pub(super) fn set_contract_test_declaration(
+        &mut self,
+        member_declaration: transport_port::declaration::TransportDeclaration,
+    ) {
+        self.declaration = crate::declaration::build_rqbit_transport_declaration(
+            crate::declaration::RqbitTransportDeclarationOverrides {
+                scope_kind: Some(self.declaration.scope_kind()),
+                member_declaration: Some(member_declaration),
+                holder_scope: Some(self.declaration.holder_scope().clone()),
+                ..Default::default()
+            },
+        );
+    }
+
+    /// Converts `self` into an [`OwnedTransportPort`] trait-object handle.
+    #[must_use]
+    pub fn into_owned_port(self) -> OwnedTransportPort {
+        Box::new(self)
+    }
+
+    /// Converts `self` into a [`SharedTransportPort`] trait-object handle.
+    #[must_use]
+    pub fn into_shared_port(self) -> SharedTransportPort {
+        Arc::new(self)
+    }
+
+    async fn invoke_inner(
+        &self,
+        params: TransportPortParams,
+        payload: TransportPortPayload,
+    ) -> InternalAdapterReturn<TransportFamilyOutput> {
+        let op = params.plan_params.operation_kind();
+        let idempotency_key = payload.execution_context.idempotency_key;
+
+        if let Err(err) = gates::check_holder_scope(
+            self.declaration.holder_scope(),
+            params.plan_params,
+            idempotency_key,
+        ) {
+            telemetry::emit_error_outcome(op, &err);
+            return Err(err);
+        }
+
+        if let Err(err) =
+            gates::check_envelope_form(params.plan_params, &payload.envelope, idempotency_key)
+        {
+            telemetry::emit_error_outcome(op, &err);
+            return Err(err);
+        }
+
+        if let Err(err) = gates::check_acceptance_and_validate_receipt(
+            self.declaration.member_declaration(),
+            self.declaration.holder_scope(),
+            params.plan_params,
+            idempotency_key,
+            &payload.envelope,
+        ) {
+            telemetry::emit_error_outcome(op, &err);
+            return Err(err);
+        }
+
+        let outcome = match payload.envelope {
+            TransportTransferEnvelope::TranslateRootToLocator(req) => {
+                operations::execute_translate(self, params.plan_params, idempotency_key, req)
+            }
+            TransportTransferEnvelope::AcquireVerifiedPieces(req) => {
+                acquire::execute_acquire(self, params.plan_params, idempotency_key, req).await
+            }
+            TransportTransferEnvelope::StageVerifiedObjectForSeeding(req) => {
+                operations::execute_stage(self, params.plan_params, idempotency_key, req).await
+            }
+        };
+
+        if let Err(ref err) = outcome {
+            telemetry::emit_error_outcome(op, err);
+        }
+        outcome
+    }
+}
+
+impl fmt::Debug for RqbitTransportAdapter {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("RqbitTransportAdapter")
+            .field("declaration", &self.declaration)
+            .field("settings", &self.settings)
+            .finish_non_exhaustive()
+    }
+}
+
+impl ITransportPort for RqbitTransportAdapter {
+    fn invoke<'a>(
+        &'a self,
+        params: TransportPortParams,
+        payload: TransportPortPayload,
+    ) -> TransportPortCallFuture<'a> {
+        Box::pin(async move {
+            let span = telemetry::operation_span(
+                &payload.execution_context.idempotency_key,
+                params.plan_params.operation_kind(),
+            );
+            self.invoke_inner(params, payload)
+                .instrument(span)
+                .await
+                .map_err(|err| *err)
+        })
+    }
+}
