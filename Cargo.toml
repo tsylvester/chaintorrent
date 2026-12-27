@@ -7,6 +7,7 @@ members = [
     "packages/adapter-at-rest-cipher-aes-gcm",
     "packages/adapter-chain-base",
     "packages/adapter-clock-os",
+    "packages/adapter-credential-store-linux-secret-service",
     "packages/adapter-credential-store-macos-keychain",
     "packages/adapter-credential-store-windows-dpapi",
     "packages/adapter-custody-keyring",

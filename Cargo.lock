@@ -123,6 +123,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "adapter-credential-store-linux-secret-service"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "credential-store-port",
+ "idempotency-store-port",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "subtle",
+ "telemetry-capture",
+ "tokio",
+ "tracing",
+ "zeroize",
+]
+
+[[package]]
 name = "adapter-credential-store-macos-keychain"
 version = "0.1.0"
 dependencies = [
