@@ -144,3 +144,21 @@
 //!   Decision: exhaustive `match` renders a secret-free diagnostic summary carrying canonical field/kind/identifier names and numeric bounds alone (never untrusted JSON text or raw bytes), while `source` returns `Some(inner)` for `Declaration(inner)` and `None` for direct variants.
 //!   Dependency: each closed-set identifier's `name` and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free `Display` output or returns the underlying `Option<&(dyn std::error::Error + 'static)>`.
+
+mod admit;
+mod error_fmt;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_generators;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admit;
+
+pub use admit::{admit_named_pipe_ipc_settings, admit_named_pipe_ipc_settings_bytes};
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
