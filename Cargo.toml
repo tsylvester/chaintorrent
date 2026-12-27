@@ -33,6 +33,7 @@ members = [
     "packages/concrete-envelope-mlwe-cat5",
     "packages/concrete-hashing-blake3-bao",
     "packages/concrete-hashing-ct-merkle",
+    "packages/concrete-identity-publisher-authority",
     "packages/concrete-kdf-blake3-keyed",
     "packages/concrete-kdf-kmac256",
     "packages/concrete-kem-bb1-bls12-381-arkworks",

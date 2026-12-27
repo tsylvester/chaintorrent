@@ -1,0 +1,52 @@
+[package]
+name = "concrete-identity-publisher-authority"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "boundary-wrappers/test-support",
+    "chain-forms-port/test-support",
+    "chain-port/test-support",
+    "hashing-port/test-support",
+    "identity-port/test-support",
+    "protocol-products/test-support",
+    "signature-port/test-support",
+    "dep:proptest",
+]
+
+[dependencies]
+boundary-wrappers = { path = "../boundary-wrappers" }
+chain-forms-port = { path = "../chain-forms-port" }
+chain-port = { path = "../chain-port" }
+hashing-port = { path = "../hashing-port" }
+identity-port = { path = "../identity-port" }
+proptest = { workspace = true, optional = true }
+protocol-products = { path = "../protocol-products" }
+serde_json.workspace = true
+signature-port = { path = "../signature-port" }
+
+[dev-dependencies]
+boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
+chain-forms-port = { path = "../chain-forms-port", features = ["test-support"] }
+chain-port = { path = "../chain-port", features = ["test-support"] }
+concrete-chain-forms-evm = { path = "../concrete-chain-forms-evm" }
+concrete-chain-forms-pq = { path = "../concrete-chain-forms-pq" }
+concrete-hashing-blake3-bao = { path = "../concrete-hashing-blake3-bao" }
+concrete-hashing-ct-merkle = { path = "../concrete-hashing-ct-merkle" }
+concrete-signature-ml-dsa-65 = { path = "../concrete-signature-ml-dsa-65" }
+concrete-signature-ml-dsa-87 = { path = "../concrete-signature-ml-dsa-87" }
+concrete-signature-p256 = { path = "../concrete-signature-p256" }
+concrete-signature-secp256k1 = { path = "../concrete-signature-secp256k1" }
+hashing-port = { path = "../hashing-port", features = ["test-support"] }
+identity-port = { path = "../identity-port", features = ["test-support"] }
+proptest.workspace = true
+protocol-products = { path = "../protocol-products", features = ["test-support"] }
+signature-port = { path = "../signature-port", features = ["test-support"] }
+tokio = { workspace = true, features = ["rt"] }
