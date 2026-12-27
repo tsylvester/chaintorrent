@@ -59,3 +59,241 @@
 //!   Decision: formats a secret-free diagnostic message for each variant and delegates `Error::source` solely to the inner `SubmissionDeclarationError` (`Some(error)` on `SubmissionDeclaration`, `None` on `UnsupportedFinalityMode`).
 //!   Dependency: `SubmissionFinalityMode::name` and `SubmissionDeclarationError` from [`submission_port::declaration`].
 //!   Outcome: writes the formatted diagnostic message and returns `None` or `Some(&SubmissionDeclarationError)`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+use std::collections::BTreeSet;
+use std::error::Error;
+use std::fmt;
+
+use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+use protocol_products::intent_and_voucher_forms::{
+    Caip2ChainNamespace, SignedIntentFormDescriptor,
+};
+use submission_port::declaration::{
+    SUBMISSION_RECEIPT_FIELD_INHERITANCE, SubmissionCrashRepetitionPolicy, SubmissionFinalityMode,
+    SubmissionMemberDeclaration, SubmissionMemberDeclarationConstructorParams,
+    signed_intent_single_use_form_descriptor,
+};
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+fn signed_intent_form_for_namespace(namespace: Caip2ChainNamespace) -> SignedIntentFormDescriptor {
+    match namespace {
+        Caip2ChainNamespace::Eip155 => SignedIntentFormDescriptor::EvmEip712,
+        Caip2ChainNamespace::ChainPq => SignedIntentFormDescriptor::PqNativeMlDsa87,
+    }
+}
+
+/// Projects an already-admitted [`crate::settings::RelayerSubmissionSettings`] and requested [`SubmissionFinalityMode`] into a validated [`SubmissionMemberDeclaration`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: LC-13, LC07, RO-01, RO-02, XA-11, X33, BRANCH-RELAYER-DECLARATION-COMPENSABLE-VALID, BRANCH-RELAYER-DECLARATION-RESUMABLE-VALID, BRANCH-RELAYER-DECLARATION-UNSUPPORTED-FINALITY, BRANCH-RELAYER-DECLARATION-ERROR-DISPLAY-AND-SOURCE
+/// // Contract: declare_relayer_submission_member admits Compensable and Resumable declarations over validated RelayerSubmissionSettings and refuses Terminal finality with a secret-free RelayerDeclarationError.
+/// // Arrange: admit valid RelayerSubmissionSettings from a minimal JSON document and construct RelayerDeclarationDeps and RelayerDeclarationPayload.
+/// // Act: invoke declare_relayer_submission_member for Compensable, Resumable, and Terminal finality modes.
+/// // Assert: Compensable and Resumable return validated Sponsored Relayer declarations; Terminal returns UnsupportedFinalityMode with Display text and source() == None.
+/// use std::error::Error;
+/// use adapter_submission_relayer::declaration::{
+///     RelayerDeclarationDeps, RelayerDeclarationError, RelayerDeclarationParams,
+///     RelayerDeclarationPayload, declare_relayer_submission_member,
+/// };
+/// use adapter_submission_relayer::settings::{
+///     MAX_RELAYER_SETTINGS_JSON_BYTES, RelayerSettingsAdmissionDeps,
+///     RelayerSettingsAdmissionParams, RelayerSettingsAdmissionPayload,
+///     admit_relayer_submission_settings,
+/// };
+/// use submission_port::declaration::{
+///     SubmissionFinalityMode, SubmissionFundingMode, SubmissionIdentifier,
+/// };
+///
+/// // Arrange
+/// let doc = serde_json::json!({
+///     "schema_version": "v1",
+///     "endpoint_url": "https://relayer.chaintorrent.example/v1/submit",
+///     "pinned_mldsa87_key_commitment_hex": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+/// });
+/// let settings = admit_relayer_submission_settings(
+///     &RelayerSettingsAdmissionDeps {},
+///     RelayerSettingsAdmissionParams {
+///         max_document_bytes: MAX_RELAYER_SETTINGS_JSON_BYTES,
+///     },
+///     RelayerSettingsAdmissionPayload { document: &doc },
+/// )?;
+/// let deps = RelayerDeclarationDeps {};
+/// let payload = RelayerDeclarationPayload {
+///     settings: &settings,
+/// };
+///
+/// // Act
+/// let compensable = declare_relayer_submission_member(
+///     &deps,
+///     RelayerDeclarationParams {
+///         finality_mode: SubmissionFinalityMode::Compensable,
+///     },
+///     payload,
+/// )?;
+/// let resumable = declare_relayer_submission_member(
+///     &deps,
+///     RelayerDeclarationParams {
+///         finality_mode: SubmissionFinalityMode::Resumable,
+///     },
+///     payload,
+/// )?;
+/// let terminal_result = declare_relayer_submission_member(
+///     &deps,
+///     RelayerDeclarationParams {
+///         finality_mode: SubmissionFinalityMode::Terminal,
+///     },
+///     payload,
+/// );
+///
+/// // Assert
+/// assert_eq!(compensable.identifier(), SubmissionIdentifier::Relayer);
+/// assert_eq!(compensable.funding_mode(), SubmissionFundingMode::Sponsored);
+/// assert!(compensable.performs_irreversible_effect());
+/// assert!(!resumable.performs_irreversible_effect());
+/// assert_eq!(
+///     terminal_result,
+///     Err(RelayerDeclarationError::UnsupportedFinalityMode {
+///         finality_mode: SubmissionFinalityMode::Terminal,
+///     })
+/// );
+/// if let Err(error) = terminal_result {
+///     assert!(error.to_string().contains("terminal"));
+///     assert!(error.source().is_none());
+/// }
+/// # Ok::<(), Box<dyn Error>>(())
+/// ```
+pub fn declare_relayer_submission_member(
+    _deps: &RelayerDeclarationDeps,
+    params: RelayerDeclarationParams,
+    payload: RelayerDeclarationPayload<'_>,
+) -> RelayerDeclarationReturn {
+    let (
+        performs_irreversible_effect,
+        supported_operations,
+        supports_idempotent_finalizer,
+        supports_idempotent_compensation,
+        crash_repetition_policy,
+        can_raise_post_admission_refusal,
+        refusal_can_follow_own_effect,
+    ) = match params.finality_mode {
+        SubmissionFinalityMode::Terminal => {
+            return Err(RelayerDeclarationError::UnsupportedFinalityMode {
+                finality_mode: SubmissionFinalityMode::Terminal,
+            });
+        }
+        SubmissionFinalityMode::Compensable => (
+            true,
+            BTreeSet::from(RELAYER_COMPENSABLE_OPERATIONS),
+            true,
+            true,
+            SubmissionCrashRepetitionPolicy::KeyedLeaseReconciliation,
+            true,
+            true,
+        ),
+        SubmissionFinalityMode::Resumable => (
+            false,
+            BTreeSet::from(RELAYER_RESUMABLE_OPERATIONS),
+            false,
+            false,
+            SubmissionCrashRepetitionPolicy::DirectIdempotentRetry,
+            true,
+            false,
+        ),
+    };
+
+    let accepted_chain_namespaces = payload.settings.accepted_chain_namespaces().clone();
+    let accepted_signed_intent_forms: BTreeSet<SignedIntentFormDescriptor> =
+        accepted_chain_namespaces
+            .iter()
+            .copied()
+            .map(|namespace| {
+                let form = signed_intent_form_for_namespace(namespace);
+                let _single_use_form: SingleUseFormDescriptor =
+                    signed_intent_single_use_form_descriptor(form);
+                form
+            })
+            .collect();
+
+    let declaration =
+        SubmissionMemberDeclaration::try_new(SubmissionMemberDeclarationConstructorParams {
+            identifier: RELAYER_SUBMISSION_IDENTIFIER,
+            funding_mode: RELAYER_FUNDING_MODE,
+            accepted_chain_namespaces,
+            accepted_signed_intent_forms,
+            accepted_tls_profile_forms: BTreeSet::from([RELAYER_TLS_PROFILE_FORM]),
+            accepted_sponsorship_envelope_forms: payload
+                .settings
+                .accepted_sponsorship_envelope_forms()
+                .clone(),
+            accepted_quota_allowance_forms: payload
+                .settings
+                .accepted_quota_allowance_forms()
+                .clone(),
+            accepted_payment_classes: BTreeSet::from([RELAYER_PAYMENT_CLASS]),
+            accepted_actions: payload.settings.accepted_actions().clone(),
+            supported_operations,
+            supported_confirmation_tiers: payload.settings.supported_confirmation_tiers().clone(),
+            emitted_outcome_record_versions: BTreeSet::from([
+                RELAYER_EMITTED_OUTCOME_RECORD_VERSION,
+            ]),
+            output_field_inheritance: BTreeSet::from(SUBMISSION_RECEIPT_FIELD_INHERITANCE),
+            replay_keying_mode: RELAYER_REPLAY_KEYING_MODE,
+            requires_zero_rtt_disabled: RELAYER_REQUIRES_ZERO_RTT_DISABLED,
+            max_call_payload_bytes: payload.settings.max_call_payload_bytes(),
+            max_sponsor_units: payload
+                .settings
+                .liability_ceilings()
+                .max_per_intent_sponsor_units(),
+            has_fixed_inner_family_selections: RELAYER_HAS_FIXED_INNER_FAMILY_SELECTIONS,
+            performs_irreversible_effect,
+            finality_mode: params.finality_mode,
+            supports_idempotent_finalizer,
+            supports_idempotent_compensation,
+            crash_repetition_policy,
+            can_raise_post_admission_refusal,
+            refusal_can_follow_own_effect,
+        })
+        .map_err(RelayerDeclarationError::SubmissionDeclaration)?;
+
+    declaration
+        .admits_tls_profile(payload.settings.tls_profile())
+        .map_err(RelayerDeclarationError::SubmissionDeclaration)?;
+
+    Ok(declaration)
+}
+
+impl fmt::Display for RelayerDeclarationError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnsupportedFinalityMode { finality_mode } => write!(
+                formatter,
+                "relayer submission member does not support finality mode `{}`",
+                finality_mode.name()
+            ),
+            Self::SubmissionDeclaration(error) => write!(
+                formatter,
+                "relayer submission member declaration validation failed: {error}"
+            ),
+        }
+    }
+}
+
+impl Error for RelayerDeclarationError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::UnsupportedFinalityMode { .. } => None,
+            Self::SubmissionDeclaration(error) => Some(error),
+        }
+    }
+}
