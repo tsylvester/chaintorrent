@@ -433,3 +433,158 @@
 //!   Decision: walks remaining `ProvisionallyCommitted` and `FinalizerInFlight` entries in forward topological order (`params.folded_plan.compensable_stage_order()`, skipping already `Finalized` entries and checking `drain_deadline` via `read_clock` ahead of each step without renewing the reclaimed lease on deadline breach), invoking each wired finalizer flatly through its upstream `*-port/call` entrypoint; if all succeed, checkpoints `Completed` (`Clear`) and returns `Ok(SagaRunOutput)` with `SagaCompletionStatus::ConvergedCompleted`; if a finalizer fails or is missing, preserves the failing error in `OrchestratorError` (`SettledPostEffectFailure`) for `plan-orchestrator/completer`.
 //!   Dependency: `FoldedPlan::compensable_stage_order`, `call_idempotency_store`, `read_clock`, all `46` upstream `*-port/call` entrypoints, and `OrchestratorError::try_new`.
 //!   Outcome: returns `Ok(SagaRunOutput)` (`ConvergedCompleted`) on clean finalizer convergence, or `Err(OrchestratorError)` attributing the failing finalizer stage.
+
+mod clock_and_custody;
+mod custody_sealing;
+mod dispatch;
+mod dispatch_a_e;
+mod dispatch_f_o;
+mod dispatch_p_w;
+mod error_map_a_e;
+mod error_map_f_o;
+mod error_map_p_w;
+mod error_map_s_w;
+mod identifiers;
+mod interface;
+mod interface_deps;
+mod interface_io;
+mod io_projections;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_deps;
+mod runner_fresh;
+mod runner_fresh_final;
+mod runner_fresh_helpers;
+mod runner_reconcile;
+mod runner_reconcile_final;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_fixtures;
+#[cfg(test)]
+mod test_fresh_execution_and_comp;
+#[cfg(test)]
+mod test_fresh_preflight_and_drain;
+#[cfg(test)]
+mod test_reconcile_lapsed;
+
+pub use self::interface::{
+    EmptySagaFamilyCallDepsParams, FreshSagaRunInput, MAX_QUEUED_SINGLE_USE_INPUTS_PER_STAGE,
+    MAX_SAGA_COMPENSABLE_STAGES, MAX_SAGA_STAGES, QueuedSingleUseInput, QueuedSingleUseInputMap,
+    ReconcileLapsedSagaInput, RunSagaFn, SagaAtRestCustodyConfig, SagaClockConfig,
+    SagaCompletionStatus, SagaCustodyConfig, SagaDrainDeadline, SagaExecutionMode,
+    SagaExecutionModeKind, SagaExecutionPhase, SagaInternalFailureKind, SagaRunOutput,
+    SagaRunnerFuture, SagaRunnerInternalError, SagaRunnerParams, SagaRunnerPayload,
+    SagaRunnerReturn, StageInvocationMap, StageOutputMap,
+};
+pub use self::interface_deps::{SagaFamilyCallDeps, SagaRunnerDeps};
+pub use self::interface_io::{StageCallInvocation, StageCallOutput};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    EmptySagaFamilyCallDepsParamsOverrides, FreshSagaRunInputOverrides,
+    QueuedSingleUseInputOverrides, ReconcileLapsedSagaInputOverrides,
+    SagaAtRestCustodyConfigOverrides, SagaClockConfigOverrides, SagaCustodyConfigOverrides,
+    SagaDrainDeadlineOverrides, SagaFamilyCallDepsOverrides, SagaRunOutputOverrides,
+    SagaRunnerDepsOverrides, SagaRunnerInternalErrorOverrides, SagaRunnerParamsOverrides,
+    SagaRunnerPayloadOverrides, build_empty_saga_family_call_deps_params,
+    build_fresh_saga_run_input, build_queued_single_use_input, build_reconcile_lapsed_saga_input,
+    build_saga_at_rest_custody_config, build_saga_clock_config, build_saga_custody_config,
+    build_saga_drain_deadline, build_saga_family_call_deps, build_saga_run_output,
+    build_saga_runner_deps, build_saga_runner_internal_error, build_saga_runner_params,
+    build_saga_runner_payload, mock_run_saga,
+};
+
+/// Executes an admitted [`crate::fold::FoldedPlan`] flatly in topological order or reconciles a lapsed unsettled saga run (`XA-03@v2`, `XA-04@v4`, `SI-10`, `XA-10@v3`, `NF-R13`).
+///
+/// Dispatches all `46` upstream family ports without nesting composition, persists run-level `IdempotencyScopeKind::SagaRun` checkpoints
+/// when compensable stages exist, performs reverse-topological compensation and forward finalization, recovers unconsumed move-only
+/// `SingleUseWrapper` inputs across failed and unexecuted stages, and abandons on drain deadline without renewing leases.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-03@v2, SI-10, XA-10@v3, BRANCH-RUN-FRESH-COMPLETED
+/// // Contract: run_saga executes a zero-stage admitted FoldedPlan using clock-port wall-clock reads and resolves to SagaCompletionStatus::Finished.
+/// // Arrange: a ClockPortSubstitute wired into SagaRunnerDeps, an empty FoldedPlan, and a FreshRun payload.
+/// // Act: invoke run_saga and poll the returned SagaRunnerFuture to completion.
+/// // Assert: returns Ok(SagaRunOutput) with completion_status Finished, zero stage outputs, and clock-issued timestamps.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use std::future::Future;
+/// use std::task::{Context, Poll, Waker};
+/// use clock_port::call::{CallClockDeps, WiredClockMember};
+/// use clock_port::declaration::{
+///     ClockAuthorityScope, ClockDeclarationOverrides, ClockIdentifier, ClockRequestForm,
+///     build_clock_declaration,
+/// };
+/// use clock_port::port_substitute::{
+///     ClockPortSubstituteConstructorParamsOverrides, build_clock_port_substitute,
+/// };
+/// use plan_orchestrator::fold::{FoldedPlanOverrides, build_folded_plan};
+/// use plan_orchestrator::saga_runner::{
+///     SagaCompletionStatus, build_saga_runner_deps, build_saga_runner_params,
+///     build_saga_runner_payload, run_saga,
+/// };
+///
+/// // Arrange
+/// let clock_decl = build_clock_declaration(ClockDeclarationOverrides {
+///     identifier: Some(ClockIdentifier::OsClock),
+///     granted_authority_scope: Some(ClockAuthorityScope::WallAndMonotonicReadOnly),
+///     accepted_request_forms: Some(BTreeSet::from([
+///         ClockRequestForm::WallClockSample,
+///         ClockRequestForm::MonotonicSample,
+///     ])),
+///     can_raise_post_admission_refusal_or_failure: Some(true),
+/// });
+/// let clock_sub = build_clock_port_substitute(ClockPortSubstituteConstructorParamsOverrides {
+///     declaration: Some(clock_decl.clone()),
+///     initial_wall_unix_millis: Some(1_700_000_100_000_u64),
+///     ..Default::default()
+/// });
+/// let clock_deps = CallClockDeps {
+///     members: BTreeMap::from([(
+///         ClockIdentifier::OsClock,
+///         WiredClockMember {
+///             declaration: clock_decl,
+///             port: Box::new(clock_sub),
+///         },
+///     )]),
+/// };
+/// let deps = build_saga_runner_deps(&clock_deps, Default::default());
+/// let plan = build_folded_plan(FoldedPlanOverrides {
+///     topological_stage_order: Some(Vec::new()),
+///     stages: Some(BTreeMap::new()),
+///     ..Default::default()
+/// });
+/// let params = build_saga_runner_params(&plan, Default::default());
+/// let payload = build_saga_runner_payload(Default::default());
+///
+/// // Act
+/// let mut fut = run_saga(&deps, params, payload);
+/// let mut cx = Context::from_waker(Waker::noop());
+/// let output = match fut.as_mut().poll(&mut cx) {
+///     Poll::Ready(res) => res?,
+///     Poll::Pending => return Err("ready future unexpectedly pending".into()),
+/// };
+///
+/// // Assert
+/// assert_eq!(output.completion_status, SagaCompletionStatus::Finished);
+/// assert!(output.stage_outputs.is_empty());
+/// assert_eq!(output.started_at_unix_millis, 1_700_000_100_000_u64);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+#[must_use]
+pub fn run_saga<'a>(
+    deps: &'a SagaRunnerDeps<'a>,
+    params: SagaRunnerParams<'a>,
+    payload: SagaRunnerPayload<'a>,
+) -> SagaRunnerFuture<'a> {
+    match payload.mode {
+        SagaExecutionMode::FreshRun(input) => {
+            runner_fresh::execute_fresh_saga(deps, params, *input)
+        }
+        SagaExecutionMode::ReconcileLapsed(input) => {
+            runner_reconcile::execute_reconcile_lapsed(deps, params, *input)
+        }
+    }
+}
