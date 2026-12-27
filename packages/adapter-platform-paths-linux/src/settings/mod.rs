@@ -34,16 +34,17 @@
 //!     - Constructed infallibly from already-validated state with zero overrides via `LinuxPlatformPathsSettings::from_validated_no_overrides(params: ValidatedLinuxPlatformPathsSettingsNoOverridesParams) -> LinuxPlatformPathsSettings` (`ValidatedLinuxPlatformPathsSettingsNoOverridesParams { pub path_byte_limit: StoreRootPathByteLimit, pub call_bounds: PlatformPathsCallBounds }`), fixing `schema_version` to `LINUX_PLATFORM_PATHS_SETTINGS_SCHEMA_VERSION` and `store_root_overrides` to empty `BTreeMap` with zero runtime checks.
 //!     - Constructed at typed boundaries via `LinuxPlatformPathsSettings::try_new(params: LinuxPlatformPathsSettingsConstructorParams) -> LinuxPlatformPathsSettingsReturn` (`LinuxPlatformPathsSettingsConstructorParams { pub schema_version: u16, pub max_path_bytes: u16, pub call_bounds: PlatformPathsCallBoundsConstructorParams, pub store_root_overrides: BTreeMap<StoreRootKind, String> }`).
 //!     - Exposes infallible accessors `schema_version(&self) -> u16`, `path_byte_limit(&self) -> StoreRootPathByteLimit`, `max_path_bytes(&self) -> u16`, `call_bounds(&self) -> &PlatformPathsCallBounds`, `store_root_overrides(&self) -> &BTreeMap<StoreRootKind, LinuxStoreRootOverridePath>`, and `override_for(&self, store_root: StoreRootKind) -> Option<&LinuxStoreRootOverridePath>`.
-//! - Pre-fold settings admission entrypoints (primary JSON-value intake and raw-byte pre-parse intake delegating to it):
-//!   - `admit_linux_platform_paths_settings(params: AdmitLinuxPlatformPathsSettingsParams) -> LinuxPlatformPathsSettingsReturn` (`AdmitLinuxPlatformPathsSettingsParams { pub document: serde_json::Value }`) enforcing pre-decode JSON structural ceilings, schema version admission, closed-key refusal, Linux default application, and `LinuxPlatformPathsSettings::try_new` domain invariants.
-//!   - `admit_linux_platform_paths_settings_bytes(params: AdmitLinuxPlatformPathsSettingsBytesParams<'_>) -> LinuxPlatformPathsSettingsReturn` (`AdmitLinuxPlatformPathsSettingsBytesParams<'a> { pub raw_json_bytes: &'a [u8] }`) enforcing `MAX_SETTINGS_JSON_BYTES` prior to `serde_json::from_slice`, refusing invalid UTF-8 or JSON syntax, and delegating the parsed `serde_json::Value` to `admit_linux_platform_paths_settings`.
+//! - Pre-fold settings admission entrypoints (strict four-slot validating standalone signatures: primary JSON-value intake and raw-byte pre-parse intake delegating to it):
+//!   - `AdmitLinuxPlatformPathsSettingsDeps` (fieldless struct; pure pre-fold admission calls zero injected ports), `AdmitLinuxPlatformPathsSettingsParams` (fieldless struct), `AdmitLinuxPlatformPathsSettingsFn = fn(&AdmitLinuxPlatformPathsSettingsDeps, AdmitLinuxPlatformPathsSettingsParams, serde_json::Value) -> LinuxPlatformPathsSettingsReturn`, and `admit_linux_platform_paths_settings(deps: &AdmitLinuxPlatformPathsSettingsDeps, params: AdmitLinuxPlatformPathsSettingsParams, payload: serde_json::Value) -> LinuxPlatformPathsSettingsReturn` enforcing pre-decode JSON structural ceilings, schema version admission, closed-key refusal, Linux default application, and `LinuxPlatformPathsSettings::try_new` domain invariants.
+//!   - `AdmitLinuxPlatformPathsSettingsBytesDeps` (fieldless struct; pure pre-fold admission calls zero injected ports), `AdmitLinuxPlatformPathsSettingsBytesParams` (fieldless struct), `AdmitLinuxPlatformPathsSettingsBytesFn = fn(&AdmitLinuxPlatformPathsSettingsBytesDeps, AdmitLinuxPlatformPathsSettingsBytesParams, &[u8]) -> LinuxPlatformPathsSettingsReturn`, and `admit_linux_platform_paths_settings_bytes(deps: &AdmitLinuxPlatformPathsSettingsBytesDeps, params: AdmitLinuxPlatformPathsSettingsBytesParams, payload: &[u8]) -> LinuxPlatformPathsSettingsReturn` enforcing `MAX_SETTINGS_JSON_BYTES` prior to `serde_json::from_slice`, refusing invalid UTF-8 or JSON syntax, and delegating the parsed `serde_json::Value` to `admit_linux_platform_paths_settings`.
 //! - Secret-free, uniquely owned pre-fold configuration refusal `LinuxPlatformPathsSettingsError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, zero `Arc`/`Rc`, zero `Default`):
 //!   - Closed-set identifier admission variants: `UnknownIdentifierName { domain: LinuxPlatformPathsSettingsDomain }`, `UnknownWireCode { domain: LinuxPlatformPathsSettingsDomain, wire_code: u8 }`.
 //!   - Pre-admission JSON structural and parse variants (`XA-01`): `JsonDocumentBytesExceedLimit { actual_bytes: usize, max_allowed: usize }`, `JsonDocumentDepthExceedsLimit { max_allowed: usize }`, `JsonDocumentNodesExceedLimit { max_allowed: usize }`, `JsonObjectKeysExceedLimit { actual_keys: usize, max_allowed: usize }`, `JsonStringBytesExceedLimit { actual_bytes: usize, max_allowed: usize }`, `JsonArrayLengthExceedsLimit { actual_len: usize, max_allowed: usize }`, `InvalidJsonSyntax`.
 //!   - Document schema and key-narrowing variants: `RootDocumentMustBeObject`, `UnknownTopLevelKey`, `MissingSchemaVersion`, `UnsupportedSchemaVersion { schema_version: u16, supported_version: u16 }`, `InvalidFieldType { key: LinuxSettingsTopLevelKey }`, `UnknownCallBoundsKey`, `InvalidCallBoundsFieldType { key: LinuxCallBoundsKey }`, `UnknownTransientFailureClassName`, `DuplicateTransientFailureClass { failure_class: PlatformPathsTransientFailureClass }`, `UnknownStoreRootKey`, `InvalidStoreRootOverrideValueType { store_root: StoreRootKind }`.
 //!   - Domain validation variants (`SI-03`, `SI-05`, `ST-02`): `InvalidPathByteLimit(PlatformPathsDeclarationError)`, `InvalidCallBounds(PlatformPathsDeclarationError)`, `InvalidStoreRootOverridePath { store_root: StoreRootKind, reason: LinuxOverridePathRejectionReason }`, `CoincidingStoreRootOverrides { first_root: StoreRootKind, second_root: StoreRootKind }`, `OverlappingStoreRootOverrides { ancestor_root: StoreRootKind, descendant_root: StoreRootKind }` (rationale: checkpointed reversible `ST-02` store migration relocates each store root independently, so nesting one store root inside another would relocate or clobber the nested store).
 //! - `#[cfg(any(test, feature = "test-support"))]` builders, shrinking malformed-settings generators, and coverage-guided fuzz target:
-//!   - `#[derive(Default)]` `*Overrides` structs and `build_*` functions for owned objects and parameter structs (zero enum builders on enum types): `LinuxStoreRootOverridePathConstructorParamsOverrides`, `build_linux_store_root_override_path_constructor_params`, `build_linux_store_root_override_path`, `LinuxPlatformPathsSettingsConstructorParamsOverrides`, `build_linux_platform_paths_settings_constructor_params`, `ValidatedLinuxPlatformPathsSettingsNoOverridesParamsOverrides`, `build_validated_linux_platform_paths_settings_no_overrides_params`, `build_linux_platform_paths_settings`, `AdmitLinuxPlatformPathsSettingsParamsOverrides`, `build_admit_linux_platform_paths_settings_params`, `build_admit_linux_platform_paths_settings_bytes_params` (taking handed `raw_json_bytes: &'a [u8]`), and `build_valid_linux_platform_paths_settings_json`.
+//!   - `#[derive(Default)]` `*Overrides` structs and `build_*` functions for owned objects and constructor parameters (zero enum builders on enum types): `LinuxStoreRootOverridePathConstructorParamsOverrides`, `build_linux_store_root_override_path_constructor_params`, `build_linux_store_root_override_path`, `LinuxPlatformPathsSettingsConstructorParamsOverrides`, `build_linux_platform_paths_settings_constructor_params`, `ValidatedLinuxPlatformPathsSettingsNoOverridesParamsOverrides`, `build_validated_linux_platform_paths_settings_no_overrides_params`, and `build_linux_platform_paths_settings`.
+//!   - `#[derive(Default)]` `*Overrides` structs and `build_*` functions for admission slots and valid JSON fixtures: `AdmitLinuxPlatformPathsSettingsDepsOverrides`, `build_admit_linux_platform_paths_settings_deps`, `AdmitLinuxPlatformPathsSettingsParamsOverrides`, `build_admit_linux_platform_paths_settings_params`, `AdmitLinuxPlatformPathsSettingsBytesDepsOverrides`, `build_admit_linux_platform_paths_settings_bytes_deps`, `AdmitLinuxPlatformPathsSettingsBytesParamsOverrides`, `build_admit_linux_platform_paths_settings_bytes_params`, and `build_valid_linux_platform_paths_settings_json`.
 //!   - Shrinking `proptest` malformed-settings generator `arb_malformed_linux_settings_json_bytes` covering oversized byte payloads, malformed UTF-8/JSON, structural ceiling violations, non-object roots, unknown/missing/wrong-type fields, out-of-bounds limits/deadlines/retries, malformed POSIX paths, and coinciding/overlapping overrides.
 //!   - Coverage-guided fuzz target `fuzz/fuzz_targets/settings.rs` (`fuzz/Cargo.toml`) driving `admit_linux_platform_paths_settings_bytes` over untrusted `&[u8]` inputs, seeded from `arb_malformed_linux_settings_json_bytes`, with persisted regression fixtures replayed by unit tests (`XA-01`).
 //!
@@ -154,7 +155,7 @@
 //!   Outcome: returns `Ok(LinuxPlatformPathsSettings)`.
 //!
 //! Branches (`admit_linux_platform_paths_settings`):
-//! - `BRANCH-ADMIT-JSON-DEPTH-EXCEEDED`: Condition: pre-admission structural walk of `params.document` encounters nesting depth exceeding `MAX_SETTINGS_JSON_DEPTH`.
+//! - `BRANCH-ADMIT-JSON-DEPTH-EXCEEDED`: Condition: pre-admission structural walk of `payload` encounters nesting depth exceeding `MAX_SETTINGS_JSON_DEPTH`.
 //!   Decision: refuses overly deep untrusted JSON before decoding any field (`XA-01`).
 //!   Dependency: none.
 //!   Outcome: returns `Err(LinuxPlatformPathsSettingsError::JsonDocumentDepthExceedsLimit { max_allowed: MAX_SETTINGS_JSON_DEPTH })`.
@@ -174,7 +175,7 @@
 //!   Decision: refuses oversized JSON arrays before decoding any field (`XA-01`).
 //!   Dependency: none.
 //!   Outcome: returns `Err(LinuxPlatformPathsSettingsError::JsonArrayLengthExceedsLimit { actual_len, max_allowed: MAX_SETTINGS_JSON_ARRAY_LEN })`.
-//! - `BRANCH-ADMIT-JSON-ROOT-NOT-OBJECT`: Condition: structural ceilings pass and `params.document` is not a `serde_json::Value::Object`.
+//! - `BRANCH-ADMIT-JSON-ROOT-NOT-OBJECT`: Condition: structural ceilings pass and `payload` is not a `serde_json::Value::Object`.
 //!   Decision: refuses non-object configuration documents fail-closed (`XA-01`).
 //!   Dependency: none.
 //!   Outcome: returns `Err(LinuxPlatformPathsSettingsError::RootDocumentMustBeObject)`.
@@ -238,25 +239,25 @@
 //!   Decision: delegates through `LinuxPlatformPathsSettings::try_new` to refuse nested store roots fail-closed (`ST-02`, `SI-05`).
 //!   Dependency: `LinuxPlatformPathsSettings::try_new`.
 //!   Outcome: returns `Err(LinuxPlatformPathsSettingsError::OverlappingStoreRootOverrides { ancestor_root, descendant_root })`.
-//! - `BRANCH-ADMIT-JSON-VALID-DEFAULTS`: Condition: `params.document` is a valid object carrying `schema_version: 1` and omitting `max_path_bytes`, `call_bounds`, and `store_root_overrides` (or omitting optional keys inside `call_bounds`).
+//! - `BRANCH-ADMIT-JSON-VALID-DEFAULTS`: Condition: `payload` is a valid object carrying `schema_version: 1` and omitting `max_path_bytes`, `call_bounds`, and `store_root_overrides` (or omitting optional keys inside `call_bounds`).
 //!   Decision: fills omitted operational fields from declared Linux constants (`DEFAULT_LINUX_MAX_PATH_BYTES`, `DEFAULT_LINUX_DISCOVERY_DEADLINE_MILLIS`, `DEFAULT_LINUX_MAX_RETRY_ATTEMPTS`, `DEFAULT_LINUX_RETRY_BASE_BACKOFF_MILLIS`, all `PlatformPathsTransientFailureClass::ALL` when retries enabled, empty `store_root_overrides`) and validates via `LinuxPlatformPathsSettings::try_new`.
 //!   Dependency: `LinuxPlatformPathsSettings::try_new`.
 //!   Outcome: returns `Ok(LinuxPlatformPathsSettings)` carrying the declared Linux defaults.
-//! - `BRANCH-ADMIT-JSON-VALID-EXPLICIT-OVERRIDES`: Condition: `params.document` is a valid object carrying `schema_version: 1` with explicit valid `max_path_bytes`, `call_bounds` (including either zero-retry or retry-enabled bounded settings), and pairwise distinct non-overlapping canonical POSIX `store_root_overrides`.
+//! - `BRANCH-ADMIT-JSON-VALID-EXPLICIT-OVERRIDES`: Condition: `payload` is a valid object carrying `schema_version: 1` with explicit valid `max_path_bytes`, `call_bounds` (including either zero-retry or retry-enabled bounded settings), and pairwise distinct non-overlapping canonical POSIX `store_root_overrides`.
 //!   Decision: narrows every JSON field into typed values and validates via `LinuxPlatformPathsSettings::try_new`.
 //!   Dependency: `LinuxPlatformPathsSettings::try_new`.
 //!   Outcome: returns `Ok(LinuxPlatformPathsSettings)` carrying the admitted explicit settings and overrides.
 //!
 //! Branches (`admit_linux_platform_paths_settings_bytes`):
-//! - `BRANCH-ADMIT-BYTES-EXCEEDS-LIMIT`: Condition: `params.raw_json_bytes.len() > MAX_SETTINGS_JSON_BYTES`.
+//! - `BRANCH-ADMIT-BYTES-EXCEEDS-LIMIT`: Condition: `payload.len() > MAX_SETTINGS_JSON_BYTES`.
 //!   Decision: refuses oversized raw payloads before invoking `serde_json::from_slice` (`XA-01`).
 //!   Dependency: none.
-//!   Outcome: returns `Err(LinuxPlatformPathsSettingsError::JsonDocumentBytesExceedLimit { actual_bytes: params.raw_json_bytes.len(), max_allowed: MAX_SETTINGS_JSON_BYTES })`.
-//! - `BRANCH-ADMIT-BYTES-INVALID-JSON-SYNTAX`: Condition: `params.raw_json_bytes.len() <= MAX_SETTINGS_JSON_BYTES` and `serde_json::from_slice` fails on invalid UTF-8 or malformed JSON syntax.
+//!   Outcome: returns `Err(LinuxPlatformPathsSettingsError::JsonDocumentBytesExceedLimit { actual_bytes: payload.len(), max_allowed: MAX_SETTINGS_JSON_BYTES })`.
+//! - `BRANCH-ADMIT-BYTES-INVALID-JSON-SYNTAX`: Condition: `payload.len() <= MAX_SETTINGS_JSON_BYTES` and `serde_json::from_slice` fails on invalid UTF-8 or malformed JSON syntax.
 //!   Decision: refuses malformed JSON syntax fail-closed without leaking parser internals (`XA-01`).
 //!   Dependency: `serde_json::from_slice`.
 //!   Outcome: returns `Err(LinuxPlatformPathsSettingsError::InvalidJsonSyntax)`.
-//! - `BRANCH-ADMIT-BYTES-DELEGATE-VALUE`: Condition: `params.raw_json_bytes` is within `MAX_SETTINGS_JSON_BYTES` and parses into a `serde_json::Value`.
+//! - `BRANCH-ADMIT-BYTES-DELEGATE-VALUE`: Condition: `payload` is within `MAX_SETTINGS_JSON_BYTES` and parses into a `serde_json::Value`.
 //!   Decision: delegates structural ceiling checks and field admission to `admit_linux_platform_paths_settings`.
 //!   Dependency: `serde_json::from_slice` and `admit_linux_platform_paths_settings`.
 //!   Outcome: returns the exact `LinuxPlatformPathsSettingsReturn` produced by `admit_linux_platform_paths_settings`.
@@ -266,3 +267,24 @@
 //!   Decision: exhaustive `match` formats a secret-free diagnostic message using canonical identifier `name()` spellings and bounded numeric values (never echoing raw untrusted keys or path strings), and `source` returns `Some(inner)` for `InvalidPathByteLimit(inner)` and `InvalidCallBounds(inner)` and `None` for all local configuration-refusal variants.
 //!   Dependency: `LinuxPlatformPathsSettingsDomain::name`, `LinuxSettingsTopLevelKey::name`, `LinuxCallBoundsKey::name`, `LinuxOverridePathRejectionReason::name`, `StoreRootKind::name`, and `PlatformPathsTransientFailureClass::name`.
 //!   Outcome: writes non-empty secret-free `Display` output and preserves upstream `PlatformPathsDeclarationError` via `Error::source` where wrapped.
+
+mod admission;
+mod identifiers;
+mod interface;
+
+pub use admission::{
+    admit_linux_platform_paths_settings, admit_linux_platform_paths_settings_bytes,
+};
+pub use interface::*;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+#[cfg(test)]
+mod test_admission;
+#[cfg(test)]
+mod test_identifiers;
+#[cfg(test)]
+mod test_values;
