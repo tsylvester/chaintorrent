@@ -2064,6 +2064,7 @@ dependencies = [
  "hashing-port",
  "idempotency-store-port",
  "ingest-port",
+ "package-host-port",
  "proptest",
  "protocol-products",
  "resolution-stage-port",

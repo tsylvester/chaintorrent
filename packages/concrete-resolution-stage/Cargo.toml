@@ -22,6 +22,7 @@ test-support = [
     "hashing-port/test-support",
     "idempotency-store-port/test-support",
     "ingest-port/test-support",
+    "package-host-port/test-support",
     "protocol-products/test-support",
     "resolution-stage-port/test-support",
     "seed-host-port/test-support",
@@ -43,6 +44,7 @@ discovery-port = { path = "../discovery-port" }
 hashing-port = { path = "../hashing-port" }
 idempotency-store-port = { path = "../idempotency-store-port" }
 ingest-port = { path = "../ingest-port" }
+package-host-port = { path = "../package-host-port" }
 proptest = { workspace = true, optional = true }
 protocol-products = { path = "../protocol-products" }
 resolution-stage-port = { path = "../resolution-stage-port" }
@@ -68,6 +70,7 @@ discovery-port = { path = "../discovery-port", features = ["test-support"] }
 hashing-port = { path = "../hashing-port", features = ["test-support"] }
 idempotency-store-port = { path = "../idempotency-store-port", features = ["test-support"] }
 ingest-port = { path = "../ingest-port", features = ["test-support"] }
+package-host-port = { path = "../package-host-port", features = ["test-support"] }
 proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
 resolution-stage-port = { path = "../resolution-stage-port", features = ["test-support"] }

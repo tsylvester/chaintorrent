@@ -9,6 +9,7 @@
 //! - Swarm inner ports: [`transport_port::declaration`], [`transport_port::error`], [`transport_port::port`], [`transport_port::acceptance`], [`transport_port::call`], [`discovery_port::declaration`], [`discovery_port::error`], [`discovery_port::port`], [`discovery_port::acceptance`], [`discovery_port::admit_peers`], [`discovery_port::aggregate`], [`discovery_port::call`]
 //! - CAS, ingest, and custody inner ports: [`cas_port::declaration`], [`cas_port::error`], [`cas_port::port`], [`cas_port::acceptance`], [`cas_port::call`], [`ingest_port::declaration`], [`ingest_port::error`], [`ingest_port::port`], [`ingest_port::acceptance`], [`ingest_port::call`], [`custody_port::declaration`], [`custody_port::error`], [`custody_port::port`], [`custody_port::acceptance`], [`custody_port::call`]
 //! - Consumption-stage inner port: [`consumption_stage_port::declaration`], [`consumption_stage_port::error`], [`consumption_stage_port::port`], [`consumption_stage_port::acceptance`], [`consumption_stage_port::call`]
+//! - Package-host port: [`package_host_port::declaration`]
 //!
 //! This package-private (`pub(crate)`) helper folder sits inside `concrete-resolution-stage` (an in-process write-path irreversible application plan-stage concrete carrying zero sibling-concrete dependencies and zero peer-stage dependencies; it measures, stores, and reports zero durations).
 //! It implements the core `ResolvePackage` and `SynthesizeOutagePackument` execution paths invoked by `concrete-resolution-stage/concrete` exclusively through the cross-referenced inner family call entrypoints (`call_cas`, `call_ingest`, `call_hashing`, `call_storage`, `read_clock`, `wait_clock_retry`, `read_quorum_view`, `call_discovery`, `call_transport`, `call_custody`, and `call_consumption_stage`), holding zero lock guard or borrowed cell across any `.await` point, using zero uninjected operating-system clocks, zero production `Default` implementations, zero wildcard match arms over closed sets, checked integer arithmetic on every production count or bound calculation, and zero raw secret bytes in diagnostics.
@@ -174,3 +175,119 @@
 //!   Decision: delegates exclusively to each inner port `CallDeps` and `ReadQuorumViewDeps` secret-free `Debug` formatter (rendering only registered closed-set identifier metadata and presence of `remote_deps`) without reading or printing raw secret bytes.
 //!   Dependency: inner `CallDeps::fmt` and `ReadQuorumViewDeps::fmt` implementations and `std::fmt::Formatter::debug_struct`.
 //!   Outcome: writes secret-free diagnostic output and returns `std::fmt::Result`.
+
+mod cache_only;
+mod consumption_defaults;
+mod consumption_payloads;
+mod hedged_poll;
+mod hedged_stages;
+mod hedged_stages_decrypt;
+mod interface;
+#[cfg(test)]
+mod mock;
+mod outage_packument;
+mod remote_payloads;
+mod storage_custody_payloads;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_cache_only;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_harness_local;
+#[cfg(test)]
+mod test_harness_remote;
+#[cfg(test)]
+mod test_hedged;
+#[cfg(test)]
+mod test_hedged_fallback;
+#[cfg(test)]
+mod test_outage;
+mod validation;
+
+use resolution_stage_port::declaration::{
+    ResolutionOperatingMode, ResolutionStageDeclarationError,
+};
+
+use crate::error::HedgedResolutionError;
+
+use self::cache_only::execute_cache_only_resolve;
+use self::hedged_poll::execute_default_hedged_resolve;
+use self::hedged_stages::HedgedStageContext;
+use self::validation::validate_resolve_pre_dispatch;
+
+pub(crate) use self::interface::{
+    CacheOnlyResolverDeps, HedgedResolverDeps, HedgedResolverRemoteDeps, LocalResolutionCallConfig,
+    RemoteResolutionCallConfig, ResolvePackageFn, ResolvePackageFuture, ResolvePackageParams,
+    ResolvePackagePayload, ResolvePackageReturn, SourceAttemptOutcome, SynthesizeOutagePackumentFn,
+    SynthesizeOutagePackumentFuture, SynthesizeOutagePackumentParams,
+    SynthesizeOutagePackumentPayload, SynthesizeOutagePackumentReturn,
+};
+#[cfg(test)]
+pub(crate) use self::mock::{
+    CacheOnlyResolverDepsOverrides, HedgedResolverDepsOverrides, HedgedResolverRemoteDepsOverrides,
+    LocalResolutionCallConfigOverrides, RemoteResolutionCallConfigOverrides,
+    ResolvePackageParamsOverrides, ResolvePackagePayloadOverrides,
+    SynthesizeOutagePackumentParamsOverrides, SynthesizeOutagePackumentPayloadOverrides,
+    build_cache_only_resolver_deps, build_hedged_resolver_deps, build_hedged_resolver_remote_deps,
+    build_local_resolution_call_config, build_remote_resolution_call_config,
+    build_resolve_package_params, build_resolve_package_payload,
+    build_synthesize_outage_packument_params, build_synthesize_outage_packument_payload,
+    mock_resolve_package, mock_synthesize_outage_packument,
+};
+pub(crate) use self::outage_packument::synthesize_outage_packument;
+
+/// Primary package-private (`pub(crate)`) `ResolvePackage` entrypoint routing `SI-20` `CacheOnly` strictly to local/ingest collaborators and `DefaultHedged` through the lock-free five-stage `PR-03` hedged runner.
+pub(crate) fn resolve_package<'a>(
+    deps: &'a HedgedResolverDeps<'a>,
+    params: ResolvePackageParams<'a>,
+    payload: ResolvePackagePayload,
+) -> ResolvePackageFuture<'a> {
+    Box::pin(async move {
+        let validated = validate_resolve_pre_dispatch(deps, &params, &payload)?;
+        match params.settings.operating_mode() {
+            ResolutionOperatingMode::CacheOnly => {
+                execute_cache_only_resolve(
+                    &deps.local_deps,
+                    params.settings,
+                    params.local_config,
+                    validated,
+                    payload.input.ingest_available,
+                )
+                .await
+            }
+            ResolutionOperatingMode::DefaultHedged => {
+                let (Some(remote_deps), Some(remote_config)) =
+                    (deps.remote_deps, params.remote_config)
+                else {
+                    return Err(HedgedResolutionError::StageDeclaration(Box::new(
+                        ResolutionStageDeclarationError::OperatingModePolicyPresenceMismatch {
+                            operating_mode: ResolutionOperatingMode::DefaultHedged,
+                        },
+                    )));
+                };
+                let stage_ctx = HedgedStageContext {
+                    output_form: validated.output_form,
+                    target_asset_root: validated.target_asset_root,
+                    deployment_id: validated.deployment_id,
+                    hash_card: payload.input.hash_card,
+                    release_set: payload.input.release_set,
+                    execution_key: payload.execution_context.idempotency_key(),
+                    idempotency_key: validated.idempotency_key,
+                    input_fingerprint: payload.execution_context.input_fingerprint(),
+                    ingest_available: payload.input.ingest_available,
+                };
+                execute_default_hedged_resolve(
+                    deps.local_deps,
+                    remote_deps,
+                    params.settings,
+                    params.local_config,
+                    remote_config,
+                    stage_ctx,
+                )
+                .await
+            }
+        }
+    })
+}
