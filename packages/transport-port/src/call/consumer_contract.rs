@@ -6,7 +6,7 @@ use boundary_wrappers::idempotency_primitives::{IdempotencyScopeKind, InputFinge
 use boundary_wrappers::secret_wrapper::SecretWrapper;
 
 use crate::declaration::{
-    TransportFingerprintParams, TransportIdentifier, TransportOperationKind,
+    TransportFamilyOutput, TransportFingerprintParams, TransportIdentifier, TransportOperationKind,
     TransportStagePlanParams, TransportTransferEnvelope, VerifiedPieceBatchPayload,
     arb_transport_transfer_envelope_for_form, build_transport_transfer_envelope_form_samples,
 };
@@ -18,10 +18,13 @@ use super::call_transport;
 use super::consumer_malformed_refusals::verify_out_of_bounds_and_malformed_refusals;
 use super::consumer_refusals::{ConsumerRefusalContext, verify_unaccepted_forms_and_scopes};
 use super::contract_fixtures::{
-    check_pre_run_stage_acceptance, check_sample_pre_decode_acceptance,
+    check_pre_run_stage_acceptance, check_sample_pre_decode_acceptance_for_scopes,
     collect_admitted_stage_plans, draw_seeded_envelopes, increment_checked_counter,
 };
-use super::contract_staging::{FixtureStagingInput, prepare_envelope_with_fixture_staging};
+use super::contract_staging::{
+    FixtureStagingInput, TranslatedLocatorCache, prepare_envelope_with_fixture_staging,
+    record_cached_locator,
+};
 use super::interface::{TransportCallParams, TransportCallPayload};
 use super::interface_contract::{
     InternalContractCountReturn, RunTransportConsumerContractDeps,
@@ -147,6 +150,7 @@ pub fn run_transport_consumer_contract<'a>(
         )?;
         let caller_scope = payload.execution_context.idempotency_key.scope_kind();
         let mut seen_operations: BTreeSet<TransportOperationKind> = BTreeSet::new();
+        let mut translated_locators: TranslatedLocatorCache = Vec::new();
         let mut representative_plans: Vec<TransportStagePlanParams> = Vec::new();
         let mut fingerprint_candidates: Vec<TransportTransferEnvelope> = Vec::new();
         let mut first_accepted_sample: Option<TransportTransferEnvelope> = None;
@@ -197,31 +201,13 @@ pub fn run_transport_consumer_contract<'a>(
             let mut op_fingerprint_count: usize = 0;
 
             for (sample_idx, sample) in samples.into_iter().enumerate() {
-                check_sample_pre_decode_acceptance(
+                check_sample_pre_decode_acceptance_for_scopes(
                     &params.declaration,
                     params.holder_scope.as_ref(),
                     stage_plan_params,
                     caller_scope,
                     &sample,
                 )?;
-                if caller_scope != IdempotencyScopeKind::StageExecution {
-                    check_sample_pre_decode_acceptance(
-                        &params.declaration,
-                        params.holder_scope.as_ref(),
-                        stage_plan_params,
-                        IdempotencyScopeKind::StageExecution,
-                        &sample,
-                    )?;
-                }
-                if caller_scope != IdempotencyScopeKind::InnerFamilyCall {
-                    check_sample_pre_decode_acceptance(
-                        &params.declaration,
-                        params.holder_scope.as_ref(),
-                        stage_plan_params,
-                        IdempotencyScopeKind::InnerFamilyCall,
-                        &sample,
-                    )?;
-                }
 
                 let prepared = prepare_envelope_with_fixture_staging(FixtureStagingInput {
                     call_deps: &deps.call_deps,
@@ -233,6 +219,7 @@ pub fn run_transport_consumer_contract<'a>(
                     seed_peer_endpoints: &payload.seed_peer_endpoints,
                     stage_plan_params,
                     envelope: sample,
+                    translated_locators: &mut translated_locators,
                 })
                 .await?;
 
@@ -249,7 +236,7 @@ pub fn run_transport_consumer_contract<'a>(
                     None
                 };
 
-                call_transport(
+                let output = call_transport(
                     &deps.call_deps,
                     TransportCallParams {
                         identifier: params.identifier,
@@ -268,6 +255,16 @@ pub fn run_transport_consumer_contract<'a>(
                         error: Box::new(error),
                     }
                 })?;
+
+                if let TransportFamilyOutput::LocatorTranslated(ref translated) = output {
+                    record_cached_locator(
+                        &mut translated_locators,
+                        false,
+                        stage_plan_params,
+                        translated.target(),
+                        translated.locator(),
+                    );
+                }
 
                 if let Some(retained_envelope) = retained {
                     match (keep_first, keep_for_fingerprint) {

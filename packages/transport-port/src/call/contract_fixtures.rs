@@ -542,3 +542,42 @@ pub(super) fn check_sample_pre_decode_acceptance(
         },
     )
 }
+
+pub(super) fn check_sample_pre_decode_acceptance_for_scopes(
+    declaration: &TransportDeclaration,
+    holder_scope: Option<&TransportHolderScope>,
+    stage_plan_params: TransportStagePlanParams,
+    caller_scope: IdempotencyScopeKind,
+    envelope: &TransportTransferEnvelope,
+) -> InternalContractUnitReturn {
+    let payload = build_envelope_pre_decode_acceptance_payload(envelope);
+    let mut scopes = Vec::with_capacity(3);
+    scopes.push(caller_scope);
+    if caller_scope != IdempotencyScopeKind::StageExecution {
+        scopes.push(IdempotencyScopeKind::StageExecution);
+    }
+    if caller_scope != IdempotencyScopeKind::InnerFamilyCall {
+        scopes.push(IdempotencyScopeKind::InnerFamilyCall);
+    }
+    for execution_scope in scopes {
+        accept_transport_composition(
+            &AcceptTransportCompositionDeps,
+            AcceptTransportCompositionParams {
+                declaration: declaration.clone(),
+                holder_scope: holder_scope.cloned(),
+                stage_plan_params,
+                execution_scope,
+            },
+            payload.clone(),
+        )
+        .map(|_| ())
+        .map_err(|refusal| {
+            TransportContractViolation::AdmittedFormRejectedByAcceptance {
+                phase: TransportContractPhase::PreRunAcceptance,
+                stage_plan_params: Box::new(stage_plan_params),
+                refusal: Box::new(refusal),
+            }
+        })?;
+    }
+    Ok(())
+}

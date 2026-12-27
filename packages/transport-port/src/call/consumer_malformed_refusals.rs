@@ -1,14 +1,18 @@
 //! Out-of-bounds and malformed-encoding `ValueRefusal` verification helpers for [`super::run_transport_consumer_contract`] (`SW-01`).
 
+use proptest::strategy::{Strategy, ValueTree};
+use proptest::test_runner::{Config, RngAlgorithm, TestRng, TestRunner};
+
 use crate::declaration::{
     TransportDeclarationError, TransportOperationKind, TransportStagePlanParams,
-    TransportStagePlanParamsConstructorParams, TransportTransferEnvelopeForm,
-    ValidateTransportTransferEnvelopeParams, arb_malformed_transport_transfer_envelope_for_form,
+    TransportStagePlanParamsConstructorParams, TransportTransferEnvelope,
+    TransportTransferEnvelopeForm, ValidateTransportTransferEnvelopeParams,
+    arb_malformed_transport_transfer_envelope_for_form,
     malformed_transport_transfer_envelope_regression_fixtures,
 };
 
 use super::consumer_refusals::{ConsumerRefusalContext, expect_value_refusal_on_call};
-use super::contract_fixtures::{draw_seeded_envelopes, increment_checked_counter};
+use super::contract_fixtures::increment_checked_counter;
 use super::interface_contract::{
     InternalRefusalCountsReturn, OutOfBoundsAndMalformedCounts, TransportContractPhase,
     TransportContractViolation,
@@ -123,6 +127,14 @@ fn try_stage_plan_from_envelope_form(
     TransportStagePlanParams::try_new(params).ok()
 }
 
+fn draw_one_malformed_envelope(
+    form: TransportTransferEnvelopeForm,
+    runner: &mut TestRunner,
+) -> Option<TransportTransferEnvelope> {
+    let strategy = arb_malformed_transport_transfer_envelope_for_form(form);
+    strategy.new_tree(runner).ok().map(|tree| tree.current())
+}
+
 pub(super) async fn verify_out_of_bounds_and_malformed_refusals(
     ctx: &ConsumerRefusalContext<'_>,
     representative_plans: &[TransportStagePlanParams],
@@ -173,26 +185,46 @@ pub(super) async fn verify_out_of_bounds_and_malformed_refusals(
         }
     }
 
+    const MAX_DRAWS_PER_OP: usize = 48;
     let min_draws_per_op = ctx.sample_params.samples_per_form.max(24);
     for (op_idx, &plan) in representative_plans.iter().enumerate() {
         let salt = u8::try_from(op_idx & 0xFF_usize)
             .unwrap_or(0_u8)
             .wrapping_add(0x5B_u8);
-        let candidates = draw_seeded_envelopes(
-            arb_malformed_transport_transfer_envelope_for_form(plan.expected_input_form()),
-            ctx.sample_params.seed,
-            salt,
-            48,
+        let mut salted = ctx.sample_params.seed;
+        salted[0] ^= salt;
+        let expected_input_form = plan.expected_input_form();
+        let mut runner = TestRunner::new_with_rng(
+            Config {
+                cases: u32::try_from(MAX_DRAWS_PER_OP).unwrap_or(u32::MAX),
+                failure_persistence: None,
+                ..Config::default()
+            },
+            TestRng::from_seed(RngAlgorithm::ChaCha, &salted),
         );
         let mut op_oob_seen = false;
         let mut op_mal_seen = false;
-        for (draw_idx, bad_envelope) in candidates.into_iter().enumerate() {
+        let mut draw_idx: usize = 0;
+        let mut attempt_idx: usize = 0;
+        while attempt_idx < MAX_DRAWS_PER_OP {
             if draw_idx >= min_draws_per_op && op_oob_seen && op_mal_seen {
                 break;
             }
+            let Some(next_attempt) = attempt_idx.checked_add(1) else {
+                break;
+            };
+            attempt_idx = next_attempt;
+            let Some(bad_envelope) = draw_one_malformed_envelope(expected_input_form, &mut runner)
+            else {
+                continue;
+            };
+            let Some(next_draw) = draw_idx.checked_add(1) else {
+                break;
+            };
+            draw_idx = next_draw;
             let phase =
                 match bad_envelope.validate_receipt(ValidateTransportTransferEnvelopeParams {
-                    accepted_form: plan.expected_input_form(),
+                    accepted_form: expected_input_form,
                 }) {
                     Err(ref decl_err) => classify_declaration_error_phase(decl_err),
                     Ok(_) => TransportContractPhase::ConsumerMalformedPayloadRefusal,

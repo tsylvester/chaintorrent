@@ -3,8 +3,9 @@
 use std::collections::BTreeSet;
 
 use crate::declaration::{
-    TransportOperationKind, TransportStagePlanParams, TransportVerifiedOutputForm,
-    arb_transport_transfer_envelope_for_form, build_transport_transfer_envelope_form_samples,
+    TransportFamilyOutput, TransportOperationKind, TransportStagePlanParams,
+    TransportVerifiedOutputForm, arb_transport_transfer_envelope_for_form,
+    build_transport_transfer_envelope_form_samples,
 };
 use crate::error::{
     TransportError, TransportReceiptBoundary, TransportReceiptFormMismatch, TransportRefusalDetail,
@@ -15,7 +16,10 @@ use super::contract_fixtures::{
     check_pre_run_stage_acceptance, check_sample_pre_decode_acceptance,
     collect_admitted_stage_plans, draw_seeded_envelopes, increment_checked_counter,
 };
-use super::contract_staging::{FixtureStagingInput, prepare_envelope_with_fixture_staging};
+use super::contract_staging::{
+    FixtureStagingInput, TranslatedLocatorCache, prepare_envelope_with_fixture_staging,
+    record_cached_locator,
+};
 use super::interface::{TransportCallParams, TransportCallPayload};
 use super::interface_contract::{
     RunTransportProducerContractDeps, RunTransportProducerContractFuture,
@@ -92,6 +96,7 @@ pub fn run_transport_producer_contract<'a>(
         )?;
         let execution_scope = payload.execution_context.idempotency_key.scope_kind();
         let mut seen_operations: BTreeSet<TransportOperationKind> = BTreeSet::new();
+        let mut translated_locators: TranslatedLocatorCache = Vec::new();
         let mut verified_admitted_form_count: usize = 0;
         let mut verified_output_sample_count: usize = 0;
 
@@ -142,6 +147,7 @@ pub fn run_transport_producer_contract<'a>(
                     seed_peer_endpoints: &payload.seed_peer_endpoints,
                     stage_plan_params,
                     envelope: sample,
+                    translated_locators: &mut translated_locators,
                 })
                 .await?;
 
@@ -174,6 +180,15 @@ pub fn run_transport_producer_contract<'a>(
                         expected_form: computed_output_form,
                         actual_form: output.form(),
                     });
+                }
+                if let TransportFamilyOutput::LocatorTranslated(ref translated) = output {
+                    record_cached_locator(
+                        &mut translated_locators,
+                        false,
+                        stage_plan_params,
+                        translated.target(),
+                        translated.locator(),
+                    );
                 }
                 verified_output_sample_count = increment_checked_counter(
                     verified_output_sample_count,

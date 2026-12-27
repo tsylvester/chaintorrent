@@ -162,11 +162,14 @@ mod test_producer_contract;
 
 use std::fmt::{Debug, Formatter};
 
+use protocol_products::swarm_locators::SwarmLocatorProduct;
+
 use crate::declaration::{
-    SwarmObjectTarget, TransportDeclarationError, TransportFamilyOutput, TransportIdentifier,
-    TransportTransferEnvelope, TransportTransferEnvelopeForm, TransportVerifiedOutputForm,
-    ValidateAcquisitionOutputAgainstRequestParams, ValidateSeedStagingOutputAgainstRequestParams,
-    ValidateTransportFamilyOutputParams,
+    PieceAcquisitionTransferEnvelope, SwarmObjectTarget, TransportDeclarationError,
+    TransportFamilyOutput, TransportIdentifier, TransportTransferEnvelope,
+    TransportTransferEnvelopeForm, TransportVerifiedOutputForm,
+    ValidateAcquisitionOutputAgainstRequestParams, ValidateTransportFamilyOutputParams,
+    ValidateVerifiedSeedStagingOutputParams, VerifiedPieceBatchPayload,
 };
 use crate::error::{
     CompareInputEnvelopeFormsParams, CompareOutputEnvelopeFormsParams, DistinctInputEnvelopeForms,
@@ -248,7 +251,12 @@ impl TransportCallParams {
 
 enum RequestBindingReference {
     TranslateTarget(SwarmObjectTarget),
-    Envelope(TransportTransferEnvelope),
+    Acquire(PieceAcquisitionTransferEnvelope),
+    SeedStaging {
+        target: SwarmObjectTarget,
+        locators: Vec<SwarmLocatorProduct>,
+        delivered_piece_count: usize,
+    },
 }
 
 fn validate_emitted_output_against_request(
@@ -256,35 +264,22 @@ fn validate_emitted_output_against_request(
     request_ref: &RequestBindingReference,
     computed_output_form: TransportVerifiedOutputForm,
 ) -> InternalOutputValidationReturn {
-    let _ = output.validate_receipt(ValidateTransportFamilyOutputParams {
-        accepted_form: computed_output_form,
-    })?;
     match (output, request_ref) {
         (
             TransportFamilyOutput::LocatorTranslated(translated),
             RequestBindingReference::TranslateTarget(request_target),
         ) => {
+            let _ = output.validate_receipt(ValidateTransportFamilyOutputParams {
+                accepted_form: computed_output_form,
+            })?;
             if translated.target() != request_target {
                 return Err(TransportDeclarationError::OutputTargetMismatch);
             }
             Ok(())
         }
         (
-            TransportFamilyOutput::LocatorTranslated(translated),
-            RequestBindingReference::Envelope(TransportTransferEnvelope::TranslateRootToLocator(
-                request,
-            )),
-        ) => {
-            if translated.target() != request.target() {
-                return Err(TransportDeclarationError::OutputTargetMismatch);
-            }
-            Ok(())
-        }
-        (
             TransportFamilyOutput::VerifiedPiecesAcquired(acquired),
-            RequestBindingReference::Envelope(TransportTransferEnvelope::AcquireVerifiedPieces(
-                request,
-            )),
+            RequestBindingReference::Acquire(request),
         ) => acquired
             .validate_against_request(ValidateAcquisitionOutputAgainstRequestParams {
                 accepted_form: computed_output_form,
@@ -293,41 +288,56 @@ fn validate_emitted_output_against_request(
             .map(|_| ()),
         (
             TransportFamilyOutput::ObjectStagedForSeeding(staged),
-            RequestBindingReference::Envelope(
-                TransportTransferEnvelope::StageVerifiedObjectForSeeding(request),
-            ),
-        ) => staged
-            .validate_against_request(ValidateSeedStagingOutputAgainstRequestParams {
+            RequestBindingReference::SeedStaging {
+                target,
+                locators,
+                delivered_piece_count,
+            },
+        ) => {
+            let _ = staged.validate_receipt(ValidateVerifiedSeedStagingOutputParams {
                 accepted_form: computed_output_form,
-                request,
-            })
-            .map(|_| ()),
+            })?;
+            if staged.target() != target {
+                return Err(TransportDeclarationError::OutputTargetMismatch);
+            }
+            if staged.registered_locators() != locators.as_slice() {
+                return Err(TransportDeclarationError::RegisteredLocatorsMismatch);
+            }
+            let delivered_u64 = u64::try_from(*delivered_piece_count)
+                .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
+            if staged.staged_piece_count() < delivered_u64 {
+                let staged_piece_count = u32::try_from(staged.staged_piece_count())
+                    .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
+                let delivered_piece_count = u32::try_from(*delivered_piece_count)
+                    .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
+                return Err(TransportDeclarationError::StagedPieceCountBelowDelivered {
+                    staged_piece_count,
+                    delivered_piece_count,
+                });
+            }
+            Ok(())
+        }
         (
             TransportFamilyOutput::LocatorTranslated(_),
-            RequestBindingReference::Envelope(
-                TransportTransferEnvelope::AcquireVerifiedPieces(_)
-                | TransportTransferEnvelope::StageVerifiedObjectForSeeding(_),
-            ),
+            RequestBindingReference::Acquire(_) | RequestBindingReference::SeedStaging { .. },
         )
         | (
             TransportFamilyOutput::VerifiedPiecesAcquired(_),
             RequestBindingReference::TranslateTarget(_)
-            | RequestBindingReference::Envelope(
-                TransportTransferEnvelope::TranslateRootToLocator(_)
-                | TransportTransferEnvelope::StageVerifiedObjectForSeeding(_),
-            ),
+            | RequestBindingReference::SeedStaging { .. },
         )
         | (
             TransportFamilyOutput::ObjectStagedForSeeding(_),
-            RequestBindingReference::TranslateTarget(_)
-            | RequestBindingReference::Envelope(
-                TransportTransferEnvelope::TranslateRootToLocator(_)
-                | TransportTransferEnvelope::AcquireVerifiedPieces(_),
-            ),
-        ) => Err(TransportDeclarationError::VerifiedOutputFormMismatch {
-            expected_form: computed_output_form,
-            actual_form: output.form(),
-        }),
+            RequestBindingReference::TranslateTarget(_) | RequestBindingReference::Acquire(_),
+        ) => {
+            let _ = output.validate_receipt(ValidateTransportFamilyOutputParams {
+                accepted_form: computed_output_form,
+            })?;
+            Err(TransportDeclarationError::VerifiedOutputFormMismatch {
+                expected_form: computed_output_form,
+                actual_form: output.form(),
+            })
+        }
     }
 }
 
@@ -375,10 +385,28 @@ pub fn call_transport<'a>(
                     RequestBindingReference::TranslateTarget(target),
                 )
             }
-            other @ (TransportTransferEnvelope::AcquireVerifiedPieces(_)
-            | TransportTransferEnvelope::StageVerifiedObjectForSeeding(_)) => {
-                let cloned = other.clone();
-                (cloned, RequestBindingReference::Envelope(other))
+            TransportTransferEnvelope::AcquireVerifiedPieces(req) => {
+                let request_copy = req.clone();
+                (
+                    TransportTransferEnvelope::AcquireVerifiedPieces(req),
+                    RequestBindingReference::Acquire(request_copy),
+                )
+            }
+            TransportTransferEnvelope::StageVerifiedObjectForSeeding(req) => {
+                let target = req.target().clone();
+                let locators = req.locators().to_vec();
+                let delivered_piece_count = match req.verified_payload() {
+                    VerifiedPieceBatchPayload::EmptyObjectRootLeaf { .. } => 0_usize,
+                    VerifiedPieceBatchPayload::Pieces { pieces } => pieces.len(),
+                };
+                (
+                    TransportTransferEnvelope::StageVerifiedObjectForSeeding(req),
+                    RequestBindingReference::SeedStaging {
+                        target,
+                        locators,
+                        delivered_piece_count,
+                    },
+                )
             }
         };
 
