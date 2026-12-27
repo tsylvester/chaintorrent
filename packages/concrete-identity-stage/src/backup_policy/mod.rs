@@ -226,3 +226,60 @@
 //!   Decision: emits `BackupStatus::Verified` paired with `RecoveryConfirmationPersistencePayload` (`consent_item_name: RECOVERY_CONFIRMATION_CONSENT_ITEM_NAME`, `shown_at_install: false`, `xa02_presence_verified: true`), `SingleUseCommitReceipt`, and `RecoveryBundleProvenanceStatus` (`IW-05`, `CR-07`, `ST-04`, `SI-19`, `XA-02`).
 //!   Dependency: `parse_and_admit_recovery_bundle_json`, `verify_bundle_provenance_pre_kdf`, `call_hashing`, `IRecoveryBundleUnsealer::unseal`, `call_custody`, `subtle::ConstantTimeEq`, `BackupVerificationReceipt::{try_new, to_canonical_json_bytes}`, and `SingleUseWrapper::commit`.
 //!   Outcome: resolves to `Ok(RoundTripVerificationOutput)`.
+
+mod identifiers;
+mod identifiers_receipt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_round_trip;
+mod policy;
+mod receipt;
+mod round_trip;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_policy;
+#[cfg(test)]
+mod test_round_trip;
+#[cfg(test)]
+mod test_round_trip_success;
+
+pub use self::identifiers::{
+    BackupProfileMode, BackupStalenessReason, BackupStatusKind, BackupVerificationReceiptField,
+    BackupVerificationReceiptVersion, FreshProfileOnboardingChoice, ProgressiveGateAction,
+    ProgressiveGateTier,
+};
+pub use self::interface::{
+    BACKUP_RECEIPT_FINGERPRINT_DOMAIN_TAG, BackupLifecycleEvent, BackupPrincipalBindingCheckReturn,
+    BackupReceiptJsonReturn, BackupStatus, BackupVerificationReceipt,
+    BackupVerificationReceiptConstructorParams, BackupVerificationReceiptReturn,
+    DeriveBackupStatusParams, EvaluateProgressiveGateParams, FreshProfileOnboardingDecision,
+    FreshProfileOnboardingGateParams, FreshProfileOnboardingReturn, IRecoveryBundleUnsealer,
+    MAX_BACKUP_VERIFICATION_RECEIPT_JSON_BYTES, MAX_BACKUP_VERIFICATION_RECEIPT_JSON_DEPTH,
+    MAX_BACKUP_VERIFICATION_RECEIPT_JSON_KEY_COUNT, ProgressiveGateDecision, ProgressiveGateReturn,
+    RECOVERY_CONFIRMATION_CONSENT_ITEM_NAME, RECOVERY_CONFIRMATION_SHOWN_AT_INSTALL,
+    RecoveryBundleUnsealerParams, RecoveryBundleUnsealerPayload,
+    RecoveryConfirmationPersistencePayload, RoundTripVerificationDeps, RoundTripVerificationFuture,
+    RoundTripVerificationOutput, RoundTripVerificationParams, RoundTripVerificationReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    BackupVerificationReceiptConstructorParamsOverrides, BackupVerificationReceiptOverrides,
+    DeriveBackupStatusParamsOverrides, EvaluateProgressiveGateParamsOverrides,
+    FreshProfileOnboardingGateParamsOverrides, RecoveryBundleUnsealerParamsOverrides,
+    RecoveryBundleUnsealerPayloadOverrides, RecoveryConfirmationPersistencePayloadOverrides,
+    RoundTripVerificationOutputOverrides, RoundTripVerificationParamsOverrides,
+    StubRecoveryBundleUnsealer, build_backup_verification_receipt,
+    build_backup_verification_receipt_constructor_params, build_derive_backup_status_params,
+    build_evaluate_progressive_gate_params, build_fresh_profile_onboarding_gate_params,
+    build_recovery_bundle_unsealer_params, build_recovery_bundle_unsealer_payload,
+    build_recovery_confirmation_persistence_payload, build_round_trip_verification_output,
+    build_round_trip_verification_params,
+};
+pub use self::policy::{
+    admit_fresh_profile_onboarding_gate, derive_backup_status, evaluate_progressive_gate,
+    transition_backup_status,
+};
+pub use self::round_trip::verify_backup_round_trip;
