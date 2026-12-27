@@ -224,3 +224,177 @@
 //!   Decision: validates every supplied field without invoking defaults and seals `ScheduledTaskLifecycleSettings`.
 //!   Dependency: `ScheduledTaskSettingsSchemaVersion::try_from_name`, `LifecycleUnitName::try_new` from [`lifecycle_port::declaration`], `ScheduledTaskFolderPrefix::try_new`, and `ScheduledTaskLockRoot::try_new`.
 //!   Outcome: returns `Ok(ScheduledTaskLifecycleSettings)` exposing fixed Windows `UserPersistent` constants and all explicitly admitted fields via accessors.
+
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_generators;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admission;
+mod validation;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_generators::*;
+
+use std::fmt;
+
+use lifecycle_port::declaration::{
+    LifecycleHostPlatform, LifecycleIdentifier, LifecycleLockScope, LifecyclePrivilegeScope,
+    LifecycleUnitName,
+};
+
+impl ScheduledTaskFolderPrefix {
+    /// Validates and seals a candidate Windows Task Scheduler folder prefix.
+    pub fn try_new(
+        params: ScheduledTaskFolderPrefixConstructorParams,
+    ) -> ScheduledTaskFolderPrefixTryNewReturn {
+        if !validation::validate_task_folder_prefix(&params.prefix) {
+            return Err(ScheduledTaskSettingsError::InvalidTaskFolderPrefix {
+                byte_length: params.prefix.len(),
+            });
+        }
+        Ok(Self {
+            prefix: params.prefix,
+        })
+    }
+
+    /// Borrows the validated Task Scheduler folder prefix string.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        self.prefix.as_str()
+    }
+
+    /// Borrows the validated Task Scheduler folder prefix UTF-8 bytes.
+    #[must_use]
+    pub fn as_bytes(&self) -> &[u8] {
+        self.prefix.as_bytes()
+    }
+}
+
+impl fmt::Display for ScheduledTaskFolderPrefix {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl ScheduledTaskLockRoot {
+    /// Validates and seals a candidate local Windows drive-rooted lock directory path.
+    pub fn try_new(
+        params: ScheduledTaskLockRootConstructorParams,
+    ) -> ScheduledTaskLockRootTryNewReturn {
+        if !validation::validate_lock_root(&params.root) {
+            return Err(ScheduledTaskSettingsError::InvalidLockRoot {
+                byte_length: params.root.len(),
+            });
+        }
+        Ok(Self { root: params.root })
+    }
+
+    /// Borrows the validated local Windows lock root path string.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        self.root.as_str()
+    }
+
+    /// Borrows the validated local Windows lock root path UTF-8 bytes.
+    #[must_use]
+    pub fn as_bytes(&self) -> &[u8] {
+        self.root.as_bytes()
+    }
+}
+
+impl fmt::Display for ScheduledTaskLockRoot {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl ScheduledTaskLifecycleSettings {
+    /// Returns the non-configurable [`LifecycleIdentifier::ScheduledTask`] constant.
+    #[must_use]
+    pub const fn lifecycle_identifier(&self) -> LifecycleIdentifier {
+        SCHEDULED_TASK_LIFECYCLE_IDENTIFIER
+    }
+
+    /// Returns the non-configurable [`LifecycleHostPlatform::Windows`] constant.
+    #[must_use]
+    pub const fn host_platform(&self) -> LifecycleHostPlatform {
+        SCHEDULED_TASK_HOST_PLATFORM
+    }
+
+    /// Returns the non-configurable [`LifecyclePrivilegeScope::UserPersistent`] constant.
+    #[must_use]
+    pub const fn privilege_scope(&self) -> LifecyclePrivilegeScope {
+        SCHEDULED_TASK_PRIVILEGE_SCOPE
+    }
+
+    /// Returns the non-configurable [`LifecycleLockScope::UserPrincipalSingleInstance`] constant.
+    #[must_use]
+    pub const fn lock_scope(&self) -> LifecycleLockScope {
+        SCHEDULED_TASK_LOCK_SCOPE
+    }
+
+    /// Returns the admitted configuration schema version.
+    #[must_use]
+    pub const fn schema_version(&self) -> ScheduledTaskSettingsSchemaVersion {
+        self.schema_version
+    }
+
+    /// Returns the validated Task Scheduler task name.
+    #[must_use]
+    pub fn task_name(&self) -> &LifecycleUnitName {
+        &self.task_name
+    }
+
+    /// Returns the validated Task Scheduler folder prefix.
+    #[must_use]
+    pub fn task_folder_prefix(&self) -> &ScheduledTaskFolderPrefix {
+        &self.task_folder_prefix
+    }
+
+    /// Returns the validated holder-scoped local Windows lock root directory.
+    #[must_use]
+    pub fn lock_root(&self) -> &ScheduledTaskLockRoot {
+        &self.lock_root
+    }
+
+    /// Returns the bounded supervisor IPC deadline in milliseconds.
+    #[must_use]
+    pub const fn supervisor_deadline_millis(&self) -> u64 {
+        self.supervisor_deadline_millis
+    }
+
+    /// Returns the bounded supervisor retry attempt count.
+    #[must_use]
+    pub const fn max_retry_attempts(&self) -> u32 {
+        self.max_retry_attempts
+    }
+
+    /// Returns the bounded initial retry backoff in milliseconds.
+    #[must_use]
+    pub const fn initial_retry_backoff_millis(&self) -> u64 {
+        self.initial_retry_backoff_millis
+    }
+
+    /// Returns the bounded maximum retry backoff in milliseconds.
+    #[must_use]
+    pub const fn max_retry_backoff_millis(&self) -> u64 {
+        self.max_retry_backoff_millis
+    }
+}
+
+/// Admits an untrusted JSON configuration document into a validated [`ScheduledTaskLifecycleSettings`].
+pub fn admit_scheduled_task_settings(
+    _deps: &ScheduledTaskSettingsAdmissionDeps,
+    _params: ScheduledTaskSettingsAdmissionParams,
+    payload: serde_json::Value,
+) -> ScheduledTaskSettingsAdmissionReturn {
+    validation::admit_document(payload)
+}
