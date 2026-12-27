@@ -147,3 +147,360 @@
 //!   Decision: inside a synchronous `Mutex` block (dropped before awaiting `transport.finalize_exchange`), verifies non-replay, commits `SingleUsePresenceNonce` once via `SingleUseCommitParams { mode: SingleUseCommitMode::OutputEmission }`, moves `nonce_digest` from `pending_presence_nonces` into `consumed_presence_nonce_digests`, appends a bounded `UnixSocketConsentTraceRecord` (`confirmation_surface: Some(surface)`, `nonce_digest: Some(nonce_digest)`, `confirmed: true`), and increments `completed_call_count` via `u64::checked_add`; awaits `transport.finalize_exchange`, releases the RAII slot guard, and emits a secret-free structured success outcome event (`outcome = "ok"`, `presence_outcome = "confirmed"`) in the span with zero measured durations (`XA-02@v2`, `XA-09@v2`, `RO-04`, `RO-05@v2`).
 //!   Dependency: `SingleUsePresenceNonce::commit`, `IpcPresenceReceiptProduct::try_new`, and `IpcFrameEnvelopeProduct::try_new` from [`ipc_port::declaration`], `SingleUseCommitMode::OutputEmission` from [`boundary_wrappers::single_use_wrapper`], `IUnixSocketTransport::finalize_exchange`, `std::sync::Mutex::lock`, `u64::checked_add`, and `tracing`.
 //!   Outcome: returns `IpcCallFuture` resolving to `Ok(IpcOutput { outbound_frame, presence_outcome: IpcPresenceConfirmationOutcome::Confirmed(IpcConfirmedPresenceOutput { presence_receipt, commit_receipt }) })`.
+
+mod commit;
+mod interface;
+mod invoke;
+mod live_transport;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_harnesses;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+mod nonce;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts_and_telemetry;
+#[cfg(test)]
+mod test_invoke;
+#[cfg(test)]
+mod test_nonce_and_config;
+#[cfg(test)]
+mod test_wire;
+mod validate;
+mod validate_forms;
+mod wire;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::{Debug, Display, Formatter, Result as FmtResult};
+use std::sync::Mutex;
+
+use boundary_wrappers::secret_wrapper::{SecretFormDescriptor, SecretMaterialKind, SecretWrapper};
+use entropy_port::call::EntropyCallDeps;
+use ipc_port::declaration::{
+    IpcDeclarationError, IpcPrincipalAuthMechanism, MAX_CONTROL_AUTH_TOKEN_BYTES,
+    MIN_CONTROL_AUTH_TOKEN_BYTES,
+};
+use ipc_port::error::IpcUnconsumedInputs;
+
+use crate::declaration::{
+    UNIX_SOCKET_IPC_IDENTIFIER, UnixSocketInnerEntropySelection, UnixSocketIpcDeclarationBundle,
+};
+use crate::error::{
+    UnixSocketIpcError, UnixSocketIpcErrorCause, UnixSocketIpcErrorConstructorParams,
+    UnixSocketOperation, UnixSocketOsFailureKind,
+};
+use crate::settings::UnixSocketIpcSettings;
+
+pub use self::interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::*;
+pub use self::wire::{decode_unix_socket_wire_frame, encode_unix_socket_wire_frame};
+
+impl UnixSocketPromptDecision {
+    /// Complete strictly ascending `Ord`-ordered set of closed [`UnixSocketPromptDecision`] variants.
+    pub const ALL: [Self; 2] = [Self::Approved, Self::Declined];
+
+    /// Total canonical lowercase snake-case spelling for `self`.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Approved => "approved",
+            Self::Declined => "declined",
+        }
+    }
+}
+
+impl Display for UnixSocketPromptDecision {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        f.write_str(self.name())
+    }
+}
+
+impl UnixSocketTransportMode {
+    /// Complete strictly ascending `Ord`-ordered set of closed [`UnixSocketTransportMode`] variants.
+    pub const ALL: [Self; 2] = [Self::PrivateUnixDomainSocket, Self::InjectedLocalExchange];
+
+    /// Total canonical lowercase snake-case spelling for `self`.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::PrivateUnixDomainSocket => "private_unix_domain_socket",
+            Self::InjectedLocalExchange => "injected_local_exchange",
+        }
+    }
+}
+
+impl Display for UnixSocketTransportMode {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        f.write_str(self.name())
+    }
+}
+
+fn boundary_decl_error(err: IpcDeclarationError) -> UnixSocketIpcError {
+    UnixSocketIpcError::new(UnixSocketIpcErrorConstructorParams {
+        cause: UnixSocketIpcErrorCause::BoundaryDeclaration(err),
+        unconsumed_inputs: IpcUnconsumedInputs::empty(),
+    })
+}
+
+fn validate_constructor_invariants(
+    settings: &UnixSocketIpcSettings,
+    declaration_bundle: &UnixSocketIpcDeclarationBundle,
+    fingerprint_digest_key: &SecretWrapper,
+    control_auth_tokens: &UnixSocketControlAuthTokenMap,
+    entropy_deps: Option<&EntropyCallDeps>,
+    presence_prompt: Option<&SharedUnixSocketPresencePrompt>,
+) -> Result<(), UnixSocketIpcError> {
+    if declaration_bundle.plan_parameters() != settings.plan_parameters() {
+        return Err(boundary_decl_error(IpcDeclarationError::EmptyOperationSet));
+    }
+    if declaration_bundle.control_auth_mechanism() != settings.control_auth_mechanism() {
+        return Err(boundary_decl_error(
+            IpcDeclarationError::AuthMechanismMismatch {
+                expected: declaration_bundle.control_auth_mechanism(),
+                actual: settings.control_auth_mechanism(),
+            },
+        ));
+    }
+    let key_kind = fingerprint_digest_key.form_descriptor().material_kind();
+    if key_kind != SecretMaterialKind::VerificationSecret {
+        return Err(boundary_decl_error(
+            IpcDeclarationError::ControlTokenMaterialKindInvalid {
+                actual_kind: key_kind,
+            },
+        ));
+    }
+    for (&key_form, wrapper) in control_auth_tokens {
+        if key_form.material_kind() != SecretMaterialKind::VerificationSecret {
+            return Err(boundary_decl_error(
+                IpcDeclarationError::ControlTokenMaterialKindInvalid {
+                    actual_kind: key_form.material_kind(),
+                },
+            ));
+        }
+        let len = key_form.declared_byte_length();
+        if !(MIN_CONTROL_AUTH_TOKEN_BYTES..=MAX_CONTROL_AUTH_TOKEN_BYTES).contains(&len) {
+            return Err(boundary_decl_error(
+                IpcDeclarationError::ControlTokenLengthOutOfRange {
+                    declared_bytes: len,
+                    min_bytes: MIN_CONTROL_AUTH_TOKEN_BYTES,
+                    max_bytes: MAX_CONTROL_AUTH_TOKEN_BYTES,
+                },
+            ));
+        }
+        if wrapper.form_descriptor() != key_form {
+            return Err(boundary_decl_error(
+                IpcDeclarationError::AuthTokenFormMismatch {
+                    expected: key_form,
+                    actual: wrapper.form_descriptor(),
+                },
+            ));
+        }
+    }
+    if declaration_bundle.control_auth_mechanism() == IpcPrincipalAuthMechanism::UserOnlyTokenFile {
+        let Some(expected_form) = declaration_bundle.control_auth_token_secret_form() else {
+            return Err(boundary_decl_error(
+                IpcDeclarationError::MissingAuthTokenForTokenFile,
+            ));
+        };
+        if !control_auth_tokens.contains_key(&expected_form) {
+            return Err(boundary_decl_error(
+                IpcDeclarationError::MissingAuthTokenForTokenFile,
+            ));
+        }
+    }
+    match declaration_bundle.inner_entropy_selection() {
+        UnixSocketInnerEntropySelection::PresenceNonceDraw { .. } => {
+            if entropy_deps.is_none() || presence_prompt.is_none() {
+                return Err(boundary_decl_error(
+                    IpcDeclarationError::MissingPresenceSurfaceForEscalation,
+                ));
+            }
+        }
+        UnixSocketInnerEntropySelection::NotRequired => {
+            if entropy_deps.is_some() || presence_prompt.is_some() {
+                return Err(boundary_decl_error(
+                    IpcDeclarationError::UnexpectedPresenceSurfaceWithoutEscalation,
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+impl UnixSocketIpcAdapter {
+    /// Constructs a [`UnixSocketIpcAdapter`] over an injected [`IUnixSocketTransport`] collaborator.
+    pub fn try_new(params: UnixSocketIpcAdapterConstructorParams) -> UnixSocketIpcAdapterReturn {
+        validate_constructor_invariants(
+            &params.settings,
+            &params.declaration_bundle,
+            &params.fingerprint_digest_key,
+            &params.control_auth_tokens,
+            params.entropy_deps.as_ref(),
+            params.presence_prompt.as_ref(),
+        )?;
+        Ok(Self {
+            settings: params.settings,
+            declaration_bundle: params.declaration_bundle,
+            transport_mode: UnixSocketTransportMode::InjectedLocalExchange,
+            fingerprint_digest_key: params.fingerprint_digest_key,
+            control_auth_tokens: params.control_auth_tokens,
+            entropy_deps: params.entropy_deps,
+            presence_prompt: params.presence_prompt,
+            transport: params.transport,
+            state: Mutex::new(UnixSocketAdapterState {
+                active_connections: 0,
+                inbound_queue_depth: 0,
+                pending_presence_nonces: BTreeMap::new(),
+                consumed_presence_nonce_digests: BTreeSet::new(),
+                recorded_consent_traces: Vec::new(),
+                completed_call_count: 0,
+            }),
+        })
+    }
+
+    /// Constructs a [`UnixSocketIpcAdapter`] backed by a private owner-only (`0o700`/`0o600`) live POSIX Unix domain socket.
+    pub fn try_new_live_unix_socket(
+        params: UnixSocketLiveAdapterConstructorParams,
+    ) -> UnixSocketIpcAdapterReturn {
+        validate_constructor_invariants(
+            &params.settings,
+            &params.declaration_bundle,
+            &params.fingerprint_digest_key,
+            &params.control_auth_tokens,
+            params.entropy_deps.as_ref(),
+            params.presence_prompt.as_ref(),
+        )?;
+        let transport = live_transport::build_live_unix_socket_transport(
+            &params.settings,
+            &params.runtime_directory,
+        )?;
+        Ok(Self {
+            settings: params.settings,
+            declaration_bundle: params.declaration_bundle,
+            transport_mode: UnixSocketTransportMode::PrivateUnixDomainSocket,
+            fingerprint_digest_key: params.fingerprint_digest_key,
+            control_auth_tokens: params.control_auth_tokens,
+            entropy_deps: params.entropy_deps,
+            presence_prompt: params.presence_prompt,
+            transport,
+            state: Mutex::new(UnixSocketAdapterState {
+                active_connections: 0,
+                inbound_queue_depth: 0,
+                pending_presence_nonces: BTreeMap::new(),
+                consumed_presence_nonce_digests: BTreeSet::new(),
+                recorded_consent_traces: Vec::new(),
+                completed_call_count: 0,
+            }),
+        })
+    }
+
+    /// Borrows the admitted [`UnixSocketIpcSettings`].
+    #[must_use]
+    pub const fn settings(&self) -> &UnixSocketIpcSettings {
+        &self.settings
+    }
+
+    /// Borrows the sealed [`UnixSocketIpcDeclarationBundle`].
+    #[must_use]
+    pub const fn declaration_bundle(&self) -> &UnixSocketIpcDeclarationBundle {
+        &self.declaration_bundle
+    }
+
+    /// Returns the active [`UnixSocketTransportMode`].
+    #[must_use]
+    pub const fn transport_mode(&self) -> UnixSocketTransportMode {
+        self.transport_mode
+    }
+
+    /// Captures a secret-free immutable [`UnixSocketAdapterSnapshot`] under a brief synchronous `Mutex` lock.
+    pub fn snapshot(&self) -> UnixSocketAdapterSnapshotReturn {
+        let guard = self.state.lock().map_err(|_| {
+            UnixSocketIpcError::new(UnixSocketIpcErrorConstructorParams {
+                cause: UnixSocketIpcErrorCause::OsTransport {
+                    operation: UnixSocketOperation::FrameExchange,
+                    failure_kind: UnixSocketOsFailureKind::TransportClosed,
+                    deadline_millis: None,
+                },
+                unconsumed_inputs: IpcUnconsumedInputs::empty(),
+            })
+        })?;
+        let snapshot = UnixSocketAdapterSnapshot {
+            member_id: UNIX_SOCKET_IPC_IDENTIFIER,
+            transport_mode: self.transport_mode,
+            active_connections: guard.active_connections,
+            inbound_queue_depth: guard.inbound_queue_depth,
+            pending_presence_nonce_count: guard.pending_presence_nonces.len(),
+            consumed_presence_nonce_count: guard.consumed_presence_nonce_digests.len(),
+            recorded_consent_traces: guard.recorded_consent_traces.clone(),
+            completed_call_count: guard.completed_call_count,
+        };
+        drop(guard);
+        Ok(snapshot)
+    }
+}
+
+impl Debug for UnixSocketIpcAdapterConstructorParams {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        let token_forms: Vec<SecretFormDescriptor> =
+            self.control_auth_tokens.keys().copied().collect();
+        f.debug_struct("UnixSocketIpcAdapterConstructorParams")
+            .field("endpoint_label", self.settings.endpoint_label())
+            .field(
+                "control_auth_mechanism",
+                &self.settings.control_auth_mechanism(),
+            )
+            .field(
+                "fingerprint_digest_key_form",
+                &self.fingerprint_digest_key.form_descriptor(),
+            )
+            .field("control_auth_token_forms", &token_forms)
+            .field("has_entropy_deps", &self.entropy_deps.is_some())
+            .field("has_presence_prompt", &self.presence_prompt.is_some())
+            .finish()
+    }
+}
+
+impl Debug for UnixSocketLiveAdapterConstructorParams {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        let token_forms: Vec<SecretFormDescriptor> =
+            self.control_auth_tokens.keys().copied().collect();
+        f.debug_struct("UnixSocketLiveAdapterConstructorParams")
+            .field("endpoint_label", self.settings.endpoint_label())
+            .field(
+                "control_auth_mechanism",
+                &self.settings.control_auth_mechanism(),
+            )
+            .field(
+                "fingerprint_digest_key_form",
+                &self.fingerprint_digest_key.form_descriptor(),
+            )
+            .field("control_auth_token_forms", &token_forms)
+            .field("has_entropy_deps", &self.entropy_deps.is_some())
+            .field("has_presence_prompt", &self.presence_prompt.is_some())
+            .finish()
+    }
+}
+
+impl Debug for UnixSocketIpcAdapter {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        let token_forms: Vec<SecretFormDescriptor> =
+            self.control_auth_tokens.keys().copied().collect();
+        f.debug_struct("UnixSocketIpcAdapter")
+            .field("member_id", &UNIX_SOCKET_IPC_IDENTIFIER)
+            .field("endpoint_label", self.settings.endpoint_label())
+            .field("transport_mode", &self.transport_mode)
+            .field(
+                "fingerprint_digest_key_form",
+                &self.fingerprint_digest_key.form_descriptor(),
+            )
+            .field("control_auth_token_forms", &token_forms)
+            .field("has_entropy_deps", &self.entropy_deps.is_some())
+            .field("has_presence_prompt", &self.presence_prompt.is_some())
+            .finish()
+    }
+}
