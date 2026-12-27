@@ -130,3 +130,361 @@
 //! - `BRANCH-ERROR-TEST-EQ-MATCH-AND-MISMATCH`: Condition: under `#[cfg(any(test, feature = "test-support"))]`, two `MacosKeychainCause`, `PostCustodyMacosKeychainCause`, `MacosKeychainError`, or `MacosKeychainErrorSplit` values are compared via `PartialEq::eq`.
 //!   Decision: compares `disposition()`, `operation_kind()`, `cause()` (delegating to `IdempotencyStoreError::eq`, `IdempotencyPrimitiveError::eq`, `SecretWrapperError::eq`, `SingleUseWrapperError::eq`, and closed-set fields), and constant-time `CredentialStoreUnconsumedInputs::eq` (treating `PostCustody` unconsumed inputs as empty). Dependency: `IdempotencyStoreError::eq` and `CredentialStoreUnconsumedInputs::eq`.
 //!   Outcome: returns `true` iff all compared metadata, causes, and unconsumed wrapper contents match, and `false` on any mismatch.
+
+mod error_traits;
+mod identifiers;
+mod interface;
+
+use boundary_wrappers::idempotency_primitives::IdempotencyPrimitiveError;
+use boundary_wrappers::secret_wrapper::{SecretFormDescriptor, SecretWrapperError};
+use boundary_wrappers::single_use_wrapper::{SingleUseFormDescriptor, SingleUseWrapperError};
+use credential_store_port::declaration::{CredentialStoreIdentifier, CredentialStoreOperationKind};
+use credential_store_port::error::{
+    CredentialStoreDisposition, CredentialStoreDispositionNarrowing, CredentialStoreError,
+    CredentialStoreRecoveryAction, CredentialStoreUnconsumedInputs,
+    PostCustodyCredentialStoreDisposition, PostCustodyMemberErrorParams,
+    PreEffectCredentialStoreDisposition, PreEffectMemberErrorParams,
+};
+use idempotency_store_port::declaration::IdempotencyStoreOperationKind;
+use idempotency_store_port::error::IdempotencyStoreError;
+
+use self::interface::MacosKeychainErrorState;
+
+pub use self::interface::{
+    MacosKeychainCause, MacosKeychainCauseKind, MacosKeychainError,
+    MacosKeychainErrorConstructorParams, MacosKeychainErrorReturn, MacosKeychainErrorSplit,
+    MacosKeychainErrorValidationError, MacosKeychainOsFailureKind,
+    MacosKeychainSlotPreconditionKind, PostCustodyMacosKeychainCause,
+    PostCustodyMacosKeychainErrorParams, PreEffectMacosKeychainErrorParams,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    MacosKeychainErrorConstructorParamsOverrides, MacosKeychainErrorSplitOverrides,
+    PostCustodyMacosKeychainErrorParamsOverrides, PreEffectMacosKeychainErrorParamsOverrides,
+    build_macos_keychain_error, build_macos_keychain_error_constructor_params,
+    build_macos_keychain_error_split, build_post_custody_macos_keychain_error,
+    build_post_custody_macos_keychain_error_params, build_pre_effect_macos_keychain_error,
+    build_pre_effect_macos_keychain_error_params,
+};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_diagnostics_and_eq;
+#[cfg(test)]
+mod test_recovery_and_traits;
+
+impl MacosKeychainError {
+    /// Infallibly seals a pre-effect macOS Keychain error alongside unconsumed wrappers for move recovery.
+    #[must_use]
+    pub fn new_pre_effect(params: PreEffectMacosKeychainErrorParams) -> Self {
+        Self {
+            state: Box::new(MacosKeychainErrorState::PreEffect {
+                disposition: params.disposition,
+                operation_kind: params.operation_kind,
+                cause: params.cause,
+                unconsumed_inputs: params.unconsumed_inputs,
+            }),
+        }
+    }
+
+    /// Infallibly seals a post-custody or unsettled in-flight macOS Keychain error carrying zero unconsumed-input storage.
+    #[must_use]
+    pub fn new_post_custody(params: PostCustodyMacosKeychainErrorParams) -> Self {
+        Self {
+            state: Box::new(MacosKeychainErrorState::PostCustody {
+                disposition: params.disposition,
+                operation_kind: params.operation_kind,
+                cause: params.cause.into_cause(),
+            }),
+        }
+    }
+
+    /// Validates disposition, cause, and unconsumed-input invariants at an unvalidated boundary and returns a pointer-sized [`MacosKeychainError`].
+    pub fn try_new(params: MacosKeychainErrorConstructorParams) -> MacosKeychainErrorReturn {
+        match params.disposition.into_narrowing() {
+            CredentialStoreDispositionNarrowing::PreEffect(disposition) => {
+                Ok(Self::new_pre_effect(PreEffectMacosKeychainErrorParams {
+                    disposition,
+                    operation_kind: params.operation_kind,
+                    cause: params.cause,
+                    unconsumed_inputs: params.unconsumed_inputs,
+                }))
+            }
+            CredentialStoreDispositionNarrowing::PostCustody(disposition) => {
+                if !params.unconsumed_inputs.is_empty() {
+                    drop(params.unconsumed_inputs);
+                    return Err(
+                        MacosKeychainErrorValidationError::UnconsumedInputsOnPostCustody {
+                            disposition: params.disposition,
+                        },
+                    );
+                }
+                match params.cause {
+                    MacosKeychainCause::OsKeychain {
+                        kind,
+                        os_status_code,
+                        target_slot_id,
+                    } => Ok(Self::new_post_custody(PostCustodyMacosKeychainErrorParams {
+                        disposition,
+                        operation_kind: params.operation_kind,
+                        cause: PostCustodyMacosKeychainCause::OsKeychain {
+                            kind,
+                            os_status_code,
+                            target_slot_id,
+                        },
+                    })),
+                    MacosKeychainCause::IdempotencyStore(inner) => {
+                        Ok(Self::new_post_custody(PostCustodyMacosKeychainErrorParams {
+                            disposition,
+                            operation_kind: params.operation_kind,
+                            cause: PostCustodyMacosKeychainCause::IdempotencyStore(inner),
+                        }))
+                    }
+                    MacosKeychainCause::HolderScopeRefused
+                    | MacosKeychainCause::SlotPrecondition { .. }
+                    | MacosKeychainCause::IdempotencyPrimitive(_)
+                    | MacosKeychainCause::SecretBoundary(_)
+                    | MacosKeychainCause::SingleUseBoundary(_) => Err(
+                        MacosKeychainErrorValidationError::PostCustodyDispositionOnLocalPrecondition {
+                            disposition: params.disposition,
+                            cause_kind: params.cause.cause_kind(),
+                        },
+                    ),
+                }
+            }
+        }
+    }
+
+    /// Returns the concrete-independent [`CredentialStoreDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> CredentialStoreDisposition {
+        match &*self.state {
+            MacosKeychainErrorState::PreEffect { disposition, .. } => {
+                disposition.into_disposition()
+            }
+            MacosKeychainErrorState::PostCustody { disposition, .. } => {
+                disposition.into_disposition()
+            }
+        }
+    }
+
+    /// Returns the [`CredentialStoreOperationKind`] on which this error occurred.
+    #[must_use]
+    pub const fn operation_kind(&self) -> CredentialStoreOperationKind {
+        match &*self.state {
+            MacosKeychainErrorState::PreEffect { operation_kind, .. }
+            | MacosKeychainErrorState::PostCustody { operation_kind, .. } => *operation_kind,
+        }
+    }
+
+    /// Returns the closed member identifier (`CredentialStoreIdentifier::MacosKeychain`).
+    #[must_use]
+    pub const fn member_identifier(&self) -> CredentialStoreIdentifier {
+        CredentialStoreIdentifier::MacosKeychain
+    }
+
+    /// Borrows the closed [`MacosKeychainCause`].
+    #[must_use]
+    pub const fn cause(&self) -> &MacosKeychainCause {
+        match &*self.state {
+            MacosKeychainErrorState::PreEffect { cause, .. }
+            | MacosKeychainErrorState::PostCustody { cause, .. } => cause,
+        }
+    }
+
+    /// Returns the closed [`MacosKeychainCauseKind`] classifying this error's cause.
+    #[must_use]
+    pub const fn cause_kind(&self) -> MacosKeychainCauseKind {
+        self.cause().cause_kind()
+    }
+
+    /// Projects the closed [`MacosKeychainOsFailureKind`] when the cause is [`MacosKeychainCause::OsKeychain`].
+    #[must_use]
+    pub const fn os_failure_kind(&self) -> Option<MacosKeychainOsFailureKind> {
+        self.cause().os_failure_kind()
+    }
+
+    /// Projects the optional non-secret `OSStatus` code when the cause is [`MacosKeychainCause::OsKeychain`].
+    #[must_use]
+    pub const fn os_status_code(&self) -> Option<i32> {
+        self.cause().os_status_code()
+    }
+
+    /// Returns the deterministic safe [`CredentialStoreRecoveryAction`] matching [`CredentialStoreError::recovery_action`].
+    #[must_use]
+    pub const fn recovery_action(&self) -> CredentialStoreRecoveryAction {
+        match &*self.state {
+            MacosKeychainErrorState::PostCustody { disposition, .. } => match disposition {
+                PostCustodyCredentialStoreDisposition::AmbiguousInFlightFailure => {
+                    CredentialStoreRecoveryAction::ReconcileLapsedLease
+                }
+                PostCustodyCredentialStoreDisposition::SettledPostEffectFailure => {
+                    CredentialStoreRecoveryAction::InspectSettlementOrCompensateSaga
+                }
+            },
+            MacosKeychainErrorState::PreEffect { disposition, .. } => match disposition {
+                PreEffectCredentialStoreDisposition::PreEffectFailure => {
+                    CredentialStoreRecoveryAction::VerifyKeystoreAvailability
+                }
+                PreEffectCredentialStoreDisposition::ValueRefusal => {
+                    CredentialStoreRecoveryAction::InspectInputsWithoutSideEffect
+                }
+            },
+        }
+    }
+
+    /// Borrows the inner [`IdempotencyStoreError`] when the cause is [`MacosKeychainCause::IdempotencyStore`].
+    #[must_use]
+    pub const fn idempotency_source(&self) -> Option<&IdempotencyStoreError> {
+        self.cause().idempotency_source()
+    }
+
+    /// Projects the inner [`IdempotencyStoreOperationKind`] when the cause is [`MacosKeychainCause::IdempotencyStore`].
+    #[must_use]
+    pub const fn idempotency_operation_kind(&self) -> Option<IdempotencyStoreOperationKind> {
+        match self.cause().idempotency_source() {
+            Some(inner) => Some(inner.operation_kind()),
+            None => None,
+        }
+    }
+
+    /// Borrows the inner [`IdempotencyPrimitiveError`] when the cause is [`MacosKeychainCause::IdempotencyPrimitive`].
+    #[must_use]
+    pub const fn idempotency_primitive_source(&self) -> Option<&IdempotencyPrimitiveError> {
+        self.cause().idempotency_primitive_source()
+    }
+
+    /// Borrows the inner [`SecretWrapperError`] when the cause is [`MacosKeychainCause::SecretBoundary`].
+    #[must_use]
+    pub const fn secret_boundary_source(&self) -> Option<&SecretWrapperError> {
+        self.cause().secret_boundary_source()
+    }
+
+    /// Borrows the inner [`SingleUseWrapperError`] when the cause is [`MacosKeychainCause::SingleUseBoundary`].
+    #[must_use]
+    pub const fn single_use_boundary_source(&self) -> Option<&SingleUseWrapperError> {
+        self.cause().single_use_boundary_source()
+    }
+
+    /// Reports whether this error currently holds any unconsumed single-use or secret wrappers.
+    #[must_use]
+    pub const fn has_unconsumed_inputs(&self) -> bool {
+        match &*self.state {
+            MacosKeychainErrorState::PreEffect {
+                unconsumed_inputs, ..
+            } => !unconsumed_inputs.is_empty(),
+            MacosKeychainErrorState::PostCustody { .. } => false,
+        }
+    }
+
+    /// Projects the unconsumed [`SingleUseFormDescriptor`] without consuming `self`.
+    #[must_use]
+    pub fn unconsumed_single_use_form(&self) -> Option<SingleUseFormDescriptor> {
+        match &*self.state {
+            MacosKeychainErrorState::PreEffect {
+                unconsumed_inputs, ..
+            } => unconsumed_inputs.single_use_form_descriptor(),
+            MacosKeychainErrorState::PostCustody { .. } => None,
+        }
+    }
+
+    /// Projects the unconsumed [`SecretFormDescriptor`] without consuming `self`.
+    #[must_use]
+    pub fn unconsumed_secret_form(&self) -> Option<SecretFormDescriptor> {
+        match &*self.state {
+            MacosKeychainErrorState::PreEffect {
+                unconsumed_inputs, ..
+            } => unconsumed_inputs.secret_form_descriptor(),
+            MacosKeychainErrorState::PostCustody { .. } => None,
+        }
+    }
+
+    /// Consumes `self` and moves out any unconsumed single-use and secret wrappers (or returns [`CredentialStoreUnconsumedInputs::empty`] on post-custody errors).
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> CredentialStoreUnconsumedInputs {
+        match *self.state {
+            MacosKeychainErrorState::PreEffect {
+                unconsumed_inputs, ..
+            } => unconsumed_inputs,
+            MacosKeychainErrorState::PostCustody { .. } => CredentialStoreUnconsumedInputs::empty(),
+        }
+    }
+
+    /// Consumes `self`, extracting any unconsumed wrappers by move while preserving `disposition`, `operation_kind`, and `!Clone` `cause` unchanged.
+    #[must_use]
+    pub fn split_unconsumed_inputs(self) -> MacosKeychainErrorSplit {
+        match *self.state {
+            MacosKeychainErrorState::PreEffect {
+                disposition,
+                operation_kind,
+                cause,
+                unconsumed_inputs,
+            } => MacosKeychainErrorSplit {
+                error_without_inputs: Self::new_pre_effect(PreEffectMacosKeychainErrorParams {
+                    disposition,
+                    operation_kind,
+                    cause,
+                    unconsumed_inputs: CredentialStoreUnconsumedInputs::empty(),
+                }),
+                unconsumed_inputs,
+            },
+            state @ MacosKeychainErrorState::PostCustody { .. } => MacosKeychainErrorSplit {
+                error_without_inputs: Self {
+                    state: Box::new(state),
+                },
+                unconsumed_inputs: CredentialStoreUnconsumedInputs::empty(),
+            },
+        }
+    }
+
+    /// Lifts `self` into a pointer-sized [`CredentialStoreError`] bound to `CredentialStoreIdentifier::MacosKeychain`, hoisting unconsumed wrappers by move and preserving `self` as an opaque member error source.
+    #[must_use]
+    pub fn into_credential_store_error(self) -> CredentialStoreError {
+        match *self.state {
+            MacosKeychainErrorState::PreEffect {
+                disposition,
+                operation_kind,
+                cause,
+                unconsumed_inputs,
+            } => {
+                let error_without_inputs =
+                    Self::new_pre_effect(PreEffectMacosKeychainErrorParams {
+                        disposition,
+                        operation_kind,
+                        cause,
+                        unconsumed_inputs: CredentialStoreUnconsumedInputs::empty(),
+                    });
+                CredentialStoreError::new_pre_effect_member_source(PreEffectMemberErrorParams {
+                    disposition,
+                    operation_kind,
+                    member_identifier: CredentialStoreIdentifier::MacosKeychain,
+                    source: Box::new(error_without_inputs),
+                    unconsumed_inputs,
+                })
+            }
+            MacosKeychainErrorState::PostCustody {
+                disposition,
+                operation_kind,
+                cause,
+            } => {
+                let preserved = Self {
+                    state: Box::new(MacosKeychainErrorState::PostCustody {
+                        disposition,
+                        operation_kind,
+                        cause,
+                    }),
+                };
+                CredentialStoreError::new_post_custody_member_source(PostCustodyMemberErrorParams {
+                    disposition,
+                    operation_kind,
+                    member_identifier: CredentialStoreIdentifier::MacosKeychain,
+                    source: Box::new(preserved),
+                })
+            }
+        }
+    }
+}
