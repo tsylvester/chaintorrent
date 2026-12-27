@@ -159,3 +159,36 @@
 //!   Decision: exhaustive `match` compares same-arm `Local`, `Hashing`, `Storage`, and `Cas` causes (returning `false` on cross-arm pairs) and compares `misrouted_single_use_inputs` via `BTreeMap` equality delegating to constant-time `SingleUseWrapper::eq` from [`boundary_wrappers::single_use_wrapper`].
 //!   Dependency: `NpmPackageHostLocalCause::eq`, `HashingError::eq` from [`hashing_port::error`], `StorageError::eq` from [`storage_port::error`], `CasError::eq` from [`cas_port::error`], `SingleUseWrapper::eq` from [`boundary_wrappers::single_use_wrapper`].
 //!   Outcome: returns `true` when cause and constant-time misrouted single-use inputs match and `false` on any cause or single-use input difference.
+
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod local_cause;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod npm_error;
+#[cfg(test)]
+mod test_error_construction_and_inspection;
+#[cfg(test)]
+mod test_identifiers_and_local_cause;
+#[cfg(test)]
+mod test_recovery_lifting_fmt_and_equality;
+
+pub use identifiers::{map_cas_disposition, map_hashing_disposition, map_storage_disposition};
+pub use interface::{
+    LocalNpmPackageHostErrorParams, LoopbackTransportFailureKind, MisroutedSingleUseErrorParams,
+    NpmPackageHostError, NpmPackageHostErrorCause, NpmPackageHostErrorCauseRef,
+    NpmPackageHostErrorConstructorParams, NpmPackageHostErrorParts,
+    NpmPackageHostErrorRecoverySplit, NpmPackageHostFailureCategory, NpmPackageHostInnerFamily,
+    NpmPackageHostLocalCause,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    LocalNpmPackageHostErrorParamsOverrides, MisroutedSingleUseErrorParamsOverrides,
+    NpmPackageHostErrorPartsOverrides, NpmPackageHostErrorRecoverySplitOverrides,
+    build_cas_npm_package_host_error, build_hashing_npm_package_host_error,
+    build_local_npm_package_host_error_params, build_misrouted_single_use_error_params,
+    build_misrouted_single_use_npm_package_host_error, build_npm_package_host_error,
+    build_npm_package_host_error_parts, build_npm_package_host_error_recovery_split,
+    build_storage_npm_package_host_error,
+};
