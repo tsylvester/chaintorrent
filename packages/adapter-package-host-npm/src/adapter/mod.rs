@@ -189,3 +189,55 @@
 //!   Decision: asserts `package_host.invoke` and `package_host.inner_call` spans, `package_host_invoke_outcome` and `package_host_inner_call_outcome` structured events, `package_host_bound_or_deadline` setting events, secret-free form-descriptor-only fields (`XA-04@v2`), and total absence of duration or timing fields (`RO-04`, `RO-05@v2`).
 //!   Dependency: `telemetry_capture::capture::arm` (in `#[cfg(test)]` only).
 //!   Outcome: proves required adapter-only instrumentation with zero measured durations and zero local `tracing::Subscriber` harness.
+
+mod adapter_impl;
+mod adapter_ops;
+mod http_wire;
+mod inner_calls;
+mod interface;
+mod listener;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod resolution_index;
+#[cfg(test)]
+mod test_adapter_guards;
+#[cfg(test)]
+mod test_adapter_operations;
+#[cfg(test)]
+mod test_http_and_codec;
+#[cfg(test)]
+mod test_listener_contracts_and_telemetry;
+#[cfg(test)]
+mod test_support_harness;
+#[cfg(test)]
+mod test_support_seeding;
+
+pub use http_wire::{
+    format_loopback_http_error_response, format_loopback_http_response, parse_loopback_http_request,
+};
+pub use interface::{
+    FormatLoopbackHttpResponseParams, FormattedLoopbackHttpResponse, LoopbackHttpStatusCode,
+    MAX_HTTP_RESPONSE_HEADER_BYTES, MAX_LOOPBACK_RAW_HTTP_RESPONSE_BYTES,
+    NPM_PACKAGE_HOST_CAS_ROOT_FORM, NPM_PACKAGE_HOST_LOOPBACK_BIND_IPV4,
+    NPM_PACKAGE_HOST_RESOLUTION_TABLE_SCHEMA, NPM_PACKAGE_HOST_RESOLUTION_TX_FORM,
+    NPM_PACKAGE_HOST_TRACE_TARGET, NpmPackageHostAdapter, NpmPackageHostAdapterConstructorParams,
+    NpmPackageHostAdapterReturn, NpmPackageHostBoundSettingKind, NpmPackageHostInnerDeps,
+    NpmPackageHostLoopbackServer, NpmPackageHostOutcomeKind, NpmResolutionIndexEntry,
+    ParseLoopbackHttpRequestParams, ParseLoopbackHttpRequestReturn,
+    RESOLUTION_INDEX_RECORD_VERSION_V1, RESOLUTION_STORAGE_KEY_DOMAIN_TAG,
+    ShutdownLoopbackServerFuture, StartLoopbackListenerFuture, StartLoopbackListenerParams,
+    StartLoopbackListenerReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    FormatLoopbackHttpResponseParamsOverrides, FormattedLoopbackHttpResponseOverrides,
+    LoopbackHttpRequestRegressionCase, NpmPackageHostAdapterConstructorParamsOverrides,
+    NpmPackageHostInnerDepsOverrides, NpmResolutionIndexEntryOverrides,
+    ParseLoopbackHttpRequestParamsOverrides, StartLoopbackListenerParamsOverrides,
+    arb_malformed_loopback_http_request_bytes, build_format_loopback_http_response_params,
+    build_formatted_loopback_http_response, build_npm_package_host_adapter_constructor_params,
+    build_npm_package_host_inner_deps, build_npm_resolution_index_entry,
+    build_parse_loopback_http_request_params, build_start_loopback_listener_params,
+    persisted_loopback_http_request_regressions,
+};
+pub use resolution_index::{decode_resolution_index_entry, encode_resolution_index_entry};
