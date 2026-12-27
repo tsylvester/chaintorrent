@@ -509,6 +509,8 @@ pub use self::mock::{
 /// // Arrange: a ClockPortSubstitute wired into SagaRunnerDeps, an empty FoldedPlan, and a FreshRun payload.
 /// // Act: invoke run_saga and poll the returned SagaRunnerFuture to completion.
 /// // Assert: returns Ok(SagaRunOutput) with completion_status Finished, zero stage outputs, and clock-issued timestamps.
+/// # #[cfg(feature = "test-support")]
+/// # fn run() -> Result<(), Box<dyn std::error::Error>> {
 /// use std::collections::{BTreeMap, BTreeSet};
 /// use std::future::Future;
 /// use std::task::{Context, Poll, Waker};
@@ -571,6 +573,10 @@ pub use self::mock::{
 /// assert_eq!(output.completion_status, SagaCompletionStatus::Finished);
 /// assert!(output.stage_outputs.is_empty());
 /// assert_eq!(output.started_at_unix_millis, 1_700_000_100_000_u64);
+/// # Ok(())
+/// # }
+/// # #[cfg(feature = "test-support")]
+/// # run()?;
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 #[must_use]
