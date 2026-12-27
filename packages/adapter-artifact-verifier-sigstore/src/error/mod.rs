@@ -115,3 +115,254 @@
 //!   Decision: exhaustive `match` formats closed identifiers, numeric bounds, `ArtifactReleaseVersion` / `ArtifactTargetOs` / `SigningKeyLifecycleState` / `SignerTimestampDecision` / `CosignBundleDefect` / `RekorAttestationDefect` names, `SingleUseFormDescriptor` metadata alone, and safe `recovery_action().name()` (`XA-04`), returning `None` from `std::error::Error::source`.
 //!   Dependency: `<ClosedSet>::name` across [`artifact_verifier_port::declaration`] and [`artifact_verifier_port::error`], `CosignBundleDefect::name`, `RekorAttestationDefect::name`, and `SingleUseFormDescriptor::fmt` from [`boundary_wrappers::single_use_wrapper`].
 //!   Outcome: writes secret-free `Debug`/`Display` output with zero bypass suggestions and returns `None`.
+
+mod fmt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_diagnostics;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+use artifact_verifier_port::declaration::ArtifactVerifierIdentifier;
+use artifact_verifier_port::error::{
+    ArtifactVerifierDisposition, ArtifactVerifierError, ArtifactVerifierRecoveryAction,
+    PreEffectArtifactVerifierDisposition, PreEffectMemberSourceErrorParams,
+    ValidatedArtifactVerifierErrorParams, ValidatedArtifactVerifierErrorSpec,
+};
+use boundary_wrappers::single_use_wrapper::{
+    SingleUseCommitError, SingleUseFormDescriptor, SingleUseWrapper,
+};
+
+use crate::declaration::SIGSTORE_VERIFIER_IDENTIFIER;
+
+impl CosignBundleDefect {
+    /// All closed `cosign` bundle defects in strictly ascending [`Ord`] and nonzero `wire_code` order (`1_u8..=5_u8`).
+    pub const ALL: [Self; 5] = [
+        Self::EmptyPayload,
+        Self::InvalidJsonStructure,
+        Self::MissingSignatureField,
+        Self::UnsupportedMediaType,
+        Self::InvalidCertificateChain,
+    ];
+
+    /// Returns the canonical lowercase snake-case spelling for this defect.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::EmptyPayload => "empty_payload",
+            Self::InvalidJsonStructure => "invalid_json_structure",
+            Self::MissingSignatureField => "missing_signature_field",
+            Self::UnsupportedMediaType => "unsupported_media_type",
+            Self::InvalidCertificateChain => "invalid_certificate_chain",
+        }
+    }
+
+    /// Returns the distinct nonzero `u8` wire code (`1_u8..=5_u8`) for this defect.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::EmptyPayload => 1,
+            Self::InvalidJsonStructure => 2,
+            Self::MissingSignatureField => 3,
+            Self::UnsupportedMediaType => 4,
+            Self::InvalidCertificateChain => 5,
+        }
+    }
+}
+
+impl RekorAttestationDefect {
+    /// All closed Rekor transparency-log attestation defects in strictly ascending [`Ord`] and nonzero `wire_code` order (`1_u8..=5_u8`).
+    pub const ALL: [Self; 5] = [
+        Self::EmptyLogProof,
+        Self::MalformedCheckpoint,
+        Self::InvalidInclusionPath,
+        Self::CheckpointSignatureMismatch,
+        Self::LogIndexMismatch,
+    ];
+
+    /// Returns the canonical lowercase snake-case spelling for this defect.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::EmptyLogProof => "empty_log_proof",
+            Self::MalformedCheckpoint => "malformed_checkpoint",
+            Self::InvalidInclusionPath => "invalid_inclusion_path",
+            Self::CheckpointSignatureMismatch => "checkpoint_signature_mismatch",
+            Self::LogIndexMismatch => "log_index_mismatch",
+        }
+    }
+
+    /// Returns the distinct nonzero `u8` wire code (`1_u8..=5_u8`) for this defect.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::EmptyLogProof => 1,
+            Self::MalformedCheckpoint => 2,
+            Self::InvalidInclusionPath => 3,
+            Self::CheckpointSignatureMismatch => 4,
+            Self::LogIndexMismatch => 5,
+        }
+    }
+}
+
+impl SigstoreVerifierErrorKind {
+    /// Deterministically maps every member error detail variant to its narrowed [`PreEffectArtifactVerifierDisposition`].
+    #[must_use]
+    pub const fn pre_effect_disposition(&self) -> PreEffectArtifactVerifierDisposition {
+        match self {
+            Self::ArtifactSizeCeilingExceeded { .. }
+            | Self::BundleSizeCeilingExceeded { .. }
+            | Self::ProvenanceSizeCeilingExceeded { .. }
+            | Self::ArtifactDigestMismatch
+            | Self::BundleDigestMismatch
+            | Self::CompatibilitySuiteDigestMismatch
+            | Self::MalformedCosignBundle { .. }
+            | Self::MalformedRekorAttestation { .. }
+            | Self::CosignSignatureVerificationFailed
+            | Self::UnsupportedTargetOs { .. }
+            | Self::TargetArchitectureMismatch { .. }
+            | Self::ArtifactRoleMismatch { .. }
+            | Self::UpdateChannelMismatch { .. }
+            | Self::ReleaseVersionDowngradeRefused { .. }
+            | Self::UntrustedSignerCommitment
+            | Self::SignerLifecycleRefused { .. }
+            | Self::RotationAnchorPolicyRefused
+            | Self::SingleUseTicketPolicyRefused { .. }
+            | Self::PortDeclarationRefusal(_) => PreEffectArtifactVerifierDisposition::ValueRefusal,
+            Self::PlanBoundsExceeded
+            | Self::VerificationDeadlineExceeded { .. }
+            | Self::SingleUseWrapperFailure(_)
+            | Self::IdempotencyPrimitiveFailure(_)
+            | Self::SecretWrapperFailure(_) => {
+                PreEffectArtifactVerifierDisposition::PreEffectFailure
+            }
+        }
+    }
+}
+
+impl SigstoreVerifierError {
+    /// Infallibly seals `kind` and optional `unconsumed_single_use_ticket` into uniquely owned private fields.
+    #[must_use]
+    pub fn from_kind(params: SigstoreVerifierErrorParams) -> Self {
+        Self {
+            kind: params.kind,
+            unconsumed_single_use_ticket: params.unconsumed_single_use_ticket,
+        }
+    }
+
+    /// Infallibly converts a refused [`SingleUseCommitError`] into a [`PreEffectArtifactVerifierDisposition::PreEffectFailure`] member error preserving the unconsumed ticket by move.
+    #[must_use]
+    pub fn from_single_use_commit_error(error: SingleUseCommitError) -> Self {
+        let reason = error.reason;
+        let unconsumed = error.into_unconsumed();
+        Self {
+            kind: SigstoreVerifierErrorKind::SingleUseWrapperFailure(reason),
+            unconsumed_single_use_ticket: Some(unconsumed),
+        }
+    }
+
+    /// Returns the closed verifier member identifier ([`SIGSTORE_VERIFIER_IDENTIFIER`]).
+    #[must_use]
+    pub const fn verifier(&self) -> ArtifactVerifierIdentifier {
+        SIGSTORE_VERIFIER_IDENTIFIER
+    }
+
+    /// Borrows the closed secret-free [`SigstoreVerifierErrorKind`].
+    #[must_use]
+    pub const fn kind(&self) -> &SigstoreVerifierErrorKind {
+        &self.kind
+    }
+
+    /// Returns the narrowed [`PreEffectArtifactVerifierDisposition`] derived totally from `self.kind`.
+    #[must_use]
+    pub const fn pre_effect_disposition(&self) -> PreEffectArtifactVerifierDisposition {
+        self.kind.pre_effect_disposition()
+    }
+
+    /// Returns the concrete-independent [`ArtifactVerifierDisposition`] widened from [`Self::pre_effect_disposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> ArtifactVerifierDisposition {
+        self.pre_effect_disposition().into_disposition()
+    }
+
+    /// Returns the closed fail-closed [`ArtifactVerifierRecoveryAction`] (`XA-04`).
+    #[must_use]
+    pub const fn recovery_action(&self) -> ArtifactVerifierRecoveryAction {
+        match self.pre_effect_disposition() {
+            PreEffectArtifactVerifierDisposition::ValueRefusal => {
+                ArtifactVerifierRecoveryAction::FetchAuthenticCompatibleArtifact
+            }
+            PreEffectArtifactVerifierDisposition::PreEffectFailure => {
+                ArtifactVerifierRecoveryAction::VerifyConfigurationAndRetry
+            }
+        }
+    }
+
+    /// Borrows any unconsumed [`SingleUseWrapper`] ticket retained for pre-effect recovery.
+    #[must_use]
+    pub fn unconsumed_single_use_ticket(&self) -> Option<&SingleUseWrapper> {
+        self.unconsumed_single_use_ticket.as_ref()
+    }
+
+    /// Projects the secret-free [`SingleUseFormDescriptor`] of any unconsumed ticket.
+    #[must_use]
+    pub fn unconsumed_single_use_ticket_form(&self) -> Option<SingleUseFormDescriptor> {
+        self.unconsumed_single_use_ticket
+            .as_ref()
+            .map(SingleUseWrapper::form_descriptor)
+    }
+
+    /// Consumes `self` and moves out any unconsumed [`SingleUseWrapper`] ticket by value.
+    #[must_use]
+    pub fn into_unconsumed_single_use_ticket(self) -> Option<SingleUseWrapper> {
+        self.unconsumed_single_use_ticket
+    }
+
+    /// Consumes `self` and splits out any unconsumed [`SingleUseWrapper`] while retaining the intact [`SigstoreVerifierError`].
+    #[must_use]
+    pub fn split_unconsumed_single_use_ticket(self) -> SigstoreVerifierErrorTicketSplit {
+        let Self {
+            kind,
+            unconsumed_single_use_ticket,
+        } = self;
+        SigstoreVerifierErrorTicketSplit {
+            error_without_ticket: Self {
+                kind,
+                unconsumed_single_use_ticket: None,
+            },
+            unconsumed_single_use_ticket,
+        }
+    }
+
+    /// Lifts `self` infallibly into [`ArtifactVerifierError`] while preserving by-reference `downcast_member_source_ref::<SigstoreVerifierError>()` downcasting and by-move [`SingleUseWrapper`] recovery (`S30@v2`, `XA-04`).
+    #[must_use]
+    pub fn into_artifact_verifier_error(self) -> ArtifactVerifierError {
+        let disposition = self.pre_effect_disposition();
+        let SigstoreVerifierErrorTicketSplit {
+            error_without_ticket,
+            unconsumed_single_use_ticket,
+        } = self.split_unconsumed_single_use_ticket();
+        ArtifactVerifierError::from_validated(ValidatedArtifactVerifierErrorParams {
+            spec: ValidatedArtifactVerifierErrorSpec::PreEffectMemberSource(
+                PreEffectMemberSourceErrorParams {
+                    disposition,
+                    verifier: SIGSTORE_VERIFIER_IDENTIFIER,
+                    source: Box::new(error_without_ticket),
+                    unconsumed_single_use_ticket,
+                },
+            ),
+        })
+    }
+}
+
+impl From<SigstoreVerifierError> for ArtifactVerifierError {
+    fn from(value: SigstoreVerifierError) -> Self {
+        value.into_artifact_verifier_error()
+    }
+}
