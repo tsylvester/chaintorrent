@@ -22,5 +22,15 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "abi_bindings"
+path = "fuzz_targets/abi_bindings.rs"
+test = false
+doc = false
+bench = false
+
 [workspace]
 members = ["."]
+
+[patch.crates-io]
+halo2curves = { git = "https://github.com/tsylvester/halo2curves", branch = "gt-accessor" }

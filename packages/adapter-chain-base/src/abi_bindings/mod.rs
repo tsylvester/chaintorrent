@@ -109,3 +109,97 @@
 //!   Dependency: `IPairingCapability::{decode_g1, decode_g2}` from [`pairing_capability::pairing_trait`], [`pairing_capability::bls12_381_arkworks`], and [`pairing_capability::bn254_arkworks`].
 //!   Outcome: returns `Err(BaseAbiBindingError::PairingPrecompile { kind: params.kind, payload_byte_length, source })`.
 //! - `BRANCH-DECODE-PRECOMPILE-SUCCESS`: Condition: precompile return width, canonical boolean word (or `0`-byte `RIP-7212` false), or on-curve prime-subgroup point decoding succeeds. Decision: returns the typed `DecodedBasePrecompileReturn` variant (`EvmPrecompile` point bytes or `bool` verdict) with zero leaked `arkworks` types. Dependency: `IPairingCapability` from [`pairing_capability::pairing_trait`]. Outcome: returns `Ok(DecodedBasePrecompileReturn)`.
+
+mod contract_decode;
+mod contract_encode;
+mod contract_subframes;
+mod contract_suite_subframes;
+mod error_fmt;
+mod identifiers;
+mod identifiers_precompile;
+mod interface;
+mod interface_codecs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_precompile;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+mod precompile_codec;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contract;
+#[cfg(test)]
+mod test_precompile;
+
+pub use self::contract_decode::decode_base_contract_return;
+pub use self::contract_encode::encode_base_contract_call;
+pub use self::interface::{
+    BaseAbiBindingError, BaseAbiDomain, BaseAbiDomainAdmissionReturn, BaseAbiFunctionKind,
+    BaseAbiFunctionKindAdmissionReturn, BaseAbiProductErrorKind,
+    BaseAbiProductErrorKindAdmissionReturn, BaseContractKind, BaseContractKindAdmissionReturn,
+    BasePairingPrecompileKind, BasePairingPrecompileKindAdmissionReturn, BaseStageOnePricingCode,
+    BaseStageOnePricingCodeAdmissionReturn, EIP197_BN254_PAIRING_PAIR_BYTES,
+    EIP2537_BLS12_PAIRING_PAIR_BYTES, EVM_FUNCTION_SELECTOR_BYTES, EVM_PAIRING_CHECK_OUTPUT_BYTES,
+    MAX_ABI_CALLDATA_BYTES, MAX_ABI_RETURN_BYTES, MAX_AUTHORIZATION_BATCH_PAGE_SIZE,
+    RIP7212_P256_INPUT_BYTES, RIP7212_P256_OUTPUT_BYTES, RIP7212_P256_PRECOMPILE_ADDRESS,
+};
+pub use self::interface_codecs::{
+    BaseAbiDecodeDeps, BaseAbiDecodeParams, BaseAbiDecodePayload, BaseAbiDecodeReturn,
+    BaseAbiEncodeDeps, BaseAbiEncodeParams, BaseAbiEncodePayload, BaseAbiEncodeReturn,
+    BaseAdapterBindingView, BaseAuthorizationBatchItem, BaseAuthorizationBatchPage,
+    BaseBooleanAckView, BaseDeliverySettlementReceiptView, BaseDeploymentView,
+    BaseEntitlementStateView, BaseIdentityBindingView, BaseP256AttestationResultView,
+    BaseParameterSetStatusView, BasePrecompileCodecDeps, BasePrecompileDecodeParams,
+    BasePrecompileDecodePayload, BasePrecompileDecodeReturn, BasePrecompileEncodeParams,
+    BasePrecompileEncodePayload, BasePrecompileEncodeReturn, BaseVerifierKeyStatusView,
+    Bls12G1MsmTerm, Bls12G2MsmTerm, Bls12PairingPair, Bn254PairingPair, DecodeBaseContractReturnFn,
+    DecodeBasePrecompileReturnFn, DecodedBaseContractReturn, DecodedBasePrecompileReturn,
+    EncodeBaseContractCallFn, EncodeBasePrecompileCallFn, EncodedBaseContractCall,
+    EncodedBasePrecompileCall, Rip7212P256AttestationInput,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_codecs::{
+    BaseAbiFuzzRegressionCase, MalformedBaseContractReturnBytesStrategy,
+    MalformedBasePrecompileOutputBytesStrategy, ValidBaseContractReturnBytesStrategy,
+    ValidBasePrecompileOutputBytesStrategy,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    BaseAbiDecodeDepsOverrides, BaseAbiDecodeParamsOverrides, BaseAbiDecodePayloadOverrides,
+    BaseAbiEncodeDepsOverrides, BaseAbiEncodeParamsOverrides, BaseAdapterBindingViewOverrides,
+    BaseAuthorizationBatchItemOverrides, BaseAuthorizationBatchPageOverrides,
+    BaseBooleanAckViewOverrides, BaseDeliverySettlementReceiptViewOverrides,
+    BaseDeploymentViewOverrides, BaseEntitlementStateViewOverrides,
+    BaseIdentityBindingViewOverrides, BaseP256AttestationResultViewOverrides,
+    BaseParameterSetStatusViewOverrides, BaseVerifierKeyStatusViewOverrides,
+    build_base_abi_decode_deps, build_base_abi_decode_params, build_base_abi_decode_payload,
+    build_base_abi_encode_deps, build_base_abi_encode_params,
+    build_base_abi_encode_payload_for_function, build_base_adapter_binding_view,
+    build_base_authorization_batch_item, build_base_authorization_batch_page,
+    build_base_boolean_ack_view, build_base_delivery_settlement_receipt_view,
+    build_base_deployment_view, build_base_entitlement_state_view,
+    build_base_identity_binding_view, build_base_p256_attestation_result_view,
+    build_base_parameter_set_status_view, build_base_verifier_key_status_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_precompile::{
+    BaseAbiFuzzRegressionCaseOverrides, BasePrecompileCodecDepsOverrides,
+    BasePrecompileDecodeParamsOverrides, BasePrecompileDecodePayloadOverrides,
+    BasePrecompileEncodeParamsOverrides, Rip7212P256AttestationInputOverrides,
+    base_abi_fuzz_regression_cases, build_base_abi_fuzz_regression_case,
+    build_base_precompile_codec_deps, build_base_precompile_decode_params,
+    build_base_precompile_decode_payload, build_base_precompile_encode_params,
+    build_base_precompile_encode_payload_for_kind, build_rip7212_p256_attestation_input,
+    mock_decode_base_contract_return, mock_decode_base_precompile_return,
+    mock_encode_base_contract_call, mock_encode_base_precompile_call, sample_bls12_g1_evm_bytes,
+    sample_bls12_g2_evm_bytes, sample_bn254_g1_evm_bytes, sample_bn254_g2_evm_bytes,
+    sample_canonical_scalar_bytes,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_malformed_base_contract_return_bytes, arb_malformed_base_precompile_output_bytes,
+    arb_valid_base_contract_return_bytes, arb_valid_base_precompile_output_bytes,
+};
+pub use self::precompile_codec::{decode_base_precompile_return, encode_base_precompile_call};
