@@ -181,3 +181,34 @@
 //!   Decision: reports no lower-level `std::error::Error` source on self-contained concrete-local refusals so zero vendor error objects cross the error chain.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod identifiers;
+mod interface;
+mod member_error;
+mod member_error_conversions;
+mod member_error_eq;
+mod member_error_eq_tail;
+mod member_error_projection;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_dispositions;
+#[cfg(test)]
+mod test_member_error;
+#[cfg(test)]
+mod test_projection;
+#[cfg(test)]
+mod test_recovery_and_capability;
+
+pub use self::interface::{
+    BackupPolicyRefusal, BackupVerificationPhase, IdentityLifecycleError,
+    IdentityLifecycleErrorKind, IdentityLifecycleProjectionParams, LifecycleStageRefusal,
+    OfflineKitRefusal, RecoveryBundleRefusal, RestoreFsmRefusal, RestoreFsmState,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    IdentityLifecycleProjectionParamsOverrides, build_identity_lifecycle_error,
+    build_identity_lifecycle_projection_params,
+};
