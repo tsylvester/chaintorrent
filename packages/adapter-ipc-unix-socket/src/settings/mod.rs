@@ -144,3 +144,260 @@
 //!   Decision: exhaustive `match` renders a secret-free diagnostic summary carrying canonical field/kind/identifier names and numeric bounds alone (never untrusted JSON text or raw bytes), while `source` returns `Some(inner)` for `Declaration(inner)` and `None` for direct variants.
 //!   Dependency: each closed-set identifier's `name` and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free `Display` output or returns the underlying `Option<&(dyn std::error::Error + 'static)>`.
+
+mod admit;
+mod error_fmt;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(test)]
+mod test;
+
+use std::collections::BTreeSet;
+
+use ipc_port::declaration::{
+    IpcCallerAuthorityTier, IpcEndpointLabel, IpcEndpointLabelConstructorParams,
+    IpcFrameBoundFormDescriptor, IpcIdentifier, IpcOperationIdentifier, IpcPlanParameters,
+    IpcPlanParametersConstructorParams, IpcPresenceConfirmationSurface, IpcPrincipalAuthMechanism,
+    MAX_CONTROL_AUTH_TOKEN_BYTES, MAX_PRESENCE_NONCE_BYTES, MIN_CONTROL_AUTH_TOKEN_BYTES,
+    MIN_PRESENCE_NONCE_BYTES,
+};
+
+pub use admit::{admit_unix_socket_ipc_settings, admit_unix_socket_ipc_settings_bytes};
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+impl UnixSocketIpcSettings {
+    /// Validates adapter-owned operational bounds and delegates endpoint-label and plan-parameter checks to [`ipc_port::declaration`].
+    pub fn try_new(params: UnixSocketIpcSettingsConstructorParams) -> UnixSocketIpcSettingsReturn {
+        if !params
+            .control_auth_mechanism
+            .admits_authority_tier(params.max_caller_authority_tier)
+        {
+            return Err(
+                UnixSocketIpcSettingsError::AuthMechanismRefusesAuthorityTier {
+                    mechanism: params.control_auth_mechanism,
+                    tier: params.max_caller_authority_tier,
+                },
+            );
+        }
+
+        if params.control_auth_mechanism.requires_secret_token() {
+            let Some(token_bytes) = params.control_auth_token_bytes else {
+                return Err(UnixSocketIpcSettingsError::MissingControlAuthTokenLengthForTokenFile);
+            };
+            if !(MIN_CONTROL_AUTH_TOKEN_BYTES..=MAX_CONTROL_AUTH_TOKEN_BYTES).contains(&token_bytes)
+            {
+                return Err(
+                    UnixSocketIpcSettingsError::ControlAuthTokenLengthOutOfRange {
+                        declared_bytes: token_bytes,
+                        min_bytes: MIN_CONTROL_AUTH_TOKEN_BYTES,
+                        max_bytes: MAX_CONTROL_AUTH_TOKEN_BYTES,
+                    },
+                );
+            }
+        } else if params.control_auth_token_bytes.is_some() {
+            return Err(
+                UnixSocketIpcSettingsError::UnexpectedControlAuthTokenLengthForMechanism {
+                    mechanism: params.control_auth_mechanism,
+                },
+            );
+        }
+
+        match params.max_caller_authority_tier {
+            IpcCallerAuthorityTier::ControlPrincipalWithLocalPresence => {
+                let Some(nonce_bytes) = params.presence_nonce_bytes else {
+                    return Err(
+                        UnixSocketIpcSettingsError::MissingPresenceNonceLengthForEscalation,
+                    );
+                };
+                if !(MIN_PRESENCE_NONCE_BYTES..=MAX_PRESENCE_NONCE_BYTES).contains(&nonce_bytes) {
+                    return Err(UnixSocketIpcSettingsError::PresenceNonceLengthOutOfRange {
+                        declared_bytes: nonce_bytes,
+                        min_bytes: MIN_PRESENCE_NONCE_BYTES,
+                        max_bytes: MAX_PRESENCE_NONCE_BYTES,
+                    });
+                }
+                let Some(pending_count) = params.max_pending_presence_nonces else {
+                    return Err(
+                        UnixSocketIpcSettingsError::MissingPendingPresenceNoncesForEscalation,
+                    );
+                };
+                if !(MIN_UNIX_SOCKET_PENDING_PRESENCE_NONCES
+                    ..=MAX_UNIX_SOCKET_PENDING_PRESENCE_NONCES)
+                    .contains(&pending_count)
+                {
+                    return Err(
+                        UnixSocketIpcSettingsError::PendingPresenceNoncesOutOfRange {
+                            count: pending_count,
+                            min_count: MIN_UNIX_SOCKET_PENDING_PRESENCE_NONCES,
+                            max_count: MAX_UNIX_SOCKET_PENDING_PRESENCE_NONCES,
+                        },
+                    );
+                }
+            }
+            IpcCallerAuthorityTier::AnyLocalCaller | IpcCallerAuthorityTier::ControlPrincipal => {
+                if params.presence_nonce_bytes.is_some() {
+                    return Err(
+                        UnixSocketIpcSettingsError::UnexpectedPresenceNonceLengthWithoutEscalation,
+                    );
+                }
+                if params.max_pending_presence_nonces.is_some() {
+                    return Err(
+                        UnixSocketIpcSettingsError::UnexpectedPendingPresenceNoncesWithoutEscalation,
+                    );
+                }
+            }
+        }
+
+        if !(MIN_UNIX_SOCKET_CONCURRENT_CONNECTIONS..=MAX_UNIX_SOCKET_CONCURRENT_CONNECTIONS)
+            .contains(&params.max_concurrent_connections)
+        {
+            return Err(
+                UnixSocketIpcSettingsError::ConcurrentConnectionsOutOfRange {
+                    count: params.max_concurrent_connections,
+                    min_count: MIN_UNIX_SOCKET_CONCURRENT_CONNECTIONS,
+                    max_count: MAX_UNIX_SOCKET_CONCURRENT_CONNECTIONS,
+                },
+            );
+        }
+
+        let endpoint_label = IpcEndpointLabel::try_new(IpcEndpointLabelConstructorParams {
+            label: params.endpoint_label,
+        })
+        .map_err(UnixSocketIpcSettingsError::Declaration)?;
+
+        let frame_bound = IpcFrameBoundFormDescriptor::LengthPrefixedBoundedFrame {
+            max_inbound_frame_bytes: params.max_inbound_frame_bytes,
+            max_outbound_frame_bytes: params.max_outbound_frame_bytes,
+            max_inbound_queue_depth: params.max_inbound_queue_depth,
+        };
+
+        let plan_parameters = IpcPlanParameters::try_new(IpcPlanParametersConstructorParams {
+            endpoint_label,
+            frame_bound,
+            allowed_operations: params.allowed_operations,
+            max_caller_authority_tier: params.max_caller_authority_tier,
+            required_presence_surfaces: params.required_presence_surfaces,
+            presence_ttl_millis: params.presence_ttl_millis,
+            request_deadline_millis: params.request_deadline_millis,
+        })
+        .map_err(UnixSocketIpcSettingsError::Declaration)?;
+
+        Ok(Self {
+            schema_version: params.schema_version,
+            plan_parameters,
+            control_auth_mechanism: params.control_auth_mechanism,
+            control_auth_token_bytes: params.control_auth_token_bytes,
+            presence_nonce_bytes: params.presence_nonce_bytes,
+            max_pending_presence_nonces: params.max_pending_presence_nonces,
+            max_concurrent_connections: params.max_concurrent_connections,
+        })
+    }
+
+    /// Returns the fixed `ipc-port` family member identifier (`IpcIdentifier::UnixSocket`).
+    #[must_use]
+    pub const fn member_id(&self) -> IpcIdentifier {
+        UNIX_SOCKET_IPC_MEMBER_IDENTIFIER
+    }
+
+    /// Returns the admitted configuration schema version.
+    #[must_use]
+    pub const fn schema_version(&self) -> UnixSocketSettingsSchemaVersion {
+        self.schema_version
+    }
+
+    /// Borrows the validated [`IpcPlanParameters`] derived from these settings.
+    #[must_use]
+    pub const fn plan_parameters(&self) -> &IpcPlanParameters {
+        &self.plan_parameters
+    }
+
+    /// Borrows the validated logical [`IpcEndpointLabel`].
+    #[must_use]
+    pub const fn endpoint_label(&self) -> &IpcEndpointLabel {
+        self.plan_parameters.endpoint_label()
+    }
+
+    /// Returns the validated pre-parse frame size and inbound queue-depth descriptor.
+    #[must_use]
+    pub const fn frame_bound(&self) -> IpcFrameBoundFormDescriptor {
+        self.plan_parameters.frame_bound()
+    }
+
+    /// Returns the maximum caller authority tier granted to this handle.
+    #[must_use]
+    pub const fn max_caller_authority_tier(&self) -> IpcCallerAuthorityTier {
+        self.plan_parameters.max_caller_authority_tier()
+    }
+
+    /// Returns the required control-principal authentication mechanism.
+    #[must_use]
+    pub const fn control_auth_mechanism(&self) -> IpcPrincipalAuthMechanism {
+        self.control_auth_mechanism
+    }
+
+    /// Returns the configured `VerificationSecret` control token byte length when `UserOnlyTokenFile` is selected.
+    #[must_use]
+    pub const fn control_auth_token_bytes(&self) -> Option<usize> {
+        self.control_auth_token_bytes
+    }
+
+    /// Borrows the allowed operation set granted to this handle.
+    #[must_use]
+    pub const fn allowed_operations(&self) -> &BTreeSet<IpcOperationIdentifier> {
+        self.plan_parameters.allowed_operations()
+    }
+
+    /// Borrows the required daemon-owned `XA-02` presence confirmation surfaces.
+    #[must_use]
+    pub const fn required_presence_surfaces(&self) -> &BTreeSet<IpcPresenceConfirmationSurface> {
+        self.plan_parameters.required_presence_surfaces()
+    }
+
+    /// Returns the single-use `XA-02` presence nonce byte length when local-presence escalation is enabled.
+    #[must_use]
+    pub const fn presence_nonce_bytes(&self) -> Option<usize> {
+        self.presence_nonce_bytes
+    }
+
+    /// Returns the interactive `XA-02` presence confirmation TTL in milliseconds when escalation is enabled.
+    #[must_use]
+    pub const fn presence_ttl_millis(&self) -> Option<u64> {
+        self.plan_parameters.presence_ttl_millis()
+    }
+
+    /// Returns the maximum simultaneously pending daemon-owned presence nonces when escalation is enabled.
+    #[must_use]
+    pub const fn max_pending_presence_nonces(&self) -> Option<u16> {
+        self.max_pending_presence_nonces
+    }
+
+    /// Returns the bounded per-call process-boundary socket deadline in milliseconds.
+    #[must_use]
+    pub const fn request_deadline_millis(&self) -> u64 {
+        self.plan_parameters.request_deadline_millis()
+    }
+
+    /// Returns the bounded local client connection ceiling.
+    #[must_use]
+    pub const fn max_concurrent_connections(&self) -> u16 {
+        self.max_concurrent_connections
+    }
+
+    /// Returns the mandatory non-widening owner-only POSIX socket file mode (`0o600`).
+    #[must_use]
+    pub const fn socket_file_mode(&self) -> u32 {
+        UNIX_SOCKET_OWNER_ONLY_FILE_MODE
+    }
+
+    /// Returns the mandatory non-widening owner-only POSIX runtime directory mode (`0o700`).
+    #[must_use]
+    pub const fn socket_dir_mode(&self) -> u32 {
+        UNIX_SOCKET_OWNER_ONLY_DIR_MODE
+    }
+}
