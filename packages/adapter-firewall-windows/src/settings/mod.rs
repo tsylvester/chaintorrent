@@ -123,3 +123,418 @@
 //! - `BRANCH-ERROR-SOURCE-NONE`: Condition: `self` is any local `WindowsFirewallSettingsError` variant originating in `adapter-firewall-windows/settings` queried via `std::error::Error::source`.
 //!   Decision: exhaustive `match` reports zero lower error source. Dependency: none.
 //!   Outcome: returns `None`.
+
+mod interface;
+pub use interface::*;
+
+mod types_impl;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admit;
+#[cfg(test)]
+mod test_admit_semantic;
+
+use std::io;
+
+use firewall_port::declaration::{
+    FirewallConsentPolicy, FirewallIdentifier, FirewallInterfaceScope, FirewallPortMappingPolicy,
+    FirewallPortRange, FirewallPortRangeConstructorParams, FirewallPortSelectionMode,
+    FirewallPrivilegeScope, FirewallRuleLabel, FirewallRuleLabelConstructorParams,
+    FirewallTransportProtocol, MIN_UNPRIVILEGED_FIREWALL_PORT,
+};
+use serde_json::{Map, Value};
+
+impl WindowsFirewallSettings {
+    /// Validates and constructs owned [`WindowsFirewallSettings`] bound to [`WINDOWS_FIREWALL_TARGET_PLATFORM`].
+    pub fn try_new(
+        params: WindowsFirewallSettingsConstructorParams,
+    ) -> WindowsFirewallSettingsReturn {
+        let prefix_bytes = params.rule_label_prefix.as_str().len();
+        if prefix_bytes > MAX_WINDOWS_FIREWALL_RULE_PREFIX_BYTES {
+            return Err(
+                WindowsFirewallSettingsError::RuleLabelPrefixExceedsMaximum {
+                    actual_bytes: prefix_bytes,
+                    max_bytes: MAX_WINDOWS_FIREWALL_RULE_PREFIX_BYTES,
+                },
+            );
+        }
+        let start_port = params.port_envelope.start_port();
+        if params.privilege_scope == FirewallPrivilegeScope::UnprivilegedApplicationPrompt
+            && start_port < MIN_UNPRIVILEGED_FIREWALL_PORT
+        {
+            return Err(
+                WindowsFirewallSettingsError::PrivilegedPortEnvelopeRequiresElevation {
+                    start_port,
+                    min_unprivileged_port: MIN_UNPRIVILEGED_FIREWALL_PORT,
+                },
+            );
+        }
+        let envelope_port_count = params.port_envelope.port_count();
+        if params.max_explicit_range_ports < MIN_WINDOWS_FIREWALL_EXPLICIT_RANGE_PORTS
+            || params.max_explicit_range_ports > MAX_WINDOWS_FIREWALL_EXPLICIT_RANGE_PORTS
+            || params.max_explicit_range_ports > envelope_port_count
+        {
+            return Err(WindowsFirewallSettingsError::InvalidMaxExplicitRangePorts {
+                max_explicit_range_ports: params.max_explicit_range_ports,
+                max_allowed_span: MAX_WINDOWS_FIREWALL_EXPLICIT_RANGE_PORTS,
+                envelope_port_count,
+            });
+        }
+        if params.call_deadline_millis < MIN_WINDOWS_FIREWALL_CALL_DEADLINE_MILLIS
+            || params.call_deadline_millis > MAX_WINDOWS_FIREWALL_CALL_DEADLINE_MILLIS
+        {
+            return Err(WindowsFirewallSettingsError::CallDeadlineOutOfBounds {
+                actual_millis: params.call_deadline_millis,
+                min_millis: MIN_WINDOWS_FIREWALL_CALL_DEADLINE_MILLIS,
+                max_millis: MAX_WINDOWS_FIREWALL_CALL_DEADLINE_MILLIS,
+            });
+        }
+        Ok(Self {
+            rule_label_prefix: params.rule_label_prefix,
+            port_envelope: params.port_envelope,
+            max_explicit_range_ports: params.max_explicit_range_ports,
+            consent_policy: params.consent_policy,
+            privilege_scope: params.privilege_scope,
+            default_protocol: params.default_protocol,
+            default_port_selection_mode: params.default_port_selection_mode,
+            default_interface_scope: params.default_interface_scope,
+            default_port_mapping_policy: params.default_port_mapping_policy,
+            profile_scope: params.profile_scope,
+            call_deadline_millis: params.call_deadline_millis,
+        })
+    }
+
+    /// Returns the compile-time fixed target platform ([`FirewallIdentifier::Windows`]).
+    #[must_use]
+    pub const fn target_platform(&self) -> FirewallIdentifier {
+        WINDOWS_FIREWALL_TARGET_PLATFORM
+    }
+
+    /// Returns the admitted configuration schema version (`1_u16`).
+    #[must_use]
+    pub const fn schema_version(&self) -> u16 {
+        WINDOWS_FIREWALL_SETTINGS_SCHEMA_VERSION
+    }
+
+    /// Returns the validated rule-label prefix (`1..=64` bytes).
+    #[must_use]
+    pub fn rule_label_prefix(&self) -> &FirewallRuleLabel {
+        &self.rule_label_prefix
+    }
+
+    /// Returns the validated listening port-range envelope.
+    #[must_use]
+    pub const fn port_envelope(&self) -> FirewallPortRange {
+        self.port_envelope
+    }
+
+    /// Returns the maximum explicit multi-port rule span.
+    #[must_use]
+    pub const fn max_explicit_range_ports(&self) -> u16 {
+        self.max_explicit_range_ports
+    }
+
+    /// Returns the configured operator consent policy.
+    #[must_use]
+    pub const fn consent_policy(&self) -> FirewallConsentPolicy {
+        self.consent_policy
+    }
+
+    /// Returns the configured privilege-boundary scope.
+    #[must_use]
+    pub const fn privilege_scope(&self) -> FirewallPrivilegeScope {
+        self.privilege_scope
+    }
+
+    /// Returns the default transport protocol scope.
+    #[must_use]
+    pub const fn default_protocol(&self) -> FirewallTransportProtocol {
+        self.default_protocol
+    }
+
+    /// Returns the default listening-port selection posture.
+    #[must_use]
+    pub const fn default_port_selection_mode(&self) -> FirewallPortSelectionMode {
+        self.default_port_selection_mode
+    }
+
+    /// Returns the default host network interface binding scope.
+    #[must_use]
+    pub const fn default_interface_scope(&self) -> FirewallInterfaceScope {
+        self.default_interface_scope
+    }
+
+    /// Returns the default automatic port-mapping policy.
+    #[must_use]
+    pub const fn default_port_mapping_policy(&self) -> FirewallPortMappingPolicy {
+        self.default_port_mapping_policy
+    }
+
+    /// Returns the Windows Defender Firewall network profile scope.
+    #[must_use]
+    pub const fn profile_scope(&self) -> WindowsFirewallProfileScope {
+        self.profile_scope
+    }
+
+    /// Returns the bounded COM/API call deadline in milliseconds.
+    #[must_use]
+    pub const fn call_deadline_millis(&self) -> u64 {
+        self.call_deadline_millis
+    }
+}
+
+struct CountingWriter {
+    bytes: usize,
+}
+
+impl io::Write for CountingWriter {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.bytes = self.bytes.saturating_add(buf.len());
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+fn inspect_json_depth(
+    value: &Value,
+    parent_depth: usize,
+) -> Result<usize, WindowsFirewallSettingsError> {
+    match value {
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(parent_depth),
+        Value::Array(items) => {
+            let depth = parent_depth.saturating_add(1);
+            if depth > MAX_WINDOWS_FIREWALL_SETTINGS_JSON_DEPTH {
+                return Err(WindowsFirewallSettingsError::DocumentDepthExceedsMaximum {
+                    actual_depth: depth,
+                    max_depth: MAX_WINDOWS_FIREWALL_SETTINGS_JSON_DEPTH,
+                });
+            }
+            let mut max_seen = depth;
+            for item in items {
+                let child_depth = inspect_json_depth(item, depth)?;
+                if child_depth > max_seen {
+                    max_seen = child_depth;
+                }
+            }
+            Ok(max_seen)
+        }
+        Value::Object(entries) => {
+            let depth = parent_depth.saturating_add(1);
+            if depth > MAX_WINDOWS_FIREWALL_SETTINGS_JSON_DEPTH {
+                return Err(WindowsFirewallSettingsError::DocumentDepthExceedsMaximum {
+                    actual_depth: depth,
+                    max_depth: MAX_WINDOWS_FIREWALL_SETTINGS_JSON_DEPTH,
+                });
+            }
+            let mut max_seen = depth;
+            for child in entries.values() {
+                let child_depth = inspect_json_depth(child, depth)?;
+                if child_depth > max_seen {
+                    max_seen = child_depth;
+                }
+            }
+            Ok(max_seen)
+        }
+    }
+}
+
+fn verify_serialized_json_size(value: &Value) -> Result<(), WindowsFirewallSettingsError> {
+    let mut writer = CountingWriter { bytes: 0 };
+    if serde_json::to_writer(&mut writer, value).is_err() {
+        return Err(WindowsFirewallSettingsError::DocumentNotJsonObject);
+    }
+    if writer.bytes > MAX_WINDOWS_FIREWALL_SETTINGS_JSON_BYTES {
+        return Err(WindowsFirewallSettingsError::DocumentSizeExceedsMaximum {
+            actual_bytes: writer.bytes,
+            max_bytes: MAX_WINDOWS_FIREWALL_SETTINGS_JSON_BYTES,
+        });
+    }
+    Ok(())
+}
+
+fn decode_optional_str(
+    entries: &Map<String, Value>,
+    field: WindowsFirewallSettingsField,
+) -> Result<Option<&str>, WindowsFirewallSettingsError> {
+    let Some(raw) = entries.get(field.name()) else {
+        return Ok(None);
+    };
+    let Some(text) = raw.as_str() else {
+        return Err(WindowsFirewallSettingsError::FieldTypeMismatch { field });
+    };
+    Ok(Some(text))
+}
+
+fn decode_optional_u16(
+    entries: &Map<String, Value>,
+    field: WindowsFirewallSettingsField,
+    default_value: u16,
+) -> Result<u16, WindowsFirewallSettingsError> {
+    let Some(raw) = entries.get(field.name()) else {
+        return Ok(default_value);
+    };
+    let Some(unsigned) = raw.as_u64() else {
+        return Err(WindowsFirewallSettingsError::FieldTypeMismatch { field });
+    };
+    u16::try_from(unsigned)
+        .map_err(|_| WindowsFirewallSettingsError::FieldIntegerOutOfRange { field })
+}
+
+fn decode_optional_u64(
+    entries: &Map<String, Value>,
+    field: WindowsFirewallSettingsField,
+    default_value: u64,
+) -> Result<u64, WindowsFirewallSettingsError> {
+    let Some(raw) = entries.get(field.name()) else {
+        return Ok(default_value);
+    };
+    raw.as_u64()
+        .ok_or(WindowsFirewallSettingsError::FieldTypeMismatch { field })
+}
+
+/// Narrows an untrusted `serde_json::Value` configuration document into validated [`WindowsFirewallSettings`] bound to [`FirewallIdentifier::Windows`].
+pub fn admit_windows_firewall_settings(
+    _deps: &AdmitWindowsFirewallSettingsDeps,
+    _params: AdmitWindowsFirewallSettingsParams,
+    payload: Value,
+) -> AdmitWindowsFirewallSettingsReturn {
+    let _ = inspect_json_depth(&payload, 0)?;
+    verify_serialized_json_size(&payload)?;
+    let Value::Object(entries) = payload else {
+        return Err(WindowsFirewallSettingsError::DocumentNotJsonObject);
+    };
+    for key in entries.keys() {
+        if WindowsFirewallSettingsField::try_from_name(key).is_err() {
+            return Err(WindowsFirewallSettingsError::UnknownSettingsField {
+                field_name: key.clone(),
+            });
+        }
+    }
+    let Some(raw_schema_version) = entries.get(WindowsFirewallSettingsField::SchemaVersion.name())
+    else {
+        return Err(WindowsFirewallSettingsError::MissingSchemaVersion);
+    };
+    let Some(schema_version_u64) = raw_schema_version.as_u64() else {
+        return Err(WindowsFirewallSettingsError::FieldTypeMismatch {
+            field: WindowsFirewallSettingsField::SchemaVersion,
+        });
+    };
+    let Ok(schema_version) = u16::try_from(schema_version_u64) else {
+        return Err(WindowsFirewallSettingsError::FieldIntegerOutOfRange {
+            field: WindowsFirewallSettingsField::SchemaVersion,
+        });
+    };
+    if schema_version != WINDOWS_FIREWALL_SETTINGS_SCHEMA_VERSION {
+        return Err(WindowsFirewallSettingsError::UnsupportedSchemaVersion {
+            actual_version: schema_version,
+            expected_version: WINDOWS_FIREWALL_SETTINGS_SCHEMA_VERSION,
+        });
+    }
+
+    let rule_label_prefix_str =
+        decode_optional_str(&entries, WindowsFirewallSettingsField::RuleLabelPrefix)?
+            .unwrap_or(DEFAULT_WINDOWS_FIREWALL_RULE_PREFIX);
+    let rule_label_prefix = FirewallRuleLabel::try_new(FirewallRuleLabelConstructorParams {
+        label: rule_label_prefix_str.to_owned(),
+    })
+    .map_err(WindowsFirewallSettingsError::FirewallDeclaration)?;
+
+    let start_port = decode_optional_u16(
+        &entries,
+        WindowsFirewallSettingsField::PortEnvelopeStart,
+        DEFAULT_WINDOWS_FIREWALL_PORT_ENVELOPE_START,
+    )?;
+    let end_port = decode_optional_u16(
+        &entries,
+        WindowsFirewallSettingsField::PortEnvelopeEnd,
+        DEFAULT_WINDOWS_FIREWALL_PORT_ENVELOPE_END,
+    )?;
+    let port_envelope = FirewallPortRange::try_new(FirewallPortRangeConstructorParams {
+        start_port,
+        end_port,
+    })
+    .map_err(WindowsFirewallSettingsError::FirewallDeclaration)?;
+
+    let max_explicit_range_ports = decode_optional_u16(
+        &entries,
+        WindowsFirewallSettingsField::MaxExplicitRangePorts,
+        DEFAULT_WINDOWS_FIREWALL_MAX_EXPLICIT_RANGE_PORTS,
+    )?;
+
+    let consent_policy =
+        match decode_optional_str(&entries, WindowsFirewallSettingsField::ConsentPolicy)? {
+            Some(name) => FirewallConsentPolicy::try_from_name(name)
+                .map_err(WindowsFirewallSettingsError::FirewallDeclaration)?,
+            None => DEFAULT_WINDOWS_FIREWALL_CONSENT_POLICY,
+        };
+    let privilege_scope =
+        match decode_optional_str(&entries, WindowsFirewallSettingsField::PrivilegeScope)? {
+            Some(name) => FirewallPrivilegeScope::try_from_name(name)
+                .map_err(WindowsFirewallSettingsError::FirewallDeclaration)?,
+            None => DEFAULT_WINDOWS_FIREWALL_PRIVILEGE_SCOPE,
+        };
+    let default_protocol =
+        match decode_optional_str(&entries, WindowsFirewallSettingsField::DefaultProtocol)? {
+            Some(name) => FirewallTransportProtocol::try_from_name(name)
+                .map_err(WindowsFirewallSettingsError::FirewallDeclaration)?,
+            None => DEFAULT_WINDOWS_FIREWALL_PROTOCOL,
+        };
+    let default_port_selection_mode = match decode_optional_str(
+        &entries,
+        WindowsFirewallSettingsField::DefaultPortSelectionMode,
+    )? {
+        Some(name) => FirewallPortSelectionMode::try_from_name(name)
+            .map_err(WindowsFirewallSettingsError::FirewallDeclaration)?,
+        None => DEFAULT_WINDOWS_FIREWALL_PORT_SELECTION_MODE,
+    };
+    let default_interface_scope = match decode_optional_str(
+        &entries,
+        WindowsFirewallSettingsField::DefaultInterfaceScope,
+    )? {
+        Some(name) => FirewallInterfaceScope::try_from_name(name)
+            .map_err(WindowsFirewallSettingsError::FirewallDeclaration)?,
+        None => DEFAULT_WINDOWS_FIREWALL_INTERFACE_SCOPE,
+    };
+    let default_port_mapping_policy = match decode_optional_str(
+        &entries,
+        WindowsFirewallSettingsField::DefaultPortMappingPolicy,
+    )? {
+        Some(name) => FirewallPortMappingPolicy::try_from_name(name)
+            .map_err(WindowsFirewallSettingsError::FirewallDeclaration)?,
+        None => DEFAULT_WINDOWS_FIREWALL_PORT_MAPPING_POLICY,
+    };
+    let profile_scope =
+        match decode_optional_str(&entries, WindowsFirewallSettingsField::ProfileScope)? {
+            Some(name) => WindowsFirewallProfileScope::try_from_name(name)?,
+            None => DEFAULT_WINDOWS_FIREWALL_PROFILE_SCOPE,
+        };
+    let call_deadline_millis = decode_optional_u64(
+        &entries,
+        WindowsFirewallSettingsField::CallDeadlineMillis,
+        DEFAULT_WINDOWS_FIREWALL_CALL_DEADLINE_MILLIS,
+    )?;
+
+    WindowsFirewallSettings::try_new(WindowsFirewallSettingsConstructorParams {
+        rule_label_prefix,
+        port_envelope,
+        max_explicit_range_ports,
+        consent_policy,
+        privilege_scope,
+        default_protocol,
+        default_port_selection_mode,
+        default_interface_scope,
+        default_port_mapping_policy,
+        profile_scope,
+        call_deadline_millis,
+    })
+}
