@@ -54,3 +54,175 @@
 //! - `BRANCH-DECLARATION-ERROR-DISPLAY-SECRET-FREE`: Condition: any `WindowsDpapiDeclarationError` variant is formatted via `std::fmt::Display`. Decision: exhaustive `match` formats a secret-free diagnostic message strictly from static text, principal counts, or `CredentialStoreDeclarationError::fmt` with zero secret bytes (`CR-07`). Dependency: `CredentialStoreDeclarationError::fmt` and `std::fmt::Formatter::write_fmt`. Outcome: writes a secret-free diagnostic message and returns `std::fmt::Result`.
 //! - `BRANCH-DECLARATION-ERROR-SOURCE-DELEGATE`: Condition: `self` is `WindowsDpapiDeclarationError::HolderScope(inner)` queried via `std::error::Error::source`. Decision: exhaustive `match` surfaces the carried `CredentialStoreDeclarationError` reference as the underlying error source. Dependency: none. Outcome: returns `Some(inner)`.
 //! - `BRANCH-DECLARATION-ERROR-SOURCE-NONE`: Condition: `self` is `WindowsDpapiDeclarationError::AuthorizedPrincipalsExceedSettingsLimit { .. }` queried via `std::error::Error::source`. Decision: exhaustive `match` identifies the error as originating directly in `crate::declaration` with no lower error source. Dependency: none. Outcome: returns `None`.
+
+mod interface;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test;
+
+use std::collections::BTreeSet;
+use std::error::Error;
+use std::fmt;
+
+use credential_store_port::declaration::{
+    CohesiveCredentialStoreDeclarationParams, CredentialStoreDeclaration,
+    CredentialStoreHolderScope, CredentialStoreHolderScopeConstructorParams,
+};
+
+pub use interface::{
+    BuildWindowsDpapiDeclarationDeps, BuildWindowsDpapiDeclarationErrorReturn,
+    BuildWindowsDpapiDeclarationFn, BuildWindowsDpapiDeclarationParams,
+    BuildWindowsDpapiDeclarationPayload, BuildWindowsDpapiDeclarationReturn,
+    BuildWindowsDpapiDeclarationSuccessReturn, WINDOWS_DPAPI_ACCEPTED_SECRET_FORMS,
+    WINDOWS_DPAPI_ACCEPTED_SINGLE_USE_FORMS, WINDOWS_DPAPI_ADDITIONAL_WRAPPING_KEY_WIDTHS,
+    WINDOWS_DPAPI_CAN_RAISE_POST_ADMISSION_REFUSAL_OR_FAILURE,
+    WINDOWS_DPAPI_CRASH_REPETITION_POLICY, WINDOWS_DPAPI_IDENTIFIER,
+    WINDOWS_DPAPI_INNER_SELECTION_POLICY, WINDOWS_DPAPI_PERFORMS_IRREVERSIBLE_EFFECT,
+    WINDOWS_DPAPI_POST_EFFECT_REFUSAL_CAPABILITY, WINDOWS_DPAPI_PRIMARY_OUTCOME_RECORD_VERSION,
+    WINDOWS_DPAPI_PRIMARY_WRAPPING_KEY_WIDTH, WINDOWS_DPAPI_REQUIRED_SLOT_RELATIONS,
+    WINDOWS_DPAPI_SUPPORTED_FINALITY_MODES, WINDOWS_DPAPI_SUPPORTED_OPERATIONS,
+    WINDOWS_DPAPI_SUPPORTED_WRAPPING_KEY_WIDTHS, WindowsDpapiDeclarationError,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    BuildWindowsDpapiDeclarationPayloadOverrides, build_windows_dpapi_declaration_deps,
+    build_windows_dpapi_declaration_params, build_windows_dpapi_declaration_payload,
+};
+
+impl BuildWindowsDpapiDeclarationDeps {
+    /// Constructs the fieldless collaborator slot without deriving production `Default`.
+    #[must_use]
+    pub const fn empty() -> Self {
+        Self {}
+    }
+}
+
+impl BuildWindowsDpapiDeclarationParams {
+    /// Constructs the fieldless parameter slot without deriving production `Default`.
+    #[must_use]
+    pub const fn empty() -> Self {
+        Self {}
+    }
+}
+
+impl fmt::Display for WindowsDpapiDeclarationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::AuthorizedPrincipalsExceedSettingsLimit {
+                actual_count,
+                max_allowed_by_settings,
+            } => write!(
+                f,
+                "Windows DPAPI authorized principal count {actual_count} exceeds settings limit {max_allowed_by_settings}"
+            ),
+            Self::HolderScope(inner) => {
+                write!(f, "Windows DPAPI holder scope rejected: {inner}")
+            }
+        }
+    }
+}
+
+impl Error for WindowsDpapiDeclarationError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::HolderScope(inner) => Some(inner),
+            Self::AuthorizedPrincipalsExceedSettingsLimit { .. } => None,
+        }
+    }
+}
+
+/// Constructs the cohesive static [`CredentialStoreDeclaration`] for the Windows DPAPI adapter from validated [`crate::settings::WindowsDpapiSettings`] and a holder principal allowlist.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IW-04, CR-07, BRANCH-DECLARATION-EMPTY-SLOTS, BRANCH-DECLARATION-BUILD-VALID
+/// // Contract: build_windows_dpapi_declaration constructs a cohesive WindowsDpapi declaration over validated settings and a single authorized holder principal.
+/// // Arrange: fail-closed WindowsDpapiSettings and a one-element PrincipalId allowlist.
+/// // Act: call build_windows_dpapi_declaration with empty deps and params.
+/// // Assert: returns Ok with WindowsDpapi identifier, ZeroInnerFamilySelections, both wrapping-key widths, and V1 outcome record version.
+/// use std::collections::BTreeSet;
+/// use adapter_credential_store_windows_dpapi::declaration::{
+///     BuildWindowsDpapiDeclarationDeps, BuildWindowsDpapiDeclarationParams,
+///     BuildWindowsDpapiDeclarationPayload, WINDOWS_DPAPI_IDENTIFIER,
+///     WINDOWS_DPAPI_INNER_SELECTION_POLICY, WINDOWS_DPAPI_PRIMARY_OUTCOME_RECORD_VERSION,
+///     WINDOWS_DPAPI_SUPPORTED_WRAPPING_KEY_WIDTHS, build_windows_dpapi_declaration,
+/// };
+/// use adapter_credential_store_windows_dpapi::settings::WindowsDpapiSettings;
+/// use protocol_products::deployment_identity::{
+///     EVM_PRINCIPAL_ID_BYTES, EvmBytes20PrincipalView, PrincipalId, PrincipalIdConstructorParams,
+///     PrincipalIdFormDescriptor, PrincipalIdView,
+/// };
+///
+/// // Arrange
+/// let deps = BuildWindowsDpapiDeclarationDeps::empty();
+/// let params = BuildWindowsDpapiDeclarationParams::empty();
+/// let principal = PrincipalId::try_new(PrincipalIdConstructorParams {
+///     form_descriptor: PrincipalIdFormDescriptor::EvmBytes20,
+///     view: PrincipalIdView::EvmBytes20(EvmBytes20PrincipalView {
+///         bytes: [0x44_u8; EVM_PRINCIPAL_ID_BYTES],
+///     }),
+/// })?;
+/// let payload = BuildWindowsDpapiDeclarationPayload {
+///     settings: WindowsDpapiSettings::fail_closed_defaults(),
+///     authorized_principals: BTreeSet::from([principal]),
+/// };
+///
+/// // Act
+/// let declaration = build_windows_dpapi_declaration(&deps, params, payload)?;
+///
+/// // Assert
+/// assert_eq!(declaration.identifier(), WINDOWS_DPAPI_IDENTIFIER);
+/// assert_eq!(declaration.inner_selection_policy(), WINDOWS_DPAPI_INNER_SELECTION_POLICY);
+/// assert_eq!(
+///     declaration.accepted_wrapping_key_widths(),
+///     &BTreeSet::from(WINDOWS_DPAPI_SUPPORTED_WRAPPING_KEY_WIDTHS)
+/// );
+/// assert_eq!(
+///     declaration.supported_outcome_record_versions(),
+///     &BTreeSet::from([WINDOWS_DPAPI_PRIMARY_OUTCOME_RECORD_VERSION])
+/// );
+/// Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn build_windows_dpapi_declaration(
+    _deps: &BuildWindowsDpapiDeclarationDeps,
+    _params: BuildWindowsDpapiDeclarationParams,
+    payload: BuildWindowsDpapiDeclarationPayload,
+) -> BuildWindowsDpapiDeclarationReturn {
+    let actual_count = payload.authorized_principals.len();
+    let max_allowed_by_settings = payload.settings.max_authorized_principals();
+    if actual_count > max_allowed_by_settings {
+        return Err(
+            WindowsDpapiDeclarationError::AuthorizedPrincipalsExceedSettingsLimit {
+                actual_count,
+                max_allowed_by_settings,
+            },
+        );
+    }
+
+    let holder_scope =
+        CredentialStoreHolderScope::try_new(CredentialStoreHolderScopeConstructorParams {
+            keystore_namespace: payload.settings.keystore_namespace().to_owned(),
+            authorized_principals: payload.authorized_principals,
+        })
+        .map_err(WindowsDpapiDeclarationError::HolderScope)?;
+
+    Ok(CredentialStoreDeclaration::new_cohesive_adapter(
+        CohesiveCredentialStoreDeclarationParams {
+            identifier: WINDOWS_DPAPI_IDENTIFIER,
+            holder_scope,
+            primary_wrapping_key_width: WINDOWS_DPAPI_PRIMARY_WRAPPING_KEY_WIDTH,
+            additional_wrapping_key_widths: BTreeSet::from(
+                WINDOWS_DPAPI_ADDITIONAL_WRAPPING_KEY_WIDTHS,
+            ),
+            crash_repetition_policy: WINDOWS_DPAPI_CRASH_REPETITION_POLICY,
+            post_effect_refusal_capability: WINDOWS_DPAPI_POST_EFFECT_REFUSAL_CAPABILITY,
+            primary_outcome_record_version: WINDOWS_DPAPI_PRIMARY_OUTCOME_RECORD_VERSION,
+            additional_outcome_record_versions: BTreeSet::new(),
+        },
+    ))
+}
