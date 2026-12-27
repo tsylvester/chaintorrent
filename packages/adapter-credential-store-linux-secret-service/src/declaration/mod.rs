@@ -62,3 +62,174 @@
 //!   Decision: exhaustive `match` identifies the error as originating directly in this declaration folder with zero lower source.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod interface;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test;
+
+pub use interface::{
+    CAN_RAISE_POST_ADMISSION_REFUSAL_OR_FAILURE, CRASH_REPETITION_POLICY,
+    DeclareLinuxSecretServiceDeps, DeclareLinuxSecretServiceFn, DeclareLinuxSecretServiceParams,
+    DeclareLinuxSecretServicePayload, DeclareLinuxSecretServiceReturn, INNER_SELECTION_POLICY,
+    LinuxSecretServiceDeclarationError, MEMBER_IDENTIFIER, PERFORMS_IRREVERSIBLE_EFFECT,
+    POST_EFFECT_REFUSAL_CAPABILITY, PRIMARY_OUTCOME_RECORD_VERSION, REQUIRED_SLOT_RELATIONS,
+    SUPPORTED_FINALITY_MODES, SUPPORTED_OPERATIONS, SUPPORTED_OUTCOME_RECORD_VERSIONS,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    DeclareLinuxSecretServicePayloadOverrides, build_declare_linux_secret_service_payload,
+    build_linux_secret_service_declaration,
+};
+
+use std::fmt;
+
+use credential_store_port::declaration::{
+    CredentialStoreDeclaration, CredentialStoreDeclarationConstructorParams,
+    CredentialStoreHolderScope, CredentialStoreHolderScopeConstructorParams,
+};
+
+/// Assembles the static [`CredentialStoreDeclaration`] for [`MEMBER_IDENTIFIER`] (`CredentialStoreIdentifier::LinuxSecretService`) bound to the admitted settings and holder principal allowlist.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IW-04, CR-07, BRANCH-DECLARE-SUCCESS, BRANCH-DECLARE-PRINCIPALS-EXCEED-SETTINGS-LIMIT
+/// // Contract: declare_linux_secret_service builds a LinuxSecretService declaration within max_authorized_principals and refuses allowlists exceeding the settings ceiling.
+/// // Arrange: default LinuxSecretServiceSettings (max_authorized_principals = 1) and one or two distinct PrincipalId values.
+/// // Act:     call declare_linux_secret_service for the single-principal payload and the two-principal payload.
+/// // Assert:  single-principal succeeds with LinuxSecretService identifier; two-principal fails with AuthorizedPrincipalsExceedSettingsLimit.
+/// use std::collections::BTreeSet;
+///
+/// use adapter_credential_store_linux_secret_service::declaration::{
+///     DeclareLinuxSecretServiceDeps, DeclareLinuxSecretServiceParams,
+///     DeclareLinuxSecretServicePayload, LinuxSecretServiceDeclarationError, MEMBER_IDENTIFIER,
+///     declare_linux_secret_service,
+/// };
+/// use adapter_credential_store_linux_secret_service::settings::{
+///     AdmitLinuxSecretServiceSettingsDeps, AdmitLinuxSecretServiceSettingsParams,
+///     admit_linux_secret_service_settings_bytes,
+/// };
+/// use protocol_products::deployment_identity::{
+///     EVM_PRINCIPAL_ID_BYTES, EvmBytes20PrincipalView, PrincipalId, PrincipalIdConstructorParams,
+///     PrincipalIdFormDescriptor, PrincipalIdView,
+/// };
+///
+/// // Arrange
+/// let settings = admit_linux_secret_service_settings_bytes(
+///     &AdmitLinuxSecretServiceSettingsDeps {},
+///     AdmitLinuxSecretServiceSettingsParams {},
+///     br#"{"schema_version": 1}"#,
+/// )?;
+/// let principal_a = PrincipalId::try_new(PrincipalIdConstructorParams {
+///     form_descriptor: PrincipalIdFormDescriptor::EvmBytes20,
+///     view: PrincipalIdView::EvmBytes20(EvmBytes20PrincipalView {
+///         bytes: [0x11_u8; EVM_PRINCIPAL_ID_BYTES],
+///     }),
+/// })?;
+/// let principal_b = PrincipalId::try_new(PrincipalIdConstructorParams {
+///     form_descriptor: PrincipalIdFormDescriptor::EvmBytes20,
+///     view: PrincipalIdView::EvmBytes20(EvmBytes20PrincipalView {
+///         bytes: [0x22_u8; EVM_PRINCIPAL_ID_BYTES],
+///     }),
+/// })?;
+///
+/// // Act
+/// let declaration = declare_linux_secret_service(
+///     &DeclareLinuxSecretServiceDeps {},
+///     DeclareLinuxSecretServiceParams {},
+///     DeclareLinuxSecretServicePayload {
+///         settings: settings.clone(),
+///         authorized_principals: BTreeSet::from([principal_a.clone()]),
+///     },
+/// )?;
+/// let refused = declare_linux_secret_service(
+///     &DeclareLinuxSecretServiceDeps {},
+///     DeclareLinuxSecretServiceParams {},
+///     DeclareLinuxSecretServicePayload {
+///         settings,
+///         authorized_principals: BTreeSet::from([principal_a, principal_b]),
+///     },
+/// );
+///
+/// // Assert
+/// assert_eq!(declaration.identifier(), MEMBER_IDENTIFIER);
+/// assert_eq!(
+///     refused,
+///     Err(
+///         LinuxSecretServiceDeclarationError::AuthorizedPrincipalsExceedSettingsLimit {
+///             actual_count: 2,
+///             settings_max_principals: 1,
+///         },
+///     )
+/// );
+/// Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn declare_linux_secret_service(
+    deps: &DeclareLinuxSecretServiceDeps,
+    params: DeclareLinuxSecretServiceParams,
+    payload: DeclareLinuxSecretServicePayload,
+) -> DeclareLinuxSecretServiceReturn {
+    let _ = (deps, params);
+    let holder_scope =
+        CredentialStoreHolderScope::try_new(CredentialStoreHolderScopeConstructorParams {
+            keystore_namespace: payload.settings.keystore_namespace().to_owned(),
+            authorized_principals: payload.authorized_principals,
+        })
+        .map_err(LinuxSecretServiceDeclarationError::PortDeclaration)?;
+
+    let actual_count = holder_scope.authorized_principals().len();
+    let settings_max_principals = payload.settings.max_authorized_principals();
+    if actual_count > settings_max_principals {
+        return Err(
+            LinuxSecretServiceDeclarationError::AuthorizedPrincipalsExceedSettingsLimit {
+                actual_count,
+                settings_max_principals,
+            },
+        );
+    }
+
+    CredentialStoreDeclaration::try_new(CredentialStoreDeclarationConstructorParams {
+        identifier: MEMBER_IDENTIFIER,
+        holder_scope,
+        accepted_wrapping_key_widths: payload.settings.accepted_wrapping_key_widths().clone(),
+        supported_operations: SUPPORTED_OPERATIONS.into_iter().collect(),
+        required_slot_relations: REQUIRED_SLOT_RELATIONS.into_iter().collect(),
+        inner_selection_policy: INNER_SELECTION_POLICY,
+        performs_irreversible_effect: PERFORMS_IRREVERSIBLE_EFFECT,
+        supported_finality_modes: SUPPORTED_FINALITY_MODES.into_iter().collect(),
+        crash_repetition_policy: CRASH_REPETITION_POLICY,
+        can_raise_post_admission_refusal_or_failure: CAN_RAISE_POST_ADMISSION_REFUSAL_OR_FAILURE,
+        post_effect_refusal_capability: POST_EFFECT_REFUSAL_CAPABILITY,
+        supported_outcome_record_versions: SUPPORTED_OUTCOME_RECORD_VERSIONS.into_iter().collect(),
+    })
+    .map_err(LinuxSecretServiceDeclarationError::PortDeclaration)
+}
+
+impl fmt::Display for LinuxSecretServiceDeclarationError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::PortDeclaration(inner) => fmt::Display::fmt(inner, formatter),
+            Self::AuthorizedPrincipalsExceedSettingsLimit {
+                actual_count,
+                settings_max_principals,
+            } => write!(
+                formatter,
+                "authorized principal count {actual_count} exceeds Linux Secret Service settings limit {settings_max_principals}"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for LinuxSecretServiceDeclarationError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::PortDeclaration(inner) => Some(inner),
+            Self::AuthorizedPrincipalsExceedSettingsLimit { .. } => None,
+        }
+    }
+}
