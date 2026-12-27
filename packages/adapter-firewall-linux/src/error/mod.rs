@@ -149,3 +149,46 @@
 //! - `BRANCH-CONSTRUCTION-ERROR-DISPLAY-AND-SOURCE`: Condition: any `LinuxFirewallErrorConstructionError` variant (`UnknownIdentifierName`, `UnconsumedPresenceOnPostCustodyDisposition`, or `UnconsumedPresenceOnReplayedStoreFailure`) is formatted via `std::fmt::Display` or queried via `std::error::Error::source`.
 //!   Decision: exhaustive `match` renders canonical `LinuxFirewallErrorDomain::name()` or `FirewallPostCustodyDisposition::name()` diagnostics with zero raw secret or nonce bytes and returns `None` from `std::error::Error::source`. Dependency: `LinuxFirewallErrorDomain::name`, `FirewallPostCustodyDisposition::name` from [`firewall_port::error`], and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes a secret-free diagnostic message (`std::fmt::Result`) and returns `None` for the lower error source.
+
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod linux_firewall_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_constructors_and_inspection;
+#[cfg(test)]
+mod test_recovery_action;
+#[cfg(test)]
+mod test_recovery_and_formatting;
+
+pub use self::interface::{
+    LinuxFirewallBackendKind, LinuxFirewallBackendKindAdmissionReturn,
+    LinuxFirewallDeclarationRefusalParams, LinuxFirewallError, LinuxFirewallErrorConstructionError,
+    LinuxFirewallErrorDomain, LinuxFirewallErrorDomainAdmissionReturn, LinuxFirewallErrorReturn,
+    LinuxFirewallErrorSplit, LinuxFirewallErrorSummary, LinuxFirewallFailureKind,
+    LinuxFirewallFailureKindAdmissionReturn, LinuxFirewallIdempotencyStoreErrorParams,
+    LinuxFirewallOsDetail, LinuxFirewallOsDetailParams, LinuxFirewallOsFailureCategory,
+    LinuxFirewallOsFailureCategoryAdmissionReturn, LinuxFirewallPortDeclarationRefusalParams,
+    LinuxFirewallPostCustodyOsFailureKind, LinuxFirewallPostCustodyOsFailureKindAdmissionReturn,
+    LinuxFirewallPostCustodyOsFailureParams, LinuxFirewallPreEffectOsFailureKind,
+    LinuxFirewallPreEffectOsFailureKindAdmissionReturn, LinuxFirewallPreEffectOsFailureParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    LinuxFirewallDeclarationRefusalParamsOverrides, LinuxFirewallErrorOverrides,
+    LinuxFirewallErrorSplitOverrides, LinuxFirewallErrorSummaryOverrides,
+    LinuxFirewallIdempotencyStoreErrorParamsOverrides, LinuxFirewallOsDetailOverrides,
+    LinuxFirewallOsDetailParamsOverrides, LinuxFirewallPortDeclarationRefusalParamsOverrides,
+    LinuxFirewallPostCustodyOsFailureParamsOverrides,
+    LinuxFirewallPreEffectOsFailureParamsOverrides,
+    build_linux_firewall_declaration_refusal_params, build_linux_firewall_error,
+    build_linux_firewall_error_split, build_linux_firewall_error_summary,
+    build_linux_firewall_idempotency_store_error_params, build_linux_firewall_os_detail,
+    build_linux_firewall_os_detail_params, build_linux_firewall_port_declaration_refusal_params,
+    build_linux_firewall_post_custody_os_failure_params,
+    build_linux_firewall_pre_effect_os_failure_params,
+};
