@@ -23,6 +23,7 @@ test-support = [
 boundary-wrappers = { path = "../boundary-wrappers" }
 clock-port = { path = "../clock-port" }
 hashing-port = { path = "../hashing-port" }
+librqbit = { workspace = true, features = ["rust-tls"] }
 proptest = { workspace = true, optional = true }
 protocol-products = { path = "../protocol-products" }
 serde_json.workspace = true
