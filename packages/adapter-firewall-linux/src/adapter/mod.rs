@@ -1,4 +1,4 @@
-//! Plan-only Linux `nftables`/`ufw` `IFirewallPort` process-boundary adapter over private Linux `nftables`/`ufw` rule management and `idempotency-store-port/call` with consented reversible apply, query, compensate, and finalize operations, lease-fenced reconciliation, and direct secret-free `tracing` spans and outcome events (zero measured durations).
+//! Linux `nftables`/`ufw` `IFirewallPort` process-boundary adapter over private Linux `nftables`/`ufw` rule management and `idempotency-store-port/call` with consented reversible apply, query, compensate, and finalize operations, lease-fenced reconciliation, and direct secret-free `tracing` spans and outcome events (zero measured durations).
 //!
 //! Depends on [`crate::settings`], [`crate::declaration`], [`crate::error`], [`boundary_wrappers::idempotency_primitives`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::deployment_identity`], and [`protocol_products::swarm_locators`],
 //! together with [`idempotency_store_port::declaration`], [`idempotency_store_port::error`], [`idempotency_store_port::port`], [`idempotency_store_port::acceptance`], [`idempotency_store_port::call`], [`firewall_port::declaration`], [`firewall_port::error`], [`firewall_port::port`], [`firewall_port::acceptance`], [`firewall_port::call`], and [`firewall_port::reconcile`] (verified in `#[cfg(test)]` against `firewall_port::port_substitute`, `idempotency_store_port::port_substitute`, and `telemetry_capture::capture`).
@@ -89,3 +89,48 @@
 //!   Decision: exhaustive `match` renders secret-free diagnostics strictly from closed `IdempotencyStoreIdentifier::name()`, `IdempotencyRecordTableKind::name()`, `IdempotencyStoreOperationKind::name()`, and `LinuxFirewallDeclarationError::fmt`, returning `Some(inner)` on `Declaration(inner)` and `None` on all local setup variants (`XA-04@v2`).
 //!   Dependency: `LinuxFirewallDeclarationError::fmt` from [`crate::declaration`], `IdempotencyStoreIdentifier::name`, `IdempotencyRecordTableKind::name`, and `IdempotencyStoreOperationKind::name` from [`idempotency_store_port::declaration`], and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes a secret-free diagnostic message (`std::fmt::Result`) and returns `Some(inner)` or `None`.
+
+mod backend;
+#[cfg(any(test, feature = "test-support"))]
+mod backend_in_memory;
+#[cfg(any(test, feature = "test-support"))]
+mod backend_in_memory_rules;
+mod interface;
+mod invoke;
+mod invoke_mutation;
+mod invoke_resume;
+mod invoke_rules;
+mod invoke_settle;
+mod invoke_store;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod setup;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contract;
+#[cfg(test)]
+mod test_helpers;
+#[cfg(test)]
+mod test_invoke_fencing;
+#[cfg(test)]
+mod test_mutation_and_telemetry;
+
+pub use self::interface::{
+    ConstructLinuxFirewallAdapterFn, LINUX_FIREWALL_PRESENCE_DIGEST_SLOT_INDEX,
+    LINUX_FIREWALL_RULE_DIGEST_SLOT_INDEX, LINUX_FIREWALL_TELEMETRY_TARGET, LinuxFirewallAdapter,
+    LinuxFirewallAdapterConstructDeps, LinuxFirewallAdapterConstructParams,
+    LinuxFirewallAdapterConstructPayload, LinuxFirewallAdapterConstructorParams,
+    LinuxFirewallAdapterReturn, LinuxFirewallAdapterSetupError,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    LinuxFirewallAdapterConstructDepsOverrides, LinuxFirewallAdapterConstructParamsOverrides,
+    LinuxFirewallAdapterConstructPayloadOverrides, LinuxFirewallAdapterConstructorParamsOverrides,
+    LinuxFirewallAdapterOverrides, build_linux_firewall_adapter,
+    build_linux_firewall_adapter_construct_deps, build_linux_firewall_adapter_construct_params,
+    build_linux_firewall_adapter_construct_payload,
+    build_linux_firewall_adapter_constructor_params, mock_construct_linux_firewall_adapter,
+};
+pub use self::setup::construct_linux_firewall_adapter;
