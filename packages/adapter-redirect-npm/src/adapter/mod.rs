@@ -117,3 +117,39 @@
 //!   Decision: emits `tracing::warn!` (`deadline_elapsed` naming `NpmRedirectSettingsField::ObserveDeadlineMillis.name()` on timeout, plus error outcome event naming `disposition`, `cause_kind`, `category`, and `recovery_action`) and returns `Err(RedirectError)` via `NpmRedirectError::try_from_filesystem_error` or `NpmRedirectError::from_local_pre_effect` (`PreEffectFailure`) -> `into_redirect_error` without mutating host files.
 //!   Dependency: `tokio::time::timeout`, `call_filesystem` from [`filesystem_port::call`], `NpmRedirectSettingsField::name` from [`crate::settings`], `NpmRedirectError` from [`crate::error`], and `tracing::warn!`.
 //!   Outcome: resolves to `Err(RedirectError)` leaving host `.npmrc` files and durable store leases untouched.
+
+mod fs_helpers;
+mod fs_ops;
+mod host_ops;
+mod interface;
+mod invoke_fresh;
+mod invoke_resume_and_observe;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod npmrc;
+mod setup;
+mod store_ops;
+mod telemetry;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_deadlines;
+#[cfg(test)]
+mod test_invoke;
+
+pub use self::interface::{
+    NPM_REDIRECT_CONFIG_ROOT_CUSTOMIZATION, NPM_REDIRECT_DIGEST_KEY_BYTES,
+    NPM_REDIRECT_TRACING_TARGET, NPMRC_MANAGED_BEGIN_MARKER, NPMRC_MANAGED_END_MARKER,
+    NPMRC_TARGET_RELATIVE_PATH, NpmRedirectAdapter, NpmRedirectAdapterParams,
+    NpmRedirectAdapterReturn, NpmRedirectAdapterSetupError, NpmRedirectFilesystemCollaborator,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    NpmRedirectAdapterParamsOverrides, NpmRedirectFilesystemCollaboratorOverrides,
+    build_npm_redirect_adapter, build_npm_redirect_adapter_params,
+    build_npm_redirect_filesystem_collaborator,
+};
