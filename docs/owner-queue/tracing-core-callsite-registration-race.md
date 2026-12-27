@@ -1,0 +1,22 @@
+# `tracing-core` 0.1.37 Callsite Registration Race (`adapter-firewall-linux` closure hold)
+
+- **Kind:** decision
+- **Status:** resolved
+- **Blocks:**
+  - Post-land closure of `adapter-firewall-linux` (landed at `7270037b`; does **not** block unrelated Story-1 packages)
+  - Any future threaded `cargo test --lib` failure exhibiting this exact `DefaultCallsite::register()` startup race
+- **Source:**
+  - `run-checks` `34ca1e06` (`STRICT closure check firewall-linux` in `i:\Coding\ChainTorrent\.agent\worktrees\wt-40`), where 12/13 checks passed (including `50/50` single-process `cargo nextest` with `flagged=0`, both strict clippy passes, both `cargo doc` passes, and `10/10` default + `--all-features` doctests), but multi-threaded `cargo test --lib --all-features` failed 1/50:
+    - `packages/adapter-firewall-linux/src/adapter/test_mutation_and_telemetry.rs:134`: `assert_eq!(captured.spans.len(), 2)` panicked with `left: 1, right: 2`.
+  - `adapter-firewall-linux` itself is not defective: it uses `tokio::runtime::Builder::new_current_thread()`, synchronous `create_invoke_span`, and follows `docs/agents/standards/testing/tests/telemetry-capture.md`.
+  - Verified root cause in `tracing-core 0.1.37` (`src/callsite.rs:300-335, 483, 517-545` and `src/dispatcher.rs:303-339`):
+    1. Before the first `telemetry_capture::capture::arm()` completes `set_global_default(CaptureSubscriber)`, `GLOBAL_INIT != INITIALIZED` and `DISPATCHERS.has_just_one == true`.
+    2. An unarmed `#[test]` thread hits `DefaultCallsite::register()`, pushes the callsite to `CALLSITES`, takes the lock-free `Rebuilder::JustOne` path, reads `&NONE` (`NoSubscriber`), computes `Interest::never()`, and is preempted before `callsite.set_interest(Interest::never())` (`callsite.rs:483`).
+    3. The first armed test runs `arm()` (`OnceLock` + `set_global_default` + `rebuild_interest_cache()` -> sets `INTEREST_SOMETIMES`), then executes invoke #1 (capturing Span #1).
+    4. The preempted unarmed thread resumes and executes `callsite.set_interest(Interest::never())` (`Ordering::SeqCst`), clobbering `__CALLSITE.interest` back to `INTEREST_NEVER` right before invoke #2, dropping Span #2.
+  - Because `DefaultCallsite.registration` is private and `Rebuilder::JustOne` holds no lock, no pure safe-Rust change inside `telemetry_capture::capture::arm()` can close this race window. Rerunning, retrying, warming up, sleeping, yielding, or serializing capture tests is explicitly forbidden by `docs/agents/standards/testing/tests/telemetry-capture.md`.
+- **Compliant Options:**
+  - **Option A (Recommended):** Patch `tracing-core` via `[patch.crates-io]` (matching the existing `halo2curves` patch in root `Cargo.toml`) so `DefaultCallsite::register()` synchronizes interest updates against `register_dispatch` / `rebuild_interest_cache` (e.g., never taking the lock-free `Rebuilder::JustOne` path before a global dispatcher is initialized, or holding `LOCKED_DISPATCHERS.read()` around `rebuild_callsite_interest` when `!EXISTS`). Keeps zero `unsafe` in workspace crates, preserves the lazy-install contract in `docs/agents/standards/testing/tests/telemetry-capture.md`, and works across all OSes without linker-stripping risk.
+  - **Option B:** Install `CaptureSubscriber` before `libtest` spawns any test thread (e.g., via a pre-`main` initializer crate such as `ctor`), requiring a scoped `unsafe_code` policy exception for `telemetry-capture` and an update to `docs/agents/standards/testing/tests/telemetry-capture.md`.
+  - **Option C:** Wait for an upstream `tracing-core` crates.io release that fixes the `has_just_one` / `DefaultCallsite::register()` race and upgrade `tracing-core`.
+- **Resolution:** Selected **Option A** using upstream PR [`tokio-rs/tracing#3615`](https://github.com/tokio-rs/tracing/pull/3615) (fixes [`#2874`](https://github.com/tokio-rs/tracing/issues/2874) and [`#3611`](https://github.com/tokio-rs/tracing/issues/3611), deleting `has_just_one` / `Rebuilder::JustOne` in favor of registry snapshotting and generation-checked interest stores). Patched `tracing-core` in root `Cargo.toml` (`[patch.crates-io]`) to `https://github.com/tsylvester/tracing` branch `pr-3615-callsite-registry-snapshot` (`17d0fa51`), and added that git source to `deny.toml` (`[sources].allow-git`). Remove the `[patch.crates-io]` and `deny.toml` entries once upstream merges `#3615` (or `#3614`) and publishes `tracing-core 0.1.38` on crates.io.

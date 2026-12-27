@@ -4852,8 +4852,7 @@ dependencies = [
 [[package]]
 name = "tracing-core"
 version = "0.1.37"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
+source = "git+https://github.com/tsylvester/tracing?branch=pr-3615-callsite-registry-snapshot#17d0fa510b78aa9c2a896aa7acd7e3210be71884"
 
 [[package]]
 name = "transport-port"
