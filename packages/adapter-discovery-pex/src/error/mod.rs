@@ -155,3 +155,349 @@
 //!   Decision: confirms no underlying `std::error::Error` source is exposed across the adapter boundary because OS and runtime faults are confined locally.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_behavior;
+
+use std::error::Error;
+use std::fmt::{Display, Formatter};
+
+use clock_port::declaration::ClockOperationKind;
+use clock_port::error::{ClockDisposition, ClockError};
+use discovery_port::declaration::DiscoveryIdentifier;
+use discovery_port::error::{
+    DiscoveryDisposition, DiscoveryError, DiscoveryMemberSourceErrorParams,
+};
+
+use crate::declaration::PEX_DISCOVERY_IDENTIFIER;
+
+use self::interface::PexDiscoveryErrorRepr;
+
+pub use self::interface::{
+    PexCallDeadlineExceededErrorParams, PexDiscoveryError, PexDiscoveryErrorKind,
+    PexInnerClockErrorParams, PexProtocolFramingErrorParams, PexProtocolRefusalReason,
+    PexRecoveryAction, PexSocketFailureClass, PexSocketOperationKind,
+    PexSocketTransportErrorParams, PexTargetRefusalReason, PexUnsupportedTargetErrorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    PexCallDeadlineExceededErrorParamsOverrides, PexInnerClockErrorParamsOverrides,
+    PexProtocolFramingErrorParamsOverrides, PexSocketTransportErrorParamsOverrides,
+    PexUnsupportedTargetErrorParamsOverrides, build_pex_call_deadline_exceeded_error,
+    build_pex_call_deadline_exceeded_error_params, build_pex_discovery_error,
+    build_pex_inner_clock_error, build_pex_inner_clock_error_params,
+    build_pex_protocol_framing_error, build_pex_protocol_framing_error_params,
+    build_pex_socket_transport_error, build_pex_socket_transport_error_params,
+    build_pex_unsupported_target_error, build_pex_unsupported_target_error_params,
+};
+
+impl PexDiscoveryError {
+    /// Constructs a pointer-sized [`PexDiscoveryError`] confining an OS socket or runtime
+    /// transport fault behind closed identifiers (`SW-02@v2`, `XA-04@v4`).
+    #[must_use]
+    pub fn socket_transport(params: PexSocketTransportErrorParams) -> Self {
+        Self {
+            repr: Box::new(PexDiscoveryErrorRepr::SocketTransport {
+                operation: params.operation,
+                failure_class: params.failure_class,
+            }),
+        }
+    }
+
+    /// Constructs a pointer-sized [`PexDiscoveryError`] recording an untrusted BEP-11 `ut_pex`
+    /// protocol framing refusal without retaining raw wire bytes (`SW-02@v2`, `XA-04@v4`).
+    #[must_use]
+    pub fn protocol_framing(params: PexProtocolFramingErrorParams) -> Self {
+        Self {
+            repr: Box::new(PexDiscoveryErrorRepr::ProtocolFraming {
+                reason: params.reason,
+                observed_byte_length: params.observed_byte_length,
+            }),
+        }
+    }
+
+    /// Constructs a pointer-sized [`PexDiscoveryError`] recording an unsupported PEX discovery
+    /// target refusal (`SW-02@v2`, `XA-04@v4`).
+    #[must_use]
+    pub fn unsupported_target(params: PexUnsupportedTargetErrorParams) -> Self {
+        Self {
+            repr: Box::new(PexDiscoveryErrorRepr::UnsupportedTarget {
+                reason: params.reason,
+            }),
+        }
+    }
+
+    /// Constructs a pointer-sized [`PexDiscoveryError`] recording an exceeded operational call
+    /// deadline ceiling with zero measured elapsed duration (`SW-02@v2`, `XA-04@v4`).
+    #[must_use]
+    pub fn call_deadline_exceeded(params: PexCallDeadlineExceededErrorParams) -> Self {
+        Self {
+            repr: Box::new(PexDiscoveryErrorRepr::CallDeadlineExceeded {
+                deadline_millis: params.deadline_millis,
+            }),
+        }
+    }
+
+    /// Constructs a pointer-sized [`PexDiscoveryError`] preserving an upstream [`ClockError`] and
+    /// its [`ClockOperationKind`] unchanged (`XA-04@v4`).
+    #[must_use]
+    pub fn inner_clock(params: PexInnerClockErrorParams) -> Self {
+        Self {
+            repr: Box::new(PexDiscoveryErrorRepr::InnerClock {
+                operation: params.operation,
+                source: params.source,
+            }),
+        }
+    }
+
+    /// Returns the emitting discovery member identifier, always [`PEX_DISCOVERY_IDENTIFIER`]
+    /// (`DiscoveryIdentifier::Pex`).
+    #[must_use]
+    pub const fn member(&self) -> DiscoveryIdentifier {
+        let _ = self;
+        PEX_DISCOVERY_IDENTIFIER
+    }
+
+    /// Returns the closed [`PexDiscoveryErrorKind`] classifying this error.
+    #[must_use]
+    pub const fn kind(&self) -> PexDiscoveryErrorKind {
+        match &*self.repr {
+            PexDiscoveryErrorRepr::SocketTransport { .. } => PexDiscoveryErrorKind::SocketTransport,
+            PexDiscoveryErrorRepr::ProtocolFraming { .. } => PexDiscoveryErrorKind::ProtocolFraming,
+            PexDiscoveryErrorRepr::UnsupportedTarget { .. } => {
+                PexDiscoveryErrorKind::UnsupportedTarget
+            }
+            PexDiscoveryErrorRepr::CallDeadlineExceeded { .. } => {
+                PexDiscoveryErrorKind::CallDeadlineExceeded
+            }
+            PexDiscoveryErrorRepr::InnerClock { .. } => PexDiscoveryErrorKind::InnerClock,
+        }
+    }
+
+    /// Maps this PEX error deterministically onto its concrete-independent
+    /// [`DiscoveryDisposition`] (`SW-02@v2`, `XA-04@v4`).
+    #[must_use]
+    pub const fn discovery_disposition(&self) -> DiscoveryDisposition {
+        match &*self.repr {
+            PexDiscoveryErrorRepr::ProtocolFraming { .. }
+            | PexDiscoveryErrorRepr::UnsupportedTarget { .. } => DiscoveryDisposition::ValueRefusal,
+            PexDiscoveryErrorRepr::SocketTransport { .. }
+            | PexDiscoveryErrorRepr::CallDeadlineExceeded { .. } => {
+                DiscoveryDisposition::PreEffectFailure
+            }
+            PexDiscoveryErrorRepr::InnerClock { source, .. } => match source.disposition() {
+                ClockDisposition::ValueRefusal => DiscoveryDisposition::ValueRefusal,
+                ClockDisposition::PreEffectFailure
+                | ClockDisposition::SettledPostEffectFailure
+                | ClockDisposition::AmbiguousInFlightFailure => {
+                    DiscoveryDisposition::PreEffectFailure
+                }
+            },
+        }
+    }
+
+    /// Returns the closed, secret-free [`PexRecoveryAction`] paired with this error (`XA-04@v4`).
+    #[must_use]
+    pub const fn recovery_action(&self) -> PexRecoveryAction {
+        match &*self.repr {
+            PexDiscoveryErrorRepr::SocketTransport { .. }
+            | PexDiscoveryErrorRepr::CallDeadlineExceeded { .. } => {
+                PexRecoveryAction::RetryWithinBackoffCeiling
+            }
+            PexDiscoveryErrorRepr::ProtocolFraming { .. } => {
+                PexRecoveryAction::IsolatePeerAndContinueDiscovery
+            }
+            PexDiscoveryErrorRepr::UnsupportedTarget { .. } => {
+                PexRecoveryAction::CheckLocatorCompatibilityAndSettings
+            }
+            PexDiscoveryErrorRepr::InnerClock { .. } => {
+                PexRecoveryAction::InspectClockServiceAndRetry
+            }
+        }
+    }
+
+    /// Returns the closed [`PexSocketOperationKind`] when this error is a `SocketTransport` failure.
+    #[must_use]
+    pub const fn socket_operation(&self) -> Option<PexSocketOperationKind> {
+        match &*self.repr {
+            PexDiscoveryErrorRepr::SocketTransport { operation, .. } => Some(*operation),
+            PexDiscoveryErrorRepr::ProtocolFraming { .. }
+            | PexDiscoveryErrorRepr::UnsupportedTarget { .. }
+            | PexDiscoveryErrorRepr::CallDeadlineExceeded { .. }
+            | PexDiscoveryErrorRepr::InnerClock { .. } => None,
+        }
+    }
+
+    /// Returns the closed [`PexSocketFailureClass`] when this error is a `SocketTransport` failure.
+    #[must_use]
+    pub const fn socket_failure_class(&self) -> Option<PexSocketFailureClass> {
+        match &*self.repr {
+            PexDiscoveryErrorRepr::SocketTransport { failure_class, .. } => Some(*failure_class),
+            PexDiscoveryErrorRepr::ProtocolFraming { .. }
+            | PexDiscoveryErrorRepr::UnsupportedTarget { .. }
+            | PexDiscoveryErrorRepr::CallDeadlineExceeded { .. }
+            | PexDiscoveryErrorRepr::InnerClock { .. } => None,
+        }
+    }
+
+    /// Returns the closed [`PexProtocolRefusalReason`] when this error is a `ProtocolFraming` failure.
+    #[must_use]
+    pub const fn protocol_refusal_reason(&self) -> Option<PexProtocolRefusalReason> {
+        match &*self.repr {
+            PexDiscoveryErrorRepr::ProtocolFraming { reason, .. } => Some(*reason),
+            PexDiscoveryErrorRepr::SocketTransport { .. }
+            | PexDiscoveryErrorRepr::UnsupportedTarget { .. }
+            | PexDiscoveryErrorRepr::CallDeadlineExceeded { .. }
+            | PexDiscoveryErrorRepr::InnerClock { .. } => None,
+        }
+    }
+
+    /// Returns the optional observed wire frame byte length when this error is a `ProtocolFraming` failure.
+    #[must_use]
+    pub const fn observed_byte_length(&self) -> Option<usize> {
+        match &*self.repr {
+            PexDiscoveryErrorRepr::ProtocolFraming {
+                observed_byte_length,
+                ..
+            } => *observed_byte_length,
+            PexDiscoveryErrorRepr::SocketTransport { .. }
+            | PexDiscoveryErrorRepr::UnsupportedTarget { .. }
+            | PexDiscoveryErrorRepr::CallDeadlineExceeded { .. }
+            | PexDiscoveryErrorRepr::InnerClock { .. } => None,
+        }
+    }
+
+    /// Returns the closed [`PexTargetRefusalReason`] when this error is an `UnsupportedTarget` failure.
+    #[must_use]
+    pub const fn target_refusal_reason(&self) -> Option<PexTargetRefusalReason> {
+        match &*self.repr {
+            PexDiscoveryErrorRepr::UnsupportedTarget { reason } => Some(*reason),
+            PexDiscoveryErrorRepr::SocketTransport { .. }
+            | PexDiscoveryErrorRepr::ProtocolFraming { .. }
+            | PexDiscoveryErrorRepr::CallDeadlineExceeded { .. }
+            | PexDiscoveryErrorRepr::InnerClock { .. } => None,
+        }
+    }
+
+    /// Returns the configured call deadline ceiling in milliseconds when this error is a
+    /// `CallDeadlineExceeded` failure.
+    #[must_use]
+    pub const fn deadline_millis(&self) -> Option<u64> {
+        match &*self.repr {
+            PexDiscoveryErrorRepr::CallDeadlineExceeded { deadline_millis } => {
+                Some(*deadline_millis)
+            }
+            PexDiscoveryErrorRepr::SocketTransport { .. }
+            | PexDiscoveryErrorRepr::ProtocolFraming { .. }
+            | PexDiscoveryErrorRepr::UnsupportedTarget { .. }
+            | PexDiscoveryErrorRepr::InnerClock { .. } => None,
+        }
+    }
+
+    /// Returns the failed [`ClockOperationKind`] when this error is an `InnerClock` failure.
+    #[must_use]
+    pub const fn inner_clock_operation(&self) -> Option<ClockOperationKind> {
+        match &*self.repr {
+            PexDiscoveryErrorRepr::InnerClock { operation, .. } => Some(*operation),
+            PexDiscoveryErrorRepr::SocketTransport { .. }
+            | PexDiscoveryErrorRepr::ProtocolFraming { .. }
+            | PexDiscoveryErrorRepr::UnsupportedTarget { .. }
+            | PexDiscoveryErrorRepr::CallDeadlineExceeded { .. } => None,
+        }
+    }
+
+    /// Borrows the preserved inner [`ClockError`] unchanged when this error is an `InnerClock` failure.
+    #[must_use]
+    pub const fn inner_clock_error(&self) -> Option<&ClockError> {
+        match &*self.repr {
+            PexDiscoveryErrorRepr::InnerClock { source, .. } => Some(source),
+            PexDiscoveryErrorRepr::SocketTransport { .. }
+            | PexDiscoveryErrorRepr::ProtocolFraming { .. }
+            | PexDiscoveryErrorRepr::UnsupportedTarget { .. }
+            | PexDiscoveryErrorRepr::CallDeadlineExceeded { .. } => None,
+        }
+    }
+
+    /// Moves `self` unchanged into the family [`DiscoveryError`] attributed to
+    /// [`PEX_DISCOVERY_IDENTIFIER`] (`DiscoveryIdentifier::Pex`) (`SW-02@v2`, `XA-04@v4`).
+    #[must_use]
+    pub fn into_discovery_error(self) -> DiscoveryError {
+        let disposition = self.discovery_disposition();
+        DiscoveryError::from_member_source(DiscoveryMemberSourceErrorParams {
+            disposition,
+            member: PEX_DISCOVERY_IDENTIFIER,
+            source: Box::new(self),
+        })
+    }
+}
+
+impl PartialEq for PexDiscoveryError {
+    fn eq(&self, other: &Self) -> bool {
+        self.repr.as_ref() == other.repr.as_ref()
+    }
+}
+
+impl Eq for PexDiscoveryError {}
+
+impl Display for PexDiscoveryError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "discovery member {} failed ({}, disposition={}, recovery={}): ",
+            PEX_DISCOVERY_IDENTIFIER.name(),
+            self.kind().name(),
+            self.discovery_disposition().name(),
+            self.recovery_action().name(),
+        )?;
+        match &*self.repr {
+            PexDiscoveryErrorRepr::SocketTransport {
+                operation,
+                failure_class,
+            } => {
+                write!(
+                    f,
+                    "socket operation {} failed with {}",
+                    operation.name(),
+                    failure_class.name()
+                )
+            }
+            PexDiscoveryErrorRepr::ProtocolFraming {
+                reason,
+                observed_byte_length,
+            } => {
+                write!(f, "protocol framing refused ({})", reason.name())?;
+                if let Some(byte_length) = observed_byte_length {
+                    write!(f, ", observed_byte_length={byte_length}")?;
+                }
+                Ok(())
+            }
+            PexDiscoveryErrorRepr::UnsupportedTarget { reason } => {
+                write!(f, "unsupported target ({})", reason.name())
+            }
+            PexDiscoveryErrorRepr::CallDeadlineExceeded { deadline_millis } => {
+                write!(f, "call deadline {deadline_millis} ms exceeded")
+            }
+            PexDiscoveryErrorRepr::InnerClock { operation, source } => {
+                write!(f, "clock operation {} failed: {}", operation.name(), source)
+            }
+        }
+    }
+}
+
+impl Error for PexDiscoveryError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match &*self.repr {
+            PexDiscoveryErrorRepr::InnerClock { source, .. } => Some(source),
+            PexDiscoveryErrorRepr::SocketTransport { .. }
+            | PexDiscoveryErrorRepr::ProtocolFraming { .. }
+            | PexDiscoveryErrorRepr::UnsupportedTarget { .. }
+            | PexDiscoveryErrorRepr::CallDeadlineExceeded { .. } => None,
+        }
+    }
+}
