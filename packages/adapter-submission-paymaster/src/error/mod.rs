@@ -160,3 +160,23 @@
 //!   Decision: compares `operation`, `kind` (delegating `ChainForms` to `lhs == rhs` under `#[cfg(any(test, feature = "test-support"))]` and to `(disposition, context, refusal_detail, member_source.is_some())` otherwise), and `outcome` (comparing `unconsumed_signed_intent` via `Option<SignedIntentFormDescriptor>` in production and constant-time `SignedIntentProduct::eq` under `#[cfg(any(test, feature = "test-support"))]`).
 //!   Dependency: inner error `PartialEq` implementations and `SignedIntentProduct::form_descriptor` / `SignedIntentProduct::eq`.
 //!   Outcome: returns `true` when outer error fields match and `false` otherwise.
+
+mod error_accessors;
+mod error_impl;
+mod error_traits;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_identifiers;
+#[cfg(test)]
+mod test_lifts_and_traits;
+#[cfg(test)]
+mod test_traits;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
