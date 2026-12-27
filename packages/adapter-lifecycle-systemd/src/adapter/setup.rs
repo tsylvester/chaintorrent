@@ -64,29 +64,168 @@ const STAGE_TEMPLATE_MAX_IO_BYTES: u64 = 65_536_u64;
 /// ```
 /// // Covers: SI-06@v2, IC-03@v2, XA-03@v2, BRANCH-CONSTRUCT-VALID, BRANCH-ADAPTER-DEBUG-AND-ACCESSORS
 /// // Contract: construct_systemd_lifecycle_adapter validates collaborators and seals SystemdLifecycleAdapter with Linux/Systemd declaration and metadata-only Debug.
-/// // Arrange: validated test-support deps, params, and payload.
+/// // Arrange: validated v1 settings, ServiceLifecycleStore filesystem declaration and substitute, Redb idempotency-store collaborator, and KMAC256 payload.
 /// // Act: call construct_systemd_lifecycle_adapter and inspect settings(), declaration(), and Debug output.
 /// // Assert: returns Ok(SystemdLifecycleAdapter) with Linux/Systemd declaration and secret-free Debug output.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use std::sync::Arc;
 /// use adapter_lifecycle_systemd::adapter::{
-///     build_construct_systemd_lifecycle_adapter_deps,
-///     build_construct_systemd_lifecycle_adapter_params,
-///     build_construct_systemd_lifecycle_adapter_payload, construct_systemd_lifecycle_adapter,
+///     ConstructSystemdLifecycleAdapterDeps, ConstructSystemdLifecycleAdapterParams,
+///     ConstructSystemdLifecycleAdapterPayload, construct_systemd_lifecycle_adapter,
 /// };
+/// use adapter_lifecycle_systemd::settings::{
+///     AdmitSystemdLifecycleSettingsBytesDeps, AdmitSystemdLifecycleSettingsBytesParams,
+///     admit_systemd_lifecycle_settings_bytes,
+/// };
+/// use boundary_wrappers::idempotency_primitives::{
+///     IdempotencyScopeKind, OutputSlotCustodyMode, SettlementOutcomeRecordVersion,
+/// };
+/// use boundary_wrappers::secret_wrapper::{
+///     SecretFormDescriptor, SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
+/// };
+/// use filesystem_port::declaration::{
+///     AtomicTargetReplacementPolicy, AtomicWriteFormDescriptor, AtomicWriteFormDescriptorParams,
+///     CompensableActionKind, CompensableWiringDescriptor, CompensableWiringDescriptorParams,
+///     FilesystemCrashRepetitionPolicy, FilesystemDeclaration, FilesystemDeclarationParams,
+///     FilesystemFinalityDeclaration, FilesystemFinalityDeclarationParams, FilesystemFinalityMode,
+///     FilesystemHolderScope, FilesystemIdentifier, FilesystemOperationKind as FsOp,
+///     FilesystemPathFormDescriptor, PayloadPersistenceClass,
+///     PrincipalPermissionFormDescriptor as FsPerm,
+/// };
+/// use filesystem_port::port_substitute::{
+///     FilesystemPortSubstituteConstructorParamsOverrides, build_filesystem_port_substitute,
+/// };
+/// use idempotency_store_port::call::{
+///     IdempotencyStoreCallDeps, IdempotencyStoreCallParams, IdempotencyStoreRegisteredMember,
+/// };
+/// use idempotency_store_port::declaration::{
+///     DerivedTablePlanParams, IdempotencyNamespace, IdempotencyNamespaceConstructorParams,
+///     IdempotencyRecordTableKind, IdempotencyStoreOperationKind as StoreOp,
+///     IdempotencyStorePlanParams, RetentionAndLeasePolicy,
+///     RetentionAndLeasePolicyConstructorParams, build_idempotency_store_declaration,
+/// };
+/// use idempotency_store_port::port_substitute::build_idempotency_store_port_substitute;
 /// use lifecycle_port::declaration::{LifecycleHostPlatform, LifecycleIdentifier};
 ///
 /// // Arrange
-/// let deps = build_construct_systemd_lifecycle_adapter_deps(Default::default());
-/// let params = build_construct_systemd_lifecycle_adapter_params(Default::default());
-/// let payload = build_construct_systemd_lifecycle_adapter_payload(Default::default());
+/// let settings = admit_systemd_lifecycle_settings_bytes(
+///     &AdmitSystemdLifecycleSettingsBytesDeps {},
+///     AdmitSystemdLifecycleSettingsBytesParams {},
+///     br#"{"schema_version":"v1"}"#,
+/// )?;
+/// let scope = FilesystemHolderScope::ServiceLifecycleStore;
+/// let write_form = |replacement_policy| {
+///     AtomicWriteFormDescriptor::try_new(AtomicWriteFormDescriptorParams {
+///         holder_scope: scope,
+///         target_permission: FsPerm::FileReadWrite,
+///         replacement_policy,
+///         payload_persistence: PayloadPersistenceClass::PublicOrAtRestCiphertext,
+///         optional_single_use_input: None,
+///         required_merkle_root_form: None,
+///         settled_output_custody: OutputSlotCustodyMode::PublicMultiUse,
+///         max_payload_bytes: 65_536_u64,
+///     })
+/// };
+/// let finality = |finality_mode, compensable_wiring| {
+///     FilesystemFinalityDeclaration::try_new(FilesystemFinalityDeclarationParams {
+///         finality_mode,
+///         compensable_wiring,
+///         crash_repetition_policy: FilesystemCrashRepetitionPolicy::IdempotentTargetConvergence,
+///         outcome_record_version: SettlementOutcomeRecordVersion::V1,
+///         can_refuse_after_admission: true,
+///         refusal_can_follow_effect: false,
+///     })
+/// };
+/// let wiring = CompensableWiringDescriptor::try_new(CompensableWiringDescriptorParams {
+///     finalizer_scope: IdempotencyScopeKind::SagaFinalizer,
+///     finalizer_action: CompensableActionKind::RetireProvisionalBackup,
+///     compensation_scope: IdempotencyScopeKind::SagaCompensation,
+///     compensation_action: CompensableActionKind::RestoreSnapshotOrRemoveTarget,
+/// })?;
+/// let fs_decl = FilesystemDeclaration::try_new(FilesystemDeclarationParams {
+///     identifier: FilesystemIdentifier::Os,
+///     holder_scope: scope,
+///     admitted_operations: BTreeSet::from([
+///         FsOp::EnsureScopedDirectory, FsOp::ReadCommittedEntry, FsOp::AtomicTempThenRenameWrite,
+///         FsOp::FinalizeProvisionalWrite, FsOp::CompensateProvisionalWrite, FsOp::RemoveScopedEntry,
+///     ]),
+///     admitted_path_forms: BTreeSet::from([
+///         FilesystemPathFormDescriptor::RootDirectory { holder_scope: scope, includes_same_volume_staging_dir: true },
+///         FilesystemPathFormDescriptor::NamedRelativeEntry { holder_scope: scope, max_relative_depth: 4_u8 },
+///     ]),
+///     admitted_permission_forms: BTreeSet::from([FsPerm::DirectoryExclusive, FsPerm::FileReadWrite]),
+///     admitted_atomic_write_forms: BTreeSet::from([
+///         write_form(AtomicTargetReplacementPolicy::CreateOrIdempotentMatch)?,
+///         write_form(AtomicTargetReplacementPolicy::ProvisionalBackupSwap)?,
+///     ]),
+///     admitted_single_use_forms: BTreeSet::new(),
+///     admitted_finality_declarations: BTreeSet::from([
+///         finality(FilesystemFinalityMode::Resumable, None)?,
+///         finality(FilesystemFinalityMode::Compensable, Some(wiring))?,
+///     ]),
+///     max_supported_io_bytes: 65_536_u64,
+///     max_supported_deadline_millis: 300_000,
+/// })?;
+/// let store_decl = build_idempotency_store_declaration(Default::default());
+/// let store_id = store_decl.identifier();
+/// let deps = ConstructSystemdLifecycleAdapterDeps {
+///     idempotency_store: IdempotencyStoreCallDeps {
+///         members: BTreeMap::from([(
+///             store_id,
+///             IdempotencyStoreRegisteredMember {
+///                 declaration: store_decl,
+///                 port: Arc::new(build_idempotency_store_port_substitute(Default::default())),
+///             },
+///         )]),
+///     },
+///     filesystem_port: Arc::new(build_filesystem_port_substitute(
+///         FilesystemPortSubstituteConstructorParamsOverrides { declaration: Some(fs_decl.clone()), ..Default::default() },
+///     )),
+/// };
+/// let store_call_params = IdempotencyStoreCallParams {
+///     identifier: store_id,
+///     plan_params: IdempotencyStorePlanParams::from_operations(DerivedTablePlanParams {
+///         namespace: IdempotencyNamespace::try_new(IdempotencyNamespaceConstructorParams {
+///             namespace: "chaintorrent.adapter-lifecycle-systemd".to_owned(),
+///         })?,
+///         timing_policy: RetentionAndLeasePolicy::try_new(RetentionAndLeasePolicyConstructorParams {
+///             lease_duration_millis: 5_000,
+///             retention_duration_millis: 60_000,
+///         })?,
+///         primary_table: IdempotencyRecordTableKind::StageLeasesAndOutcomes,
+///         additional_tables: BTreeSet::new(),
+///         primary_operation: StoreOp::AcquireStageLease,
+///         additional_operations: BTreeSet::from([
+///             StoreOp::ResumeStageByKey, StoreOp::RenewStageLease,
+///             StoreOp::SettleStageOutcome, StoreOp::ListLapsedRecords,
+///         ]),
+///     }),
+/// };
+/// let params = ConstructSystemdLifecycleAdapterParams {
+///     settings,
+///     store_call_params,
+///     filesystem_identifier: FilesystemIdentifier::Os,
+///     filesystem_declaration: fs_decl,
+/// };
+/// let secret = |byte| build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
+///     form_descriptor: Some(SecretFormDescriptor::WrappingKey { declared_byte_length: 32 }),
+///     secret_bytes: Some(vec![byte; 32]),
+/// });
+/// let payload = ConstructSystemdLifecycleAdapterPayload {
+///     fingerprint_secret: secret(0x5A_u8),
+///     fingerprint_digest_key: secret(0xA5_u8),
+///     fingerprint_context: b"adapter-lifecycle-systemd.v1".to_vec(),
+/// };
 ///
 /// // Act
 /// let adapter = construct_systemd_lifecycle_adapter(&deps, params, payload)?;
 ///
 /// // Assert
+/// assert_eq!(adapter.settings().unit_namespace().as_str(), "chaintorrent");
 /// assert_eq!(adapter.declaration().identifier(), LifecycleIdentifier::Systemd);
 /// assert_eq!(adapter.declaration().host_platform(), LifecycleHostPlatform::Linux);
 /// assert!(format!("{adapter:?}").contains("SystemdLifecycleAdapter"));
-/// # Ok::<(), adapter_lifecycle_systemd::adapter::SystemdLifecycleAdapterSetupError>(())
+/// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 pub fn construct_systemd_lifecycle_adapter(
     deps: &ConstructSystemdLifecycleAdapterDeps,
