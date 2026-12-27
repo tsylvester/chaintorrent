@@ -135,6 +135,7 @@ ark-bls12-381 = "0.6"
 ark-bn254 = "0.6"
 ark-ec = "0.6"
 ark-ff = "0.6"
+aws-lc-rs = { version = "1.20.0", default-features = false }
 bao = "0.13.1"
 blake3 = { version = "1.8.7", default-features = false }
 criterion = "0.8"
@@ -154,12 +155,14 @@ p256 = { version = "0.14.0", default-features = false }
 proptest = { version = "1.11", default-features = false, features = ["std"] }
 rand_core = { version = "0.10", default-features = false }
 redb = { version = "4.3.0", default-features = false }
+rustls = { version = "0.23.49", default-features = false }
 rustls-pki-types = { version = "1.16.0", default-features = false, features = ["std"] }
 serde_json = "1.0"
 sha2 = { version = "0.11.3", default-features = false }
 subtle = "2.6"
 tiny-keccak = "2.0"
 tokio = { version = "1.0", default-features = false }
+tokio-rustls = { version = "0.26.6", default-features = false }
 tracing = { version = "0.1.45", default-features = false, features = ["std"] }
 zeroize = "1.9"
 
