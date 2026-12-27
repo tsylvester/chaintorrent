@@ -1,0 +1,1 @@
+//! Plan-only thread-safe `LinuxPlatformPathsError` confining OS environment and path-resolution failures locally over [`crate::declaration`], [`platform_paths_port::declaration`], and [`platform_paths_port::error`].
