@@ -95,3 +95,452 @@
 //!   Decision: renders canonical snake-case identifier spellings (`name()`) for `WindowsPlatformPathsErrorKind`, `PlatformPathsFailedCapability`, `PlatformPathsRecoveryAction`, and any carried `PathSyntaxKind`, `HostArchitectureIdentifier`, `PrincipalPermissionScope`, `StoreRootKind`, `WindowsKnownFolderKind`, or `PlatformPathsTransientFailureClass`, plus bounded numeric diagnostics (`actual_bytes`, `max_allowed_bytes`, `deadline_millis`, optional `win32_error_code`), with zero raw filesystem paths, environment values, or bypass suggestions (`XA-04`); `std::error::Error::source` returns `None` because `has_inner_family_selections == false`.
 //!   Dependency: `WindowsPlatformPathsErrorKind::name`, `WindowsKnownFolderKind::name`, `PathSyntaxKind::name`, `HostArchitectureIdentifier::name`, `PrincipalPermissionScope::name`, `StoreRootKind::name`, `PlatformPathsTransientFailureClass::name`, `PlatformPathsFailedCapability::name`, and `PlatformPathsRecoveryAction::name`.
 //!   Outcome: writes non-empty secret-free `Display` output naming the failed capability and safe recovery action, and returns `None` from `std::error::Error::source`.
+
+mod interface;
+
+#[cfg(test)]
+mod test;
+
+#[cfg(test)]
+mod test_mapping_and_fmt;
+
+pub use interface::*;
+
+use std::fmt;
+
+use platform_paths_port::declaration::{
+    PlatformPathsTransientFailureClass, PrincipalPermissionScope, StoreRootKind,
+};
+use platform_paths_port::error::{
+    MemberSourceErrorParams, PlatformPathsDisposition, PlatformPathsError,
+    PlatformPathsFailedCapability, PlatformPathsFailureContext, PlatformPathsRecoveryAction,
+};
+
+use crate::declaration::WINDOWS_PLATFORM_PATHS_MEMBER;
+
+impl WindowsKnownFolderKind {
+    /// All [`WindowsKnownFolderKind`] variants in strictly ascending derived `Ord` and nonzero `wire_code` order (`1_u8..=2_u8`).
+    pub const ALL: [Self; 2] = [Self::LocalAppData, Self::ProgramData];
+
+    /// Returns the canonical lowercase snake-case spelling for this Windows KnownFolders root.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::LocalAppData => "local_app_data",
+            Self::ProgramData => "program_data",
+        }
+    }
+
+    /// Returns the distinct nonzero wire code (`1_u8..=2_u8`; `0_u8` reserved) for this Windows KnownFolders root.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::LocalAppData => 1_u8,
+            Self::ProgramData => 2_u8,
+        }
+    }
+
+    /// Maps this Windows KnownFolders root to its exclusive [`PrincipalPermissionScope`] (`SI-03`, `SI-05`).
+    #[must_use]
+    pub const fn permission_scope(self) -> PrincipalPermissionScope {
+        match self {
+            Self::LocalAppData => PrincipalPermissionScope::HolderUserExclusive,
+            Self::ProgramData => PrincipalPermissionScope::ServicePrincipalExclusive,
+        }
+    }
+}
+
+impl WindowsPlatformPathsErrorKind {
+    /// All [`WindowsPlatformPathsErrorKind`] variants in strictly ascending derived `Ord` and nonzero `wire_code` order (`1_u8..=10_u8`).
+    pub const ALL: [Self; 10] = [
+        Self::UnsupportedPathSyntax,
+        Self::UnsupportedHostArchitecture,
+        Self::UnsupportedPermissionScope,
+        Self::PrincipalScopeDirectoryAccessDenied,
+        Self::ResolvedPathExceedsByteLimit,
+        Self::InvalidWindowsAbsolutePath,
+        Self::CoincidentStoreRoots,
+        Self::KnownFolderUnavailable,
+        Self::TransientOsDiscoveryFailure,
+        Self::DiscoveryDeadlineExceeded,
+    ];
+
+    /// Returns the canonical lowercase snake-case spelling for structured diagnostics and `tracing` outcome events (`XA-04`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::UnsupportedPathSyntax => "unsupported_path_syntax",
+            Self::UnsupportedHostArchitecture => "unsupported_host_architecture",
+            Self::UnsupportedPermissionScope => "unsupported_permission_scope",
+            Self::PrincipalScopeDirectoryAccessDenied => "principal_scope_directory_access_denied",
+            Self::ResolvedPathExceedsByteLimit => "resolved_path_exceeds_byte_limit",
+            Self::InvalidWindowsAbsolutePath => "invalid_windows_absolute_path",
+            Self::CoincidentStoreRoots => "coincident_store_roots",
+            Self::KnownFolderUnavailable => "known_folder_unavailable",
+            Self::TransientOsDiscoveryFailure => "transient_os_discovery_failure",
+            Self::DiscoveryDeadlineExceeded => "discovery_deadline_exceeded",
+        }
+    }
+
+    /// Returns the distinct nonzero wire code (`1_u8..=10_u8`; `0_u8` reserved) for this error kind.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::UnsupportedPathSyntax => 1_u8,
+            Self::UnsupportedHostArchitecture => 2_u8,
+            Self::UnsupportedPermissionScope => 3_u8,
+            Self::PrincipalScopeDirectoryAccessDenied => 4_u8,
+            Self::ResolvedPathExceedsByteLimit => 5_u8,
+            Self::InvalidWindowsAbsolutePath => 6_u8,
+            Self::CoincidentStoreRoots => 7_u8,
+            Self::KnownFolderUnavailable => 8_u8,
+            Self::TransientOsDiscoveryFailure => 9_u8,
+            Self::DiscoveryDeadlineExceeded => 10_u8,
+        }
+    }
+}
+
+impl WindowsPlatformPathsError {
+    /// Returns the canonical [`WindowsPlatformPathsErrorKind`] classifying this error (`XA-04`).
+    #[must_use]
+    pub const fn kind(&self) -> WindowsPlatformPathsErrorKind {
+        match self {
+            Self::UnsupportedPathSyntax { .. } => {
+                WindowsPlatformPathsErrorKind::UnsupportedPathSyntax
+            }
+            Self::UnsupportedHostArchitecture { .. } => {
+                WindowsPlatformPathsErrorKind::UnsupportedHostArchitecture
+            }
+            Self::UnsupportedPermissionScope { .. } => {
+                WindowsPlatformPathsErrorKind::UnsupportedPermissionScope
+            }
+            Self::PrincipalScopeDirectoryAccessDenied { .. } => {
+                WindowsPlatformPathsErrorKind::PrincipalScopeDirectoryAccessDenied
+            }
+            Self::ResolvedPathExceedsByteLimit { .. } => {
+                WindowsPlatformPathsErrorKind::ResolvedPathExceedsByteLimit
+            }
+            Self::InvalidWindowsAbsolutePath { .. } => {
+                WindowsPlatformPathsErrorKind::InvalidWindowsAbsolutePath
+            }
+            Self::CoincidentStoreRoots { .. } => {
+                WindowsPlatformPathsErrorKind::CoincidentStoreRoots
+            }
+            Self::KnownFolderUnavailable { .. } => {
+                WindowsPlatformPathsErrorKind::KnownFolderUnavailable
+            }
+            Self::TransientOsDiscoveryFailure { .. } => {
+                WindowsPlatformPathsErrorKind::TransientOsDiscoveryFailure
+            }
+            Self::DiscoveryDeadlineExceeded { .. } => {
+                WindowsPlatformPathsErrorKind::DiscoveryDeadlineExceeded
+            }
+        }
+    }
+
+    /// Returns the concrete-independent [`PlatformPathsDisposition`] (`ValueRefusal` or `PreEffectFailure` only, because this leaf adapter is read-only).
+    #[must_use]
+    pub const fn disposition(&self) -> PlatformPathsDisposition {
+        match self {
+            Self::UnsupportedPathSyntax { .. }
+            | Self::UnsupportedHostArchitecture { .. }
+            | Self::UnsupportedPermissionScope { .. }
+            | Self::ResolvedPathExceedsByteLimit { .. }
+            | Self::InvalidWindowsAbsolutePath { .. }
+            | Self::CoincidentStoreRoots { .. } => PlatformPathsDisposition::ValueRefusal,
+            Self::PrincipalScopeDirectoryAccessDenied { .. }
+            | Self::KnownFolderUnavailable { .. }
+            | Self::TransientOsDiscoveryFailure { .. }
+            | Self::DiscoveryDeadlineExceeded { .. } => PlatformPathsDisposition::PreEffectFailure,
+        }
+    }
+
+    /// Returns the [`PlatformPathsFailedCapability`] naming the failed Windows platform-paths capability (`SI-03`, `SI-05`, `ST-02`, `XA-04`).
+    #[must_use]
+    pub const fn failed_capability(&self) -> PlatformPathsFailedCapability {
+        match self {
+            Self::UnsupportedPathSyntax { .. } | Self::UnsupportedHostArchitecture { .. } => {
+                PlatformPathsFailedCapability::AdapterSelectionAndHostDetection
+            }
+            Self::UnsupportedPermissionScope { .. }
+            | Self::PrincipalScopeDirectoryAccessDenied { .. } => {
+                PlatformPathsFailedCapability::HolderPrincipalScope
+            }
+            Self::ResolvedPathExceedsByteLimit { .. }
+            | Self::InvalidWindowsAbsolutePath { .. }
+            | Self::CoincidentStoreRoots { .. } => {
+                PlatformPathsFailedCapability::StoreRootDirectoryLayout
+            }
+            Self::KnownFolderUnavailable { .. }
+            | Self::TransientOsDiscoveryFailure { .. }
+            | Self::DiscoveryDeadlineExceeded { .. } => {
+                PlatformPathsFailedCapability::OsDirectoryDiscoveryBoundary
+            }
+        }
+    }
+
+    /// Returns the safe [`PlatformPathsRecoveryAction`] without suggesting insecure permission or coincidence bypasses (`SI-03`, `SI-05`, `ST-02`, `XA-04`).
+    #[must_use]
+    pub const fn recovery_action(&self) -> PlatformPathsRecoveryAction {
+        match self {
+            Self::UnsupportedPathSyntax { .. } | Self::UnsupportedHostArchitecture { .. } => {
+                PlatformPathsRecoveryAction::SelectSupportedPlatformMember
+            }
+            Self::UnsupportedPermissionScope { .. }
+            | Self::PrincipalScopeDirectoryAccessDenied { .. } => {
+                PlatformPathsRecoveryAction::VerifyHolderPrincipalPermissions
+            }
+            Self::ResolvedPathExceedsByteLimit { .. }
+            | Self::InvalidWindowsAbsolutePath { .. }
+            | Self::CoincidentStoreRoots { .. } => {
+                PlatformPathsRecoveryAction::ConfigureDistinctBoundedStoreRoots
+            }
+            Self::KnownFolderUnavailable { .. }
+            | Self::TransientOsDiscoveryFailure { .. }
+            | Self::DiscoveryDeadlineExceeded { .. } => {
+                PlatformPathsRecoveryAction::RetryDiscoveryOrRunRepair
+            }
+        }
+    }
+
+    /// Projects the associated [`StoreRootKind`] diagnostic, if any.
+    #[must_use]
+    pub const fn store_root(&self) -> Option<StoreRootKind> {
+        match self {
+            Self::ResolvedPathExceedsByteLimit { store_root, .. }
+            | Self::InvalidWindowsAbsolutePath { store_root } => Some(*store_root),
+            Self::CoincidentStoreRoots { first_root, .. } => Some(*first_root),
+            Self::PrincipalScopeDirectoryAccessDenied { store_root, .. }
+            | Self::KnownFolderUnavailable { store_root, .. }
+            | Self::TransientOsDiscoveryFailure { store_root, .. }
+            | Self::DiscoveryDeadlineExceeded { store_root, .. } => *store_root,
+            Self::UnsupportedPathSyntax { .. }
+            | Self::UnsupportedHostArchitecture { .. }
+            | Self::UnsupportedPermissionScope { .. } => None,
+        }
+    }
+
+    /// Projects the associated [`WindowsKnownFolderKind`] diagnostic, if any.
+    #[must_use]
+    pub const fn known_folder(&self) -> Option<WindowsKnownFolderKind> {
+        match self {
+            Self::PrincipalScopeDirectoryAccessDenied { folder, .. }
+            | Self::KnownFolderUnavailable { folder, .. }
+            | Self::TransientOsDiscoveryFailure { folder, .. } => Some(*folder),
+            Self::UnsupportedPathSyntax { .. }
+            | Self::UnsupportedHostArchitecture { .. }
+            | Self::UnsupportedPermissionScope { .. }
+            | Self::ResolvedPathExceedsByteLimit { .. }
+            | Self::InvalidWindowsAbsolutePath { .. }
+            | Self::CoincidentStoreRoots { .. }
+            | Self::DiscoveryDeadlineExceeded { .. } => None,
+        }
+    }
+
+    /// Projects the associated [`PlatformPathsTransientFailureClass`] diagnostic, if any.
+    #[must_use]
+    pub const fn transient_failure_class(&self) -> Option<PlatformPathsTransientFailureClass> {
+        match self {
+            Self::TransientOsDiscoveryFailure {
+                transient_class, ..
+            } => Some(*transient_class),
+            Self::UnsupportedPathSyntax { .. }
+            | Self::UnsupportedHostArchitecture { .. }
+            | Self::UnsupportedPermissionScope { .. }
+            | Self::PrincipalScopeDirectoryAccessDenied { .. }
+            | Self::ResolvedPathExceedsByteLimit { .. }
+            | Self::InvalidWindowsAbsolutePath { .. }
+            | Self::CoincidentStoreRoots { .. }
+            | Self::KnownFolderUnavailable { .. }
+            | Self::DiscoveryDeadlineExceeded { .. } => None,
+        }
+    }
+
+    /// Projects the associated numeric Win32 error code, if any.
+    #[must_use]
+    pub const fn win32_error_code(&self) -> Option<u32> {
+        match self {
+            Self::PrincipalScopeDirectoryAccessDenied {
+                win32_error_code, ..
+            }
+            | Self::KnownFolderUnavailable {
+                win32_error_code, ..
+            }
+            | Self::TransientOsDiscoveryFailure {
+                win32_error_code, ..
+            } => *win32_error_code,
+            Self::UnsupportedPathSyntax { .. }
+            | Self::UnsupportedHostArchitecture { .. }
+            | Self::UnsupportedPermissionScope { .. }
+            | Self::ResolvedPathExceedsByteLimit { .. }
+            | Self::InvalidWindowsAbsolutePath { .. }
+            | Self::CoincidentStoreRoots { .. }
+            | Self::DiscoveryDeadlineExceeded { .. } => None,
+        }
+    }
+
+    /// Converts this member error into a concrete-independent [`PlatformPathsError`] carrying `self` unchanged as an opaque member source with default Windows attribution (`SI-03`, `SI-05`, `ST-02`, `XA-04`).
+    #[must_use]
+    pub fn into_platform_paths_error(self) -> PlatformPathsError {
+        let context = PlatformPathsFailureContext {
+            execution_key: None,
+            member: Some(WINDOWS_PLATFORM_PATHS_MEMBER),
+            principal_form: None,
+            store_root: self.store_root(),
+            failed_capability: self.failed_capability(),
+            recovery_action: self.recovery_action(),
+        };
+        PlatformPathsError::from_member_source(MemberSourceErrorParams {
+            disposition: self.disposition(),
+            context,
+            source: Box::new(self),
+        })
+    }
+
+    /// Converts this member error into a [`PlatformPathsError`] preserving caller `execution_key` and `principal_form` while pinning Windows member attribution, capability, recovery action, and opaque source (`SI-03`, `SI-05`, `ST-02`, `XA-04`).
+    #[must_use]
+    pub fn into_platform_paths_error_with_context(
+        self,
+        context: PlatformPathsFailureContext,
+    ) -> PlatformPathsError {
+        let pinned_context = PlatformPathsFailureContext {
+            execution_key: context.execution_key,
+            member: Some(WINDOWS_PLATFORM_PATHS_MEMBER),
+            principal_form: context.principal_form,
+            store_root: self.store_root().or(context.store_root),
+            failed_capability: self.failed_capability(),
+            recovery_action: self.recovery_action(),
+        };
+        PlatformPathsError::from_member_source(MemberSourceErrorParams {
+            disposition: self.disposition(),
+            context: pinned_context,
+            source: Box::new(self),
+        })
+    }
+}
+
+impl From<WindowsPlatformPathsError> for PlatformPathsError {
+    fn from(error: WindowsPlatformPathsError) -> Self {
+        error.into_platform_paths_error()
+    }
+}
+
+fn write_optional_store_root(
+    f: &mut fmt::Formatter<'_>,
+    store_root: Option<StoreRootKind>,
+) -> fmt::Result {
+    if let Some(root) = store_root {
+        write!(f, ", store_root={}", root.name())?;
+    }
+    Ok(())
+}
+
+fn write_optional_win32_code(
+    f: &mut fmt::Formatter<'_>,
+    win32_error_code: Option<u32>,
+) -> fmt::Result {
+    if let Some(code) = win32_error_code {
+        write!(f, ", win32_error_code={code}")?;
+    }
+    Ok(())
+}
+
+impl fmt::Display for WindowsPlatformPathsError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "windows platform paths error ({}, capability={}, recovery={})",
+            self.kind().name(),
+            self.failed_capability().name(),
+            self.recovery_action().name(),
+        )?;
+        match self {
+            Self::UnsupportedPathSyntax { actual_syntax } => {
+                write!(f, ": actual_syntax={}", actual_syntax.name())
+            }
+            Self::UnsupportedHostArchitecture { architecture } => {
+                write!(f, ": architecture={}", architecture.name())
+            }
+            Self::UnsupportedPermissionScope { permission_scope } => {
+                write!(f, ": permission_scope={}", permission_scope.name())
+            }
+            Self::PrincipalScopeDirectoryAccessDenied {
+                folder,
+                permission_scope,
+                store_root,
+                win32_error_code,
+            } => {
+                write!(
+                    f,
+                    ": folder={}, permission_scope={}",
+                    folder.name(),
+                    permission_scope.name(),
+                )?;
+                write_optional_store_root(f, *store_root)?;
+                write_optional_win32_code(f, *win32_error_code)
+            }
+            Self::ResolvedPathExceedsByteLimit {
+                store_root,
+                actual_bytes,
+                max_allowed_bytes,
+            } => {
+                write!(
+                    f,
+                    ": store_root={}, actual_bytes={actual_bytes}, max_allowed_bytes={max_allowed_bytes}",
+                    store_root.name(),
+                )
+            }
+            Self::InvalidWindowsAbsolutePath { store_root } => {
+                write!(f, ": store_root={}", store_root.name())
+            }
+            Self::CoincidentStoreRoots {
+                first_root,
+                second_root,
+            } => {
+                write!(
+                    f,
+                    ": first_root={}, second_root={}",
+                    first_root.name(),
+                    second_root.name(),
+                )
+            }
+            Self::KnownFolderUnavailable {
+                folder,
+                store_root,
+                win32_error_code,
+            } => {
+                write!(f, ": folder={}", folder.name())?;
+                write_optional_store_root(f, *store_root)?;
+                write_optional_win32_code(f, *win32_error_code)
+            }
+            Self::TransientOsDiscoveryFailure {
+                transient_class,
+                folder,
+                store_root,
+                win32_error_code,
+            } => {
+                write!(
+                    f,
+                    ": transient_class={}, folder={}",
+                    transient_class.name(),
+                    folder.name(),
+                )?;
+                write_optional_store_root(f, *store_root)?;
+                write_optional_win32_code(f, *win32_error_code)
+            }
+            Self::DiscoveryDeadlineExceeded {
+                deadline_millis,
+                store_root,
+            } => {
+                write!(f, ": deadline_millis={deadline_millis}")?;
+                write_optional_store_root(f, *store_root)
+            }
+        }
+    }
+}
+
+impl std::error::Error for WindowsPlatformPathsError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        None
+    }
+}
