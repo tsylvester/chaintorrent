@@ -88,3 +88,442 @@
 //!   Decision: returns the stored `IdentityIdentifier::PublisherAuthority` or fixed protocol principal forms `PrincipalIdFormDescriptor::ALL` (`[EvmBytes20, ProtocolBytes64]`).
 //!   Dependency: `PrincipalIdFormDescriptor::ALL` from [`protocol_products::deployment_identity`].
 //!   Outcome: returns `IdentityIdentifier::PublisherAuthority` or `[PrincipalIdFormDescriptor; 2]`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+pub use self::interface::{
+    MAX_SETTINGS_DOCUMENT_BYTES, PublisherAuthorityIdentitySettings,
+    PublisherAuthorityIdentitySettingsDeps, PublisherAuthorityIdentitySettingsError,
+    PublisherAuthorityIdentitySettingsFn, PublisherAuthorityIdentitySettingsParams,
+    PublisherAuthorityIdentitySettingsReturn, SettingsJsonValueKind,
+    SettingsJsonValueKindAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    PublisherAuthorityIdentitySettingsRegressionCase, SettingsMalformedJsonBytesStrategy,
+    SettingsMalformedJsonValueStrategy,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    PublisherAuthorityIdentitySettingsDepsOverrides, PublisherAuthorityIdentitySettingsOverrides,
+    PublisherAuthorityIdentitySettingsParamsOverrides,
+    PublisherAuthorityIdentitySettingsRegressionCaseOverrides, arb_malformed_settings_json_bytes,
+    arb_malformed_settings_json_value, build_publisher_authority_identity_settings,
+    build_publisher_authority_identity_settings_deps,
+    build_publisher_authority_identity_settings_params,
+    build_publisher_authority_identity_settings_regression_case,
+    mock_admit_publisher_authority_identity_settings,
+    persisted_publisher_authority_identity_settings_regression_cases,
+};
+
+use std::collections::BTreeSet;
+use std::error::Error;
+use std::fmt;
+use std::io;
+
+use identity_port::declaration::IdentityIdentifier;
+use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+
+impl SettingsJsonValueKind {
+    /// Complete ordered array of all six closed [`SettingsJsonValueKind`] variants in strictly ascending `Ord` order (`XA-01`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: XA-01, BRANCH-SETTINGS-JSON-KIND-ORDER, BRANCH-SETTINGS-JSON-KIND-SPELLING, BRANCH-SETTINGS-JSON-KIND-ADMIT-KNOWN-NAME, BRANCH-SETTINGS-JSON-KIND-REFUSE-UNKNOWN-NAME
+    /// // Contract: SettingsJsonValueKind::ALL is strictly ascending, name() and from_json_value() cover all six JSON kinds, try_from_name admits known spellings, and unknown spellings fail with UnknownSettingsValueKindName.
+    /// // Arrange: SettingsJsonValueKind::ALL, serde_json::Value::Null, and an unknown spelling "integer".
+    /// // Act: classify Null, round-trip every ALL spelling through try_from_name, and pass "integer" to try_from_name.
+    /// // Assert: ALL is strictly ascending, Null classifies to Null with name "null", every known name round-trips, and "integer" returns UnknownSettingsValueKindName.
+    /// use concrete_identity_publisher_authority::settings::{
+    ///     PublisherAuthorityIdentitySettingsError, SettingsJsonValueKind,
+    /// };
+    ///
+    /// // Arrange
+    /// let all = SettingsJsonValueKind::ALL;
+    ///
+    /// // Act
+    /// let strictly_ascending = all.windows(2).all(|pair| pair[0] < pair[1]);
+    /// let null_kind = SettingsJsonValueKind::from_json_value(&serde_json::Value::Null);
+    /// let round_tripped = all
+    ///     .iter()
+    ///     .map(|&kind| SettingsJsonValueKind::try_from_name(kind.name()))
+    ///     .collect::<Result<Vec<_>, _>>()?;
+    /// let unknown = SettingsJsonValueKind::try_from_name("integer");
+    ///
+    /// // Assert
+    /// assert!(strictly_ascending);
+    /// assert_eq!(null_kind, SettingsJsonValueKind::Null);
+    /// assert_eq!(null_kind.name(), "null");
+    /// assert_eq!(round_tripped, all);
+    /// assert_eq!(
+    ///     unknown,
+    ///     Err(PublisherAuthorityIdentitySettingsError::UnknownSettingsValueKindName {
+    ///         unrecognized_name: "integer".to_owned(),
+    ///     })
+    /// );
+    /// # Ok::<(), PublisherAuthorityIdentitySettingsError>(())
+    /// ```
+    pub const ALL: [Self; 6] = [
+        Self::Null,
+        Self::Bool,
+        Self::Number,
+        Self::String,
+        Self::Array,
+        Self::Object,
+    ];
+
+    /// Exhaustive total canonical lowercase snake-case spelling for this JSON value kind (`XA-01`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Null => "null",
+            Self::Bool => "bool",
+            Self::Number => "number",
+            Self::String => "string",
+            Self::Array => "array",
+            Self::Object => "object",
+        }
+    }
+
+    /// Admits a canonical lowercase snake-case JSON value-kind spelling or fails closed with [`PublisherAuthorityIdentitySettingsError::UnknownSettingsValueKindName`] (`XA-01`).
+    pub fn try_from_name(name: &str) -> SettingsJsonValueKindAdmissionReturn {
+        for kind in Self::ALL {
+            if kind.name() == name {
+                return Ok(kind);
+            }
+        }
+        Err(
+            PublisherAuthorityIdentitySettingsError::UnknownSettingsValueKindName {
+                unrecognized_name: name.to_owned(),
+            },
+        )
+    }
+
+    /// Classifies a [`serde_json::Value`] into its closed [`SettingsJsonValueKind`] variant (`XA-01`).
+    #[must_use]
+    pub const fn from_json_value(value: &serde_json::Value) -> Self {
+        match value {
+            serde_json::Value::Null => Self::Null,
+            serde_json::Value::Bool(_) => Self::Bool,
+            serde_json::Value::Number(_) => Self::Number,
+            serde_json::Value::String(_) => Self::String,
+            serde_json::Value::Array(_) => Self::Array,
+            serde_json::Value::Object(_) => Self::Object,
+        }
+    }
+}
+
+impl TryFrom<&str> for SettingsJsonValueKind {
+    type Error = PublisherAuthorityIdentitySettingsError;
+
+    fn try_from(name: &str) -> SettingsJsonValueKindAdmissionReturn {
+        Self::try_from_name(name)
+    }
+}
+
+impl PublisherAuthorityIdentitySettings {
+    /// Returns the admitted `identity-port` member identifier ([`IdentityIdentifier::PublisherAuthority`]) (`PC-01`, `S42`).
+    #[must_use]
+    pub const fn member_identifier(self) -> IdentityIdentifier {
+        self.member_identifier
+    }
+
+    /// Returns the fixed protocol principal forms (`[EvmBytes20, ProtocolBytes64]`) from [`protocol_products::deployment_identity`] (`IW-01`, `IW-03`, `PC-01`, `S42`).
+    #[must_use]
+    pub const fn protocol_principal_forms(self) -> [PrincipalIdFormDescriptor; 2] {
+        PrincipalIdFormDescriptor::ALL
+    }
+
+    /// Admits raw JSON bytes for `IdentityIdentifier::PublisherAuthority`, enforcing `raw_json_bytes.len() <= MAX_SETTINGS_DOCUMENT_BYTES` strictly before `serde_json::from_slice` and delegating parsed validation to [`admit_publisher_authority_identity_settings`] (`XA-01`, `IW-01`, `IW-03`, `PC-01`, `S42`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: XA-01, IW-01, IW-03, PC-01, S42, BRANCH-SETTINGS-BYTES-PRE-PARSE-EXCEEDS-MAX, BRANCH-SETTINGS-BYTES-INVALID-JSON-SYNTAX, BRANCH-SETTINGS-BYTES-DELEGATE-ADMISSION, BRANCH-SETTINGS-ACCESSORS
+    /// // Contract: try_from_json_bytes admits {}, refuses oversized bytes before parsing, refuses invalid JSON syntax, and delegates non-object or non-empty JSON objects.
+    /// // Arrange: b"{}", oversized byte buffer, malformed syntax b"{", and non-empty object br#"{"k":1}"#.
+    /// // Act: invoke PublisherAuthorityIdentitySettings::try_from_json_bytes on each slice and query accessors on the admitted settings.
+    /// // Assert: b"{}" returns Ok projecting PublisherAuthority and PrincipalIdFormDescriptor::ALL, oversized returns SettingsDocumentExceedsMaxBytes, b"{" returns InvalidSettingsJson, and br#"{"k":1}"# returns UnexpectedSettingsKeys.
+    /// use std::collections::BTreeSet;
+    /// use concrete_identity_publisher_authority::settings::{
+    ///     MAX_SETTINGS_DOCUMENT_BYTES, PublisherAuthorityIdentitySettings,
+    ///     PublisherAuthorityIdentitySettingsError,
+    /// };
+    /// use identity_port::declaration::IdentityIdentifier;
+    /// use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+    ///
+    /// // Arrange
+    /// let oversized = vec![b' '; MAX_SETTINGS_DOCUMENT_BYTES.saturating_add(1)];
+    ///
+    /// // Act
+    /// let admitted = PublisherAuthorityIdentitySettings::try_from_json_bytes(b" {} ")?;
+    /// let too_large = PublisherAuthorityIdentitySettings::try_from_json_bytes(&oversized);
+    /// let bad_syntax = PublisherAuthorityIdentitySettings::try_from_json_bytes(b"{");
+    /// let extra_key = PublisherAuthorityIdentitySettings::try_from_json_bytes(br#"{"k":1}"#);
+    ///
+    /// // Assert
+    /// assert_eq!(admitted.member_identifier(), IdentityIdentifier::PublisherAuthority);
+    /// assert_eq!(admitted.protocol_principal_forms(), PrincipalIdFormDescriptor::ALL);
+    /// assert_eq!(
+    ///     too_large,
+    ///     Err(PublisherAuthorityIdentitySettingsError::SettingsDocumentExceedsMaxBytes {
+    ///         actual_bytes: MAX_SETTINGS_DOCUMENT_BYTES.saturating_add(1),
+    ///         max_bytes: MAX_SETTINGS_DOCUMENT_BYTES,
+    ///     })
+    /// );
+    /// assert_eq!(bad_syntax, Err(PublisherAuthorityIdentitySettingsError::InvalidSettingsJson));
+    /// assert_eq!(
+    ///     extra_key,
+    ///     Err(PublisherAuthorityIdentitySettingsError::UnexpectedSettingsKeys {
+    ///         unexpected_keys: BTreeSet::from(["k".to_owned()]),
+    ///     })
+    /// );
+    /// # Ok::<(), PublisherAuthorityIdentitySettingsError>(())
+    /// ```
+    pub fn try_from_json_bytes(raw_json_bytes: &[u8]) -> PublisherAuthorityIdentitySettingsReturn {
+        if raw_json_bytes.len() > MAX_SETTINGS_DOCUMENT_BYTES {
+            return Err(
+                PublisherAuthorityIdentitySettingsError::SettingsDocumentExceedsMaxBytes {
+                    actual_bytes: raw_json_bytes.len(),
+                    max_bytes: MAX_SETTINGS_DOCUMENT_BYTES,
+                },
+            );
+        }
+
+        let parsed: serde_json::Value = match serde_json::from_slice(raw_json_bytes) {
+            Ok(value) => value,
+            Err(_) => return Err(PublisherAuthorityIdentitySettingsError::InvalidSettingsJson),
+        };
+
+        admit_publisher_authority_identity_settings(
+            &PublisherAuthorityIdentitySettingsDeps {},
+            PublisherAuthorityIdentitySettingsParams {
+                member_identifier: IdentityIdentifier::PublisherAuthority,
+            },
+            parsed,
+        )
+    }
+}
+
+impl fmt::Display for PublisherAuthorityIdentitySettingsError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnexpectedMemberIdentifier { expected, actual } => write!(
+                formatter,
+                "unexpected identity member identifier: expected {}, got {}",
+                expected.name(),
+                actual.name(),
+            ),
+            Self::SettingsDocumentExceedsMaxBytes {
+                actual_bytes,
+                max_bytes,
+            } => write!(
+                formatter,
+                "{} settings document size {actual_bytes} bytes exceeds maximum {max_bytes} bytes",
+                IdentityIdentifier::PublisherAuthority.name(),
+            ),
+            Self::InvalidSettingsJson => write!(
+                formatter,
+                "{} settings document is not valid UTF-8 JSON",
+                IdentityIdentifier::PublisherAuthority.name(),
+            ),
+            Self::NonObjectSettingsDocument { actual_kind } => write!(
+                formatter,
+                "{} settings document must be an empty JSON object {{}}, got {}",
+                IdentityIdentifier::PublisherAuthority.name(),
+                actual_kind.name(),
+            ),
+            Self::UnexpectedSettingsKeys { unexpected_keys } => {
+                write!(
+                    formatter,
+                    "{} settings document refuses unexpected keys [",
+                    IdentityIdentifier::PublisherAuthority.name(),
+                )?;
+                for (index, key) in unexpected_keys.iter().enumerate() {
+                    if index > 0 {
+                        formatter.write_str(", ")?;
+                    }
+                    formatter.write_str(key)?;
+                }
+                formatter.write_str("]")
+            }
+            Self::UnknownSettingsValueKindName { unrecognized_name } => write!(
+                formatter,
+                "unknown settings JSON value kind name: {unrecognized_name}",
+            ),
+        }
+    }
+}
+
+impl Error for PublisherAuthorityIdentitySettingsError {}
+
+struct BoundedByteCountingSink {
+    written_bytes: usize,
+    max_bytes: usize,
+    exceeded_bytes: Option<usize>,
+}
+
+impl BoundedByteCountingSink {
+    const fn new(max_bytes: usize) -> Self {
+        Self {
+            written_bytes: 0,
+            max_bytes,
+            exceeded_bytes: None,
+        }
+    }
+}
+
+impl io::Write for BoundedByteCountingSink {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        let next_bytes = self.written_bytes.saturating_add(buf.len());
+        if next_bytes > self.max_bytes {
+            self.exceeded_bytes = Some(next_bytes);
+            return Err(io::Error::other("settings document exceeds max bytes"));
+        }
+        self.written_bytes = next_bytes;
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+fn check_serialized_value_within_max_bytes(
+    payload: &serde_json::Value,
+) -> Result<(), PublisherAuthorityIdentitySettingsError> {
+    let mut sink = BoundedByteCountingSink::new(MAX_SETTINGS_DOCUMENT_BYTES);
+    match serde_json::to_writer(&mut sink, payload) {
+        Ok(()) => Ok(()),
+        Err(_) => match sink.exceeded_bytes {
+            Some(actual_bytes) => Err(
+                PublisherAuthorityIdentitySettingsError::SettingsDocumentExceedsMaxBytes {
+                    actual_bytes,
+                    max_bytes: MAX_SETTINGS_DOCUMENT_BYTES,
+                },
+            ),
+            None => Err(PublisherAuthorityIdentitySettingsError::InvalidSettingsJson),
+        },
+    }
+}
+
+/// Validates and admits an untrusted pre-fold [`serde_json::Value`] configuration document for `IdentityIdentifier::PublisherAuthority`, enforcing the bounded byte ceiling and accepting exclusively an empty JSON object (`{}`) (`XA-01`, `IW-01`, `IW-03`, `PC-01`, `S42`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, IW-01, IW-03, PC-01, S42, BRANCH-SETTINGS-REFUSE-WRONG-MEMBER-IDENTIFIER, BRANCH-SETTINGS-REFUSE-VALUE-EXCEEDS-MAX-BYTES, BRANCH-SETTINGS-REFUSE-NON-OBJECT-DOCUMENT, BRANCH-SETTINGS-REFUSE-UNEXPECTED-KEYS, BRANCH-SETTINGS-ADMIT-EMPTY-OBJECT
+/// // Contract: admit_publisher_authority_identity_settings refuses wrong member identifiers, refuses oversized serde_json::Value payloads, refuses non-object roots, refuses non-empty objects, and admits {} for PublisherAuthority.
+/// // Arrange: fieldless deps, PublisherAuthority and Escrow params, {}, an oversized string, null, and {"priv":"x"}.
+/// // Act: invoke admit_publisher_authority_identity_settings over each case.
+/// // Assert: {} succeeds, Escrow returns UnexpectedMemberIdentifier, oversized string returns SettingsDocumentExceedsMaxBytes, null returns NonObjectSettingsDocument(Null), and {"priv":"x"} returns UnexpectedSettingsKeys({"priv"}).
+/// use std::collections::BTreeSet;
+/// use concrete_identity_publisher_authority::settings::{
+///     MAX_SETTINGS_DOCUMENT_BYTES, PublisherAuthorityIdentitySettingsDeps,
+///     PublisherAuthorityIdentitySettingsError, PublisherAuthorityIdentitySettingsParams,
+///     SettingsJsonValueKind, admit_publisher_authority_identity_settings,
+/// };
+/// use identity_port::declaration::IdentityIdentifier;
+///
+/// // Arrange
+/// let deps = PublisherAuthorityIdentitySettingsDeps {};
+/// let pub_params = PublisherAuthorityIdentitySettingsParams {
+///     member_identifier: IdentityIdentifier::PublisherAuthority,
+/// };
+/// let escrow_params = PublisherAuthorityIdentitySettingsParams {
+///     member_identifier: IdentityIdentifier::Escrow,
+/// };
+/// let oversized = serde_json::Value::String("x".repeat(MAX_SETTINGS_DOCUMENT_BYTES));
+///
+/// // Act
+/// let admitted = admit_publisher_authority_identity_settings(&deps, pub_params, serde_json::json!({}))?;
+/// let wrong_member = admit_publisher_authority_identity_settings(&deps, escrow_params, serde_json::json!({}));
+/// let too_large = admit_publisher_authority_identity_settings(&deps, pub_params, oversized);
+/// let non_object = admit_publisher_authority_identity_settings(&deps, pub_params, serde_json::Value::Null);
+/// let extra_keys = admit_publisher_authority_identity_settings(&deps, pub_params, serde_json::json!({"priv": "x"}));
+///
+/// // Assert
+/// assert_eq!(admitted.member_identifier(), IdentityIdentifier::PublisherAuthority);
+/// assert_eq!(
+///     wrong_member,
+///     Err(PublisherAuthorityIdentitySettingsError::UnexpectedMemberIdentifier {
+///         expected: IdentityIdentifier::PublisherAuthority,
+///         actual: IdentityIdentifier::Escrow,
+///     })
+/// );
+/// assert!(matches!(
+///     too_large,
+///     Err(PublisherAuthorityIdentitySettingsError::SettingsDocumentExceedsMaxBytes {
+///         max_bytes: MAX_SETTINGS_DOCUMENT_BYTES,
+///         ..
+///     })
+/// ));
+/// assert_eq!(
+///     non_object,
+///     Err(PublisherAuthorityIdentitySettingsError::NonObjectSettingsDocument {
+///         actual_kind: SettingsJsonValueKind::Null,
+///     })
+/// );
+/// assert_eq!(
+///     extra_keys,
+///     Err(PublisherAuthorityIdentitySettingsError::UnexpectedSettingsKeys {
+///         unexpected_keys: BTreeSet::from(["priv".to_owned()]),
+///     })
+/// );
+/// # Ok::<(), PublisherAuthorityIdentitySettingsError>(())
+/// ```
+pub fn admit_publisher_authority_identity_settings(
+    deps: &PublisherAuthorityIdentitySettingsDeps,
+    params: PublisherAuthorityIdentitySettingsParams,
+    payload: serde_json::Value,
+) -> PublisherAuthorityIdentitySettingsReturn {
+    let PublisherAuthorityIdentitySettingsDeps {} = *deps;
+
+    match params.member_identifier {
+        IdentityIdentifier::PublisherAuthority => {}
+        IdentityIdentifier::Escrow => {
+            return Err(
+                PublisherAuthorityIdentitySettingsError::UnexpectedMemberIdentifier {
+                    expected: IdentityIdentifier::PublisherAuthority,
+                    actual: IdentityIdentifier::Escrow,
+                },
+            );
+        }
+    }
+
+    check_serialized_value_within_max_bytes(&payload)?;
+
+    match payload {
+        serde_json::Value::Null
+        | serde_json::Value::Bool(_)
+        | serde_json::Value::Number(_)
+        | serde_json::Value::String(_)
+        | serde_json::Value::Array(_) => Err(
+            PublisherAuthorityIdentitySettingsError::NonObjectSettingsDocument {
+                actual_kind: SettingsJsonValueKind::from_json_value(&payload),
+            },
+        ),
+        serde_json::Value::Object(map) => {
+            if map.is_empty() {
+                Ok(PublisherAuthorityIdentitySettings {
+                    member_identifier: IdentityIdentifier::PublisherAuthority,
+                })
+            } else {
+                let unexpected_keys: BTreeSet<String> =
+                    map.into_iter().map(|(key, _value)| key).collect();
+                Err(
+                    PublisherAuthorityIdentitySettingsError::UnexpectedSettingsKeys {
+                        unexpected_keys,
+                    },
+                )
+            }
+        }
+    }
+}
+
+const _: PublisherAuthorityIdentitySettingsFn = admit_publisher_authority_identity_settings;
