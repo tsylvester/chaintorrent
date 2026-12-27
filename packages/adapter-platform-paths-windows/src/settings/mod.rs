@@ -36,9 +36,9 @@
 //!     - Constructed infallibly from already-validated state with zero overrides via `WindowsPlatformPathsSettings::from_validated_no_overrides(params: ValidatedWindowsPlatformPathsSettingsNoOverridesParams) -> WindowsPlatformPathsSettings` (`ValidatedWindowsPlatformPathsSettingsNoOverridesParams { pub path_byte_limit: StoreRootPathByteLimit, pub call_bounds: PlatformPathsCallBounds }`), fixing `schema_version` to `WINDOWS_PLATFORM_PATHS_SETTINGS_SCHEMA_VERSION` and `store_root_overrides` to empty `BTreeMap` with zero runtime checks.
 //!     - Constructed at typed boundaries via `WindowsPlatformPathsSettings::try_new(params: WindowsPlatformPathsSettingsConstructorParams) -> WindowsPlatformPathsSettingsReturn` (`WindowsPlatformPathsSettingsConstructorParams { pub schema_version: u16, pub max_path_bytes: u16, pub call_bounds: PlatformPathsCallBoundsConstructorParams, pub store_root_overrides: BTreeMap<StoreRootKind, String> }`).
 //!     - Exposes infallible accessors `schema_version(&self) -> u16`, `path_byte_limit(&self) -> StoreRootPathByteLimit`, `max_path_bytes(&self) -> u16`, `call_bounds(&self) -> &PlatformPathsCallBounds`, `store_root_overrides(&self) -> &BTreeMap<StoreRootKind, WindowsStoreRootOverridePath>`, and `override_for(&self, store_root: StoreRootKind) -> Option<&WindowsStoreRootOverridePath>`.
-//! - Pre-fold settings admission entrypoints (primary JSON-value intake and raw-byte pre-parse intake delegating to it):
-//!   - `admit_windows_platform_paths_settings(params: AdmitWindowsPlatformPathsSettingsParams) -> WindowsPlatformPathsSettingsReturn` (`AdmitWindowsPlatformPathsSettingsParams { pub document: serde_json::Value }`) enforcing pre-decode JSON structural ceilings, schema version admission, closed-key refusal, Windows default application, and `WindowsPlatformPathsSettings::try_new` domain invariants.
-//!   - `admit_windows_platform_paths_settings_bytes(params: AdmitWindowsPlatformPathsSettingsBytesParams<'_>) -> WindowsPlatformPathsSettingsReturn` (`AdmitWindowsPlatformPathsSettingsBytesParams<'a> { pub raw_json_bytes: &'a [u8] }`) enforcing `MAX_SETTINGS_JSON_BYTES` prior to `serde_json::from_slice`, refusing invalid UTF-8 or JSON syntax, and delegating the parsed `serde_json::Value` to `admit_windows_platform_paths_settings`.
+//! - Pre-fold settings admission entrypoints using the four-slot validating standalone signature (`deps`, fieldless `params`, untrusted `payload`, `*Fn` aliases):
+//!   - `AdmitWindowsPlatformPathsSettingsDeps {}`, `AdmitWindowsPlatformPathsSettingsParams {}`, `AdmitWindowsPlatformPathsSettingsFn = fn(&AdmitWindowsPlatformPathsSettingsDeps, AdmitWindowsPlatformPathsSettingsParams, serde_json::Value) -> WindowsPlatformPathsSettingsReturn`, and `admit_windows_platform_paths_settings(deps: &AdmitWindowsPlatformPathsSettingsDeps, params: AdmitWindowsPlatformPathsSettingsParams, payload: serde_json::Value) -> WindowsPlatformPathsSettingsReturn` enforcing pre-decode JSON structural ceilings, schema version admission, closed-key refusal, Windows default application, and `WindowsPlatformPathsSettings::try_new` domain invariants.
+//!   - `AdmitWindowsPlatformPathsSettingsBytesDeps {}`, `AdmitWindowsPlatformPathsSettingsBytesParams {}`, `AdmitWindowsPlatformPathsSettingsBytesFn = for<'a> fn(&AdmitWindowsPlatformPathsSettingsBytesDeps, AdmitWindowsPlatformPathsSettingsBytesParams, &'a [u8]) -> WindowsPlatformPathsSettingsReturn`, and `admit_windows_platform_paths_settings_bytes(deps: &AdmitWindowsPlatformPathsSettingsBytesDeps, params: AdmitWindowsPlatformPathsSettingsBytesParams, payload: &[u8]) -> WindowsPlatformPathsSettingsReturn` enforcing `MAX_SETTINGS_JSON_BYTES` prior to `serde_json::from_slice`, refusing invalid UTF-8 or JSON syntax, and delegating the parsed `serde_json::Value` to `admit_windows_platform_paths_settings`.
 //! - Secret-free, uniquely owned pre-fold configuration refusal `WindowsPlatformPathsSettingsError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, zero `Arc`/`Rc`, zero `Default`):
 //!   - Closed-set identifier admission variants: `UnknownIdentifierName { domain: WindowsPlatformPathsSettingsDomain }`, `UnknownWireCode { domain: WindowsPlatformPathsSettingsDomain, wire_code: u8 }`.
 //!   - Pre-admission JSON structural and parse variants (`XA-01`): `JsonDocumentBytesExceedLimit { actual_bytes: usize, max_allowed: usize }`, `JsonDocumentDepthExceedsLimit { max_allowed: usize }`, `JsonDocumentNodesExceedLimit { max_allowed: usize }`, `JsonObjectKeysExceedLimit { actual_keys: usize, max_allowed: usize }`, `JsonStringBytesExceedLimit { actual_bytes: usize, max_allowed: usize }`, `JsonArrayLengthExceedsLimit { actual_len: usize, max_allowed: usize }`, `InvalidJsonSyntax`.
@@ -47,7 +47,7 @@
 //! - `#[cfg(any(test, feature = "test-support"))]` builders, shrinking malformed-settings generators, and coverage-guided fuzz target:
 //!   - `#[derive(Default)]` `*Overrides` structs and `build_*` functions for owned objects and parameter structs (zero enum builders on enum types):
 //!     - Override-path and settings builders: `WindowsStoreRootOverridePathConstructorParamsOverrides`, `build_windows_store_root_override_path_constructor_params`, `build_windows_store_root_override_path`, `WindowsPlatformPathsSettingsConstructorParamsOverrides`, `build_windows_platform_paths_settings_constructor_params`, `ValidatedWindowsPlatformPathsSettingsNoOverridesParamsOverrides`, `build_validated_windows_platform_paths_settings_no_overrides_params`, and `build_windows_platform_paths_settings`.
-//!     - Admission-params and JSON builders: `AdmitWindowsPlatformPathsSettingsParamsOverrides`, `build_admit_windows_platform_paths_settings_params`, `build_admit_windows_platform_paths_settings_bytes_params` (taking handed `raw_json_bytes: &'a [u8]`), and `build_valid_windows_platform_paths_settings_json`.
+//!     - Admission-slot and JSON payload builders: `build_admit_windows_platform_paths_settings_deps`, `build_admit_windows_platform_paths_settings_params`, `build_admit_windows_platform_paths_settings_bytes_deps`, `build_admit_windows_platform_paths_settings_bytes_params`, and `build_valid_windows_platform_paths_settings_json`.
 //!   - Shrinking `proptest` malformed-settings generator `arb_malformed_windows_settings_json_bytes` covering oversized byte payloads, malformed UTF-8/JSON, structural ceiling violations, non-object roots, unknown/missing/wrong-type fields, out-of-bounds limits/deadlines/retries, malformed Windows paths (relative, POSIX, UNC, device prefixes, forward slashes, traversal, reserved DOS names, forbidden characters), and ASCII case-folded coinciding/overlapping overrides.
 //!   - Coverage-guided fuzz target `fuzz/fuzz_targets/settings.rs` (`fuzz/Cargo.toml`) driving `admit_windows_platform_paths_settings_bytes` over untrusted `&[u8]` inputs, seeded from `arb_malformed_windows_settings_json_bytes`, with persisted regression fixtures replayed by unit tests (`XA-01`).
 //!
@@ -158,7 +158,7 @@
 //!   Outcome: returns `Ok(WindowsPlatformPathsSettings)`.
 //!
 //! Branches (`admit_windows_platform_paths_settings`):
-//! - `BRANCH-ADMIT-JSON-DEPTH-EXCEEDED`: Condition: pre-admission structural walk of `params.document` encounters nesting depth exceeding `MAX_SETTINGS_JSON_DEPTH`.
+//! - `BRANCH-ADMIT-JSON-DEPTH-EXCEEDED`: Condition: pre-admission structural walk of `payload` encounters nesting depth exceeding `MAX_SETTINGS_JSON_DEPTH`.
 //!   Decision: refuses overly deep untrusted JSON before decoding any field (`XA-01`).
 //!   Dependency: none.
 //!   Outcome: returns `Err(WindowsPlatformPathsSettingsError::JsonDocumentDepthExceedsLimit { max_allowed: MAX_SETTINGS_JSON_DEPTH })`.
@@ -178,7 +178,7 @@
 //!   Decision: refuses oversized JSON arrays before decoding any field (`XA-01`).
 //!   Dependency: none.
 //!   Outcome: returns `Err(WindowsPlatformPathsSettingsError::JsonArrayLengthExceedsLimit { actual_len, max_allowed: MAX_SETTINGS_JSON_ARRAY_LEN })`.
-//! - `BRANCH-ADMIT-JSON-ROOT-NOT-OBJECT`: Condition: structural ceilings pass and `params.document` is not a `serde_json::Value::Object`.
+//! - `BRANCH-ADMIT-JSON-ROOT-NOT-OBJECT`: Condition: structural ceilings pass and `payload` is not a `serde_json::Value::Object`.
 //!   Decision: refuses non-object configuration documents fail-closed (`XA-01`).
 //!   Dependency: none.
 //!   Outcome: returns `Err(WindowsPlatformPathsSettingsError::RootDocumentMustBeObject)`.
@@ -242,25 +242,25 @@
 //!   Decision: delegates through `WindowsPlatformPathsSettings::try_new` to refuse nested store roots fail-closed (`ST-02`, `SI-05`).
 //!   Dependency: `WindowsPlatformPathsSettings::try_new`.
 //!   Outcome: returns `Err(WindowsPlatformPathsSettingsError::OverlappingStoreRootOverrides { ancestor_root, descendant_root })`.
-//! - `BRANCH-ADMIT-JSON-VALID-DEFAULTS`: Condition: `params.document` is a valid object carrying `schema_version: 1` and omitting `max_path_bytes`, `call_bounds`, and `store_root_overrides` (or omitting optional keys inside `call_bounds`).
+//! - `BRANCH-ADMIT-JSON-VALID-DEFAULTS`: Condition: `payload` is a valid object carrying `schema_version: 1` and omitting `max_path_bytes`, `call_bounds`, and `store_root_overrides` (or omitting optional keys inside `call_bounds`).
 //!   Decision: fills omitted operational fields from declared Windows constants (`DEFAULT_WINDOWS_MAX_PATH_BYTES`, `DEFAULT_WINDOWS_DISCOVERY_DEADLINE_MILLIS`, `DEFAULT_WINDOWS_MAX_RETRY_ATTEMPTS`, `DEFAULT_WINDOWS_RETRY_BASE_BACKOFF_MILLIS`, all `PlatformPathsTransientFailureClass::ALL` when retries enabled, empty `store_root_overrides`) and validates via `WindowsPlatformPathsSettings::try_new`.
 //!   Dependency: `WindowsPlatformPathsSettings::try_new`.
 //!   Outcome: returns `Ok(WindowsPlatformPathsSettings)` carrying the declared Windows defaults.
-//! - `BRANCH-ADMIT-JSON-VALID-EXPLICIT-OVERRIDES`: Condition: `params.document` is a valid object carrying `schema_version: 1` with explicit valid `max_path_bytes`, `call_bounds` (including either zero-retry or retry-enabled bounded settings), and pairwise distinct non-overlapping canonical Windows `store_root_overrides` under ASCII case-folding.
+//! - `BRANCH-ADMIT-JSON-VALID-EXPLICIT-OVERRIDES`: Condition: `payload` is a valid object carrying `schema_version: 1` with explicit valid `max_path_bytes`, `call_bounds` (including either zero-retry or retry-enabled bounded settings), and pairwise distinct non-overlapping canonical Windows `store_root_overrides` under ASCII case-folding.
 //!   Decision: narrows every JSON field into typed values and validates via `WindowsPlatformPathsSettings::try_new`.
 //!   Dependency: `WindowsPlatformPathsSettings::try_new`.
 //!   Outcome: returns `Ok(WindowsPlatformPathsSettings)` carrying the admitted explicit settings and overrides.
 //!
 //! Branches (`admit_windows_platform_paths_settings_bytes`):
-//! - `BRANCH-ADMIT-BYTES-EXCEEDS-LIMIT`: Condition: `params.raw_json_bytes.len() > MAX_SETTINGS_JSON_BYTES`.
+//! - `BRANCH-ADMIT-BYTES-EXCEEDS-LIMIT`: Condition: `payload.len() > MAX_SETTINGS_JSON_BYTES`.
 //!   Decision: refuses oversized raw payloads before invoking `serde_json::from_slice` (`XA-01`).
 //!   Dependency: none.
-//!   Outcome: returns `Err(WindowsPlatformPathsSettingsError::JsonDocumentBytesExceedLimit { actual_bytes: params.raw_json_bytes.len(), max_allowed: MAX_SETTINGS_JSON_BYTES })`.
-//! - `BRANCH-ADMIT-BYTES-INVALID-JSON-SYNTAX`: Condition: `params.raw_json_bytes.len() <= MAX_SETTINGS_JSON_BYTES` and `serde_json::from_slice` fails on invalid UTF-8 or malformed JSON syntax.
+//!   Outcome: returns `Err(WindowsPlatformPathsSettingsError::JsonDocumentBytesExceedLimit { actual_bytes: payload.len(), max_allowed: MAX_SETTINGS_JSON_BYTES })`.
+//! - `BRANCH-ADMIT-BYTES-INVALID-JSON-SYNTAX`: Condition: `payload.len() <= MAX_SETTINGS_JSON_BYTES` and `serde_json::from_slice` fails on invalid UTF-8 or malformed JSON syntax.
 //!   Decision: refuses malformed JSON syntax fail-closed without leaking parser internals (`XA-01`).
 //!   Dependency: `serde_json::from_slice`.
 //!   Outcome: returns `Err(WindowsPlatformPathsSettingsError::InvalidJsonSyntax)`.
-//! - `BRANCH-ADMIT-BYTES-DELEGATE-VALUE`: Condition: `params.raw_json_bytes` is within `MAX_SETTINGS_JSON_BYTES` and parses into a `serde_json::Value`.
+//! - `BRANCH-ADMIT-BYTES-DELEGATE-VALUE`: Condition: `payload` is within `MAX_SETTINGS_JSON_BYTES` and parses into a `serde_json::Value`.
 //!   Decision: delegates structural ceiling checks and field admission to `admit_windows_platform_paths_settings`.
 //!   Dependency: `serde_json::from_slice` and `admit_windows_platform_paths_settings`.
 //!   Outcome: returns the exact `WindowsPlatformPathsSettingsReturn` produced by `admit_windows_platform_paths_settings`.
@@ -270,3 +270,28 @@
 //!   Decision: exhaustive `match` formats a secret-free diagnostic message using canonical identifier `name()` spellings and bounded numeric values (never echoing raw untrusted keys or path strings), and `source` returns `Some(inner)` for `InvalidPathByteLimit(inner)` and `InvalidCallBounds(inner)` and `None` for all local configuration-refusal variants.
 //!   Dependency: `WindowsPlatformPathsSettingsDomain::name`, `WindowsSettingsTopLevelKey::name`, `WindowsCallBoundsKey::name`, `WindowsOverridePathRejectionReason::name`, `StoreRootKind::name`, and `PlatformPathsTransientFailureClass::name`.
 //!   Outcome: writes non-empty secret-free `Display` output and preserves upstream `PlatformPathsDeclarationError` via `Error::source` where wrapped.
+
+mod admission;
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod override_path;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test_admission;
+#[cfg(test)]
+mod test_error_and_fuzz;
+#[cfg(test)]
+mod test_identifiers;
+#[cfg(test)]
+mod test_settings;
+
+pub use admission::{
+    admit_windows_platform_paths_settings, admit_windows_platform_paths_settings_bytes,
+};
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
