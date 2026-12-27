@@ -1,0 +1,1 @@
+//! Plan-only Windows Service Control Manager (SCM) service name, lock root, supervisor deadline, and retry-backoff settings admission for `LifecycleIdentifier::WindowsService` over [`lifecycle_port::declaration`].
