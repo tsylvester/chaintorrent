@@ -99,3 +99,460 @@
     doc = "- [`platform_paths_port::port_substitute`]"
 )]
 #![cfg_attr(test, doc = "- [`telemetry_capture::capture`]")]
+
+mod interface;
+mod layout;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod probe;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts_and_telemetry;
+#[cfg(test)]
+mod test_errors_and_retries;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+use std::fmt;
+use std::sync::Arc;
+use std::time::Duration;
+
+use platform_paths_port::acceptance::{
+    PlatformPathsAcceptanceDeps, PlatformPathsAcceptanceParams, PlatformPathsAcceptancePayload,
+    PlatformPathsCompositionRefusal, accept_platform_paths,
+};
+use platform_paths_port::call::{
+    PlatformPathsRegisteredMember, ValidatedPlatformPathsRegisteredMemberParams,
+};
+use platform_paths_port::declaration::{
+    PlatformPathsCallBounds, PlatformPathsIdentifier, PlatformPathsMemberDeclaration,
+    ST02_STORE_ROOT_COUNT, StoreRootKind,
+};
+use platform_paths_port::error::{
+    NonReplayPlatformPathsRefusalDetail, PlatformPathsError, PlatformPathsFailedCapability,
+    PlatformPathsFailureContext, PlatformPathsRecoveryAction, PreEffectMemberSourceRecoveryParams,
+    PreEffectPlatformPathsDisposition, PreEffectRefusalRecoveryParams,
+};
+use platform_paths_port::port::{
+    DiscoveredPlatformPaths, IPlatformPathsPort, PlatformPathsCallFuture,
+    PlatformPathsDiscoveryInput, PlatformPathsDiscoveryInputReceiptParams, PlatformPathsPortParams,
+    PlatformPathsPortPayload, ProductErrorToFamilyErrorParams,
+};
+use tracing::Instrument as _;
+
+use crate::declaration::{
+    DeclareMacosPlatformPathsMemberDeps, DeclareMacosPlatformPathsMemberParams,
+    DeclareMacosPlatformPathsMemberPayload, declare_macos_platform_paths_member,
+};
+use crate::error::MacosPlatformPathsError;
+use crate::settings::MacosPlatformPathsSettings;
+
+use interface::MacosHostDirectoryProbe;
+use layout::{AssembleMacosStoreRootsParams, assemble_six_store_roots};
+use probe::{
+    compute_retry_backoff_millis, deadline_source_for_probe, probe_macos_base_directories,
+};
+
+struct AcceptanceFailureClassification {
+    failed_capability: PlatformPathsFailedCapability,
+    recovery_action: PlatformPathsRecoveryAction,
+}
+
+const fn classify_composition_refusal(
+    refusal: &PlatformPathsCompositionRefusal,
+) -> AcceptanceFailureClassification {
+    match refusal {
+        PlatformPathsCompositionRefusal::UnadmittedExecutionScope { .. } => {
+            AcceptanceFailureClassification {
+                failed_capability: PlatformPathsFailedCapability::ExecutionIdempotencyGuard,
+                recovery_action: PlatformPathsRecoveryAction::InspectExecutionStateWithFreshKey,
+            }
+        }
+        PlatformPathsCompositionRefusal::UnsupportedHolderPrincipalForm { .. }
+        | PlatformPathsCompositionRefusal::UnsupportedPlanPermissionScope { .. }
+        | PlatformPathsCompositionRefusal::UnsupportedHostTargetPermissionScope { .. }
+        | PlatformPathsCompositionRefusal::HostTargetPermissionScopeMismatch { .. } => {
+            AcceptanceFailureClassification {
+                failed_capability: PlatformPathsFailedCapability::HolderPrincipalScope,
+                recovery_action: PlatformPathsRecoveryAction::VerifyHolderPrincipalPermissions,
+            }
+        }
+        PlatformPathsCompositionRefusal::PlanPathSyntaxMismatch { .. }
+        | PlatformPathsCompositionRefusal::HostTargetPathSyntaxMismatch { .. }
+        | PlatformPathsCompositionRefusal::UnsupportedPlanArchitecture { .. }
+        | PlatformPathsCompositionRefusal::UnsupportedHostTargetArchitecture { .. }
+        | PlatformPathsCompositionRefusal::HostTargetArchitectureMismatch { .. } => {
+            AcceptanceFailureClassification {
+                failed_capability: PlatformPathsFailedCapability::AdapterSelectionAndHostDetection,
+                recovery_action: PlatformPathsRecoveryAction::SelectSupportedPlatformMember,
+            }
+        }
+        PlatformPathsCompositionRefusal::PathByteLimitExceedsMemberMaximum { .. } => {
+            AcceptanceFailureClassification {
+                failed_capability: PlatformPathsFailedCapability::StoreRootDirectoryLayout,
+                recovery_action: PlatformPathsRecoveryAction::ConfigureDistinctBoundedStoreRoots,
+            }
+        }
+    }
+}
+
+fn emit_discover_failed_event(
+    error: PlatformPathsError,
+    expected_slot: Option<&'static str>,
+) -> Box<PlatformPathsError> {
+    let context = error.context();
+    tracing::warn!(
+        target: MACOS_PLATFORM_PATHS_TRACING_TARGET,
+        event = "platform_paths_discover_failed",
+        disposition = error.disposition().name(),
+        failed_capability = context.failed_capability.name(),
+        recovery_action = context.recovery_action.name(),
+        store_root = context.store_root.map(StoreRootKind::name),
+        expected_slot,
+        "macOS platform-paths discovery failed"
+    );
+    Box::new(error)
+}
+
+impl MacosPlatformPathsAdapter {
+    /// Constructs [`MacosPlatformPathsAdapter`] infallibly from pre-fold validated settings, projecting its static [`PlatformPathsMemberDeclaration`] via [`declare_macos_platform_paths_member`] (`SI-03`, `SI-05`, `ST-02`).
+    #[must_use]
+    pub fn from_validated(params: ValidatedMacosPlatformPathsAdapterParams) -> Self {
+        let declaration = declare_macos_platform_paths_member(
+            &DeclareMacosPlatformPathsMemberDeps {},
+            DeclareMacosPlatformPathsMemberParams {},
+            DeclareMacosPlatformPathsMemberPayload {
+                settings: params.settings.clone(),
+            },
+        );
+        Self {
+            settings: params.settings,
+            declaration,
+            probe: MacosHostDirectoryProbe::Live,
+        }
+    }
+
+    #[cfg(any(test, feature = "test-support"))]
+    fn from_validated_with_probe(
+        params: ValidatedMacosPlatformPathsAdapterParams,
+        probe: MacosHostDirectoryProbe,
+    ) -> Self {
+        let declaration = declare_macos_platform_paths_member(
+            &DeclareMacosPlatformPathsMemberDeps {},
+            DeclareMacosPlatformPathsMemberParams {},
+            DeclareMacosPlatformPathsMemberPayload {
+                settings: params.settings.clone(),
+            },
+        );
+        Self {
+            settings: params.settings,
+            declaration,
+            probe,
+        }
+    }
+
+    /// Returns the closed [`PlatformPathsIdentifier::Macos`] family-member identifier.
+    #[must_use]
+    pub const fn member(&self) -> PlatformPathsIdentifier {
+        self.declaration.member()
+    }
+
+    /// Returns a shared reference to the pre-fold validated [`MacosPlatformPathsSettings`].
+    #[must_use]
+    pub const fn settings(&self) -> &MacosPlatformPathsSettings {
+        &self.settings
+    }
+
+    /// Returns a shared reference to the projected static [`PlatformPathsMemberDeclaration`].
+    #[must_use]
+    pub const fn declaration(&self) -> &PlatformPathsMemberDeclaration {
+        &self.declaration
+    }
+
+    /// Returns a shared reference to the admitted [`PlatformPathsCallBounds`].
+    #[must_use]
+    pub fn call_bounds(&self) -> &PlatformPathsCallBounds {
+        self.settings.call_bounds()
+    }
+
+    /// Wraps this concrete macOS adapter into a dynamically dispatchable [`Arc<dyn IPlatformPathsPort>`].
+    #[must_use]
+    pub fn into_port_arc(self) -> Arc<dyn IPlatformPathsPort> {
+        Arc::new(self)
+    }
+
+    /// Converts this adapter into a [`PlatformPathsRegisteredMember`] pairing its projected declaration with its `dyn IPlatformPathsPort` handle.
+    #[must_use]
+    pub fn into_registered_member(self) -> PlatformPathsRegisteredMember {
+        let declaration = self.declaration.clone();
+        let port: Arc<dyn IPlatformPathsPort> = Arc::new(self);
+        PlatformPathsRegisteredMember::from_validated(
+            ValidatedPlatformPathsRegisteredMemberParams { declaration, port },
+        )
+    }
+
+    async fn discover_inner(
+        &self,
+        params: PlatformPathsPortParams,
+        payload: PlatformPathsPortPayload,
+    ) -> Result<DiscoveredPlatformPaths, Box<PlatformPathsError>> {
+        let input_forms = payload.input_forms();
+        let execution_key = payload.execution_key;
+        let holder_principal_form = input_forms.holder_principal;
+
+        let expected_output_forms = match accept_platform_paths(
+            &PlatformPathsAcceptanceDeps {},
+            PlatformPathsAcceptanceParams {
+                declaration: self.declaration.clone(),
+                plan_parameters: params.plan_parameters,
+            },
+            PlatformPathsAcceptancePayload {
+                execution_scope: payload.execution_scope_kind(),
+                input_forms,
+            },
+        ) {
+            Ok(forms) => forms,
+            Err(composition_refusal) => {
+                let classification = classify_composition_refusal(&composition_refusal);
+                let context = PlatformPathsFailureContext {
+                    execution_key: Some(execution_key),
+                    member: Some(self.declaration.member()),
+                    principal_form: Some(holder_principal_form),
+                    store_root: None,
+                    failed_capability: classification.failed_capability,
+                    recovery_action: classification.recovery_action,
+                };
+                if let Some(expected_slot) = composition_refusal.failed_slot() {
+                    let error = PlatformPathsError::from_pre_effect_refusal_with_recovery(
+                        PreEffectRefusalRecoveryParams {
+                            disposition: PreEffectPlatformPathsDisposition::ValueRefusal,
+                            context,
+                            detail: NonReplayPlatformPathsRefusalDetail::ReceiptFormRefusal {
+                                expected_slot,
+                            },
+                            unconsumed_single_use_inputs:
+                                PlatformPathsDiscoveryInput::empty_single_use_recovery(),
+                        },
+                    );
+                    return Err(emit_discover_failed_event(
+                        error,
+                        Some(expected_slot.name()),
+                    ));
+                }
+                if let PlatformPathsCompositionRefusal::PathByteLimitExceedsMemberMaximum {
+                    requested_limit,
+                    member_max_limit,
+                    ..
+                } = composition_refusal
+                {
+                    tracing::warn!(
+                        target: MACOS_PLATFORM_PATHS_TRACING_TARGET,
+                        event = "platform_paths_discover_bound_reached",
+                        setting = "max_path_bytes",
+                        requested_max_path_bytes = requested_limit.as_u16(),
+                        member_max_path_bytes = member_max_limit.as_u16(),
+                        "plan path_byte_limit exceeds macOS member maximum"
+                    );
+                }
+                let error = PlatformPathsError::from_pre_effect_member_source_with_recovery(
+                    PreEffectMemberSourceRecoveryParams {
+                        disposition: PreEffectPlatformPathsDisposition::ValueRefusal,
+                        context,
+                        source: Box::new(composition_refusal),
+                        unconsumed_single_use_inputs:
+                            PlatformPathsDiscoveryInput::empty_single_use_recovery(),
+                    },
+                );
+                return Err(emit_discover_failed_event(error, None));
+            }
+        };
+
+        let error_params = ProductErrorToFamilyErrorParams {
+            execution_key: Some(execution_key),
+            member: Some(self.declaration.member()),
+            principal_form: Some(holder_principal_form),
+        };
+
+        let decoded_input =
+            match payload
+                .input()
+                .decode_receipt(PlatformPathsDiscoveryInputReceiptParams {
+                    accepted_forms: input_forms,
+                }) {
+                Ok(view) => view,
+                Err(product_error) => {
+                    let error = MacosPlatformPathsError::PortProduct(product_error)
+                        .into_platform_paths_error(error_params);
+                    return Err(emit_discover_failed_event(error, None));
+                }
+            };
+
+        let call_bounds = self.settings.call_bounds();
+        let deadline_millis = call_bounds.deadline_millis();
+        let max_retry_attempts = call_bounds.max_retry_attempts();
+        let retry_base_backoff_millis = call_bounds.retry_base_backoff_millis();
+        let retryable_failures = call_bounds.retryable_transient_failures();
+        let permission_scope = decoded_input.host_target.permission_scope;
+        let requested_architecture = decoded_input.host_target.architecture;
+
+        let mut attempt_index: u8 = 0;
+        let base_dirs = loop {
+            let probe_result = tokio::time::timeout(
+                Duration::from_millis(deadline_millis),
+                probe_macos_base_directories(&self.probe, permission_scope, requested_architecture),
+            )
+            .await;
+
+            match probe_result {
+                Err(_elapsed) => {
+                    let source = deadline_source_for_probe(&self.probe, permission_scope);
+                    tracing::warn!(
+                        target: MACOS_PLATFORM_PATHS_TRACING_TARGET,
+                        event = "platform_paths_discover_deadline_elapsed",
+                        setting = "deadline_millis",
+                        deadline_millis,
+                        source = source.name(),
+                        "macOS platform-paths discovery deadline elapsed"
+                    );
+                    let error = MacosPlatformPathsError::DiscoveryDeadlineExceeded {
+                        source,
+                        deadline_millis,
+                    }
+                    .into_platform_paths_error(error_params);
+                    return Err(emit_discover_failed_event(error, None));
+                }
+                Ok(Ok(dirs)) => break dirs,
+                Ok(Err(MacosPlatformPathsError::TransientOsDiscoveryFailure {
+                    source,
+                    failure_class,
+                    ..
+                })) => {
+                    if attempt_index < max_retry_attempts
+                        && retryable_failures.contains(&failure_class)
+                    {
+                        let backoff_millis = compute_retry_backoff_millis(
+                            retry_base_backoff_millis,
+                            attempt_index,
+                            &execution_key,
+                        );
+                        let next_attempt = attempt_index.saturating_add(1);
+                        tracing::warn!(
+                            target: MACOS_PLATFORM_PATHS_TRACING_TARGET,
+                            event = "platform_paths_discover_retry",
+                            max_retry_attempts,
+                            retry_base_backoff_millis,
+                            failure_class = failure_class.name(),
+                            source = source.name(),
+                            attempt = next_attempt,
+                            "retrying transient macOS platform-paths discovery failure"
+                        );
+                        tokio::time::sleep(Duration::from_millis(backoff_millis)).await;
+                        attempt_index = next_attempt;
+                        continue;
+                    }
+                    let attempts_made = attempt_index.saturating_add(1);
+                    let error = MacosPlatformPathsError::TransientOsDiscoveryFailure {
+                        source,
+                        failure_class,
+                        attempts_made,
+                    }
+                    .into_platform_paths_error(error_params);
+                    return Err(emit_discover_failed_event(error, None));
+                }
+                Ok(Err(member_error)) => {
+                    let error = member_error.into_platform_paths_error(error_params);
+                    return Err(emit_discover_failed_event(error, None));
+                }
+            }
+        };
+
+        match assemble_six_store_roots(AssembleMacosStoreRootsParams {
+            settings: &self.settings,
+            base_dirs: &base_dirs,
+            holder_principal: &decoded_input.holder_principal,
+            holder_principal_form,
+            permission_scope,
+            path_byte_limit: params.plan_parameters.path_byte_limit(),
+            expected_output_forms,
+        }) {
+            Ok(discovered) => {
+                tracing::info!(
+                    target: MACOS_PLATFORM_PATHS_TRACING_TARGET,
+                    event = "platform_paths_discover_succeeded",
+                    outcome = "ok",
+                    store_root_count = ST02_STORE_ROOT_COUNT,
+                    "macOS platform-paths discovery succeeded"
+                );
+                Ok(discovered)
+            }
+            Err(layout_error) => {
+                if let MacosPlatformPathsError::StoreRootPathExceedsLimit {
+                    store_root,
+                    actual_bytes,
+                    max_path_bytes,
+                } = &layout_error
+                {
+                    tracing::warn!(
+                        target: MACOS_PLATFORM_PATHS_TRACING_TARGET,
+                        event = "platform_paths_discover_bound_reached",
+                        setting = "max_path_bytes",
+                        store_root = store_root.name(),
+                        actual_bytes = *actual_bytes,
+                        max_path_bytes = max_path_bytes.as_u16(),
+                        "macOS store-root path exceeded admitted max_path_bytes ceiling"
+                    );
+                }
+                let error = layout_error.into_platform_paths_error(error_params);
+                Err(emit_discover_failed_event(error, None))
+            }
+        }
+    }
+}
+
+impl fmt::Debug for MacosPlatformPathsAdapter {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let overridden_store_roots: Vec<StoreRootKind> = self
+            .settings
+            .store_root_overrides()
+            .keys()
+            .copied()
+            .collect();
+        f.debug_struct("MacosPlatformPathsAdapter")
+            .field("declaration", &self.declaration)
+            .field("call_bounds", self.settings.call_bounds())
+            .field("overridden_store_roots", &overridden_store_roots)
+            .finish()
+    }
+}
+
+impl IPlatformPathsPort for MacosPlatformPathsAdapter {
+    fn discover<'a>(
+        &'a self,
+        params: PlatformPathsPortParams,
+        payload: PlatformPathsPortPayload,
+    ) -> PlatformPathsCallFuture<'a> {
+        let input_forms = payload.input_forms();
+        let span = tracing::info_span!(
+            target: MACOS_PLATFORM_PATHS_TRACING_TARGET,
+            "platform_paths.discover",
+            member = self.declaration.member().name(),
+            execution_scope = payload.execution_scope_kind().name(),
+            holder_principal_form = input_forms.holder_principal.name(),
+            path_syntax = params.plan_parameters.target_path_syntax().name(),
+            architecture = params.plan_parameters.target_architecture().name(),
+            permission_scope = params.plan_parameters.permission_scope().name(),
+            max_path_bytes = params.plan_parameters.path_byte_limit().as_u16(),
+        );
+        Box::pin(
+            async move {
+                self.discover_inner(params, payload)
+                    .await
+                    .map_err(|boxed| *boxed)
+            }
+            .instrument(span),
+        )
+    }
+}
