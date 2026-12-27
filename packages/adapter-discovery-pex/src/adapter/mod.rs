@@ -150,3 +150,215 @@
     doc = "",
     doc = "Also cross-references [`telemetry_capture::capture`], [`clock_port::port_substitute`], and [`discovery_port::port_substitute`] for `#[cfg(test)]` telemetry and port-contract verification via `telemetry-capture` (`[dev-dependencies]`, `features = [\"test-support\"]`)."
 )]
+
+mod bencode;
+mod interface;
+mod invoke;
+mod invoke_support;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contract;
+#[cfg(test)]
+mod test_invoke;
+#[cfg(test)]
+mod test_invoke_retry;
+#[cfg(test)]
+mod test_transport;
+mod transport;
+
+use std::fmt::{Debug, Formatter};
+
+use clock_port::declaration::{ClockAuthorityScope, RetryBackoffBounds};
+use discovery_port::declaration::DiscoveryDeclaration;
+
+use crate::settings::PexDiscoverySettings;
+
+pub use self::interface::{
+    BEP10_EXTENDED_MESSAGE_ID, BEP10_EXTENSION_HEADER_BYTES, BEP10_HANDSHAKE_EXTENSION_ID,
+    COMPACT_IPV4_PEER_BYTES, COMPACT_IPV6_PEER_BYTES, DecodeUtPexMessageDeps, DecodeUtPexMessageFn,
+    DecodeUtPexMessageParams, DecodeUtPexMessagePayload, DecodeUtPexMessageReturn,
+    IPexExchangeTransport, MAX_BENCODE_NESTING_DEPTH, PEX_INVOKE_SPAN_NAME, PEX_TELEMETRY_TARGET,
+    PexDiscoveryAdapter, PexDiscoveryAdapterConstructReturn, PexDiscoveryAdapterConstructorParams,
+    PexExchangeRoundFuture, PexExchangeRoundOutput, PexExchangeRoundParams,
+    PexExchangeRoundPayload, PexExchangeRoundReturn, PexExchangeTransportHandle,
+    TokioPexExchangeTransport, TokioPexExchangeTransportParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DecodeUtPexMessageDepsOverrides, DecodeUtPexMessageParamsOverrides,
+    PexDiscoveryAdapterConstructorParamsOverrides, PexDiscoveryAdapterOverrides,
+    PexDiscoveryContractFixture, PexExchangeRoundOutputOverrides, PexExchangeRoundParamsOverrides,
+    PexExchangeRoundPayloadOverrides, StubPexExchangeCallRecord, StubPexExchangeController,
+    StubPexExchangeTransport, TokioPexExchangeTransportParamsOverrides,
+    build_decode_ut_pex_message_deps, build_decode_ut_pex_message_params,
+    build_pex_discovery_adapter, build_pex_discovery_adapter_constructor_params,
+    build_pex_exchange_round_output, build_pex_exchange_round_params,
+    build_pex_exchange_round_payload, build_tokio_pex_exchange_transport_params,
+    encode_ut_pex_frame, mock_decode_ut_pex_message,
+};
+
+/// Decodes one untrusted BEP-10/BEP-11 `ut_pex` extended-message frame into wire-ordered
+/// [`protocol_products::swarm_locators::CandidatePeerEndpoint`] observations under
+/// `params.max_pex_message_bytes` and [`MAX_BENCODE_NESTING_DEPTH`] (`SW-02@v3`, `XA-04@v4`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SW-02@v3, XA-04@v4, BRANCH-PEX-FRAME-DECODED, BRANCH-PEX-FRAME-EXCEEDS-MAX-BYTES
+/// // Contract: decode_ut_pex_message decodes valid compact IPv4/IPv6 peer entries in wire order and refuses oversized frames ahead of parsing.
+/// // Arrange: one valid 6-byte compact IPv4 ut_pex frame and one 513-byte oversized buffer under a 512-byte ceiling.
+/// // Act: call decode_ut_pex_message on both buffers.
+/// // Assert: valid frame decodes to 198.51.100.7:6881 and oversized buffer returns FrameExceedsMaxByteLength.
+/// use adapter_discovery_pex::adapter::{
+///     BEP10_EXTENDED_MESSAGE_ID, DecodeUtPexMessageDeps, DecodeUtPexMessageParams,
+///     DecodeUtPexMessagePayload, decode_ut_pex_message,
+/// };
+/// use adapter_discovery_pex::error::{
+///     PexDiscoveryError, PexProtocolFramingErrorParams, PexProtocolRefusalReason,
+/// };
+/// use protocol_products::swarm_locators::{CandidatePeerEndpoint, Ipv4PeerEndpoint};
+///
+/// // Arrange
+/// let deps = DecodeUtPexMessageDeps {};
+/// let params = DecodeUtPexMessageParams {
+///     max_pex_message_bytes: 512,
+/// };
+/// let valid_frame: [u8; 19] = [
+///     BEP10_EXTENDED_MESSAGE_ID,
+///     1,
+///     b'd',
+///     b'5', b':', b'a', b'd', b'd', b'e', b'd',
+///     b'6', b':',
+///     198, 51, 100, 7, 0x1A, 0xE1,
+///     b'e',
+/// ];
+/// let oversized = vec![BEP10_EXTENDED_MESSAGE_ID; 513];
+///
+/// // Act
+/// let decoded = decode_ut_pex_message(
+///     &deps,
+///     params,
+///     DecodeUtPexMessagePayload { raw_frame: &valid_frame },
+/// );
+/// let refused = decode_ut_pex_message(
+///     &deps,
+///     params,
+///     DecodeUtPexMessagePayload { raw_frame: &oversized },
+/// );
+///
+/// // Assert
+/// assert_eq!(
+///     decoded,
+///     Ok(vec![CandidatePeerEndpoint::Ipv4(Ipv4PeerEndpoint {
+///         octets: [198, 51, 100, 7],
+///         port: 6_881,
+///     })])
+/// );
+/// assert_eq!(
+///     refused,
+///     Err(PexDiscoveryError::protocol_framing(
+///         PexProtocolFramingErrorParams {
+///             reason: PexProtocolRefusalReason::FrameExceedsMaxByteLength,
+///             observed_byte_length: Some(513),
+///         }
+///     ))
+/// );
+/// ```
+pub fn decode_ut_pex_message(
+    _deps: &DecodeUtPexMessageDeps,
+    params: DecodeUtPexMessageParams,
+    payload: DecodeUtPexMessagePayload<'_>,
+) -> DecodeUtPexMessageReturn {
+    bencode::decode_ut_pex_message_impl(params, payload)
+}
+
+impl PexDiscoveryAdapter {
+    /// Constructs a validated [`PexDiscoveryAdapter`] after verifying least-authority `clock-port`
+    /// wiring (`MonotonicReadOnly` for `0` retries; `MonotonicReadAndWait` for `>= 1` retries)
+    /// with zero network I/O and zero clock reads at construction (`SW-02@v3`, `XA-04@v4`, `XA-10@v3`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: SW-02@v3, XA-04@v4, XA-10@v3, RO-04, RO-05@v2, BRANCH-PEX-ADAPTER-NEW-UNSELECTED-CLOCK
+    /// // Contract: PexDiscoveryAdapter::try_new fails closed with InnerClock(UnselectedIdentifier) when clock_identifier is absent from clock_deps.members.
+    /// // Arrange: empty CallClockDeps, default PexDiscoverySettings, and a zero-seed TokioPexExchangeTransport.
+    /// // Act: invoke PexDiscoveryAdapter::try_new.
+    /// // Assert: returns Err(PexDiscoveryError) with kind InnerClock and MonotonicSample operation.
+    /// use std::collections::BTreeMap;
+    /// use adapter_discovery_pex::adapter::{
+    ///     PexDiscoveryAdapter, PexDiscoveryAdapterConstructorParams, TokioPexExchangeTransport,
+    ///     TokioPexExchangeTransportParams,
+    /// };
+    /// use adapter_discovery_pex::error::PexDiscoveryErrorKind;
+    /// use adapter_discovery_pex::settings::PexDiscoverySettings;
+    /// use clock_port::call::CallClockDeps;
+    /// use clock_port::declaration::{ClockIdentifier, ClockOperationKind};
+    ///
+    /// // Arrange
+    /// let transport = TokioPexExchangeTransport::new(TokioPexExchangeTransportParams {
+    ///     seed_peers: Vec::new(),
+    /// });
+    ///
+    /// // Act
+    /// let err = PexDiscoveryAdapter::try_new(PexDiscoveryAdapterConstructorParams {
+    ///     settings: PexDiscoverySettings::defaults(),
+    ///     clock_identifier: ClockIdentifier::OsClock,
+    ///     clock_deps: CallClockDeps {
+    ///         members: BTreeMap::new(),
+    ///     },
+    ///     exchange_transport: Box::new(transport),
+    /// })
+    /// .unwrap_err();
+    ///
+    /// // Assert
+    /// assert_eq!(err.kind(), PexDiscoveryErrorKind::InnerClock);
+    /// assert_eq!(err.inner_clock_operation(), Some(ClockOperationKind::MonotonicSample));
+    /// ```
+    pub fn try_new(
+        params: PexDiscoveryAdapterConstructorParams,
+    ) -> PexDiscoveryAdapterConstructReturn {
+        invoke_support::try_new_adapter(params)
+    }
+
+    /// Returns the admitted [`PexDiscoverySettings`] held by this adapter.
+    #[must_use]
+    pub const fn settings(&self) -> PexDiscoverySettings {
+        self.settings
+    }
+
+    /// Returns the derived static [`DiscoveryDeclaration`] for `DiscoveryIdentifier::Pex`.
+    #[must_use]
+    pub const fn declaration(&self) -> &DiscoveryDeclaration {
+        &self.declaration
+    }
+
+    /// Returns `Some(RetryBackoffBounds)` when `max_retry_attempts >= 1`, or `None` for `0` retries.
+    #[must_use]
+    pub const fn retry_backoff_bounds(&self) -> Option<RetryBackoffBounds> {
+        self.retry_backoff_bounds
+    }
+
+    /// Returns the least-authority [`ClockAuthorityScope`] required by this adapter
+    /// (`MonotonicReadOnly` on `0` retries; `MonotonicReadAndWait` on `>= 1` retries).
+    #[must_use]
+    pub const fn required_clock_scope(&self) -> ClockAuthorityScope {
+        self.required_clock_scope
+    }
+}
+
+impl Debug for PexDiscoveryAdapter {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("PexDiscoveryAdapter")
+            .field("settings", &self.settings)
+            .field("declaration", &self.declaration)
+            .field("clock_identifier", &self.clock_identifier)
+            .field("retry_backoff_bounds", &self.retry_backoff_bounds)
+            .field("required_clock_scope", &self.required_clock_scope)
+            .finish_non_exhaustive()
+    }
+}
