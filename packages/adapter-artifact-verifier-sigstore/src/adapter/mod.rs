@@ -87,3 +87,156 @@
 //!   Decision: encodes `VerifiedArtifactAttestation` under `params.plan_params.expected_output_attestation_form()` with `verified_at_unix_millis` sourced deterministically from `payload.execution_context.execution_idempotency_key().issued_at_unix_millis()`, commits any present `SingleUseWrapper` once, and emits a secret-free structured `tracing` verified-outcome event with zero duration fields (`SI-04@v2`, `IC-02`, `XA-08@v2`, `S30@v2`, `RO-04`, `RO-05@v2`).
 //!   Dependency: `VerifiedArtifactAttestation::try_new` from [`artifact_verifier_port::declaration`], `ExecutionStageIdempotencyKey::issued_at_unix_millis` from [`boundary_wrappers::idempotency_primitives`], `SingleUseWrapper::commit` from [`boundary_wrappers::single_use_wrapper`], and `tracing`.
 //!   Outcome: returns `Ok(ArtifactVerifierOutput { verified_attestation, single_use_commit_receipt })`.
+
+mod cosign_rekor;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_crypto;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fixtures;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_telemetry;
+#[cfg(test)]
+mod test_verify;
+mod verify;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+use std::fmt;
+use std::sync::Arc;
+
+use artifact_verifier_port::call::{
+    RegisteredArtifactVerifierMember, RegisteredArtifactVerifierMemberParams,
+};
+use artifact_verifier_port::declaration::{
+    ArtifactVerifierDeclaration, ArtifactVerifierIdentifier,
+};
+use artifact_verifier_port::port::{
+    ArtifactVerifierCallFuture, ArtifactVerifierPortParams, ArtifactVerifierPortPayload,
+    IArtifactVerifierPort,
+};
+
+use crate::declaration::{SIGSTORE_VERIFIER_IDENTIFIER, SigstoreVerifierDeclaration};
+use crate::settings::SigstoreVerifierSettings;
+
+impl SigstoreArtifactVerifierAdapter {
+    /// Infallibly seals an already-validated [`SigstoreVerifierDeclaration`] into an immutable, stateless [`SigstoreArtifactVerifierAdapter`] (`SI-04@v2`, `IC-02`, `XA-08@v2`, `S30@v2`).
+    #[must_use]
+    pub fn from_validated(params: SigstoreArtifactVerifierAdapterParams) -> Self {
+        Self {
+            declaration: params.declaration,
+        }
+    }
+
+    /// Borrows the sealed [`SigstoreVerifierDeclaration`].
+    #[must_use]
+    pub const fn sigstore_declaration(&self) -> &SigstoreVerifierDeclaration {
+        &self.declaration
+    }
+
+    /// Borrows the canonical [`ArtifactVerifierDeclaration`].
+    #[must_use]
+    pub const fn artifact_verifier_declaration(&self) -> &ArtifactVerifierDeclaration {
+        self.declaration.artifact_verifier_declaration()
+    }
+
+    /// Borrows the validated [`SigstoreVerifierSettings`].
+    #[must_use]
+    pub const fn settings(&self) -> &SigstoreVerifierSettings {
+        self.declaration.settings()
+    }
+
+    /// Returns the closed verifier member identifier ([`SIGSTORE_VERIFIER_IDENTIFIER`]).
+    #[must_use]
+    pub const fn identifier(&self) -> ArtifactVerifierIdentifier {
+        self.declaration.identifier()
+    }
+
+    /// Consumes `self` and wraps it with its canonical [`ArtifactVerifierDeclaration`] into a [`RegisteredArtifactVerifierMember`] for composition-root wiring (`SI-04@v2`, `IC-02`, `XA-08@v2`, `S30@v2`).
+    #[must_use]
+    pub fn into_registered_member(self) -> RegisteredArtifactVerifierMember {
+        let declaration = self.artifact_verifier_declaration().clone();
+        RegisteredArtifactVerifierMember::new(RegisteredArtifactVerifierMemberParams {
+            declaration,
+            port: Arc::new(self),
+        })
+    }
+}
+
+impl fmt::Debug for SigstoreArtifactVerifierAdapter {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("SigstoreArtifactVerifierAdapter")
+            .field("identifier", &SIGSTORE_VERIFIER_IDENTIFIER.name())
+            .field("trusted_root_id", &self.settings().trusted_root_id())
+            .finish()
+    }
+}
+
+impl IArtifactVerifierPort for SigstoreArtifactVerifierAdapter {
+    fn verify_artifact<'a>(
+        &'a self,
+        params: ArtifactVerifierPortParams,
+        payload: ArtifactVerifierPortPayload,
+    ) -> ArtifactVerifierCallFuture<'a> {
+        verify::execute_verify_artifact(self, params, payload)
+    }
+}
+
+/// Primary four-slot standalone adapter constructor delegating infallibly to [`SigstoreArtifactVerifierAdapter::from_validated`] with zero inner families (`SI-04@v2`, `IC-02`, `XA-08@v2`, `S30@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-04@v2, IC-02, XA-08@v2, S30@v2, BRANCH-CONSTRUCT-ADAPTER-AND-REGISTER
+/// // Contract: construct_sigstore_artifact_verifier_adapter constructs SigstoreArtifactVerifierAdapter from a validated SigstoreVerifierDeclaration under ZeroInnerFamilies.
+/// // Arrange: fieldless deps and params paired with a validated SigstoreVerifierDeclaration in payload.
+/// // Act: invoke construct_sigstore_artifact_verifier_adapter(&deps, params, payload).
+/// // Assert: returned adapter exposes ArtifactVerifierIdentifier::Sigstore and matching settings.
+/// use adapter_artifact_verifier_sigstore::adapter::{
+///     SigstoreAdapterConstructionDeps, SigstoreAdapterConstructionParams,
+///     SigstoreAdapterConstructionPayload, construct_sigstore_artifact_verifier_adapter,
+/// };
+/// use adapter_artifact_verifier_sigstore::declaration::{
+///     SIGSTORE_VERIFIER_IDENTIFIER, SigstoreVerifierDeclaration,
+///     ValidatedSigstoreDeclarationParams,
+/// };
+/// use adapter_artifact_verifier_sigstore::settings::SigstoreVerifierSettings;
+///
+/// // Arrange
+/// let deps = SigstoreAdapterConstructionDeps {};
+/// let params = SigstoreAdapterConstructionParams {};
+/// let declaration = SigstoreVerifierDeclaration::from_validated(
+///     ValidatedSigstoreDeclarationParams {
+///         settings: SigstoreVerifierSettings::shipped_defaults(),
+///     },
+/// );
+/// let payload = SigstoreAdapterConstructionPayload {
+///     declaration: declaration.clone(),
+/// };
+///
+/// // Act
+/// let adapter = construct_sigstore_artifact_verifier_adapter(&deps, params, payload);
+///
+/// // Assert
+/// assert_eq!(adapter.identifier(), SIGSTORE_VERIFIER_IDENTIFIER);
+/// assert_eq!(adapter.sigstore_declaration(), &declaration);
+/// ```
+#[must_use]
+pub fn construct_sigstore_artifact_verifier_adapter(
+    _deps: &SigstoreAdapterConstructionDeps,
+    _params: SigstoreAdapterConstructionParams,
+    payload: SigstoreAdapterConstructionPayload,
+) -> SigstoreAdapterConstructionReturn {
+    SigstoreArtifactVerifierAdapter::from_validated(SigstoreArtifactVerifierAdapterParams {
+        declaration: payload.declaration,
+    })
+}
