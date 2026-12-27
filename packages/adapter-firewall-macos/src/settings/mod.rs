@@ -130,3 +130,364 @@
 //! - `BRANCH-ERROR-SOURCE-NONE`: Condition: `self` is any local `MacosFirewallSettingsError` variant originating in `adapter-firewall-macos/settings` queried via `std::error::Error::source`.
 //!   Decision: exhaustive `match` identifies zero lower error source. Dependency: none.
 //!   Outcome: returns `None`.
+
+mod identifiers;
+mod interface;
+pub use interface::*;
+mod json_intake;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+#[cfg(test)]
+mod test;
+
+#[cfg(test)]
+mod test_admit;
+
+use firewall_port::declaration::{
+    FirewallConsentPolicy, FirewallIdentifier, FirewallInterfaceScope, FirewallPortMappingPolicy,
+    FirewallPortRange, FirewallPortRangeConstructorParams, FirewallPortSelectionMode,
+    FirewallPrivilegeScope, FirewallRuleLabel, FirewallRuleLabelConstructorParams,
+};
+use serde_json::Value;
+
+use json_intake::{
+    check_json_structural_bounds, extract_optional_str, extract_optional_u8, extract_optional_u16,
+    extract_optional_u64, extract_u16_value,
+};
+
+impl MacosFirewallSettings {
+    /// Constructs a validated [`MacosFirewallSettings`] enforcing all macOS schema, length, unprivileged port-envelope, span, backend/privilege compatibility, deadline, and retry invariants.
+    pub fn try_new(
+        params: MacosFirewallSettingsConstructorParams,
+    ) -> AdmitMacosFirewallSettingsReturn {
+        if params.schema_version != MACOS_SETTINGS_SCHEMA_VERSION {
+            return Err(MacosFirewallSettingsError::UnsupportedSchemaVersion {
+                found_version: params.schema_version,
+                supported_version: MACOS_SETTINGS_SCHEMA_VERSION,
+            });
+        }
+        let anchor_bytes = params.pf_anchor_name.as_str().len();
+        if anchor_bytes > MACOS_PF_ANCHOR_MAX_BYTES {
+            return Err(MacosFirewallSettingsError::PfAnchorNameExceedsMaximum {
+                actual_bytes: anchor_bytes,
+                max_bytes: MACOS_PF_ANCHOR_MAX_BYTES,
+            });
+        }
+        let prefix_bytes = params.rule_label_prefix.as_str().len();
+        if prefix_bytes > MAX_MACOS_RULE_PREFIX_BYTES {
+            return Err(MacosFirewallSettingsError::RuleLabelPrefixExceedsMaximum {
+                actual_bytes: prefix_bytes,
+                max_bytes: MAX_MACOS_RULE_PREFIX_BYTES,
+            });
+        }
+        let start_port = params.admitted_port_envelope.start_port();
+        if start_port < MIN_MACOS_ENVELOPE_PORT {
+            return Err(MacosFirewallSettingsError::PrivilegedPortEnvelopeRefused {
+                start_port,
+                min_unprivileged_port: MIN_MACOS_ENVELOPE_PORT,
+            });
+        }
+        let max_allowed_span =
+            MAX_MACOS_EXPLICIT_PORT_SPAN.min(params.admitted_port_envelope.port_count());
+        if params.max_explicit_port_span < MIN_MACOS_EXPLICIT_PORT_SPAN
+            || params.max_explicit_port_span > max_allowed_span
+        {
+            return Err(MacosFirewallSettingsError::ExplicitPortSpanOutOfBounds {
+                span: params.max_explicit_port_span,
+                min_span: MIN_MACOS_EXPLICIT_PORT_SPAN,
+                max_allowed_span,
+            });
+        }
+        if !params
+            .backend_mode
+            .admits_privilege_scope(params.default_privilege_scope)
+        {
+            return Err(
+                MacosFirewallSettingsError::IncompatibleBackendAndPrivilegeScope {
+                    backend_mode: params.backend_mode,
+                    privilege_scope: params.default_privilege_scope,
+                },
+            );
+        }
+        if params.call_deadline_millis < MIN_MACOS_CALL_DEADLINE_MILLIS
+            || params.call_deadline_millis > MAX_MACOS_CALL_DEADLINE_MILLIS
+        {
+            return Err(MacosFirewallSettingsError::CallDeadlineOutOfBounds {
+                deadline_millis: params.call_deadline_millis,
+                min_millis: MIN_MACOS_CALL_DEADLINE_MILLIS,
+                max_millis: MAX_MACOS_CALL_DEADLINE_MILLIS,
+            });
+        }
+        if params.max_retry_attempts > MAX_MACOS_RETRY_ATTEMPTS {
+            return Err(MacosFirewallSettingsError::RetryAttemptsExceedMaximum {
+                attempts: params.max_retry_attempts,
+                max_attempts: MAX_MACOS_RETRY_ATTEMPTS,
+            });
+        }
+        let max_allowed_millis = MAX_MACOS_RETRY_BACKOFF_MILLIS.min(params.call_deadline_millis);
+        if params.retry_backoff_millis < MIN_MACOS_RETRY_BACKOFF_MILLIS
+            || params.retry_backoff_millis > max_allowed_millis
+        {
+            return Err(MacosFirewallSettingsError::RetryBackoffOutOfBounds {
+                backoff_millis: params.retry_backoff_millis,
+                min_millis: MIN_MACOS_RETRY_BACKOFF_MILLIS,
+                max_allowed_millis,
+            });
+        }
+        Ok(Self {
+            schema_version: params.schema_version,
+            pf_anchor_name: params.pf_anchor_name,
+            rule_label_prefix: params.rule_label_prefix,
+            backend_mode: params.backend_mode,
+            admitted_port_envelope: params.admitted_port_envelope,
+            max_explicit_port_span: params.max_explicit_port_span,
+            default_port_selection_mode: params.default_port_selection_mode,
+            default_interface_scope: params.default_interface_scope,
+            default_port_mapping_policy: params.default_port_mapping_policy,
+            default_consent_policy: params.default_consent_policy,
+            default_privilege_scope: params.default_privilege_scope,
+            call_deadline_millis: params.call_deadline_millis,
+            max_retry_attempts: params.max_retry_attempts,
+            retry_backoff_millis: params.retry_backoff_millis,
+        })
+    }
+
+    /// Test-support constructor assembling [`MacosFirewallSettings`] from pre-validated builder parameters without panicking.
+    #[cfg(any(test, feature = "test-support"))]
+    pub(crate) fn from_validated_params(params: MacosFirewallSettingsConstructorParams) -> Self {
+        Self {
+            schema_version: params.schema_version,
+            pf_anchor_name: params.pf_anchor_name,
+            rule_label_prefix: params.rule_label_prefix,
+            backend_mode: params.backend_mode,
+            admitted_port_envelope: params.admitted_port_envelope,
+            max_explicit_port_span: params.max_explicit_port_span,
+            default_port_selection_mode: params.default_port_selection_mode,
+            default_interface_scope: params.default_interface_scope,
+            default_port_mapping_policy: params.default_port_mapping_policy,
+            default_consent_policy: params.default_consent_policy,
+            default_privilege_scope: params.default_privilege_scope,
+            call_deadline_millis: params.call_deadline_millis,
+            max_retry_attempts: params.max_retry_attempts,
+            retry_backoff_millis: params.retry_backoff_millis,
+        }
+    }
+
+    /// Returns the fixed macOS host firewall platform identifier ([`MACOS_FIREWALL_PLATFORM`]).
+    #[must_use]
+    pub const fn platform(&self) -> FirewallIdentifier {
+        MACOS_FIREWALL_PLATFORM
+    }
+
+    /// Returns the admitted settings schema version.
+    #[must_use]
+    pub const fn schema_version(&self) -> u16 {
+        self.schema_version
+    }
+
+    /// Returns the validated macOS `pf` anchor name.
+    #[must_use]
+    pub fn pf_anchor_name(&self) -> &FirewallRuleLabel {
+        &self.pf_anchor_name
+    }
+
+    /// Returns the validated rule-label prefix.
+    #[must_use]
+    pub fn rule_label_prefix(&self) -> &FirewallRuleLabel {
+        &self.rule_label_prefix
+    }
+
+    /// Returns the admitted macOS firewall backend posture.
+    #[must_use]
+    pub const fn backend_mode(&self) -> MacosFirewallBackendMode {
+        self.backend_mode
+    }
+
+    /// Returns the admitted unprivileged listening-port envelope.
+    #[must_use]
+    pub const fn admitted_port_envelope(&self) -> FirewallPortRange {
+        self.admitted_port_envelope
+    }
+
+    /// Returns the admitted maximum explicit multi-port span.
+    #[must_use]
+    pub const fn max_explicit_port_span(&self) -> u16 {
+        self.max_explicit_port_span
+    }
+
+    /// Returns the default listening-port selection mode.
+    #[must_use]
+    pub const fn default_port_selection_mode(&self) -> FirewallPortSelectionMode {
+        self.default_port_selection_mode
+    }
+
+    /// Returns the default host network interface scope.
+    #[must_use]
+    pub const fn default_interface_scope(&self) -> FirewallInterfaceScope {
+        self.default_interface_scope
+    }
+
+    /// Returns the default automatic port-mapping policy.
+    #[must_use]
+    pub const fn default_port_mapping_policy(&self) -> FirewallPortMappingPolicy {
+        self.default_port_mapping_policy
+    }
+
+    /// Returns the default operator consent policy.
+    #[must_use]
+    pub const fn default_consent_policy(&self) -> FirewallConsentPolicy {
+        self.default_consent_policy
+    }
+
+    /// Returns the default privilege scope.
+    #[must_use]
+    pub const fn default_privilege_scope(&self) -> FirewallPrivilegeScope {
+        self.default_privilege_scope
+    }
+
+    /// Returns the per-call deadline in milliseconds.
+    #[must_use]
+    pub const fn call_deadline_millis(&self) -> u64 {
+        self.call_deadline_millis
+    }
+
+    /// Returns the maximum bounded retry attempts.
+    #[must_use]
+    pub const fn max_retry_attempts(&self) -> u8 {
+        self.max_retry_attempts
+    }
+
+    /// Returns the retry backoff delay in milliseconds.
+    #[must_use]
+    pub const fn retry_backoff_millis(&self) -> u64 {
+        self.retry_backoff_millis
+    }
+}
+
+/// Narrows an untrusted JSON settings document into a validated [`MacosFirewallSettings`] value object (`XA-01`, `SI-19`, `ST-06`).
+pub fn admit_macos_firewall_settings(
+    _deps: &AdmitMacosFirewallSettingsDeps,
+    _params: AdmitMacosFirewallSettingsParams,
+    payload: Value,
+) -> AdmitMacosFirewallSettingsReturn {
+    let Value::Object(map) = &payload else {
+        return Err(MacosFirewallSettingsError::NonObjectDocument);
+    };
+    if map.len() > MAX_MACOS_SETTINGS_OBJECT_KEYS {
+        return Err(MacosFirewallSettingsError::DocumentExceedsKeyCeiling {
+            observed_keys: map.len(),
+            max_keys: MAX_MACOS_SETTINGS_OBJECT_KEYS,
+        });
+    }
+    check_json_structural_bounds(&payload)?;
+    for key in map.keys() {
+        if MacosFirewallSettingsField::try_from_name(key).is_err() {
+            return Err(MacosFirewallSettingsError::UnknownSettingKey {
+                unrecognized_key: key.clone(),
+            });
+        }
+    }
+    let Some(schema_value) = map.get(MacosFirewallSettingsField::SchemaVersion.name()) else {
+        return Err(MacosFirewallSettingsError::MissingRequiredField {
+            field: MacosFirewallSettingsField::SchemaVersion,
+        });
+    };
+    let schema_version =
+        extract_u16_value(schema_value, MacosFirewallSettingsField::SchemaVersion)?;
+    let pf_anchor_raw = extract_optional_str(map, MacosFirewallSettingsField::PfAnchorName)?
+        .unwrap_or(DEFAULT_MACOS_PF_ANCHOR_NAMESPACE);
+    let rule_prefix_raw = extract_optional_str(map, MacosFirewallSettingsField::RuleLabelPrefix)?
+        .unwrap_or(DEFAULT_MACOS_RULE_LABEL_PREFIX);
+    let backend_mode_raw = extract_optional_str(map, MacosFirewallSettingsField::BackendMode)?;
+    let range_start =
+        extract_optional_u16(map, MacosFirewallSettingsField::AdmittedPortRangeStart)?
+            .unwrap_or(DEFAULT_MACOS_ENVELOPE_START_PORT);
+    let range_end = extract_optional_u16(map, MacosFirewallSettingsField::AdmittedPortRangeEnd)?
+        .unwrap_or(DEFAULT_MACOS_ENVELOPE_END_PORT);
+    let max_explicit_port_span =
+        extract_optional_u16(map, MacosFirewallSettingsField::MaxExplicitPortSpan)?
+            .unwrap_or(DEFAULT_MACOS_MAX_EXPLICIT_PORT_SPAN);
+    let port_selection_raw =
+        extract_optional_str(map, MacosFirewallSettingsField::DefaultPortSelectionMode)?;
+    let interface_scope_raw =
+        extract_optional_str(map, MacosFirewallSettingsField::DefaultInterfaceScope)?;
+    let port_mapping_raw =
+        extract_optional_str(map, MacosFirewallSettingsField::DefaultPortMappingPolicy)?;
+    let consent_policy_raw =
+        extract_optional_str(map, MacosFirewallSettingsField::DefaultConsentPolicy)?;
+    let privilege_scope_raw =
+        extract_optional_str(map, MacosFirewallSettingsField::DefaultPrivilegeScope)?;
+    let call_deadline_millis =
+        extract_optional_u64(map, MacosFirewallSettingsField::CallDeadlineMillis)?
+            .unwrap_or(DEFAULT_MACOS_CALL_DEADLINE_MILLIS);
+    let max_retry_attempts =
+        extract_optional_u8(map, MacosFirewallSettingsField::MaxRetryAttempts)?
+            .unwrap_or(DEFAULT_MACOS_RETRY_ATTEMPTS);
+    let retry_backoff_millis =
+        extract_optional_u64(map, MacosFirewallSettingsField::RetryBackoffMillis)?
+            .unwrap_or(DEFAULT_MACOS_RETRY_BACKOFF_MILLIS);
+
+    let pf_anchor_name = FirewallRuleLabel::try_new(FirewallRuleLabelConstructorParams {
+        label: pf_anchor_raw.to_owned(),
+    })
+    .map_err(MacosFirewallSettingsError::FirewallDeclaration)?;
+    let rule_label_prefix = FirewallRuleLabel::try_new(FirewallRuleLabelConstructorParams {
+        label: rule_prefix_raw.to_owned(),
+    })
+    .map_err(MacosFirewallSettingsError::FirewallDeclaration)?;
+    let backend_mode = match backend_mode_raw {
+        Some(name) => MacosFirewallBackendMode::try_from_name(name)?,
+        None => MacosFirewallBackendMode::ApplicationFirewallOnly,
+    };
+    let admitted_port_envelope = FirewallPortRange::try_new(FirewallPortRangeConstructorParams {
+        start_port: range_start,
+        end_port: range_end,
+    })
+    .map_err(MacosFirewallSettingsError::FirewallDeclaration)?;
+    let default_port_selection_mode = match port_selection_raw {
+        Some(name) => FirewallPortSelectionMode::try_from_name(name)
+            .map_err(MacosFirewallSettingsError::FirewallDeclaration)?,
+        None => DEFAULT_MACOS_PORT_SELECTION_MODE,
+    };
+    let default_interface_scope = match interface_scope_raw {
+        Some(name) => FirewallInterfaceScope::try_from_name(name)
+            .map_err(MacosFirewallSettingsError::FirewallDeclaration)?,
+        None => DEFAULT_MACOS_INTERFACE_SCOPE,
+    };
+    let default_port_mapping_policy = match port_mapping_raw {
+        Some(name) => FirewallPortMappingPolicy::try_from_name(name)
+            .map_err(MacosFirewallSettingsError::FirewallDeclaration)?,
+        None => DEFAULT_MACOS_PORT_MAPPING_POLICY,
+    };
+    let default_consent_policy = match consent_policy_raw {
+        Some(name) => FirewallConsentPolicy::try_from_name(name)
+            .map_err(MacosFirewallSettingsError::FirewallDeclaration)?,
+        None => DEFAULT_MACOS_CONSENT_POLICY,
+    };
+    let default_privilege_scope = match privilege_scope_raw {
+        Some(name) => FirewallPrivilegeScope::try_from_name(name)
+            .map_err(MacosFirewallSettingsError::FirewallDeclaration)?,
+        None => DEFAULT_MACOS_PRIVILEGE_SCOPE,
+    };
+
+    MacosFirewallSettings::try_new(MacosFirewallSettingsConstructorParams {
+        schema_version,
+        pf_anchor_name,
+        rule_label_prefix,
+        backend_mode,
+        admitted_port_envelope,
+        max_explicit_port_span,
+        default_port_selection_mode,
+        default_interface_scope,
+        default_port_mapping_policy,
+        default_consent_policy,
+        default_privilege_scope,
+        call_deadline_millis,
+        max_retry_attempts,
+        retry_backoff_millis,
+    })
+}
