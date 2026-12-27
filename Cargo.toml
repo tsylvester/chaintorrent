@@ -157,8 +157,18 @@ private_intra_doc_links = "allow"
 [patch.crates-io]
 halo2curves = { git = "https://github.com/tsylvester/halo2curves", branch = "gt-accessor" }
 
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = 0
+
+[profile.test]
+debug = "line-tables-only"
+
 [profile.test.package.lattice-capability]
 opt-level = 3
 
 [profile.test.package."*"]
 opt-level = 3
+debug = 0
