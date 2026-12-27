@@ -158,7 +158,7 @@
 //!   Dependency: none.
 //!   Outcome: returns `Err(OwnedSeedHostSettingsError::InvalidScheduleWindowRange { start_minute_utc: params.start_minute_utc, end_minute_utc: params.end_minute_utc, minutes_per_day: MINUTES_PER_DAY })`.
 //! - `BRANCH-SCHEDULE-WINDOW-TRY-NEW-VALID`: Condition: `params.days` is non-empty and `params.start_minute_utc < params.end_minute_utc <= MINUTES_PER_DAY`.
-//!   Decision: admits the schedule window and exposes `days(&self)`, `start_minute_utc(self)`, and `end_minute_utc(self)`.
+//!   Decision: admits the schedule window and exposes `days(&self)`, `start_minute_utc(&self)`, and `end_minute_utc(&self)`.
 //!   Dependency: none.
 //!   Outcome: returns `Ok(SeedingScheduleWindow)`.
 //!
@@ -203,3 +203,59 @@
 //!   Decision: constructs and returns the immutable `OwnedSeedHostSettings` value with every declared default applied for omitted optional fields.
 //!   Dependency: `CiphertextStoreRoot::try_new`, `BandwidthLimit::try_new`, `IdleCpuLimit::try_new`, `SeedingScheduleWindow::try_new`, [`seed_host_port::declaration`] (`SeedHostCapacityQuota::try_new`, `SeedHostCapacityQuota::fits_within`, `SeedHostAuthorityScope::try_new`, `SeedHostAuthorityScope::admits_subscope`).
 //!   Outcome: returns `Ok(OwnedSeedHostSettings)`.
+
+mod admission;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod values;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_generators;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admission;
+#[cfg(test)]
+mod test_admission_valid;
+
+pub use admission::admit_owned_seed_host_settings;
+pub use interface::{
+    AdmitOwnedSeedHostSettingsDeps, AdmitOwnedSeedHostSettingsFn, AdmitOwnedSeedHostSettingsParams,
+    AdmitOwnedSeedHostSettingsReturn, BandwidthLimit, BandwidthLimitConstructorParams,
+    BandwidthLimitMode, BandwidthLimitModeAdmissionReturn, BandwidthLimitTryNewReturn,
+    CiphertextStoreRoot, CiphertextStoreRootConstructorParams, CiphertextStoreRootTryNewReturn,
+    DEFAULT_CALL_DEADLINE_MILLIS, DEFAULT_PAUSE_ON_BATTERY, DEFAULT_PAUSE_ON_METERED_CONNECTION,
+    IdleCpuLimit, IdleCpuLimitConstructorParams, IdleCpuLimitMode, IdleCpuLimitModeAdmissionReturn,
+    IdleCpuLimitTryNewReturn, MAX_BANDWIDTH_BYTES_PER_SEC, MAX_CALL_DEADLINE_MILLIS,
+    MAX_IDLE_CPU_PERCENT, MAX_SCHEDULE_WINDOWS, MAX_SETTINGS_ARRAY_LEN, MAX_SETTINGS_JSON_DEPTH,
+    MAX_SETTINGS_JSON_NODES, MAX_SETTINGS_STRING_BYTES, MIN_BANDWIDTH_BYTES_PER_SEC,
+    MIN_CALL_DEADLINE_MILLIS, MIN_IDLE_CPU_PERCENT, MINUTES_PER_DAY, OwnedSeedHostSettings,
+    OwnedSeedHostSettingsDomain, OwnedSeedHostSettingsDomainAdmissionReturn,
+    OwnedSeedHostSettingsError, OwnedSeedHostSettingsField,
+    OwnedSeedHostSettingsFieldAdmissionReturn, OwnedSeedHostSettingsSchemaVersion,
+    OwnedSeedHostSettingsSchemaVersionAdmissionReturn, ScheduleDayOfWeek,
+    ScheduleDayOfWeekAdmissionReturn, SeedingScheduleWindow,
+    SeedingScheduleWindowConstructorParams, SeedingScheduleWindowTryNewReturn,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    AdmitOwnedSeedHostSettingsDepsOverrides, AdmitOwnedSeedHostSettingsParamsOverrides,
+    BandwidthLimitConstructorParamsOverrides, BandwidthLimitOverrides,
+    CiphertextStoreRootConstructorParamsOverrides, CiphertextStoreRootOverrides,
+    IdleCpuLimitConstructorParamsOverrides, IdleCpuLimitOverrides,
+    OwnedSeedHostSettingsDocumentOverrides, OwnedSeedHostSettingsOverrides,
+    SeedingScheduleWindowConstructorParamsOverrides, SeedingScheduleWindowOverrides,
+    build_admit_owned_seed_host_settings_deps, build_admit_owned_seed_host_settings_params,
+    build_bandwidth_limit, build_bandwidth_limit_constructor_params, build_ciphertext_store_root,
+    build_ciphertext_store_root_constructor_params, build_idle_cpu_limit,
+    build_idle_cpu_limit_constructor_params, build_owned_seed_host_settings,
+    build_owned_seed_host_settings_document, build_seeding_schedule_window,
+    build_seeding_schedule_window_constructor_params,
+    malformed_owned_seed_host_settings_document_strategy,
+    owned_seed_host_settings_document_strategy, owned_seed_host_settings_regression_fixtures,
+};
