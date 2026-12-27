@@ -79,3 +79,38 @@
     doc = "",
     doc = "Also cross-references [`telemetry_capture::capture`], [`clock_port::port_substitute`], and [`discovery_port::port_substitute`] for `#[cfg(test)]` telemetry and port-contract verification."
 )]
+
+mod acceptance_map;
+mod bencode;
+mod ctor;
+mod interface;
+mod invoke;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_invoke_faults;
+#[cfg(test)]
+mod test_invoke_http;
+#[cfg(test)]
+mod test_invoke_udp;
+#[cfg(test)]
+mod test_servers;
+mod transport;
+mod udp_bep15;
+
+pub use self::interface::{
+    TRACKER_BEP15_ACTION_ANNOUNCE, TRACKER_BEP15_ACTION_CONNECT, TRACKER_BEP15_ACTION_ERROR,
+    TRACKER_BEP15_PROTOCOL_ID, TRACKER_BTIH_V1_BYTE_LENGTH, TRACKER_COMPACT_IPV4_PEER_BYTES,
+    TRACKER_COMPACT_IPV6_PEER_BYTES, TRACKER_DISCOVERY_TRACING_TARGET, TrackerDiscoveryAdapter,
+    TrackerDiscoveryAdapterConstructorParams, TrackerDiscoveryAdapterReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    TrackerDiscoveryAdapterConstructorParamsOverrides, TrackerDiscoveryAdapterOverrides,
+    build_tracker_discovery_adapter, build_tracker_discovery_adapter_constructor_params,
+};
