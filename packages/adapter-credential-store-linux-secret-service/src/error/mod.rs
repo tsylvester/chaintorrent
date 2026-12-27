@@ -143,3 +143,382 @@
 //!   Decision: returns `None` because boundary validation errors originate directly in this folder.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod error_ops;
+mod error_traits;
+mod identifiers;
+mod interface;
+
+use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+use credential_store_port::declaration::CredentialStoreOperationKind;
+use credential_store_port::error::{
+    CredentialStoreDisposition, CredentialStoreDispositionNarrowing,
+};
+use idempotency_store_port::declaration::IdempotencyStoreOperationKind;
+use idempotency_store_port::error::{IdempotencyStoreDisposition, IdempotencyStoreError};
+
+use self::interface::LinuxSecretServiceErrorState;
+
+pub use self::interface::{
+    LinuxSecretServiceBackendFailureDetail, LinuxSecretServiceBackendFailureKind,
+    LinuxSecretServiceCauseInput, LinuxSecretServiceCauseView, LinuxSecretServiceError,
+    LinuxSecretServiceErrorConstructorParams, LinuxSecretServiceErrorKind,
+    LinuxSecretServiceErrorReturn, LinuxSecretServiceErrorSplit,
+    LinuxSecretServiceErrorValidationError, LinuxSecretServicePreEffectCause,
+    PostCustodyBackendFailureParams, PostCustodyInnerIdempotencyParams,
+    PreEffectBackendFailureParams, PreEffectCauseErrorParams, PreEffectInnerIdempotencyParams,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    LinuxSecretServiceBackendFailureDetailOverrides,
+    LinuxSecretServiceErrorConstructorParamsOverrides, PostCustodyBackendFailureParamsOverrides,
+    PostCustodyInnerIdempotencyParamsOverrides, PreEffectBackendFailureParamsOverrides,
+    PreEffectCauseErrorParamsOverrides, PreEffectInnerIdempotencyParamsOverrides,
+    build_linux_secret_service_backend_failure_detail,
+    build_linux_secret_service_error_constructor_params,
+    build_post_custody_backend_failure_linux_secret_service_error,
+    build_post_custody_backend_failure_params,
+    build_post_custody_inner_idempotency_linux_secret_service_error,
+    build_post_custody_inner_idempotency_params,
+    build_pre_effect_backend_failure_linux_secret_service_error,
+    build_pre_effect_backend_failure_params, build_pre_effect_cause_error_params,
+    build_pre_effect_cause_linux_secret_service_error,
+    build_pre_effect_inner_idempotency_linux_secret_service_error,
+    build_pre_effect_inner_idempotency_params,
+};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_ops;
+
+impl LinuxSecretServiceError {
+    /// Maps an inner [`IdempotencyStoreDisposition`] onto its exact [`CredentialStoreDisposition`] counterpart.
+    #[must_use]
+    pub const fn map_idempotency_disposition(
+        disposition: IdempotencyStoreDisposition,
+    ) -> CredentialStoreDisposition {
+        match disposition {
+            IdempotencyStoreDisposition::ValueRefusal => CredentialStoreDisposition::ValueRefusal,
+            IdempotencyStoreDisposition::PreEffectFailure => {
+                CredentialStoreDisposition::PreEffectFailure
+            }
+            IdempotencyStoreDisposition::SettledPostEffectFailure => {
+                CredentialStoreDisposition::SettledPostEffectFailure
+            }
+            IdempotencyStoreDisposition::AmbiguousInFlightFailure => {
+                CredentialStoreDisposition::AmbiguousInFlightFailure
+            }
+        }
+    }
+
+    /// Infallibly seals a pre-effect adapter refusal alongside unconsumed wrappers for move recovery.
+    #[must_use]
+    pub fn new_pre_effect_cause(params: PreEffectCauseErrorParams) -> Self {
+        Self {
+            state: Box::new(LinuxSecretServiceErrorState::PreEffectCause {
+                disposition: params.disposition,
+                operation_kind: params.operation_kind,
+                cause: params.cause,
+                unconsumed_inputs: params.unconsumed_inputs,
+            }),
+        }
+    }
+
+    /// Infallibly seals a pre-effect Linux Secret Service backend failure alongside unconsumed wrappers for move recovery.
+    #[must_use]
+    pub fn new_pre_effect_backend_failure(params: PreEffectBackendFailureParams) -> Self {
+        Self {
+            state: Box::new(LinuxSecretServiceErrorState::PreEffectBackendFailure {
+                disposition: params.disposition,
+                operation_kind: params.operation_kind,
+                detail: params.detail,
+                unconsumed_inputs: params.unconsumed_inputs,
+            }),
+        }
+    }
+
+    /// Infallibly seals a post-custody Linux Secret Service backend failure carrying zero unconsumed-input storage.
+    #[must_use]
+    pub fn new_post_custody_backend_failure(params: PostCustodyBackendFailureParams) -> Self {
+        Self {
+            state: Box::new(LinuxSecretServiceErrorState::PostCustodyBackendFailure {
+                disposition: params.disposition,
+                operation_kind: params.operation_kind,
+                detail: params.detail,
+            }),
+        }
+    }
+
+    /// Infallibly seals a pre-effect inner [`IdempotencyStoreError`] alongside unconsumed wrappers for move recovery.
+    #[must_use]
+    pub fn new_pre_effect_inner_idempotency(params: PreEffectInnerIdempotencyParams) -> Self {
+        Self {
+            state: Box::new(LinuxSecretServiceErrorState::PreEffectInnerIdempotency {
+                disposition: params.disposition,
+                operation_kind: params.operation_kind,
+                source: params.source,
+                unconsumed_inputs: params.unconsumed_inputs,
+            }),
+        }
+    }
+
+    /// Infallibly seals a post-custody inner [`IdempotencyStoreError`] carrying zero unconsumed-input storage.
+    #[must_use]
+    pub fn new_post_custody_inner_idempotency(params: PostCustodyInnerIdempotencyParams) -> Self {
+        Self {
+            state: Box::new(LinuxSecretServiceErrorState::PostCustodyInnerIdempotency {
+                disposition: params.disposition,
+                operation_kind: params.operation_kind,
+                source: params.source,
+            }),
+        }
+    }
+
+    /// Validates disposition, cause, and unconsumed-wrapper invariants at an unvalidated boundary before constructing [`LinuxSecretServiceError`].
+    pub fn try_new(
+        params: LinuxSecretServiceErrorConstructorParams,
+    ) -> LinuxSecretServiceErrorReturn {
+        let LinuxSecretServiceErrorConstructorParams {
+            disposition,
+            operation_kind,
+            cause,
+            unconsumed_inputs,
+        } = params;
+
+        let narrowed = disposition.into_narrowing();
+        if matches!(
+            narrowed,
+            CredentialStoreDispositionNarrowing::PostCustody(_)
+        ) && !unconsumed_inputs.is_empty()
+        {
+            drop(unconsumed_inputs);
+            return Err(
+                LinuxSecretServiceErrorValidationError::UnconsumedInputsOnPostCustodyDisposition {
+                    disposition,
+                },
+            );
+        }
+
+        match (narrowed, cause) {
+            (
+                CredentialStoreDispositionNarrowing::PreEffect(pre_disposition),
+                LinuxSecretServiceCauseInput::PreEffect(pre_cause),
+            ) => Ok(Self::new_pre_effect_cause(PreEffectCauseErrorParams {
+                disposition: pre_disposition,
+                operation_kind,
+                cause: pre_cause,
+                unconsumed_inputs,
+            })),
+            (
+                CredentialStoreDispositionNarrowing::PostCustody(_),
+                LinuxSecretServiceCauseInput::PreEffect(pre_cause),
+            ) => Err(
+                LinuxSecretServiceErrorValidationError::PostCustodyDispositionOnPreEffectCause {
+                    disposition,
+                    error_kind: pre_cause.error_kind(),
+                },
+            ),
+            (
+                CredentialStoreDispositionNarrowing::PreEffect(pre_disposition),
+                LinuxSecretServiceCauseInput::Backend(detail),
+            ) => Ok(Self::new_pre_effect_backend_failure(
+                PreEffectBackendFailureParams {
+                    disposition: pre_disposition,
+                    operation_kind,
+                    detail,
+                    unconsumed_inputs,
+                },
+            )),
+            (
+                CredentialStoreDispositionNarrowing::PostCustody(post_disposition),
+                LinuxSecretServiceCauseInput::Backend(detail),
+            ) => Ok(Self::new_post_custody_backend_failure(
+                PostCustodyBackendFailureParams {
+                    disposition: post_disposition,
+                    operation_kind,
+                    detail,
+                },
+            )),
+            (
+                CredentialStoreDispositionNarrowing::PreEffect(pre_disposition),
+                LinuxSecretServiceCauseInput::InnerIdempotencyStore(source),
+            ) => Ok(Self::new_pre_effect_inner_idempotency(
+                PreEffectInnerIdempotencyParams {
+                    disposition: pre_disposition,
+                    operation_kind,
+                    source: *source,
+                    unconsumed_inputs,
+                },
+            )),
+            (
+                CredentialStoreDispositionNarrowing::PostCustody(post_disposition),
+                LinuxSecretServiceCauseInput::InnerIdempotencyStore(source),
+            ) => Ok(Self::new_post_custody_inner_idempotency(
+                PostCustodyInnerIdempotencyParams {
+                    disposition: post_disposition,
+                    operation_kind,
+                    source: *source,
+                },
+            )),
+        }
+    }
+
+    /// Returns this error's widened concrete-independent [`CredentialStoreDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> CredentialStoreDisposition {
+        match &*self.state {
+            LinuxSecretServiceErrorState::PreEffectCause { disposition, .. }
+            | LinuxSecretServiceErrorState::PreEffectBackendFailure { disposition, .. }
+            | LinuxSecretServiceErrorState::PreEffectInnerIdempotency { disposition, .. } => {
+                disposition.into_disposition()
+            }
+            LinuxSecretServiceErrorState::PostCustodyBackendFailure { disposition, .. }
+            | LinuxSecretServiceErrorState::PostCustodyInnerIdempotency { disposition, .. } => {
+                disposition.into_disposition()
+            }
+        }
+    }
+
+    /// Returns the [`CredentialStoreOperationKind`] during which this error occurred.
+    #[must_use]
+    pub const fn operation_kind(&self) -> CredentialStoreOperationKind {
+        match &*self.state {
+            LinuxSecretServiceErrorState::PreEffectCause { operation_kind, .. }
+            | LinuxSecretServiceErrorState::PreEffectBackendFailure { operation_kind, .. }
+            | LinuxSecretServiceErrorState::PostCustodyBackendFailure { operation_kind, .. }
+            | LinuxSecretServiceErrorState::PreEffectInnerIdempotency { operation_kind, .. }
+            | LinuxSecretServiceErrorState::PostCustodyInnerIdempotency {
+                operation_kind, ..
+            } => *operation_kind,
+        }
+    }
+
+    /// Returns the closed [`LinuxSecretServiceErrorKind`] classifying this error.
+    #[must_use]
+    pub const fn error_kind(&self) -> LinuxSecretServiceErrorKind {
+        match &*self.state {
+            LinuxSecretServiceErrorState::PreEffectCause { cause, .. } => cause.error_kind(),
+            LinuxSecretServiceErrorState::PreEffectBackendFailure { .. }
+            | LinuxSecretServiceErrorState::PostCustodyBackendFailure { .. } => {
+                LinuxSecretServiceErrorKind::BackendFailure
+            }
+            LinuxSecretServiceErrorState::PreEffectInnerIdempotency { .. }
+            | LinuxSecretServiceErrorState::PostCustodyInnerIdempotency { .. } => {
+                LinuxSecretServiceErrorKind::InnerIdempotencyStore
+            }
+        }
+    }
+
+    /// Borrows this error's closed cause as a [`LinuxSecretServiceCauseView`].
+    #[must_use]
+    pub fn cause(&self) -> LinuxSecretServiceCauseView<'_> {
+        match &*self.state {
+            LinuxSecretServiceErrorState::PreEffectCause { cause, .. } => {
+                LinuxSecretServiceCauseView::PreEffect(*cause)
+            }
+            LinuxSecretServiceErrorState::PreEffectBackendFailure { detail, .. }
+            | LinuxSecretServiceErrorState::PostCustodyBackendFailure { detail, .. } => {
+                LinuxSecretServiceCauseView::Backend(*detail)
+            }
+            LinuxSecretServiceErrorState::PreEffectInnerIdempotency { source, .. }
+            | LinuxSecretServiceErrorState::PostCustodyInnerIdempotency { source, .. } => {
+                LinuxSecretServiceCauseView::InnerIdempotencyStore(source)
+            }
+        }
+    }
+
+    /// Returns `Some(detail)` on backend-failure arms, or `None` otherwise.
+    #[must_use]
+    pub const fn backend_failure_detail(&self) -> Option<LinuxSecretServiceBackendFailureDetail> {
+        match &*self.state {
+            LinuxSecretServiceErrorState::PreEffectBackendFailure { detail, .. }
+            | LinuxSecretServiceErrorState::PostCustodyBackendFailure { detail, .. } => {
+                Some(*detail)
+            }
+            LinuxSecretServiceErrorState::PreEffectCause { .. }
+            | LinuxSecretServiceErrorState::PreEffectInnerIdempotency { .. }
+            | LinuxSecretServiceErrorState::PostCustodyInnerIdempotency { .. } => None,
+        }
+    }
+
+    /// Borrows the preserved inner [`IdempotencyStoreError`] on inner-idempotency arms, or returns `None`.
+    #[must_use]
+    pub const fn inner_idempotency_error(&self) -> Option<&IdempotencyStoreError> {
+        match &*self.state {
+            LinuxSecretServiceErrorState::PreEffectInnerIdempotency { source, .. }
+            | LinuxSecretServiceErrorState::PostCustodyInnerIdempotency { source, .. } => {
+                Some(source)
+            }
+            LinuxSecretServiceErrorState::PreEffectCause { .. }
+            | LinuxSecretServiceErrorState::PreEffectBackendFailure { .. }
+            | LinuxSecretServiceErrorState::PostCustodyBackendFailure { .. } => None,
+        }
+    }
+
+    /// Returns the inner [`IdempotencyStoreOperationKind`] on inner-idempotency arms, or `None`.
+    #[must_use]
+    pub fn inner_idempotency_operation(&self) -> Option<IdempotencyStoreOperationKind> {
+        self.inner_idempotency_error()
+            .map(IdempotencyStoreError::operation_kind)
+    }
+
+    /// Reports whether this error holds at least one unconsumed secret or single-use wrapper.
+    #[must_use]
+    pub const fn has_unconsumed_inputs(&self) -> bool {
+        match &*self.state {
+            LinuxSecretServiceErrorState::PreEffectCause {
+                unconsumed_inputs, ..
+            }
+            | LinuxSecretServiceErrorState::PreEffectBackendFailure {
+                unconsumed_inputs, ..
+            }
+            | LinuxSecretServiceErrorState::PreEffectInnerIdempotency {
+                unconsumed_inputs, ..
+            } => !unconsumed_inputs.is_empty(),
+            LinuxSecretServiceErrorState::PostCustodyBackendFailure { .. }
+            | LinuxSecretServiceErrorState::PostCustodyInnerIdempotency { .. } => false,
+        }
+    }
+
+    /// Projects the closed [`SingleUseFormDescriptor`] of any returned single-use wrapping key without consuming `self`.
+    #[must_use]
+    pub fn unconsumed_single_use_form(&self) -> Option<SingleUseFormDescriptor> {
+        match &*self.state {
+            LinuxSecretServiceErrorState::PreEffectCause {
+                unconsumed_inputs, ..
+            }
+            | LinuxSecretServiceErrorState::PreEffectBackendFailure {
+                unconsumed_inputs, ..
+            }
+            | LinuxSecretServiceErrorState::PreEffectInnerIdempotency {
+                unconsumed_inputs, ..
+            } => unconsumed_inputs.single_use_form_descriptor(),
+            LinuxSecretServiceErrorState::PostCustodyBackendFailure { .. }
+            | LinuxSecretServiceErrorState::PostCustodyInnerIdempotency { .. } => None,
+        }
+    }
+
+    /// Projects the closed [`SecretFormDescriptor`] of any returned secret material without consuming `self`.
+    #[must_use]
+    pub fn unconsumed_secret_form(&self) -> Option<SecretFormDescriptor> {
+        match &*self.state {
+            LinuxSecretServiceErrorState::PreEffectCause {
+                unconsumed_inputs, ..
+            }
+            | LinuxSecretServiceErrorState::PreEffectBackendFailure {
+                unconsumed_inputs, ..
+            }
+            | LinuxSecretServiceErrorState::PreEffectInnerIdempotency {
+                unconsumed_inputs, ..
+            } => unconsumed_inputs.secret_form_descriptor(),
+            LinuxSecretServiceErrorState::PostCustodyBackendFailure { .. }
+            | LinuxSecretServiceErrorState::PostCustodyInnerIdempotency { .. } => None,
+        }
+    }
+}
