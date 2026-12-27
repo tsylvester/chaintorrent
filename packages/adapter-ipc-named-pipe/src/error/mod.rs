@@ -116,3 +116,437 @@
 //!   Decision: compares `self.inner.cause` structurally (delegating `InnerEntropyFailure` to `EntropyError::eq`) and `self.inner.unconsumed_inputs` via constant-time `IpcUnconsumedInputs::eq`.
 //!   Dependency: `EntropyError::eq` and `IpcUnconsumedInputs::eq`.
 //!   Outcome: returns `true` iff both cause variants and unconsumed-input wrappers match.
+
+mod error_fmt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_classify;
+#[cfg(test)]
+mod test_recovery;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+use entropy_port::error::{EntropyDisposition, EntropyError};
+use ipc_port::declaration::{IpcIdentifier, IpcSupplyChainThreatKind};
+use ipc_port::error::{
+    IpcError, IpcFailedCapability, IpcPreEffectDisposition, IpcRecoveryAction, IpcUnconsumedInputs,
+    OpaqueIpcMemberError, PreEffectMemberSourceErrorParams,
+};
+
+use crate::declaration::{
+    NAMED_PIPE_DECLARATION_MEMBER_IDENTIFIER, NAMED_PIPE_INNER_ENTROPY_IDENTIFIER,
+    NamedPipeIpcDeclarationError,
+};
+
+impl NamedPipeOperationKind {
+    /// All closed-set [`NamedPipeOperationKind`] variants in strictly ascending `Ord` and nonzero `wire_code` order (`1_u8..=9_u8`).
+    pub const ALL: [Self; 9] = [
+        Self::CreatePipeInstance,
+        Self::ConnectClient,
+        Self::VerifyClientAcl,
+        Self::ReadFrame,
+        Self::WriteFrame,
+        Self::ReadTokenFile,
+        Self::IssuePresenceNonce,
+        Self::ConfirmLocalPresence,
+        Self::ClosePipeInstance,
+    ];
+
+    /// Returns the canonical lowercase snake-case spelling of this Win32 named-pipe operation step.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::CreatePipeInstance => "create_pipe_instance",
+            Self::ConnectClient => "connect_client",
+            Self::VerifyClientAcl => "verify_client_acl",
+            Self::ReadFrame => "read_frame",
+            Self::WriteFrame => "write_frame",
+            Self::ReadTokenFile => "read_token_file",
+            Self::IssuePresenceNonce => "issue_presence_nonce",
+            Self::ConfirmLocalPresence => "confirm_local_presence",
+            Self::ClosePipeInstance => "close_pipe_instance",
+        }
+    }
+
+    /// Returns the distinct nonzero `u8` wire code (`1_u8..=9_u8`) of this Win32 named-pipe operation step.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::CreatePipeInstance => 1_u8,
+            Self::ConnectClient => 2_u8,
+            Self::VerifyClientAcl => 3_u8,
+            Self::ReadFrame => 4_u8,
+            Self::WriteFrame => 5_u8,
+            Self::ReadTokenFile => 6_u8,
+            Self::IssuePresenceNonce => 7_u8,
+            Self::ConfirmLocalPresence => 8_u8,
+            Self::ClosePipeInstance => 9_u8,
+        }
+    }
+}
+
+impl NamedPipeErrorKind {
+    /// All closed-set [`NamedPipeErrorKind`] variants in strictly ascending `Ord` and nonzero `wire_code` order (`1_u8..=9_u8`).
+    pub const ALL: [Self; 9] = [
+        Self::Win32PipeIo,
+        Self::PipeAccessDeniedOrDaclViolation,
+        Self::RemoteClientRejected,
+        Self::FirstInstanceSquattingDetected,
+        Self::TokenFileAccessOrPermissionViolation,
+        Self::FrameEncodingOrBoundaryViolation,
+        Self::PipeDeadlineExceeded,
+        Self::InnerEntropyFailure,
+        Self::DeclarationFailure,
+    ];
+
+    /// Returns the canonical lowercase snake-case spelling of this named-pipe error kind.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Win32PipeIo => "win32_pipe_io",
+            Self::PipeAccessDeniedOrDaclViolation => "pipe_access_denied_or_dacl_violation",
+            Self::RemoteClientRejected => "remote_client_rejected",
+            Self::FirstInstanceSquattingDetected => "first_instance_squatting_detected",
+            Self::TokenFileAccessOrPermissionViolation => {
+                "token_file_access_or_permission_violation"
+            }
+            Self::FrameEncodingOrBoundaryViolation => "frame_encoding_or_boundary_violation",
+            Self::PipeDeadlineExceeded => "pipe_deadline_exceeded",
+            Self::InnerEntropyFailure => "inner_entropy_failure",
+            Self::DeclarationFailure => "declaration_failure",
+        }
+    }
+
+    /// Returns the distinct nonzero `u8` wire code (`1_u8..=9_u8`) of this named-pipe error kind.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::Win32PipeIo => 1_u8,
+            Self::PipeAccessDeniedOrDaclViolation => 2_u8,
+            Self::RemoteClientRejected => 3_u8,
+            Self::FirstInstanceSquattingDetected => 4_u8,
+            Self::TokenFileAccessOrPermissionViolation => 5_u8,
+            Self::FrameEncodingOrBoundaryViolation => 6_u8,
+            Self::PipeDeadlineExceeded => 7_u8,
+            Self::InnerEntropyFailure => 8_u8,
+            Self::DeclarationFailure => 9_u8,
+        }
+    }
+}
+
+impl NamedPipeIpcError {
+    /// Constructs a [`NamedPipeIpcError`] moving `params.cause` and `params.unconsumed_inputs` into private boxed custody.
+    #[must_use]
+    pub fn new(params: NamedPipeIpcErrorConstructorParams) -> Self {
+        Self {
+            inner: Box::new(NamedPipeIpcErrorInner {
+                cause: params.cause,
+                unconsumed_inputs: params.unconsumed_inputs,
+            }),
+        }
+    }
+
+    /// Constructs a confined `Win32PipeIo` [`NamedPipeIpcError`] carrying only the closed operation step and optional Win32 status code.
+    #[must_use]
+    pub fn win32_pipe_io(params: NamedPipeWin32IoErrorParams) -> Self {
+        Self::new(NamedPipeIpcErrorConstructorParams {
+            cause: NamedPipeIpcErrorCause::Win32PipeIo {
+                operation: params.operation,
+                win32_error_code: params.win32_error_code,
+            },
+            unconsumed_inputs: params.unconsumed_inputs,
+        })
+    }
+
+    /// Constructs an `InnerEntropyFailure` [`NamedPipeIpcError`] preserving `params.source` unchanged under `NAMED_PIPE_INNER_ENTROPY_IDENTIFIER`.
+    #[must_use]
+    pub fn from_inner_entropy(params: NamedPipeInnerEntropyErrorParams) -> Self {
+        Self::new(NamedPipeIpcErrorConstructorParams {
+            cause: NamedPipeIpcErrorCause::InnerEntropyFailure {
+                entropy_member_id: NAMED_PIPE_INNER_ENTROPY_IDENTIFIER,
+                source: params.source,
+            },
+            unconsumed_inputs: params.unconsumed_inputs,
+        })
+    }
+
+    /// Returns the fixed `ipc-port` family member identifier (`IpcIdentifier::NamedPipe`).
+    #[must_use]
+    pub const fn member_id(&self) -> IpcIdentifier {
+        NAMED_PIPE_DECLARATION_MEMBER_IDENTIFIER
+    }
+
+    /// Returns the closed [`NamedPipeErrorKind`] classifying `self.cause()`.
+    #[must_use]
+    pub const fn kind(&self) -> NamedPipeErrorKind {
+        match &self.inner.cause {
+            NamedPipeIpcErrorCause::Win32PipeIo { .. } => NamedPipeErrorKind::Win32PipeIo,
+            NamedPipeIpcErrorCause::PipeAccessDeniedOrDaclViolation { .. } => {
+                NamedPipeErrorKind::PipeAccessDeniedOrDaclViolation
+            }
+            NamedPipeIpcErrorCause::RemoteClientRejected { .. } => {
+                NamedPipeErrorKind::RemoteClientRejected
+            }
+            NamedPipeIpcErrorCause::FirstInstanceSquattingDetected { .. } => {
+                NamedPipeErrorKind::FirstInstanceSquattingDetected
+            }
+            NamedPipeIpcErrorCause::TokenFileAccessOrPermissionViolation { .. } => {
+                NamedPipeErrorKind::TokenFileAccessOrPermissionViolation
+            }
+            NamedPipeIpcErrorCause::FrameEncodingOrBoundaryViolation { .. } => {
+                NamedPipeErrorKind::FrameEncodingOrBoundaryViolation
+            }
+            NamedPipeIpcErrorCause::PipeDeadlineExceeded { .. } => {
+                NamedPipeErrorKind::PipeDeadlineExceeded
+            }
+            NamedPipeIpcErrorCause::InnerEntropyFailure { .. } => {
+                NamedPipeErrorKind::InnerEntropyFailure
+            }
+            NamedPipeIpcErrorCause::DeclarationFailure(_) => NamedPipeErrorKind::DeclarationFailure,
+        }
+    }
+
+    /// Borrows the underlying [`NamedPipeIpcErrorCause`].
+    #[must_use]
+    pub const fn cause(&self) -> &NamedPipeIpcErrorCause {
+        &self.inner.cause
+    }
+
+    /// Returns the closed [`NamedPipeOperationKind`] for operation-bearing variants, or `None` otherwise.
+    #[must_use]
+    pub const fn operation(&self) -> Option<NamedPipeOperationKind> {
+        match &self.inner.cause {
+            NamedPipeIpcErrorCause::Win32PipeIo { operation, .. }
+            | NamedPipeIpcErrorCause::PipeAccessDeniedOrDaclViolation { operation, .. }
+            | NamedPipeIpcErrorCause::RemoteClientRejected { operation, .. }
+            | NamedPipeIpcErrorCause::PipeDeadlineExceeded { operation, .. } => Some(*operation),
+            NamedPipeIpcErrorCause::FirstInstanceSquattingDetected { .. }
+            | NamedPipeIpcErrorCause::TokenFileAccessOrPermissionViolation { .. }
+            | NamedPipeIpcErrorCause::FrameEncodingOrBoundaryViolation { .. }
+            | NamedPipeIpcErrorCause::InnerEntropyFailure { .. }
+            | NamedPipeIpcErrorCause::DeclarationFailure(_) => None,
+        }
+    }
+
+    /// Returns the optional raw Win32 numeric status code for Win32-backed variants, or `None` otherwise.
+    #[must_use]
+    pub const fn win32_error_code(&self) -> Option<u32> {
+        match &self.inner.cause {
+            NamedPipeIpcErrorCause::Win32PipeIo {
+                win32_error_code, ..
+            }
+            | NamedPipeIpcErrorCause::PipeAccessDeniedOrDaclViolation {
+                win32_error_code, ..
+            }
+            | NamedPipeIpcErrorCause::RemoteClientRejected {
+                win32_error_code, ..
+            }
+            | NamedPipeIpcErrorCause::FirstInstanceSquattingDetected { win32_error_code }
+            | NamedPipeIpcErrorCause::TokenFileAccessOrPermissionViolation { win32_error_code } => {
+                *win32_error_code
+            }
+            NamedPipeIpcErrorCause::FrameEncodingOrBoundaryViolation { .. }
+            | NamedPipeIpcErrorCause::PipeDeadlineExceeded { .. }
+            | NamedPipeIpcErrorCause::InnerEntropyFailure { .. }
+            | NamedPipeIpcErrorCause::DeclarationFailure(_) => None,
+        }
+    }
+
+    /// Borrows the preserved inner [`EntropyError`] when `self` is `InnerEntropyFailure`, or `None` otherwise.
+    #[must_use]
+    pub const fn inner_entropy_error(&self) -> Option<&EntropyError> {
+        match &self.inner.cause {
+            NamedPipeIpcErrorCause::InnerEntropyFailure { source, .. } => Some(source),
+            NamedPipeIpcErrorCause::Win32PipeIo { .. }
+            | NamedPipeIpcErrorCause::PipeAccessDeniedOrDaclViolation { .. }
+            | NamedPipeIpcErrorCause::RemoteClientRejected { .. }
+            | NamedPipeIpcErrorCause::FirstInstanceSquattingDetected { .. }
+            | NamedPipeIpcErrorCause::TokenFileAccessOrPermissionViolation { .. }
+            | NamedPipeIpcErrorCause::FrameEncodingOrBoundaryViolation { .. }
+            | NamedPipeIpcErrorCause::PipeDeadlineExceeded { .. }
+            | NamedPipeIpcErrorCause::DeclarationFailure(_) => None,
+        }
+    }
+
+    /// Borrows the preserved [`NamedPipeIpcDeclarationError`] when `self` is `DeclarationFailure`, or `None` otherwise.
+    #[must_use]
+    pub const fn declaration_error(&self) -> Option<&NamedPipeIpcDeclarationError> {
+        match &self.inner.cause {
+            NamedPipeIpcErrorCause::DeclarationFailure(err) => Some(err),
+            NamedPipeIpcErrorCause::Win32PipeIo { .. }
+            | NamedPipeIpcErrorCause::PipeAccessDeniedOrDaclViolation { .. }
+            | NamedPipeIpcErrorCause::RemoteClientRejected { .. }
+            | NamedPipeIpcErrorCause::FirstInstanceSquattingDetected { .. }
+            | NamedPipeIpcErrorCause::TokenFileAccessOrPermissionViolation { .. }
+            | NamedPipeIpcErrorCause::FrameEncodingOrBoundaryViolation { .. }
+            | NamedPipeIpcErrorCause::PipeDeadlineExceeded { .. }
+            | NamedPipeIpcErrorCause::InnerEntropyFailure { .. } => None,
+        }
+    }
+
+    /// Maps this error deterministically to a pre-effect [`IpcPreEffectDisposition`] (`NAMED_PIPE_PERFORMS_IRREVERSIBLE_EFFECT == false`).
+    #[must_use]
+    pub const fn pre_effect_disposition(&self) -> IpcPreEffectDisposition {
+        match &self.inner.cause {
+            NamedPipeIpcErrorCause::Win32PipeIo { .. }
+            | NamedPipeIpcErrorCause::FirstInstanceSquattingDetected { .. }
+            | NamedPipeIpcErrorCause::PipeDeadlineExceeded { .. } => {
+                IpcPreEffectDisposition::PreEffectFailure
+            }
+            NamedPipeIpcErrorCause::PipeAccessDeniedOrDaclViolation { .. }
+            | NamedPipeIpcErrorCause::RemoteClientRejected { .. }
+            | NamedPipeIpcErrorCause::TokenFileAccessOrPermissionViolation { .. }
+            | NamedPipeIpcErrorCause::FrameEncodingOrBoundaryViolation { .. }
+            | NamedPipeIpcErrorCause::DeclarationFailure(_) => {
+                IpcPreEffectDisposition::ValueRefusal
+            }
+            NamedPipeIpcErrorCause::InnerEntropyFailure { source, .. } => {
+                match source.disposition() {
+                    EntropyDisposition::ValueRefusal => IpcPreEffectDisposition::ValueRefusal,
+                    EntropyDisposition::PreEffectFailure
+                    | EntropyDisposition::SettledPostEffectFailure
+                    | EntropyDisposition::AmbiguousInFlightFailure => {
+                        IpcPreEffectDisposition::PreEffectFailure
+                    }
+                }
+            }
+        }
+    }
+
+    /// Returns the closed `XA-04` [`IpcFailedCapability`] attributed to this named-pipe error.
+    #[must_use]
+    pub const fn failed_capability(&self) -> IpcFailedCapability {
+        match &self.inner.cause {
+            NamedPipeIpcErrorCause::Win32PipeIo { .. }
+            | NamedPipeIpcErrorCause::FirstInstanceSquattingDetected { .. }
+            | NamedPipeIpcErrorCause::PipeDeadlineExceeded { .. } => {
+                IpcFailedCapability::LocalIpcAdapterExecution
+            }
+            NamedPipeIpcErrorCause::PipeAccessDeniedOrDaclViolation { .. }
+            | NamedPipeIpcErrorCause::RemoteClientRejected { .. }
+            | NamedPipeIpcErrorCause::TokenFileAccessOrPermissionViolation { .. } => {
+                IpcFailedCapability::ControlPrincipalAuthentication
+            }
+            NamedPipeIpcErrorCause::FrameEncodingOrBoundaryViolation { .. }
+            | NamedPipeIpcErrorCause::DeclarationFailure(_) => {
+                IpcFailedCapability::FrameBoundaryValidation
+            }
+            NamedPipeIpcErrorCause::InnerEntropyFailure { .. } => {
+                IpcFailedCapability::InteractivePresenceConfirmation
+            }
+        }
+    }
+
+    /// Returns the closed `XA-04` safe least-authority [`IpcRecoveryAction`] for this named-pipe error.
+    #[must_use]
+    pub const fn recovery_action(&self) -> IpcRecoveryAction {
+        match &self.inner.cause {
+            NamedPipeIpcErrorCause::Win32PipeIo { .. }
+            | NamedPipeIpcErrorCause::FirstInstanceSquattingDetected { .. }
+            | NamedPipeIpcErrorCause::PipeDeadlineExceeded { .. } => {
+                IpcRecoveryAction::VerifyLocalDaemonEndpointAndRetry
+            }
+            NamedPipeIpcErrorCause::PipeAccessDeniedOrDaclViolation { .. }
+            | NamedPipeIpcErrorCause::RemoteClientRejected { .. }
+            | NamedPipeIpcErrorCause::TokenFileAccessOrPermissionViolation { .. } => {
+                IpcRecoveryAction::AuthenticateAsInstallingControlPrincipal
+            }
+            NamedPipeIpcErrorCause::FrameEncodingOrBoundaryViolation { .. }
+            | NamedPipeIpcErrorCause::DeclarationFailure(_) => {
+                IpcRecoveryAction::SendValidBoundedIpcFrame
+            }
+            NamedPipeIpcErrorCause::InnerEntropyFailure { .. } => {
+                IpcRecoveryAction::ConfirmOnDaemonOwnedPresenceSurface
+            }
+        }
+    }
+
+    /// Returns the `XA-09@v2` [`IpcSupplyChainThreatKind`] countered by this error, or `None` when no supply-chain threat applies.
+    #[must_use]
+    pub const fn countered_threat(&self) -> Option<IpcSupplyChainThreatKind> {
+        match &self.inner.cause {
+            NamedPipeIpcErrorCause::Win32PipeIo { .. }
+            | NamedPipeIpcErrorCause::PipeDeadlineExceeded { .. }
+            | NamedPipeIpcErrorCause::InnerEntropyFailure { .. } => None,
+            NamedPipeIpcErrorCause::PipeAccessDeniedOrDaclViolation { .. }
+            | NamedPipeIpcErrorCause::RemoteClientRejected { .. }
+            | NamedPipeIpcErrorCause::FirstInstanceSquattingDetected { .. }
+            | NamedPipeIpcErrorCause::TokenFileAccessOrPermissionViolation { .. } => {
+                Some(IpcSupplyChainThreatKind::LocalPrivilegeEscalation)
+            }
+            NamedPipeIpcErrorCause::FrameEncodingOrBoundaryViolation { .. }
+            | NamedPipeIpcErrorCause::DeclarationFailure(_) => {
+                Some(IpcSupplyChainThreatKind::UntrustedFrameAbuse)
+            }
+        }
+    }
+
+    /// Borrows the unconsumed move-only [`IpcUnconsumedInputs`] retained in custody.
+    #[must_use]
+    pub const fn unconsumed_inputs(&self) -> &IpcUnconsumedInputs {
+        &self.inner.unconsumed_inputs
+    }
+
+    /// Returns `true` iff any unconsumed move-only boundary input is retained in custody.
+    #[must_use]
+    pub const fn has_unconsumed_inputs(&self) -> bool {
+        !self.inner.unconsumed_inputs.is_empty()
+    }
+
+    /// Inspects the optional memory-only [`SecretFormDescriptor`] of any retained control-principal token without touching raw bytes.
+    #[must_use]
+    pub fn control_principal_token_secret_form(&self) -> Option<SecretFormDescriptor> {
+        self.inner
+            .unconsumed_inputs
+            .control_principal_token_secret_form()
+    }
+
+    /// Inspects the optional [`SingleUseFormDescriptor`] of any retained presence nonce without consuming it.
+    #[must_use]
+    pub fn presence_nonce_single_use_form(&self) -> Option<SingleUseFormDescriptor> {
+        self.inner
+            .unconsumed_inputs
+            .presence_nonce_single_use_form()
+    }
+
+    /// Extracts unconsumed inputs by move, replacing the inner slot with [`IpcUnconsumedInputs::empty`].
+    #[must_use]
+    pub fn take_unconsumed_inputs(mut self) -> NamedPipeIpcErrorSplit {
+        let unconsumed_inputs = std::mem::replace(
+            &mut self.inner.unconsumed_inputs,
+            IpcUnconsumedInputs::empty(),
+        );
+        NamedPipeIpcErrorSplit {
+            error: self,
+            unconsumed_inputs,
+        }
+    }
+
+    /// Consumes this error, drops its cause, and returns its unconsumed move-only [`IpcUnconsumedInputs`].
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> IpcUnconsumedInputs {
+        self.inner.unconsumed_inputs
+    }
+
+    /// Strips move-only inputs, boxes this member error into [`OpaqueIpcMemberError`], and returns a concrete-independent [`IpcError`].
+    #[must_use]
+    pub fn into_ipc_error(self) -> IpcError {
+        let disposition = self.pre_effect_disposition();
+        let split = self.take_unconsumed_inputs();
+        let source: OpaqueIpcMemberError = Box::new(split.error);
+        IpcError::from_pre_effect_member_source(PreEffectMemberSourceErrorParams {
+            disposition,
+            member_id: NAMED_PIPE_DECLARATION_MEMBER_IDENTIFIER,
+            source,
+            unconsumed_inputs: split.unconsumed_inputs,
+        })
+    }
+}
