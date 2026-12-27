@@ -87,3 +87,154 @@
 //! Branches (`KeyringCustodySettingsError::fmt` and `std::error::Error::source`):
 //! - `BRANCH-ERROR-DISPLAY-SECRET-FREE`: Condition: any `KeyringCustodySettingsError` variant is formatted via `std::fmt::Display`. Decision: exhaustive `match` formats diagnostic text strictly from typed `KeyringCustodySettingsField::name`, `KeyringCustodySettingsExpectedType::name`, numeric bounds, byte lengths, or `CustodyDeclarationError`'s secret-free `Display`, never rendering raw untrusted JSON content or secret material (`CR-07`). Dependency: `KeyringCustodySettingsField::name`, `KeyringCustodySettingsExpectedType::name`, `CustodyDeclarationError::fmt`, and `std::fmt::Formatter::write_fmt`. Outcome: writes secret-free diagnostic text and returns `std::fmt::Result`.
 //! - `BRANCH-ERROR-SOURCE`: Condition: `KeyringCustodySettingsError` is queried via `std::error::Error::source`. Decision: returns `Some(error)` on `CustodyDeclaration(error)` and `None` on every locally owned variant. Dependency: none. Outcome: returns `Option<&(dyn std::error::Error + 'static)>`.
+
+mod admission;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admit_bytes_and_schema;
+#[cfg(test)]
+mod test_admit_fields_and_invariants;
+#[cfg(test)]
+mod test_proptest_and_error;
+mod types_impl;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_proptest::*;
+
+use serde_json::Value;
+
+use admission::{apply_setting_field, validate_cross_field_invariants};
+
+/// Admits an untrusted `serde_json::Value` document into validated [`KeyringCustodySettings`], filling omitted optional fields from [`KeyringCustodySettings::shipped_defaults`] (`XA-01`, `IW-02`, `IW-04`, `IW-05`, `CR-07`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, IW-02, BRANCH-ADMIT-VALID, BRANCH-ADMIT-UNKNOWN-FIELD
+/// // Contract: admit_keyring_custody_settings admits empty JSON objects as shipped_defaults and refuses unknown keys fail-closed.
+/// // Arrange: empty JSON object and JSON object carrying an unrecognized key.
+/// // Act: invoke admit_keyring_custody_settings on both payloads.
+/// // Assert: empty object yields shipped_defaults and unknown key yields UnknownSettingField with its byte length.
+/// use adapter_custody_keyring::settings::{
+///     AdmitKeyringCustodySettingsDeps, AdmitKeyringCustodySettingsParams, KeyringCustodySettings,
+///     KeyringCustodySettingsError, admit_keyring_custody_settings,
+/// };
+/// use serde_json::json;
+///
+/// // Arrange
+/// let deps = AdmitKeyringCustodySettingsDeps {};
+/// let params = AdmitKeyringCustodySettingsParams {};
+///
+/// // Act
+/// let ok = admit_keyring_custody_settings(&deps, params, json!({}));
+/// let err = admit_keyring_custody_settings(&deps, params, json!({ "extra_key": 1 }));
+///
+/// // Assert
+/// assert_eq!(ok, Ok(KeyringCustodySettings::shipped_defaults()));
+/// assert_eq!(
+///     err,
+///     Err(KeyringCustodySettingsError::UnknownSettingField {
+///         field_name_byte_length: 9,
+///     })
+/// );
+/// ```
+pub fn admit_keyring_custody_settings(
+    _deps: &AdmitKeyringCustodySettingsDeps,
+    _params: AdmitKeyringCustodySettingsParams,
+    payload: Value,
+) -> AdmitKeyringCustodySettingsReturn {
+    let Value::Object(map) = payload else {
+        return Err(KeyringCustodySettingsError::InvalidDocumentRootType {
+            expected: KeyringCustodySettingsExpectedType::Object,
+        });
+    };
+
+    let mut settings = KeyringCustodySettings::shipped_defaults();
+    for (key, value) in &map {
+        let Some(field) = KeyringCustodySettingsField::try_from_name(key) else {
+            return Err(KeyringCustodySettingsError::UnknownSettingField {
+                field_name_byte_length: key.len(),
+            });
+        };
+        apply_setting_field(&mut settings, field, value)?;
+    }
+
+    validate_cross_field_invariants(&settings)?;
+    Ok(settings)
+}
+
+/// Admits a bounded raw UTF-8 JSON byte slice into validated [`KeyringCustodySettings`], enforcing `params.max_document_bytes` ahead of JSON parsing (`XA-01`, `CR-07`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, CR-07, BRANCH-ADMIT-BYTES-EMPTY, BRANCH-ADMIT-BYTES-DELEGATE-VALUE
+/// // Contract: admit_keyring_custody_settings_bytes refuses empty byte slices ahead of parsing and delegates valid JSON bytes to admit_keyring_custody_settings.
+/// // Arrange: default max_document_bytes params, empty slice, and "{}" slice.
+/// // Act: invoke admit_keyring_custody_settings_bytes on both slices.
+/// // Assert: empty slice returns EmptySettingsDocument and "{}" returns shipped_defaults.
+/// use adapter_custody_keyring::settings::{
+///     AdmitKeyringCustodySettingsBytesDeps, AdmitKeyringCustodySettingsBytesParams,
+///     DEFAULT_MAX_KEYRING_CUSTODY_SETTINGS_DOCUMENT_BYTES, KeyringCustodySettings,
+///     KeyringCustodySettingsError, admit_keyring_custody_settings_bytes,
+/// };
+///
+/// // Arrange
+/// let deps = AdmitKeyringCustodySettingsBytesDeps {};
+/// let params = AdmitKeyringCustodySettingsBytesParams {
+///     max_document_bytes: DEFAULT_MAX_KEYRING_CUSTODY_SETTINGS_DOCUMENT_BYTES,
+/// };
+///
+/// // Act
+/// let empty = admit_keyring_custody_settings_bytes(&deps, params, b"");
+/// let admitted = admit_keyring_custody_settings_bytes(&deps, params, b"{}");
+///
+/// // Assert
+/// assert_eq!(empty, Err(KeyringCustodySettingsError::EmptySettingsDocument));
+/// assert_eq!(admitted, Ok(KeyringCustodySettings::shipped_defaults()));
+/// ```
+pub fn admit_keyring_custody_settings_bytes(
+    _deps: &AdmitKeyringCustodySettingsBytesDeps,
+    params: AdmitKeyringCustodySettingsBytesParams,
+    payload: &[u8],
+) -> AdmitKeyringCustodySettingsReturn {
+    if params.max_document_bytes < MIN_KEYRING_CUSTODY_SETTINGS_DOCUMENT_BYTES
+        || params.max_document_bytes > MAX_KEYRING_CUSTODY_SETTINGS_DOCUMENT_BYTES
+    {
+        return Err(KeyringCustodySettingsError::InvalidMaxDocumentBytesParam {
+            requested_bytes: params.max_document_bytes,
+            min_bytes: MIN_KEYRING_CUSTODY_SETTINGS_DOCUMENT_BYTES,
+            max_bytes: MAX_KEYRING_CUSTODY_SETTINGS_DOCUMENT_BYTES,
+        });
+    }
+    if payload.is_empty() {
+        return Err(KeyringCustodySettingsError::EmptySettingsDocument);
+    }
+    if payload.len() > params.max_document_bytes {
+        return Err(
+            KeyringCustodySettingsError::SettingsDocumentExceedsMaxBytes {
+                actual_bytes: payload.len(),
+                max_bytes: params.max_document_bytes,
+            },
+        );
+    }
+
+    let Ok(value) = serde_json::from_slice::<Value>(payload) else {
+        return Err(KeyringCustodySettingsError::MalformedJsonSyntax);
+    };
+
+    admit_keyring_custody_settings(
+        &AdmitKeyringCustodySettingsDeps {},
+        AdmitKeyringCustodySettingsParams {},
+        value,
+    )
+}
