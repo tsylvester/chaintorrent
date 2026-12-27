@@ -12,6 +12,10 @@ use protocol_products::intent_and_voucher_forms::{
     SignedIntentConstructorParamsOverrides, SignedIntentFormDescriptor, build_caip2_chain_id,
     build_signed_intent_product,
 };
+use protocol_products::swarm_locators::{
+    SwarmCodecKind, SwarmLocatorForm, SwarmLocatorKind,
+    SwarmLocatorProductConstructorParamsOverrides, build_swarm_locator_product,
+};
 
 use crate::declaration::{
     EnqueueGrantRequestBatchInputOverrides, EvaluateIndependenceHealthInputOverrides,
@@ -274,10 +278,36 @@ pub(super) fn build_aligned_fresh_payload(
                 }),
             )
         }
-        ResolutionStageInputForm::PrefetchSetMatch { .. } => {
+        ResolutionStageInputForm::PrefetchSetMatch {
+            commitment_scheme,
+            locator_kind,
+            ..
+        } => {
+            let locator_form = match locator_kind {
+                SwarmLocatorKind::BitTorrentV1 => SwarmLocatorForm::BitTorrentV1RootOnly {
+                    scheme_id: commitment_scheme,
+                    codec_kind: SwarmCodecKind::FieldFrame,
+                },
+                SwarmLocatorKind::MerkleStreamNative => SwarmLocatorForm::MerkleStreamRootOnly {
+                    scheme_id: commitment_scheme,
+                    codec_kind: SwarmCodecKind::FieldFrame,
+                },
+            };
+            let ciphertext_locator =
+                build_swarm_locator_product(SwarmLocatorProductConstructorParamsOverrides {
+                    form: Some(locator_form),
+                    ..Default::default()
+                });
+            let sidecar_locator =
+                build_swarm_locator_product(SwarmLocatorProductConstructorParamsOverrides {
+                    form: Some(locator_form),
+                    ..Default::default()
+                });
             ResolutionStageFreshInput::PrefetchSetMatch(build_prefetch_set_match_input(
                 PrefetchSetMatchInputOverrides {
                     input_form: Some(input_form),
+                    ciphertext_locators: Some(vec![ciphertext_locator]),
+                    sidecar_locators: Some(vec![sidecar_locator]),
                     ..Default::default()
                 },
             ))

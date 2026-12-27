@@ -5,6 +5,8 @@ use std::error::Error;
 
 use boundary_wrappers::secret_wrapper::SecretCustodyClass;
 use protocol_products::key_commitment::TlsProfileDescriptorFormDescriptor;
+use protocol_products::merkle_commitment::CommitmentSchemeId;
+use protocol_products::swarm_locators::{SwarmCodecKind, SwarmLocatorForm, SwarmLocatorKind};
 
 use crate::declaration::{
     MAX_HEDGE_DELAY_MILLIS, ResolutionInnerFamilySlot, ResolutionOperatingMode,
@@ -18,6 +20,7 @@ use crate::error::{
 };
 use crate::port::{IResolutionStagePort, ResolutionStageCallFuture};
 
+use super::contract_helpers::build_aligned_fresh_payload;
 use super::interface::{
     ResolutionStageContractCheckKind, ResolutionStageContractFailure,
     RunResolutionStageProducerContractFn,
@@ -365,3 +368,90 @@ fn producer_contract_detects_fresh_and_resume_failures_and_passes_conformant_mem
     assert!(report.checked_accepted_forms > 0);
     assert!(report.checked_resume_cases > 0);
 } // producer_contract_detects_fresh_and_resume_failures_and_passes_conformant_member
+
+/// Covers: PR-11, BRANCH-PRODUCER-CONTRACT-PASSED, BRANCH-CONSUMER-CONTRACT-PASSED
+/// Contract: `build_aligned_fresh_payload` aligns `ciphertext_locators` and `sidecar_locators` to `(commitment_scheme, locator_kind)` with `SwarmCodecKind::FieldFrame` across every `ResolutionStageInputForm::PrefetchSetMatch` form.
+/// Arrange: all `PrefetchSetMatch` input forms from `ResolutionStageMemberDeclaration::for_member(HedgedResolution).accepted_input_forms()`.
+/// Act: invoke `build_aligned_fresh_payload` for each `PrefetchSetMatch` form and inspect its `ciphertext_locators` and `sidecar_locators`.
+/// Assert: every `(CommitmentSchemeId, SwarmLocatorKind)` pair is covered and every emitted ciphertext and sidecar locator has the exact expected `SwarmLocatorForm` matching `(commitment_scheme, locator_kind)`.
+#[test]
+fn aligned_fresh_payload_aligns_prefetch_set_match_locators_to_scheme_and_kind() {
+    // Arrange
+    let declaration =
+        ResolutionStageMemberDeclaration::for_member(ResolutionStageIdentifier::HedgedResolution);
+    let prefetch_forms: Vec<ResolutionStageInputForm> = declaration
+        .accepted_input_forms()
+        .iter()
+        .copied()
+        .filter(|form| matches!(form, ResolutionStageInputForm::PrefetchSetMatch { .. }))
+        .collect();
+    let mut observed_pairs: BTreeSet<(CommitmentSchemeId, SwarmLocatorKind)> = BTreeSet::new();
+
+    // Act & Assert
+    assert!(!prefetch_forms.is_empty());
+    for input_form in prefetch_forms {
+        let ResolutionStageInputForm::PrefetchSetMatch {
+            commitment_scheme,
+            locator_kind,
+            ..
+        } = input_form
+        else {
+            assert!(matches!(
+                input_form,
+                ResolutionStageInputForm::PrefetchSetMatch { .. }
+            ));
+            return;
+        };
+        let expected_locator_form = match locator_kind {
+            SwarmLocatorKind::BitTorrentV1 => SwarmLocatorForm::BitTorrentV1RootOnly {
+                scheme_id: commitment_scheme,
+                codec_kind: SwarmCodecKind::FieldFrame,
+            },
+            SwarmLocatorKind::MerkleStreamNative => SwarmLocatorForm::MerkleStreamRootOnly {
+                scheme_id: commitment_scheme,
+                codec_kind: SwarmCodecKind::FieldFrame,
+            },
+        };
+
+        let payload = build_aligned_fresh_payload(input_form);
+        let ResolutionStageInvocationEnvelope::Fresh(fresh) = payload.envelope else {
+            assert!(matches!(
+                payload.envelope,
+                ResolutionStageInvocationEnvelope::Fresh(_)
+            ));
+            return;
+        };
+        let ResolutionStageFreshInput::PrefetchSetMatch(prefetch_input) = *fresh else {
+            assert!(matches!(
+                *fresh,
+                ResolutionStageFreshInput::PrefetchSetMatch(_)
+            ));
+            return;
+        };
+
+        assert_eq!(prefetch_input.input_form, input_form);
+        assert!(!prefetch_input.ciphertext_locators.is_empty());
+        assert!(!prefetch_input.sidecar_locators.is_empty());
+        for locator in &prefetch_input.ciphertext_locators {
+            assert_eq!(locator.form(), expected_locator_form);
+            assert_eq!(locator.form().scheme_id(), commitment_scheme);
+            assert_eq!(locator.form().locator_kind(), locator_kind);
+        }
+        for locator in &prefetch_input.sidecar_locators {
+            assert_eq!(locator.form(), expected_locator_form);
+            assert_eq!(locator.form().scheme_id(), commitment_scheme);
+            assert_eq!(locator.form().locator_kind(), locator_kind);
+        }
+        let _ = observed_pairs.insert((commitment_scheme, locator_kind));
+    }
+
+    let expected_pairs: BTreeSet<(CommitmentSchemeId, SwarmLocatorKind)> = CommitmentSchemeId::ALL
+        .into_iter()
+        .flat_map(|scheme| {
+            SwarmLocatorKind::ALL
+                .into_iter()
+                .map(move |kind| (scheme, kind))
+        })
+        .collect();
+    assert_eq!(observed_pairs, expected_pairs);
+} // aligned_fresh_payload_aligns_prefetch_set_match_locators_to_scheme_and_kind
