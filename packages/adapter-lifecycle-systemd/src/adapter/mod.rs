@@ -148,3 +148,33 @@
 //!   Decision: `Debug` renders `settings` and `declaration` metadata alone without reading `fingerprint_secret`, `fingerprint_digest_key`, or private OS supervisor handles; accessors borrow sealed fields without mutation; `into_boxed_port` moves `self` into `Box<dyn ILifecyclePort>` (`XA-04`).
 //!   Dependency: `SystemdLifecycleSettings::fmt`, `SystemdLifecycleDeclaration::fmt`, and `std::fmt::Formatter::debug_struct`.
 //!   Outcome: writes secret-free metadata-only `Debug` output, returns exact references, or returns `Box<dyn ILifecyclePort>`.
+
+mod codecs;
+mod fs_ops;
+mod interface;
+mod invoke;
+mod invoke_inspect;
+mod invoke_lease;
+mod invoke_mutate;
+mod invoke_mutate_ops;
+mod invoke_service_helpers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod setup;
+mod store_codec;
+mod store_helpers;
+mod store_ops;
+mod supervisor;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_fixture;
+#[cfg(test)]
+mod test_invoke;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+pub use setup::construct_systemd_lifecycle_adapter;
