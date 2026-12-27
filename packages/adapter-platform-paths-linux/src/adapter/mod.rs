@@ -115,3 +115,167 @@
 //!   Decision: inside `LINUX_PLATFORM_PATHS_DISCOVER_SPAN`, applies each `self.settings.override_for(kind)` verbatim, resolves any non-overridden roots, verifies six-root non-coincidence, encodes each via `StoreRootDirectoryProduct::try_new`, constructs `DiscoveredPlatformPaths::try_new`, and emits a structured `tracing` success outcome event (`SI-03`, `SI-05`, `ST-02`, `RO-04`, `RO-05@v2`).
 //!   Dependency: `LinuxPlatformPathsSettings::override_for` from [`crate::settings`], `StoreRootDirectoryProduct::try_new` and `DiscoveredPlatformPaths::try_new` from [`platform_paths_port::port`], and `tracing`.
 //!   Outcome: returns `Ok(DiscoveredPlatformPaths)` inside `PlatformPathsCallFuture` carrying exact operator overrides alongside distinct non-coincident Linux defaults for any non-overridden `ST-02` roots.
+
+mod discover;
+mod interface;
+mod resolve;
+
+pub use interface::*;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_discover;
+#[cfg(test)]
+mod test_retry;
+
+use std::fmt;
+use std::sync::Arc;
+#[cfg(any(test, feature = "test-support"))]
+use std::sync::atomic::AtomicU8;
+
+use platform_paths_port::call::{
+    PlatformPathsRegisteredMember, ValidatedPlatformPathsRegisteredMemberParams,
+};
+use platform_paths_port::declaration::{PlatformPathsIdentifier, PlatformPathsMemberDeclaration};
+use platform_paths_port::port::{
+    IPlatformPathsPort, PlatformPathsCallFuture, PlatformPathsPortParams, PlatformPathsPortPayload,
+};
+
+use crate::declaration::{
+    LinuxPlatformPathsDeclarationDeps, LinuxPlatformPathsDeclarationParams,
+    LinuxPlatformPathsDeclarationPayload, declare_linux_platform_paths_member,
+};
+use crate::settings::LinuxPlatformPathsSettings;
+
+use self::interface::LinuxEnvironmentBackend;
+#[cfg(any(test, feature = "test-support"))]
+use self::interface::LinuxTestEnvironmentBackendState;
+
+impl LinuxPlatformPathsAdapter {
+    /// Constructs a production Linux platform-paths adapter infallibly from already-admitted [`LinuxPlatformPathsAdapterParams`] (`SI-03`, `SI-05`, `ST-02`).
+    #[must_use]
+    pub fn from_validated(params: LinuxPlatformPathsAdapterParams) -> Self {
+        let declaration = declare_linux_platform_paths_member(
+            &LinuxPlatformPathsDeclarationDeps {},
+            LinuxPlatformPathsDeclarationParams {},
+            LinuxPlatformPathsDeclarationPayload {
+                settings: &params.settings,
+            },
+        );
+        Self {
+            settings: params.settings,
+            declaration,
+            env_backend: LinuxEnvironmentBackend::HostOs,
+        }
+    }
+
+    #[cfg(any(test, feature = "test-support"))]
+    #[must_use]
+    pub(super) fn from_validated_with_test_env(
+        params: LinuxPlatformPathsAdapterParams,
+        snapshot: LinuxTestEnvironmentSnapshot,
+    ) -> Self {
+        let declaration = declare_linux_platform_paths_member(
+            &LinuxPlatformPathsDeclarationDeps {},
+            LinuxPlatformPathsDeclarationParams {},
+            LinuxPlatformPathsDeclarationPayload {
+                settings: &params.settings,
+            },
+        );
+        let remaining_transient_failures = match snapshot.fault {
+            Some(LinuxTestHostFault::TransientFailure {
+                remaining_failures, ..
+            }) => remaining_failures,
+            Some(
+                LinuxTestHostFault::UnsupportedPathSyntax { .. }
+                | LinuxTestHostFault::UnsupportedHostArchitecture { .. }
+                | LinuxTestHostFault::PrincipalPermissionBoundaryViolation { .. }
+                | LinuxTestHostFault::CoincidentStoreRoots { .. }
+                | LinuxTestHostFault::DelayMillis { .. },
+            )
+            | None => 0_u8,
+        };
+        Self {
+            settings: params.settings,
+            declaration,
+            env_backend: LinuxEnvironmentBackend::TestEnv(LinuxTestEnvironmentBackendState {
+                variables: snapshot.variables,
+                fault: snapshot.fault,
+                remaining_transient_failures: AtomicU8::new(remaining_transient_failures),
+            }),
+        }
+    }
+
+    /// Returns [`PlatformPathsIdentifier::Linux`].
+    #[must_use]
+    pub const fn member(&self) -> PlatformPathsIdentifier {
+        self.declaration.member()
+    }
+
+    /// Returns the admitted [`LinuxPlatformPathsSettings`] governing this adapter.
+    #[must_use]
+    pub const fn settings(&self) -> &LinuxPlatformPathsSettings {
+        &self.settings
+    }
+
+    /// Returns the static [`PlatformPathsMemberDeclaration`] projected from [`Self::settings`].
+    #[must_use]
+    pub const fn declaration(&self) -> &PlatformPathsMemberDeclaration {
+        &self.declaration
+    }
+
+    /// Wraps this adapter into a dynamically dispatchable `Arc<dyn IPlatformPathsPort>`.
+    #[must_use]
+    pub fn into_port_arc(self) -> Arc<dyn IPlatformPathsPort> {
+        Arc::new(self)
+    }
+
+    /// Registers this adapter as a validated [`PlatformPathsRegisteredMember`] for `platform_paths_port::call`.
+    #[must_use]
+    pub fn into_registered_member(self) -> PlatformPathsRegisteredMember {
+        let declaration = self.declaration.clone();
+        let port = self.into_port_arc();
+        PlatformPathsRegisteredMember::from_validated(
+            ValidatedPlatformPathsRegisteredMemberParams { declaration, port },
+        )
+    }
+}
+
+impl fmt::Debug for LinuxPlatformPathsAdapter {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("LinuxPlatformPathsAdapter")
+            .field("declaration", &self.declaration)
+            .field("settings", &self.settings)
+            .finish()
+    }
+}
+
+impl IPlatformPathsPort for LinuxPlatformPathsAdapter {
+    fn discover<'a>(
+        &'a self,
+        params: PlatformPathsPortParams,
+        payload: PlatformPathsPortPayload,
+    ) -> PlatformPathsCallFuture<'a> {
+        let input_forms = payload.input_forms();
+        let span = tracing::info_span!(
+            target: LINUX_PLATFORM_PATHS_TELEMETRY_TARGET,
+            "platform_paths.discover",
+            member = self.declaration.member().name(),
+            execution_scope = payload.execution_scope_kind().name(),
+            holder_principal_form = input_forms.holder_principal.name(),
+            path_syntax = params.plan_parameters.target_path_syntax().name(),
+            architecture = params.plan_parameters.target_architecture().name(),
+            permission_scope = params.plan_parameters.permission_scope().name(),
+            max_path_bytes = params.plan_parameters.max_path_bytes(),
+        );
+        self.discover_future(params, payload, span)
+    }
+}
