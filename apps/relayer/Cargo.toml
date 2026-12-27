@@ -1,0 +1,141 @@
+[package]
+name = "relayer"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "adapter-at-rest-cipher-aes-gcm/test-support",
+    "adapter-chain-base/test-support",
+    "adapter-clock-os/test-support",
+    "adapter-entropy-os/test-support",
+    "adapter-filesystem-os/test-support",
+    "adapter-idempotency-store-redb/test-support",
+    "adapter-operator-escalation-ipc/test-support",
+    "adapter-storage-redb/test-support",
+    "adapter-submission-paymaster/test-support",
+    "at-rest-cipher-port/test-support",
+    "boundary-wrappers/test-support",
+    "chain-forms-port/test-support",
+    "chain-port/test-support",
+    "clock-port/test-support",
+    "concrete-chain-forms-evm/test-support",
+    "concrete-envelope-elgamal-bls12-381-arkworks/test-support",
+    "concrete-hashing-ct-merkle/test-support",
+    "concrete-kdf-kmac256/test-support",
+    "concrete-kem-bb1-bls12-381-arkworks/test-support",
+    "concrete-proof-schnorr-bls12-381-arkworks/test-support",
+    "concrete-signature-ml-dsa-87/test-support",
+    "concrete-signature-secp256k1/test-support",
+    "entropy-port/test-support",
+    "envelope-port/test-support",
+    "filesystem-port/test-support",
+    "hashing-port/test-support",
+    "idempotency-store-port/test-support",
+    "kdf-port/test-support",
+    "kem-port/test-support",
+    "operator-escalation-port/test-support",
+    "plan-orchestrator/test-support",
+    "proof-port/test-support",
+    "protocol-products/test-support",
+    "signature-port/test-support",
+    "storage-port/test-support",
+    "submission-port/test-support",
+    "dep:proptest",
+]
+
+[dependencies]
+adapter-at-rest-cipher-aes-gcm = { path = "../../packages/adapter-at-rest-cipher-aes-gcm" }
+adapter-chain-base = { path = "../../packages/adapter-chain-base" }
+adapter-clock-os = { path = "../../packages/adapter-clock-os" }
+adapter-entropy-os = { path = "../../packages/adapter-entropy-os" }
+adapter-filesystem-os = { path = "../../packages/adapter-filesystem-os" }
+adapter-idempotency-store-redb = { path = "../../packages/adapter-idempotency-store-redb" }
+adapter-operator-escalation-ipc = { path = "../../packages/adapter-operator-escalation-ipc" }
+adapter-storage-redb = { path = "../../packages/adapter-storage-redb" }
+adapter-submission-paymaster = { path = "../../packages/adapter-submission-paymaster" }
+at-rest-cipher-port = { path = "../../packages/at-rest-cipher-port" }
+aws-lc-rs.workspace = true
+boundary-wrappers = { path = "../../packages/boundary-wrappers" }
+chain-forms-port = { path = "../../packages/chain-forms-port" }
+chain-port = { path = "../../packages/chain-port" }
+clock-port = { path = "../../packages/clock-port" }
+concrete-chain-forms-evm = { path = "../../packages/concrete-chain-forms-evm" }
+concrete-envelope-elgamal-bls12-381-arkworks = { path = "../../packages/concrete-envelope-elgamal-bls12-381-arkworks" }
+concrete-hashing-ct-merkle = { path = "../../packages/concrete-hashing-ct-merkle" }
+concrete-kdf-kmac256 = { path = "../../packages/concrete-kdf-kmac256" }
+concrete-kem-bb1-bls12-381-arkworks = { path = "../../packages/concrete-kem-bb1-bls12-381-arkworks" }
+concrete-proof-schnorr-bls12-381-arkworks = { path = "../../packages/concrete-proof-schnorr-bls12-381-arkworks" }
+concrete-signature-ml-dsa-87 = { path = "../../packages/concrete-signature-ml-dsa-87" }
+concrete-signature-secp256k1 = { path = "../../packages/concrete-signature-secp256k1" }
+entropy-port = { path = "../../packages/entropy-port" }
+envelope-port = { path = "../../packages/envelope-port" }
+filesystem-port = { path = "../../packages/filesystem-port" }
+hashing-port = { path = "../../packages/hashing-port" }
+http.workspace = true
+http-body-util.workspace = true
+hyper = { workspace = true, features = ["server"] }
+hyper-util = { workspace = true, features = ["server", "server-auto"] }
+idempotency-store-port = { path = "../../packages/idempotency-store-port" }
+kdf-port = { path = "../../packages/kdf-port" }
+kem-port = { path = "../../packages/kem-port" }
+operator-escalation-port = { path = "../../packages/operator-escalation-port" }
+plan-orchestrator = { path = "../../packages/plan-orchestrator" }
+proof-port = { path = "../../packages/proof-port" }
+proptest = { workspace = true, optional = true }
+protocol-products = { path = "../../packages/protocol-products" }
+rustls = { workspace = true, features = ["aws_lc_rs", "std"] }
+rustls-pki-types.workspace = true
+serde_json.workspace = true
+signature-port = { path = "../../packages/signature-port" }
+storage-port = { path = "../../packages/storage-port" }
+submission-port = { path = "../../packages/submission-port" }
+tokio = { workspace = true, features = ["io-util", "macros", "net", "rt", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-rustls.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+adapter-at-rest-cipher-aes-gcm = { path = "../../packages/adapter-at-rest-cipher-aes-gcm", features = ["test-support"] }
+adapter-chain-base = { path = "../../packages/adapter-chain-base", features = ["test-support"] }
+adapter-clock-os = { path = "../../packages/adapter-clock-os", features = ["test-support"] }
+adapter-entropy-os = { path = "../../packages/adapter-entropy-os", features = ["test-support"] }
+adapter-filesystem-os = { path = "../../packages/adapter-filesystem-os", features = ["test-support"] }
+adapter-idempotency-store-redb = { path = "../../packages/adapter-idempotency-store-redb", features = ["test-support"] }
+adapter-operator-escalation-ipc = { path = "../../packages/adapter-operator-escalation-ipc", features = ["test-support"] }
+adapter-storage-redb = { path = "../../packages/adapter-storage-redb", features = ["test-support"] }
+adapter-submission-paymaster = { path = "../../packages/adapter-submission-paymaster", features = ["test-support"] }
+at-rest-cipher-port = { path = "../../packages/at-rest-cipher-port", features = ["test-support"] }
+boundary-wrappers = { path = "../../packages/boundary-wrappers", features = ["test-support"] }
+chain-forms-port = { path = "../../packages/chain-forms-port", features = ["test-support"] }
+chain-port = { path = "../../packages/chain-port", features = ["test-support"] }
+clock-port = { path = "../../packages/clock-port", features = ["test-support"] }
+concrete-chain-forms-evm = { path = "../../packages/concrete-chain-forms-evm", features = ["test-support"] }
+concrete-envelope-elgamal-bls12-381-arkworks = { path = "../../packages/concrete-envelope-elgamal-bls12-381-arkworks", features = ["test-support"] }
+concrete-hashing-ct-merkle = { path = "../../packages/concrete-hashing-ct-merkle", features = ["test-support"] }
+concrete-kdf-kmac256 = { path = "../../packages/concrete-kdf-kmac256", features = ["test-support"] }
+concrete-kem-bb1-bls12-381-arkworks = { path = "../../packages/concrete-kem-bb1-bls12-381-arkworks", features = ["test-support"] }
+concrete-proof-schnorr-bls12-381-arkworks = { path = "../../packages/concrete-proof-schnorr-bls12-381-arkworks", features = ["test-support"] }
+concrete-signature-ml-dsa-87 = { path = "../../packages/concrete-signature-ml-dsa-87", features = ["test-support"] }
+concrete-signature-secp256k1 = { path = "../../packages/concrete-signature-secp256k1", features = ["test-support"] }
+entropy-port = { path = "../../packages/entropy-port", features = ["test-support"] }
+envelope-port = { path = "../../packages/envelope-port", features = ["test-support"] }
+filesystem-port = { path = "../../packages/filesystem-port", features = ["test-support"] }
+hashing-port = { path = "../../packages/hashing-port", features = ["test-support"] }
+idempotency-store-port = { path = "../../packages/idempotency-store-port", features = ["test-support"] }
+kdf-port = { path = "../../packages/kdf-port", features = ["test-support"] }
+kem-port = { path = "../../packages/kem-port", features = ["test-support"] }
+operator-escalation-port = { path = "../../packages/operator-escalation-port", features = ["test-support"] }
+plan-orchestrator = { path = "../../packages/plan-orchestrator", features = ["test-support"] }
+proof-port = { path = "../../packages/proof-port", features = ["test-support"] }
+proptest.workspace = true
+protocol-products = { path = "../../packages/protocol-products", features = ["test-support"] }
+signature-port = { path = "../../packages/signature-port", features = ["test-support"] }
+storage-port = { path = "../../packages/storage-port", features = ["test-support"] }
+submission-port = { path = "../../packages/submission-port", features = ["test-support"] }
+tokio = { workspace = true, features = ["io-util", "macros", "net", "rt", "rt-multi-thread", "signal", "sync", "time", "test-util"] }
