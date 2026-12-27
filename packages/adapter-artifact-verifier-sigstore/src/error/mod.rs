@@ -1,0 +1,1 @@
+//! Plan-only thread-safe `SigstoreVerifierError` confining `cosign`/Rekor errors locally with single-use ticket recovery over [`crate::declaration`], [`boundary_wrappers::idempotency_primitives`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`artifact_verifier_port::declaration`], and [`artifact_verifier_port::error`].
