@@ -124,3 +124,433 @@
 //!   Decision: reports no inner `std::error::Error` underlies a local `seeder_map` refusal or deadline expiry.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_display_and_lift;
+#[cfg(test)]
+mod test_dispositions;
+
+use std::error::Error;
+use std::fmt::{Display, Formatter};
+
+use chain_port::declaration::ChainOperation;
+use chain_port::error::{ChainDisposition, ChainError};
+use clock_port::declaration::ClockOperationKind;
+use clock_port::error::{ClockDisposition, ClockError};
+use discovery_port::declaration::DiscoveryIdentifier;
+use discovery_port::error::{
+    DiscoveryAggregationFailurePolicy, DiscoveryDisposition, DiscoveryError,
+    DiscoveryMemberSourceErrorParams,
+};
+
+use crate::declaration::SEEDER_MAP_DISCOVERY_IDENTIFIER;
+
+use self::interface::SeederMapDiscoveryErrorRepr;
+
+pub use self::interface::{
+    CallDeadlineExpiredParams, DeploymentLocatorQueryRefusalParams, InnerChainErrorParams,
+    InnerClockErrorParams, MalformedLocatorHintParams, SeederMapDiscoveryError,
+    SeederMapDiscoveryErrorKind, SeederMapDiscoveryRecoveryAction,
+    SeederMapLocatorHintRejectReason, SettlementTierFloorRefusalParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CallDeadlineExpiredParamsOverrides, DeploymentLocatorQueryRefusalParamsOverrides,
+    InnerChainErrorParamsOverrides, InnerClockErrorParamsOverrides,
+    MalformedLocatorHintParamsOverrides, SeederMapDiscoveryErrorOverrides,
+    SettlementTierFloorRefusalParamsOverrides, build_call_deadline_expired_params,
+    build_deployment_locator_query_refusal_params, build_inner_chain_error_params,
+    build_inner_clock_error_params, build_malformed_locator_hint_params,
+    build_seeder_map_discovery_error, build_settlement_tier_floor_refusal_params,
+};
+
+const fn map_chain_disposition(disposition: ChainDisposition) -> DiscoveryDisposition {
+    match disposition {
+        ChainDisposition::ValueRefusal => DiscoveryDisposition::ValueRefusal,
+        ChainDisposition::PreEffectFailure => DiscoveryDisposition::PreEffectFailure,
+        ChainDisposition::SettledPostEffectFailure => {
+            DiscoveryDisposition::SettledPostEffectFailure
+        }
+        ChainDisposition::AmbiguousInFlightFailure => {
+            DiscoveryDisposition::AmbiguousInFlightFailure
+        }
+    }
+}
+
+const fn map_clock_disposition(disposition: ClockDisposition) -> DiscoveryDisposition {
+    match disposition {
+        ClockDisposition::ValueRefusal => DiscoveryDisposition::ValueRefusal,
+        ClockDisposition::PreEffectFailure => DiscoveryDisposition::PreEffectFailure,
+        ClockDisposition::SettledPostEffectFailure => {
+            DiscoveryDisposition::SettledPostEffectFailure
+        }
+        ClockDisposition::AmbiguousInFlightFailure => {
+            DiscoveryDisposition::AmbiguousInFlightFailure
+        }
+    }
+}
+
+impl SeederMapDiscoveryError {
+    /// Constructs a local deployment-locator query refusal (`SW-02@v2`).
+    #[must_use]
+    pub fn deployment_locator_query_refusal(params: DeploymentLocatorQueryRefusalParams) -> Self {
+        Self {
+            repr: Box::new(SeederMapDiscoveryErrorRepr::DeploymentLocatorQuery {
+                chain_operation: params.chain_operation,
+            }),
+        }
+    }
+
+    /// Constructs a local minimum settlement-tier floor refusal (`SW-02@v2`, `XA-04@v4`).
+    #[must_use]
+    pub fn settlement_tier_floor_refusal(params: SettlementTierFloorRefusalParams) -> Self {
+        Self {
+            repr: Box::new(SeederMapDiscoveryErrorRepr::SettlementTierFloor {
+                chain_operation: params.chain_operation,
+            }),
+        }
+    }
+
+    /// Constructs a local malformed or non-deployment-scoped locator-hint refusal (`SW-02@v2`).
+    #[must_use]
+    pub fn malformed_locator_hint(params: MalformedLocatorHintParams) -> Self {
+        Self {
+            repr: Box::new(SeederMapDiscoveryErrorRepr::MalformedLocatorHint {
+                reason: params.reason,
+            }),
+        }
+    }
+
+    /// Constructs an operational read-only call-deadline expiry error (`SW-02@v2`, `XA-04@v4`).
+    #[must_use]
+    pub fn call_deadline_expired(params: CallDeadlineExpiredParams) -> Self {
+        Self {
+            repr: Box::new(SeederMapDiscoveryErrorRepr::CallDeadlineExpired {
+                clock_operation: params.clock_operation,
+                deadline_millis: params.deadline_millis,
+            }),
+        }
+    }
+
+    /// Wraps an inner [`ChainError`] from [`chain_port::error`] unchanged (`SW-02@v2`, `XA-04@v4`).
+    #[must_use]
+    pub fn from_chain_error(params: InnerChainErrorParams) -> Self {
+        Self {
+            repr: Box::new(SeederMapDiscoveryErrorRepr::InnerChain {
+                chain_operation: params.chain_operation,
+                source: params.source,
+            }),
+        }
+    }
+
+    /// Wraps an inner [`ClockError`] from [`clock_port::error`] unchanged (`SW-02@v2`, `XA-04@v4`).
+    #[must_use]
+    pub fn from_clock_error(params: InnerClockErrorParams) -> Self {
+        Self {
+            repr: Box::new(SeederMapDiscoveryErrorRepr::InnerClock {
+                clock_operation: params.clock_operation,
+                source: params.source,
+            }),
+        }
+    }
+
+    /// Returns the fixed [`SEEDER_MAP_DISCOVERY_IDENTIFIER`] (`DiscoveryIdentifier::SeederMap`).
+    #[must_use]
+    pub const fn member(&self) -> DiscoveryIdentifier {
+        SEEDER_MAP_DISCOVERY_IDENTIFIER
+    }
+
+    /// Classifies this error into its closed [`SeederMapDiscoveryErrorKind`].
+    #[must_use]
+    pub const fn kind(&self) -> SeederMapDiscoveryErrorKind {
+        match &*self.repr {
+            SeederMapDiscoveryErrorRepr::DeploymentLocatorQuery { .. } => {
+                SeederMapDiscoveryErrorKind::DeploymentLocatorQuery
+            }
+            SeederMapDiscoveryErrorRepr::SettlementTierFloor { .. } => {
+                SeederMapDiscoveryErrorKind::SettlementTierFloor
+            }
+            SeederMapDiscoveryErrorRepr::MalformedLocatorHint { .. } => {
+                SeederMapDiscoveryErrorKind::MalformedLocatorHint
+            }
+            SeederMapDiscoveryErrorRepr::CallDeadlineExpired { .. } => {
+                SeederMapDiscoveryErrorKind::CallDeadlineExpired
+            }
+            SeederMapDiscoveryErrorRepr::InnerChain { .. } => {
+                SeederMapDiscoveryErrorKind::InnerChain
+            }
+            SeederMapDiscoveryErrorRepr::InnerClock { .. } => {
+                SeederMapDiscoveryErrorKind::InnerClock
+            }
+        }
+    }
+
+    /// Projects this error's concrete-independent [`DiscoveryDisposition`] (`SW-02@v2`).
+    #[must_use]
+    pub const fn disposition(&self) -> DiscoveryDisposition {
+        match &*self.repr {
+            SeederMapDiscoveryErrorRepr::DeploymentLocatorQuery { .. }
+            | SeederMapDiscoveryErrorRepr::SettlementTierFloor { .. }
+            | SeederMapDiscoveryErrorRepr::MalformedLocatorHint { .. } => {
+                DiscoveryDisposition::ValueRefusal
+            }
+            SeederMapDiscoveryErrorRepr::CallDeadlineExpired { .. } => {
+                DiscoveryDisposition::PreEffectFailure
+            }
+            SeederMapDiscoveryErrorRepr::InnerChain { source, .. } => {
+                map_chain_disposition(source.disposition())
+            }
+            SeederMapDiscoveryErrorRepr::InnerClock { source, .. } => {
+                map_clock_disposition(source.disposition())
+            }
+        }
+    }
+
+    /// Projects this error's [`DiscoveryAggregationFailurePolicy`] (`SW-02@v2`).
+    #[must_use]
+    pub const fn aggregation_policy(&self) -> DiscoveryAggregationFailurePolicy {
+        self.disposition().aggregation_policy()
+    }
+
+    /// Projects this error's safe [`SeederMapDiscoveryRecoveryAction`] (`XA-04@v4`).
+    #[must_use]
+    pub const fn recovery_action(&self) -> SeederMapDiscoveryRecoveryAction {
+        match &*self.repr {
+            SeederMapDiscoveryErrorRepr::DeploymentLocatorQuery { .. }
+            | SeederMapDiscoveryErrorRepr::MalformedLocatorHint { .. } => {
+                SeederMapDiscoveryRecoveryAction::InspectQueryAndDeclaration
+            }
+            SeederMapDiscoveryErrorRepr::SettlementTierFloor { .. } => {
+                SeederMapDiscoveryRecoveryAction::AwaitMinimumSettlementTier
+            }
+            SeederMapDiscoveryErrorRepr::CallDeadlineExpired { .. } => {
+                SeederMapDiscoveryRecoveryAction::RetryWithinDeadlineBudget
+            }
+            SeederMapDiscoveryErrorRepr::InnerChain { .. } => {
+                SeederMapDiscoveryRecoveryAction::FollowChainQuorumGuidance
+            }
+            SeederMapDiscoveryErrorRepr::InnerClock { source, .. } => match source.disposition() {
+                ClockDisposition::ValueRefusal => {
+                    SeederMapDiscoveryRecoveryAction::InspectClockAuthorityScope
+                }
+                ClockDisposition::PreEffectFailure
+                | ClockDisposition::SettledPostEffectFailure
+                | ClockDisposition::AmbiguousInFlightFailure => {
+                    SeederMapDiscoveryRecoveryAction::RetryWithinDeadlineBudget
+                }
+            },
+        }
+    }
+
+    /// Returns the associated [`ChainOperation`] when present on chain-related variants.
+    #[must_use]
+    pub const fn chain_operation(&self) -> Option<ChainOperation> {
+        match &*self.repr {
+            SeederMapDiscoveryErrorRepr::DeploymentLocatorQuery { chain_operation }
+            | SeederMapDiscoveryErrorRepr::SettlementTierFloor { chain_operation }
+            | SeederMapDiscoveryErrorRepr::InnerChain {
+                chain_operation, ..
+            } => Some(*chain_operation),
+            SeederMapDiscoveryErrorRepr::MalformedLocatorHint { .. }
+            | SeederMapDiscoveryErrorRepr::CallDeadlineExpired { .. }
+            | SeederMapDiscoveryErrorRepr::InnerClock { .. } => None,
+        }
+    }
+
+    /// Returns the associated [`ClockOperationKind`] when present on clock-related variants.
+    #[must_use]
+    pub const fn clock_operation(&self) -> Option<ClockOperationKind> {
+        match &*self.repr {
+            SeederMapDiscoveryErrorRepr::CallDeadlineExpired {
+                clock_operation, ..
+            }
+            | SeederMapDiscoveryErrorRepr::InnerClock {
+                clock_operation, ..
+            } => Some(*clock_operation),
+            SeederMapDiscoveryErrorRepr::DeploymentLocatorQuery { .. }
+            | SeederMapDiscoveryErrorRepr::SettlementTierFloor { .. }
+            | SeederMapDiscoveryErrorRepr::MalformedLocatorHint { .. }
+            | SeederMapDiscoveryErrorRepr::InnerChain { .. } => None,
+        }
+    }
+
+    /// Returns the closed [`SeederMapLocatorHintRejectReason`] on `MalformedLocatorHint` errors.
+    #[must_use]
+    pub const fn locator_hint_reject_reason(&self) -> Option<SeederMapLocatorHintRejectReason> {
+        match &*self.repr {
+            SeederMapDiscoveryErrorRepr::MalformedLocatorHint { reason } => Some(*reason),
+            SeederMapDiscoveryErrorRepr::DeploymentLocatorQuery { .. }
+            | SeederMapDiscoveryErrorRepr::SettlementTierFloor { .. }
+            | SeederMapDiscoveryErrorRepr::CallDeadlineExpired { .. }
+            | SeederMapDiscoveryErrorRepr::InnerChain { .. }
+            | SeederMapDiscoveryErrorRepr::InnerClock { .. } => None,
+        }
+    }
+
+    /// Returns the elapsed call deadline in milliseconds on `CallDeadlineExpired` errors.
+    #[must_use]
+    pub const fn deadline_millis(&self) -> Option<u64> {
+        match &*self.repr {
+            SeederMapDiscoveryErrorRepr::CallDeadlineExpired {
+                deadline_millis, ..
+            } => Some(*deadline_millis),
+            SeederMapDiscoveryErrorRepr::DeploymentLocatorQuery { .. }
+            | SeederMapDiscoveryErrorRepr::SettlementTierFloor { .. }
+            | SeederMapDiscoveryErrorRepr::MalformedLocatorHint { .. }
+            | SeederMapDiscoveryErrorRepr::InnerChain { .. }
+            | SeederMapDiscoveryErrorRepr::InnerClock { .. } => None,
+        }
+    }
+
+    /// Borrows the unchanged inner [`ChainError`] on `InnerChain` errors.
+    #[must_use]
+    pub fn chain_error(&self) -> Option<&ChainError> {
+        match &*self.repr {
+            SeederMapDiscoveryErrorRepr::InnerChain { source, .. } => Some(source.as_ref()),
+            SeederMapDiscoveryErrorRepr::DeploymentLocatorQuery { .. }
+            | SeederMapDiscoveryErrorRepr::SettlementTierFloor { .. }
+            | SeederMapDiscoveryErrorRepr::MalformedLocatorHint { .. }
+            | SeederMapDiscoveryErrorRepr::CallDeadlineExpired { .. }
+            | SeederMapDiscoveryErrorRepr::InnerClock { .. } => None,
+        }
+    }
+
+    /// Borrows the unchanged inner [`ClockError`] on `InnerClock` errors.
+    #[must_use]
+    pub fn clock_error(&self) -> Option<&ClockError> {
+        match &*self.repr {
+            SeederMapDiscoveryErrorRepr::InnerClock { source, .. } => Some(source),
+            SeederMapDiscoveryErrorRepr::DeploymentLocatorQuery { .. }
+            | SeederMapDiscoveryErrorRepr::SettlementTierFloor { .. }
+            | SeederMapDiscoveryErrorRepr::MalformedLocatorHint { .. }
+            | SeederMapDiscoveryErrorRepr::CallDeadlineExpired { .. }
+            | SeederMapDiscoveryErrorRepr::InnerChain { .. } => None,
+        }
+    }
+
+    /// Lifts this member error into [`DiscoveryError`] attributed to [`SEEDER_MAP_DISCOVERY_IDENTIFIER`] (`SW-02@v2`, `XA-04@v4`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: SW-02@v2, XA-04@v4, BRANCH-CONSTRUCT-SETTLEMENT-TIER-FLOOR-REFUSAL, BRANCH-DISPOSITION-LOCAL-VALUE-REFUSAL, BRANCH-RECOVERY-ACTION-PROJECTION, BRANCH-INTO-DISCOVERY-ERROR
+    /// // Contract: settlement_tier_floor_refusal classifies as ValueRefusal with AwaitMinimumSettlementTier recovery and lifts into DiscoveryError attributed to SeederMap.
+    /// // Arrange: SettlementTierFloorRefusalParams for ChainOperation::ReadDeploymentAndLocators and expected outer DiscoveryError and SeederMapDiscoveryError.
+    /// // Act: construct SeederMapDiscoveryError and lift via into_discovery_error().
+    /// // Assert: whole DiscoveryError equals expected outer error (SeederMap, ValueRefusal, IsolateNonAuthoritativeSource) and downcasts to whole expected SeederMapDiscoveryError with AwaitMinimumSettlementTier recovery.
+    /// use adapter_discovery_seeder_map::error::{
+    ///     SeederMapDiscoveryError, SeederMapDiscoveryRecoveryAction,
+    ///     SettlementTierFloorRefusalParams,
+    /// };
+    /// use chain_port::declaration::ChainOperation;
+    /// use discovery_port::declaration::DiscoveryIdentifier;
+    /// use discovery_port::error::{
+    ///     DiscoveryAggregationFailurePolicy, DiscoveryDisposition, DiscoveryError,
+    ///     DiscoveryMemberSourceErrorParams,
+    /// };
+    ///
+    /// // Arrange
+    /// let params = SettlementTierFloorRefusalParams {
+    ///     chain_operation: ChainOperation::ReadDeploymentAndLocators,
+    /// };
+    /// let member_error = SeederMapDiscoveryError::settlement_tier_floor_refusal(params);
+    /// let expected_member = SeederMapDiscoveryError::settlement_tier_floor_refusal(params);
+    /// let expected_outer = DiscoveryError::from_member_source(DiscoveryMemberSourceErrorParams {
+    ///     disposition: DiscoveryDisposition::ValueRefusal,
+    ///     member: DiscoveryIdentifier::SeederMap,
+    ///     source: Box::new(SeederMapDiscoveryError::settlement_tier_floor_refusal(params)),
+    /// });
+    ///
+    /// // Act
+    /// let discovery_error = member_error.into_discovery_error();
+    /// let recovered = discovery_error
+    ///     .downcast_member_source::<SeederMapDiscoveryError>()
+    ///     .expect("DiscoveryError must downcast to SeederMapDiscoveryError");
+    ///
+    /// // Assert
+    /// assert_eq!(discovery_error, expected_outer);
+    /// assert_eq!(
+    ///     discovery_error.aggregation_policy(),
+    ///     DiscoveryAggregationFailurePolicy::IsolateNonAuthoritativeSource
+    /// );
+    /// assert_eq!(recovered, &expected_member);
+    /// assert_eq!(
+    ///     recovered.recovery_action(),
+    ///     SeederMapDiscoveryRecoveryAction::AwaitMinimumSettlementTier
+    /// );
+    /// ```
+    #[must_use]
+    pub fn into_discovery_error(self) -> DiscoveryError {
+        let disposition = self.disposition();
+        DiscoveryError::from_member_source(DiscoveryMemberSourceErrorParams {
+            disposition,
+            member: SEEDER_MAP_DISCOVERY_IDENTIFIER,
+            source: Box::new(self),
+        })
+    }
+}
+
+impl Display for SeederMapDiscoveryError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let member = SEEDER_MAP_DISCOVERY_IDENTIFIER.name();
+        let kind = self.kind().name();
+        let disposition = self.disposition().name();
+        let recovery = self.recovery_action().name();
+        match &*self.repr {
+            SeederMapDiscoveryErrorRepr::DeploymentLocatorQuery { chain_operation }
+            | SeederMapDiscoveryErrorRepr::SettlementTierFloor { chain_operation } => write!(
+                f,
+                "discovery member {member} failed ({kind}, disposition={disposition}, recovery={recovery}, chain_operation={})",
+                chain_operation.name()
+            ),
+            SeederMapDiscoveryErrorRepr::MalformedLocatorHint { reason } => write!(
+                f,
+                "discovery member {member} failed ({kind}, disposition={disposition}, recovery={recovery}, reason={})",
+                reason.name()
+            ),
+            SeederMapDiscoveryErrorRepr::CallDeadlineExpired {
+                clock_operation,
+                deadline_millis,
+            } => write!(
+                f,
+                "discovery member {member} failed ({kind}, disposition={disposition}, recovery={recovery}, clock_operation={}, deadline_millis={deadline_millis})",
+                clock_operation.name()
+            ),
+            SeederMapDiscoveryErrorRepr::InnerChain {
+                chain_operation,
+                source,
+            } => write!(
+                f,
+                "discovery member {member} failed ({kind}, disposition={disposition}, recovery={recovery}, chain_operation={}): {source}",
+                chain_operation.name()
+            ),
+            SeederMapDiscoveryErrorRepr::InnerClock {
+                clock_operation,
+                source,
+            } => write!(
+                f,
+                "discovery member {member} failed ({kind}, disposition={disposition}, recovery={recovery}, clock_operation={}): {source}",
+                clock_operation.name()
+            ),
+        }
+    }
+}
+
+impl Error for SeederMapDiscoveryError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match &*self.repr {
+            SeederMapDiscoveryErrorRepr::InnerChain { source, .. } => Some(source.as_ref()),
+            SeederMapDiscoveryErrorRepr::InnerClock { source, .. } => Some(source),
+            SeederMapDiscoveryErrorRepr::DeploymentLocatorQuery { .. }
+            | SeederMapDiscoveryErrorRepr::SettlementTierFloor { .. }
+            | SeederMapDiscoveryErrorRepr::MalformedLocatorHint { .. }
+            | SeederMapDiscoveryErrorRepr::CallDeadlineExpired { .. } => None,
+        }
+    }
+}
