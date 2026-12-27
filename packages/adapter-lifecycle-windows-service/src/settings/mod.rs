@@ -202,3 +202,209 @@
 //!   Decision: exhaustive `match` renders a secret-free diagnostic summary carrying canonical domain/field/kind names and numeric bounds alone (never untrusted JSON text or raw bytes), while `source` returns `Some(inner)` for `Declaration(inner)` and `None` for direct variants.
 //!   Dependency: each closed-set identifier's `name` and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free `Display` output or returns the underlying `Option<&(dyn std::error::Error + 'static)>`.
+
+mod admission;
+mod error_impl;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_regressions;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admit;
+#[cfg(test)]
+mod test_try_new;
+mod types_impl;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_proptest::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_regressions::*;
+
+use serde_json::Value;
+
+use admission::{decode_json_object, validate_constructor_params};
+
+impl WindowsServiceLifecycleSettings {
+    /// Validates and seals [`WindowsServiceLifecycleSettingsConstructorParams`] into an immutable [`WindowsServiceLifecycleSettings`] record (`XA-01`, `SI-06@v2`, `IC-03@v2`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: XA-01, SI-06@v2, IC-03@v2, BRANCH-TRY-NEW-VALID, BRANCH-TRY-NEW-INVALID-WINDOWS-LOCK-ROOT-PATH
+    /// // Contract: WindowsServiceLifecycleSettings::try_new admits canonical Windows lock roots with fixed Windows/SystemElevated invariants and refuses non-canonical paths.
+    /// // Arrange: valid default constructor params and params with a reserved DOS device lock root path.
+    /// // Act: invoke WindowsServiceLifecycleSettings::try_new on both parameter sets.
+    /// // Assert: valid params return Ok with Windows/SystemElevated/WindowsService invariants and invalid path returns InvalidWindowsLockRootPath.
+    /// use std::collections::BTreeSet;
+    /// use adapter_lifecycle_windows_service::settings::{
+    ///     DEFAULT_WINDOWS_SERVICE_LOCK_LEASE_TTL_MILLIS, DEFAULT_WINDOWS_SERVICE_LOCK_ROOT_DIR,
+    ///     DEFAULT_WINDOWS_SERVICE_NAME_PREFIX, DEFAULT_WINDOWS_SERVICE_RETRY_ATTEMPTS,
+    ///     DEFAULT_WINDOWS_SERVICE_SHUTDOWN_GRACE_MILLIS,
+    ///     DEFAULT_WINDOWS_SERVICE_SUPERVISOR_DEADLINE_MILLIS, WindowsServiceLifecycleSettings,
+    ///     WindowsServiceLifecycleSettingsConstructorParams, WindowsServiceLifecycleSettingsError,
+    ///     WindowsServiceSettingsSchemaVersion,
+    /// };
+    /// use lifecycle_port::declaration::{
+    ///     LifecycleHostPlatform, LifecycleIdentifier, LifecycleLockScope,
+    ///     LifecyclePrivilegeScope, LifecycleRestartPolicy,
+    /// };
+    ///
+    /// // Arrange
+    /// let valid_params = WindowsServiceLifecycleSettingsConstructorParams {
+    ///     schema_version: WindowsServiceSettingsSchemaVersion::V1,
+    ///     service_name_prefix: DEFAULT_WINDOWS_SERVICE_NAME_PREFIX.to_owned(),
+    ///     lock_root_dir: DEFAULT_WINDOWS_SERVICE_LOCK_ROOT_DIR.to_owned(),
+    ///     allowed_lock_scopes: BTreeSet::from([LifecycleLockScope::MachineSingleInstance]),
+    ///     default_restart_policy: LifecycleRestartPolicy::OnFailure,
+    ///     lock_lease_ttl_millis: DEFAULT_WINDOWS_SERVICE_LOCK_LEASE_TTL_MILLIS,
+    ///     supervisor_deadline_millis: DEFAULT_WINDOWS_SERVICE_SUPERVISOR_DEADLINE_MILLIS,
+    ///     scm_shutdown_grace_millis: DEFAULT_WINDOWS_SERVICE_SHUTDOWN_GRACE_MILLIS,
+    ///     max_retry_attempts: DEFAULT_WINDOWS_SERVICE_RETRY_ATTEMPTS,
+    ///     retry_base_backoff_millis: None,
+    ///     retry_max_backoff_millis: None,
+    /// };
+    /// let mut invalid = valid_params.clone();
+    /// invalid.lock_root_dir = r"C:\ProgramData\NUL.lock".to_owned();
+    ///
+    /// // Act
+    /// let admitted = WindowsServiceLifecycleSettings::try_new(valid_params)?;
+    /// let refused = WindowsServiceLifecycleSettings::try_new(invalid);
+    ///
+    /// // Assert
+    /// assert_eq!(admitted.member_id(), LifecycleIdentifier::WindowsService);
+    /// assert_eq!(admitted.host_platform(), LifecycleHostPlatform::Windows);
+    /// assert_eq!(
+    ///     admitted.privilege_scope(),
+    ///     LifecyclePrivilegeScope::SystemElevated
+    /// );
+    /// assert_eq!(
+    ///     refused,
+    ///     Err(WindowsServiceLifecycleSettingsError::InvalidWindowsLockRootPath)
+    /// );
+    /// # Ok::<(), WindowsServiceLifecycleSettingsError>(())
+    /// ```
+    pub fn try_new(
+        params: WindowsServiceLifecycleSettingsConstructorParams,
+    ) -> WindowsServiceLifecycleSettingsReturn {
+        validate_constructor_params(params)
+    }
+}
+
+/// Admits an untrusted `&serde_json::Value` document into validated [`WindowsServiceLifecycleSettings`] with fail-closed defaults (`XA-01`, `SI-06@v2`, `IC-03@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, BRANCH-ADMIT-DEFAULTS-AND-DELEGATE, BRANCH-ADMIT-UNKNOWN-FIELD
+/// // Contract: admit_windows_service_lifecycle_settings admits minimal v1 JSON objects with fail-closed defaults and refuses unknown keys.
+/// // Arrange: minimal {"schema_version":"v1"} object and an object containing an unknown key.
+/// // Act: call admit_windows_service_lifecycle_settings on both JSON values.
+/// // Assert: minimal object admits with zero retries and unknown key yields UnknownIdentifierName for SettingField.
+/// use adapter_lifecycle_windows_service::settings::{
+///     AdmitWindowsServiceLifecycleSettingsDeps, AdmitWindowsServiceLifecycleSettingsParams,
+///     WindowsServiceLifecycleSettingsError, WindowsServiceSettingsDomain,
+///     admit_windows_service_lifecycle_settings,
+/// };
+/// use serde_json::json;
+///
+/// // Arrange
+/// let deps = AdmitWindowsServiceLifecycleSettingsDeps {};
+/// let params = AdmitWindowsServiceLifecycleSettingsParams {};
+/// let minimal = json!({ "schema_version": "v1" });
+/// let unknown = json!({ "schema_version": "v1", "extra": 1 });
+///
+/// // Act
+/// let ok = admit_windows_service_lifecycle_settings(&deps, params, &minimal)?;
+/// let err = admit_windows_service_lifecycle_settings(&deps, params, &unknown);
+///
+/// // Assert
+/// assert_eq!(ok.max_retry_attempts(), 0);
+/// assert_eq!(
+///     err,
+///     Err(WindowsServiceLifecycleSettingsError::UnknownIdentifierName {
+///         domain: WindowsServiceSettingsDomain::SettingField,
+///     })
+/// );
+/// # Ok::<(), WindowsServiceLifecycleSettingsError>(())
+/// ```
+pub fn admit_windows_service_lifecycle_settings(
+    _deps: &AdmitWindowsServiceLifecycleSettingsDeps,
+    _params: AdmitWindowsServiceLifecycleSettingsParams,
+    payload: &Value,
+) -> WindowsServiceLifecycleSettingsReturn {
+    let Value::Object(map) = payload else {
+        return Err(WindowsServiceLifecycleSettingsError::RootMustBeJsonObject);
+    };
+    let params = decode_json_object(map)?;
+    WindowsServiceLifecycleSettings::try_new(params)
+}
+
+/// Admits an untrusted raw UTF-8 JSON byte slice into validated [`WindowsServiceLifecycleSettings`], enforcing the `16 KiB` pre-parse ceiling before JSON parsing (`XA-01`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, BRANCH-ADMIT-BYTES-EMPTY, BRANCH-ADMIT-BYTES-DELEGATED
+/// // Contract: admit_windows_service_lifecycle_settings_bytes refuses empty slices ahead of parsing and delegates bounded valid JSON slices.
+/// // Arrange: empty byte slice and minimal valid v1 JSON byte slice.
+/// // Act: invoke admit_windows_service_lifecycle_settings_bytes on both slices.
+/// // Assert: empty slice returns EmptySettingsDocument and valid JSON returns Ok.
+/// use adapter_lifecycle_windows_service::settings::{
+///     AdmitWindowsServiceLifecycleSettingsBytesDeps,
+///     AdmitWindowsServiceLifecycleSettingsBytesParams, WindowsServiceLifecycleSettingsError,
+///     admit_windows_service_lifecycle_settings_bytes,
+/// };
+///
+/// // Arrange
+/// let deps = AdmitWindowsServiceLifecycleSettingsBytesDeps {};
+/// let params = AdmitWindowsServiceLifecycleSettingsBytesParams {};
+///
+/// // Act
+/// let empty = admit_windows_service_lifecycle_settings_bytes(&deps, params, b"");
+/// let admitted = admit_windows_service_lifecycle_settings_bytes(
+///     &deps,
+///     params,
+///     br#"{"schema_version":"v1"}"#,
+/// )?;
+///
+/// // Assert
+/// assert_eq!(
+///     empty,
+///     Err(WindowsServiceLifecycleSettingsError::EmptySettingsDocument)
+/// );
+/// assert_eq!(admitted.service_name_prefix().as_str(), "chaintorrent");
+/// # Ok::<(), WindowsServiceLifecycleSettingsError>(())
+/// ```
+pub fn admit_windows_service_lifecycle_settings_bytes(
+    _deps: &AdmitWindowsServiceLifecycleSettingsBytesDeps,
+    _params: AdmitWindowsServiceLifecycleSettingsBytesParams,
+    payload: &[u8],
+) -> WindowsServiceLifecycleSettingsReturn {
+    if payload.is_empty() {
+        return Err(WindowsServiceLifecycleSettingsError::EmptySettingsDocument);
+    }
+    if payload.len() > MAX_WINDOWS_SERVICE_SETTINGS_JSON_BYTES {
+        return Err(
+            WindowsServiceLifecycleSettingsError::SettingsDocumentExceedsMaximum {
+                actual_bytes: payload.len(),
+                max_bytes: MAX_WINDOWS_SERVICE_SETTINGS_JSON_BYTES,
+            },
+        );
+    }
+    let Ok(value) = serde_json::from_slice::<Value>(payload) else {
+        return Err(WindowsServiceLifecycleSettingsError::MalformedJsonDocument);
+    };
+    admit_windows_service_lifecycle_settings(
+        &AdmitWindowsServiceLifecycleSettingsDeps {},
+        AdmitWindowsServiceLifecycleSettingsParams {},
+        &value,
+    )
+}
