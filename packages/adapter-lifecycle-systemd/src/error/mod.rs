@@ -216,3 +216,19 @@
 //!   Decision: supplies deterministic valid defaults composing builders from [`boundary_wrappers::idempotency_primitives`], [`filesystem_port::error`], [`idempotency_store_port::error`], and [`lifecycle_port::declaration`], aligns default `unconsumed_authorization` presence with whether the effective `disposition` admits pre-custody recovery unless explicitly overridden, and constructs real validated values through `new` or `try_new`.
 //!   Dependency: `build_execution_stage_idempotency_key`, `build_fencing_token`, `build_lifecycle_unit_name`, `build_single_use_lifecycle_authorization_product`, `SystemdLifecycleError::new`, and `SystemdLifecycleError::try_new`.
 //!   Outcome: returns valid owned fixtures and real `SystemdLifecycleError` / `SystemdLifecycleErrorConstructionError` instances ready for equality, inner-source downcasting, and single-use extraction tests.
+
+mod cause_and_params;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod systemd_error;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error;
+
+pub use identifiers::{map_filesystem_disposition, map_idempotency_store_disposition};
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
