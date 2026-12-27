@@ -64,3 +64,162 @@
 //!
 //! Branches (`sigstore_verifier_declaration`):
 //! - `BRANCH-DECLARE-SIGSTORE-VERIFIER`: Condition: caller supplies `&SigstoreVerifierDeclarationDeps`, `SigstoreVerifierDeclarationParams`, and `SigstoreVerifierDeclarationPayload { settings }`. Decision: delegates infallibly to `SigstoreVerifierDeclaration::from_validated(ValidatedSigstoreDeclarationParams { settings: payload.settings })` with zero process-boundary or inner-family calls (`SI-04@v2`, `IC-02`, `XA-08@v2`, `S30@v2`). Dependency: `SigstoreVerifierDeclaration::from_validated`. Outcome: returns `SigstoreVerifierDeclaration` (`SigstoreVerifierDeclarationReturn`).
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+use artifact_verifier_port::declaration::{
+    ArtifactTargetOs, ArtifactVerifierDeclaration, ArtifactVerifierIdentifier,
+    ArtifactVerifierInnerSelectionPolicy, ArtifactVerifierPlanParams,
+    ArtifactVerifierSideEffectDeclaration, CanonicalMemberDeclarationParams,
+    SigningKeyLifecycleState,
+};
+
+use crate::settings::{HistoricalSignerPolicy, SigstoreVerifierSettings};
+
+impl SigstoreVerifierDeclaration {
+    /// Constructs the canonical Sigstore [`ArtifactVerifierDeclaration`] infallibly via [`ArtifactVerifierDeclaration::from_profile`] and seals it with already-validated [`SigstoreVerifierSettings`] (`SI-04@v2`, `IC-02`, `XA-08@v2`, `S30@v2`).
+    #[must_use]
+    pub fn from_validated(params: ValidatedSigstoreDeclarationParams) -> Self {
+        let declaration =
+            ArtifactVerifierDeclaration::from_profile(CanonicalMemberDeclarationParams {
+                identifier: SIGSTORE_VERIFIER_IDENTIFIER,
+            });
+        Self {
+            declaration,
+            settings: params.settings,
+        }
+    }
+
+    /// Returns a read-only reference to the canonical [`ArtifactVerifierDeclaration`].
+    #[must_use]
+    pub const fn artifact_verifier_declaration(&self) -> &ArtifactVerifierDeclaration {
+        &self.declaration
+    }
+
+    /// Consumes this wrapper and returns the owned canonical [`ArtifactVerifierDeclaration`].
+    #[must_use]
+    pub fn into_artifact_verifier_declaration(self) -> ArtifactVerifierDeclaration {
+        self.declaration
+    }
+
+    /// Returns a read-only reference to the validated [`SigstoreVerifierSettings`].
+    #[must_use]
+    pub const fn settings(&self) -> &SigstoreVerifierSettings {
+        &self.settings
+    }
+
+    /// Returns the closed verifier member identifier ([`SIGSTORE_VERIFIER_IDENTIFIER`]).
+    #[must_use]
+    pub const fn identifier(&self) -> ArtifactVerifierIdentifier {
+        self.declaration.identifier()
+    }
+
+    /// Returns the leaf inner-family selection policy ([`SIGSTORE_INNER_SELECTION_POLICY`]).
+    #[must_use]
+    pub const fn inner_selection_policy(&self) -> ArtifactVerifierInnerSelectionPolicy {
+        self.declaration.inner_selection_policy()
+    }
+
+    /// Returns the pre-execution side-effect declaration ([`SIGSTORE_SIDE_EFFECT_DECLARATION`]).
+    #[must_use]
+    pub const fn side_effect_declaration(&self) -> ArtifactVerifierSideEffectDeclaration {
+        self.declaration.side_effect_declaration()
+    }
+
+    /// Returns `true` if `target_os` is admitted by both the canonical Sigstore matrix and validated operator settings (`IC-02`, `S30@v2`).
+    #[must_use]
+    pub fn admits_target_os(&self, target_os: ArtifactTargetOs) -> bool {
+        self.declaration.accepted_target_oses().contains(&target_os)
+            && self.settings.allowed_target_oses().contains(&target_os)
+    }
+
+    /// Evaluates signing-key lifecycle admission against `settings.historical_signer_policy()`, refusing [`SigningKeyLifecycleState::Revoked`] unconditionally (`XA-08@v2`).
+    #[must_use]
+    pub const fn admits_signer_lifecycle(&self, lifecycle_state: SigningKeyLifecycleState) -> bool {
+        match (self.settings.historical_signer_policy(), lifecycle_state) {
+            (
+                HistoricalSignerPolicy::ValidityWindow | HistoricalSignerPolicy::ActiveOnly,
+                SigningKeyLifecycleState::Active,
+            )
+            | (
+                HistoricalSignerPolicy::ValidityWindow,
+                SigningKeyLifecycleState::RetiredHistorical,
+            ) => true,
+            (HistoricalSignerPolicy::ActiveOnly, SigningKeyLifecycleState::RetiredHistorical)
+            | (
+                HistoricalSignerPolicy::ValidityWindow | HistoricalSignerPolicy::ActiveOnly,
+                SigningKeyLifecycleState::Revoked,
+            ) => false,
+        }
+    }
+
+    /// Returns `true` if `plan_params` targets an allowed host OS and satisfies every validated Sigstore signer-key and pre-parse byte ceiling (`SI-04@v2`, `IC-02`, `XA-08@v2`, `S30@v2`).
+    #[must_use]
+    pub fn admits_plan_bounds(&self, plan_params: &ArtifactVerifierPlanParams) -> bool {
+        self.admits_target_os(plan_params.target_os())
+            && plan_params.trusted_signers().len() <= self.settings.max_trusted_signer_keys()
+            && plan_params.max_artifact_bytes() <= self.settings.max_artifact_bytes()
+            && plan_params.max_signature_bundle_bytes()
+                <= self.settings.max_signature_bundle_bytes()
+            && plan_params.max_provenance_payload_bytes()
+                <= self.settings.max_provenance_payload_bytes()
+    }
+}
+
+/// Primary four-slot standalone declaration constructor delegating infallibly to [`SigstoreVerifierDeclaration::from_validated`] with zero process-boundary or inner-family calls (`SI-04@v2`, `IC-02`, `XA-08@v2`, `S30@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-04@v2, IC-02, XA-08@v2, S30@v2, BRANCH-DECLARE-SIGSTORE-VERIFIER
+/// // Contract: sigstore_verifier_declaration returns the sealed SigstoreVerifierDeclaration matching from_validated(payload.settings) with zero inner-family calls.
+/// // Arrange: fieldless deps and params paired with shipped default SigstoreVerifierSettings in payload.
+/// // Act: call sigstore_verifier_declaration(&deps, params, payload).
+/// // Assert: returned declaration carries SIGSTORE_VERIFIER_IDENTIFIER, SIGSTORE_INNER_SELECTION_POLICY, and SIGSTORE_SIDE_EFFECT_DECLARATION.
+/// use adapter_artifact_verifier_sigstore::declaration::{
+///     SIGSTORE_INNER_SELECTION_POLICY, SIGSTORE_SIDE_EFFECT_DECLARATION,
+///     SIGSTORE_VERIFIER_IDENTIFIER, SigstoreVerifierDeclarationDeps,
+///     SigstoreVerifierDeclarationParams, SigstoreVerifierDeclarationPayload,
+///     sigstore_verifier_declaration,
+/// };
+/// use adapter_artifact_verifier_sigstore::settings::SigstoreVerifierSettings;
+///
+/// // Arrange
+/// let deps = SigstoreVerifierDeclarationDeps {};
+/// let params = SigstoreVerifierDeclarationParams {};
+/// let payload = SigstoreVerifierDeclarationPayload {
+///     settings: SigstoreVerifierSettings::shipped_defaults(),
+/// };
+///
+/// // Act
+/// let declaration = sigstore_verifier_declaration(&deps, params, payload);
+///
+/// // Assert
+/// assert_eq!(declaration.identifier(), SIGSTORE_VERIFIER_IDENTIFIER);
+/// assert_eq!(
+///     declaration.inner_selection_policy(),
+///     SIGSTORE_INNER_SELECTION_POLICY
+/// );
+/// assert_eq!(
+///     declaration.side_effect_declaration(),
+///     SIGSTORE_SIDE_EFFECT_DECLARATION
+/// );
+/// ```
+#[must_use]
+pub fn sigstore_verifier_declaration(
+    _deps: &SigstoreVerifierDeclarationDeps,
+    _params: SigstoreVerifierDeclarationParams,
+    payload: SigstoreVerifierDeclarationPayload,
+) -> SigstoreVerifierDeclarationReturn {
+    SigstoreVerifierDeclaration::from_validated(ValidatedSigstoreDeclarationParams {
+        settings: payload.settings,
+    })
+}
