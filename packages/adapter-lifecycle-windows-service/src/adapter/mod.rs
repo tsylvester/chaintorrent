@@ -58,7 +58,7 @@
 //! - `#[cfg(any(test, feature = "test-support"))]` builders and `#[cfg(test)]` contract and telemetry verification:
 //!   - Owned-object `Overrides` and `build_*` builders in `src/adapter/mock.rs` (`WindowsServiceLifecycleAdapterDepsOverrides`, `build_windows_service_lifecycle_adapter_deps`, `WindowsServiceLifecycleAdapterParamsOverrides`, `build_windows_service_lifecycle_adapter_params`, and `build_windows_service_lifecycle_adapter`, zero production `Default` bounds and zero mock variants on `LifecycleIdentifier`).
 //!   - `#[cfg(test)]` suites in `src/adapter/test.rs` verify `WindowsServiceLifecycleAdapter` against `run_lifecycle_producer_contract` and `run_lifecycle_consumer_contract` from [`lifecycle_port::call`], `run_lifecycle_port_contract` from `lifecycle_port::port_substitute` (exercising `reconcile_lifecycle` from [`lifecycle_port::reconcile`] over shared `idempotency_store_port::port_substitute` and `filesystem_port::port_substitute`), and `telemetry_capture::capture::arm` (asserting span names, parent linkage, outcome event fields, governing setting names on deadline/retry/lapsed-lease events, secret-free descriptor rendering, and zero duration fields).
-//!   - Implementation files for this unit include `src/adapter/interface.rs`, `src/adapter/scm_backend.rs`, `src/adapter/execution.rs`, `src/adapter/mock.rs`, `src/adapter/test.rs`, and `src/adapter/mod.rs`.
+//!   - Implementation files for this unit include `src/adapter/interface.rs`, `src/adapter/setup.rs`, `src/adapter/setup_validate.rs`, `src/adapter/scm_backend.rs`, `src/adapter/scm_ops.rs`, `src/adapter/lock_store.rs`, `src/adapter/store_bridge.rs`, `src/adapter/store_dispatch.rs`, `src/adapter/execution.rs`, `src/adapter/execution_helpers.rs`, `src/adapter/execution_inspect.rs`, `src/adapter/execution_lease.rs`, `src/adapter/mock.rs`, `src/adapter/test.rs`, `src/adapter/test_contracts.rs`, `src/adapter/test_telemetry.rs`, and `src/adapter/mod.rs`.
 //!
 //! Branches (`WindowsServiceLifecycleAdapter::try_new`, read-only accessors, and `shutdown`):
 //! - `BRANCH-ADAPTER-NEW-FILESYSTEM-SCOPE-OR-ID-MISMATCH`:
@@ -99,7 +99,7 @@
 //!   Dependency: `ExecutionStageIdempotencyKey::execution_scope_kind` from [`boundary_wrappers::idempotency_primitives`], `WindowsServiceLifecycleError::{new, into_lifecycle_error}` from [`crate::error`], and `tracing`.
 //!   Outcome: resolves to `Err(LifecycleError)` (`ValueRefusal`, downcastable `&WindowsServiceLifecycleError` with `SupervisorProtocolFault`, carrying any unconsumed `SingleUseLifecycleAuthorizationProduct` by move).
 //! - `BRANCH-INVOKE-RECEIPT-DECODE-OR-POLICY-REFUSAL`:
-//!   Condition: `accept_lifecycle` and execution-scope checks succeed, `payload.envelope` is `LifecycleInvocationEnvelope::Fresh(input)`, and either `input.command.decode_receipt` fails, required `input.authorization.decode_receipt` (including `LifecycleSlotRelation::MatchingPrincipalUnitAndFencingFloor` when declared) fails, the derived prefixed service/lock name exceeds `MAX_LIFECYCLE_UNIT_NAME_BYTES` (`64`), or the target command violates non-widening Windows SCM hardening invariants (`BinaryPathPolicyViolation`).
+//!   Condition: `accept_lifecycle` and execution-scope checks succeed, `payload.envelope` is `LifecycleInvocationEnvelope::Fresh(input)`, and either `input.command.decode_receipt` fails, required `input.authorization.decode_receipt` (including `LifecycleSlotRelation::MatchingPrincipalUnitAndFencingFloor` when declared) fails, the derived deduplication label exceeds `MAX_LOCAL_DEDUPLICATION_LABEL_BYTES` (`512`), or the target command violates non-widening Windows SCM hardening invariants (`BinaryPathPolicyViolation`).
 //!   Decision: refuses malformed encodings, out-of-bounds command fields, cross-slot principal/unit/fencing-floor mismatches, or SCM hardening violations prior to durable store custody or OS I/O, emits a structured error event (rendering authorization strictly as form descriptor) inside the span, and returns any unconsumed `SingleUseLifecycleAuthorizationProduct` intact by move inside `WindowsServiceLifecycleError` -> `LifecycleError`.
 //!   Dependency: `LifecycleCommandProduct::decode_receipt` and `SingleUseLifecycleAuthorizationProduct::decode_receipt` from [`lifecycle_port::declaration`], `WindowsServiceLifecycleError::{new, into_lifecycle_error}` from [`crate::error`], and `tracing`.
 //!   Outcome: resolves to `Err(LifecycleError)` (`ValueRefusal`, downcastable `&WindowsServiceLifecycleError` with `BinaryPathPolicyViolation` or `SupervisorProtocolFault`, carrying any unconsumed `SingleUseLifecycleAuthorizationProduct` by move).
@@ -159,3 +159,28 @@
 //!   Decision: constructs deterministic valid owned fixtures composing `build_windows_service_lifecycle_settings` from [`crate::settings`], `filesystem_port::port_substitute` scoped to `FilesystemHolderScope::ServiceLifecycleStore`, and `idempotency_store_port::port_substitute` under `DEFAULT_WINDOWS_SERVICE_STORE_NAMESPACE` with zero `Default` bounds and zero mock variants on `LifecycleIdentifier`.
 //!   Dependency: `build_windows_service_lifecycle_settings` from [`crate::settings`] and `WindowsServiceLifecycleAdapter::try_new`.
 //!   Outcome: returns valid owned adapter fixtures ready for `run_lifecycle_producer_contract`, `run_lifecycle_consumer_contract`, `run_lifecycle_port_contract`, and `telemetry_capture::capture` verification.
+
+mod execution;
+mod execution_helpers;
+mod execution_inspect;
+mod execution_lease;
+mod interface;
+mod lock_store;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod scm_backend;
+mod scm_ops;
+mod setup;
+mod setup_validate;
+mod store_bridge;
+mod store_dispatch;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_telemetry;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
