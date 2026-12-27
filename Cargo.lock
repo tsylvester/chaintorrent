@@ -207,6 +207,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "adapter-seed-host-owned"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "canonical-codec",
+ "clock-port",
+ "concrete-hashing-blake3-bao",
+ "concrete-hashing-ct-merkle",
+ "filesystem-port",
+ "hashing-port",
+ "idempotency-store-port",
+ "proptest",
+ "protocol-products",
+ "seed-host-port",
+ "serde_json",
+ "storage-port",
+ "telemetry-capture",
+ "tokio",
+ "tracing",
+ "transport-port",
+]
+
+[[package]]
 name = "adapter-storage-redb"
 version = "0.1.0"
 dependencies = [
