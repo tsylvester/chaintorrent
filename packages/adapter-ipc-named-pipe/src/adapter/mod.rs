@@ -145,7 +145,7 @@
 //!   Dependency: `IpcFrameEnvelopeProduct::try_new`, `encode_named_pipe_wire_frame`, `decode_untrusted_named_pipe_wire_frame`, `std::sync::Mutex::lock`, and `tracing`.
 //!   Outcome: returns `IpcCallFuture` resolving directly to `Ok(IpcOutput)` with `presence_outcome == IpcPresenceConfirmationOutcome::NotRequired`.
 //! - `BRANCH-INVOKE-SUCCESS-CONFIRMED-PRESENCE`: Condition: `operation.requires_local_presence()`, all pre-parse, acceptance, receipt-decode, authority, authentication, fingerprint, and `XA-02@v2` presence binding/TTL/non-replay checks pass, and the daemon-owned interactive surface confirms approval.
-//!   Decision: consumes `SingleUsePresenceNonce::commit(SingleUseCommitParams { commit_mode: SingleUseCommitMode::OutputEmission })`, builds `IpcPresenceReceiptProduct::try_new` with `confirmed_at_unix_millis: payload.observed_at_unix_millis` and `consent_trace_recorded: true`, records `nonce_digest` in `consumed_presence_nonce_digests` (evicting any matching `pending_presence_nonces` entry) and `InteractiveLocalPresence` in `recorded_consent_traces`, increments `completed_call_count` under synchronous mutex, encodes the bounded `Outbound` `IpcFrameEnvelopeProduct` through `encode_named_pipe_wire_frame`, emits a secret-free structured `tracing::info!` outcome event with zero durations, and returns `IpcOutput` (`XA-01@v2`, `XA-02@v2`, `XA-09@v2`, `RO-04`, `RO-05@v2`).
+//!   Decision: consumes `SingleUsePresenceNonce::commit(SingleUseCommitParams { mode: SingleUseCommitMode::OutputEmission })`, builds `IpcPresenceReceiptProduct::try_new` with `confirmed_at_unix_millis: payload.observed_at_unix_millis` and `consent_trace_recorded: true`, records `nonce_digest` in `consumed_presence_nonce_digests` (evicting any matching `pending_presence_nonces` entry) and `InteractiveLocalPresence` in `recorded_consent_traces`, increments `completed_call_count` under synchronous mutex, encodes the bounded `Outbound` `IpcFrameEnvelopeProduct` through `encode_named_pipe_wire_frame`, emits a secret-free structured `tracing::info!` outcome event with zero durations, and returns `IpcOutput` (`XA-01@v2`, `XA-02@v2`, `XA-09@v2`, `RO-04`, `RO-05@v2`).
 //!   Dependency: `SingleUsePresenceNonce::commit`, `IpcPresenceReceiptProduct::try_new`, `IpcFrameEnvelopeProduct::try_new`, `encode_named_pipe_wire_frame`, `std::sync::Mutex::lock`, and `tracing`.
 //!   Outcome: returns `IpcCallFuture` resolving directly to `Ok(IpcOutput)` with `presence_outcome == IpcPresenceConfirmationOutcome::Confirmed(IpcConfirmedPresenceOutput)`.
 //!
@@ -154,3 +154,30 @@
 //!   Decision: exhaustive `match` renders a secret-free diagnostic summary carrying closed identifier spellings, form descriptors, and numeric ceilings alone (never raw secret bytes), while `source` returns `Some(inner)` for `Declaration(inner)` and `None` for direct variants (`XA-04`, `RO-05@v2`).
 //!   Dependency: `NamedPipeIpcDeclarationError::fmt`, closed-set `.name()` methods, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free `Display` output or returns `Option<&(dyn std::error::Error + 'static)>`.
+
+mod adapter_forms;
+mod adapter_init;
+mod adapter_invoke;
+mod adapter_validate;
+mod error_fmt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_generators;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_adapter;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_telemetry;
+#[cfg(test)]
+mod test_wire;
+mod wire;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+pub use wire::{decode_untrusted_named_pipe_wire_frame, encode_named_pipe_wire_frame};
