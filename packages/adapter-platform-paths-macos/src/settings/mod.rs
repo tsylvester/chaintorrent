@@ -34,16 +34,16 @@
 //!     - Constructed infallibly from already-validated state with zero overrides via `MacosPlatformPathsSettings::from_validated_no_overrides(params: ValidatedMacosPlatformPathsSettingsNoOverridesParams) -> MacosPlatformPathsSettings` (`ValidatedMacosPlatformPathsSettingsNoOverridesParams { pub path_byte_limit: StoreRootPathByteLimit, pub call_bounds: PlatformPathsCallBounds }`), fixing `schema_version` to `MACOS_PLATFORM_PATHS_SETTINGS_SCHEMA_VERSION` and `store_root_overrides` to empty `BTreeMap` with zero runtime checks.
 //!     - Constructed at typed boundaries via `MacosPlatformPathsSettings::try_new(params: MacosPlatformPathsSettingsConstructorParams) -> MacosPlatformPathsSettingsReturn` (`MacosPlatformPathsSettingsConstructorParams { pub schema_version: u16, pub max_path_bytes: u16, pub call_bounds: PlatformPathsCallBoundsConstructorParams, pub store_root_overrides: BTreeMap<StoreRootKind, String> }`).
 //!     - Exposes infallible accessors `schema_version(&self) -> u16`, `path_byte_limit(&self) -> StoreRootPathByteLimit`, `max_path_bytes(&self) -> u16`, `call_bounds(&self) -> &PlatformPathsCallBounds`, `store_root_overrides(&self) -> &BTreeMap<StoreRootKind, MacosStoreRootOverridePath>`, and `override_for(&self, store_root: StoreRootKind) -> Option<&MacosStoreRootOverridePath>`.
-//! - Pre-fold settings admission entrypoints (primary JSON-value intake and raw-byte pre-parse intake delegating to it):
-//!   - `admit_macos_platform_paths_settings(params: AdmitMacosPlatformPathsSettingsParams) -> MacosPlatformPathsSettingsReturn` (`AdmitMacosPlatformPathsSettingsParams { pub document: serde_json::Value }`) enforcing pre-decode JSON structural ceilings, schema version admission, closed-key refusal, macOS default application, and `MacosPlatformPathsSettings::try_new` domain invariants.
-//!   - `admit_macos_platform_paths_settings_bytes(params: AdmitMacosPlatformPathsSettingsBytesParams<'_>) -> MacosPlatformPathsSettingsReturn` (`AdmitMacosPlatformPathsSettingsBytesParams<'a> { pub raw_json_bytes: &'a [u8] }`) enforcing `MAX_SETTINGS_JSON_BYTES` prior to `serde_json::from_slice`, refusing invalid UTF-8 or JSON syntax, and delegating the parsed `serde_json::Value` to `admit_macos_platform_paths_settings`.
+//! - Pre-fold settings admission entrypoints using strict four-slot validating standalone signatures (`deps`, fieldless `params`, untrusted `payload`, `*Fn` aliases):
+//!   - `admit_macos_platform_paths_settings(deps: &AdmitMacosPlatformPathsSettingsDeps, params: AdmitMacosPlatformPathsSettingsParams, payload: serde_json::Value) -> MacosPlatformPathsSettingsReturn` (`AdmitMacosPlatformPathsSettingsFn`) enforcing pre-decode JSON structural ceilings, schema version admission, closed-key refusal, macOS default application, and `MacosPlatformPathsSettings::try_new` domain invariants.
+//!   - `admit_macos_platform_paths_settings_bytes(deps: &AdmitMacosPlatformPathsSettingsBytesDeps, params: AdmitMacosPlatformPathsSettingsBytesParams, payload: &[u8]) -> MacosPlatformPathsSettingsReturn` (`AdmitMacosPlatformPathsSettingsBytesFn`) enforcing `MAX_SETTINGS_JSON_BYTES` prior to `serde_json::from_slice`, refusing invalid UTF-8 or JSON syntax, and delegating the parsed `serde_json::Value` to `admit_macos_platform_paths_settings`.
 //! - Secret-free, uniquely owned pre-fold configuration refusal `MacosPlatformPathsSettingsError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, zero `Arc`/`Rc`, zero `Default`):
 //!   - Closed-set identifier admission variants: `UnknownIdentifierName { domain: MacosPlatformPathsSettingsDomain }`, `UnknownWireCode { domain: MacosPlatformPathsSettingsDomain, wire_code: u8 }`.
 //!   - Pre-admission JSON structural and parse variants (`XA-01`): `JsonDocumentBytesExceedLimit { actual_bytes: usize, max_allowed: usize }`, `JsonDocumentDepthExceedsLimit { max_allowed: usize }`, `JsonDocumentNodesExceedLimit { max_allowed: usize }`, `JsonObjectKeysExceedLimit { actual_keys: usize, max_allowed: usize }`, `JsonStringBytesExceedLimit { actual_bytes: usize, max_allowed: usize }`, `JsonArrayLengthExceedsLimit { actual_len: usize, max_allowed: usize }`, `InvalidJsonSyntax`.
 //!   - Document schema and key-narrowing variants: `RootDocumentMustBeObject`, `UnknownTopLevelKey`, `MissingSchemaVersion`, `UnsupportedSchemaVersion { schema_version: u16, supported_version: u16 }`, `InvalidFieldType { key: MacosSettingsTopLevelKey }`, `UnknownCallBoundsKey`, `InvalidCallBoundsFieldType { key: MacosCallBoundsKey }`, `UnknownTransientFailureClassName`, `DuplicateTransientFailureClass { failure_class: PlatformPathsTransientFailureClass }`, `UnknownStoreRootKey`, `InvalidStoreRootOverrideValueType { store_root: StoreRootKind }`.
 //!   - Domain validation variants (`SI-03`, `SI-05`, `ST-02`): `InvalidPathByteLimit(PlatformPathsDeclarationError)`, `InvalidCallBounds(PlatformPathsDeclarationError)`, `InvalidStoreRootOverridePath { store_root: StoreRootKind, reason: MacosOverridePathRejectionReason }`, `CoincidingStoreRootOverrides { first_root: StoreRootKind, second_root: StoreRootKind }`, `OverlappingStoreRootOverrides { ancestor_root: StoreRootKind, descendant_root: StoreRootKind }` (rationale: checkpointed reversible `ST-02` store migration relocates each store root independently, so nesting one store root inside another would relocate or clobber the nested store).
 //! - `#[cfg(any(test, feature = "test-support"))]` builders, shrinking malformed-settings generators, and coverage-guided fuzz target:
-//!   - `#[derive(Default)]` `*Overrides` structs and `build_*` functions for owned objects and parameter structs (zero enum builders on enum types): `MacosStoreRootOverridePathConstructorParamsOverrides`, `build_macos_store_root_override_path_constructor_params`, `build_macos_store_root_override_path`, `MacosPlatformPathsSettingsConstructorParamsOverrides`, `build_macos_platform_paths_settings_constructor_params`, `ValidatedMacosPlatformPathsSettingsNoOverridesParamsOverrides`, `build_validated_macos_platform_paths_settings_no_overrides_params`, `build_macos_platform_paths_settings`, `AdmitMacosPlatformPathsSettingsParamsOverrides`, `build_admit_macos_platform_paths_settings_params`, `build_admit_macos_platform_paths_settings_bytes_params` (taking handed `raw_json_bytes: &'a [u8]`), and `build_valid_macos_platform_paths_settings_json`.
+//!   - `#[derive(Default)]` `*Overrides` structs and `build_*` functions for owned objects and parameter structs (zero enum builders on enum types): `MacosStoreRootOverridePathConstructorParamsOverrides`, `build_macos_store_root_override_path_constructor_params`, `build_macos_store_root_override_path`, `MacosPlatformPathsSettingsConstructorParamsOverrides`, `build_macos_platform_paths_settings_constructor_params`, `ValidatedMacosPlatformPathsSettingsNoOverridesParamsOverrides`, `build_validated_macos_platform_paths_settings_no_overrides_params`, `build_macos_platform_paths_settings`, `build_admit_macos_platform_paths_settings_deps`, `build_admit_macos_platform_paths_settings_params`, `build_admit_macos_platform_paths_settings_bytes_deps`, `build_admit_macos_platform_paths_settings_bytes_params`, and `build_valid_macos_platform_paths_settings_json`.
 //!   - Shrinking `proptest` malformed-settings generator `arb_malformed_macos_settings_json_bytes` covering oversized byte payloads, malformed UTF-8/JSON, structural ceiling violations, non-object roots, unknown/missing/wrong-type fields, out-of-bounds limits/deadlines/retries, malformed POSIX paths, and coinciding/overlapping overrides.
 //!   - Coverage-guided fuzz target `fuzz/fuzz_targets/settings.rs` (`fuzz/Cargo.toml`) driving `admit_macos_platform_paths_settings_bytes` over untrusted `&[u8]` inputs, seeded from `arb_malformed_macos_settings_json_bytes`, with persisted regression fixtures replayed by unit tests (`XA-01`).
 //!
@@ -154,7 +154,7 @@
 //!   Outcome: returns `Ok(MacosPlatformPathsSettings)`.
 //!
 //! Branches (`admit_macos_platform_paths_settings`):
-//! - `BRANCH-ADMIT-JSON-DEPTH-EXCEEDED`: Condition: pre-admission structural walk of `params.document` encounters nesting depth exceeding `MAX_SETTINGS_JSON_DEPTH`.
+//! - `BRANCH-ADMIT-JSON-DEPTH-EXCEEDED`: Condition: pre-admission structural walk of `payload` encounters nesting depth exceeding `MAX_SETTINGS_JSON_DEPTH`.
 //!   Decision: refuses overly deep untrusted JSON before decoding any field (`XA-01`).
 //!   Dependency: none.
 //!   Outcome: returns `Err(MacosPlatformPathsSettingsError::JsonDocumentDepthExceedsLimit { max_allowed: MAX_SETTINGS_JSON_DEPTH })`.
@@ -174,7 +174,7 @@
 //!   Decision: refuses oversized JSON arrays before decoding any field (`XA-01`).
 //!   Dependency: none.
 //!   Outcome: returns `Err(MacosPlatformPathsSettingsError::JsonArrayLengthExceedsLimit { actual_len, max_allowed: MAX_SETTINGS_JSON_ARRAY_LEN })`.
-//! - `BRANCH-ADMIT-JSON-ROOT-NOT-OBJECT`: Condition: structural ceilings pass and `params.document` is not a `serde_json::Value::Object`.
+//! - `BRANCH-ADMIT-JSON-ROOT-NOT-OBJECT`: Condition: structural ceilings pass and `payload` is not a `serde_json::Value::Object`.
 //!   Decision: refuses non-object configuration documents fail-closed (`XA-01`).
 //!   Dependency: none.
 //!   Outcome: returns `Err(MacosPlatformPathsSettingsError::RootDocumentMustBeObject)`.
@@ -238,25 +238,25 @@
 //!   Decision: delegates through `MacosPlatformPathsSettings::try_new` to refuse nested store roots fail-closed (`ST-02`, `SI-05`).
 //!   Dependency: `MacosPlatformPathsSettings::try_new`.
 //!   Outcome: returns `Err(MacosPlatformPathsSettingsError::OverlappingStoreRootOverrides { ancestor_root, descendant_root })`.
-//! - `BRANCH-ADMIT-JSON-VALID-DEFAULTS`: Condition: `params.document` is a valid object carrying `schema_version: 1` and omitting `max_path_bytes`, `call_bounds`, and `store_root_overrides` (or omitting optional keys inside `call_bounds`).
+//! - `BRANCH-ADMIT-JSON-VALID-DEFAULTS`: Condition: `payload` is a valid object carrying `schema_version: 1` and omitting `max_path_bytes`, `call_bounds`, and `store_root_overrides` (or omitting optional keys inside `call_bounds`).
 //!   Decision: fills omitted operational fields from declared macOS constants (`DEFAULT_MACOS_MAX_PATH_BYTES`, `DEFAULT_MACOS_DISCOVERY_DEADLINE_MILLIS`, `DEFAULT_MACOS_MAX_RETRY_ATTEMPTS`, `DEFAULT_MACOS_RETRY_BASE_BACKOFF_MILLIS`, all `PlatformPathsTransientFailureClass::ALL` when retries enabled, empty `store_root_overrides`) and validates via `MacosPlatformPathsSettings::try_new`.
 //!   Dependency: `MacosPlatformPathsSettings::try_new`.
 //!   Outcome: returns `Ok(MacosPlatformPathsSettings)` carrying the declared macOS defaults.
-//! - `BRANCH-ADMIT-JSON-VALID-EXPLICIT-OVERRIDES`: Condition: `params.document` is a valid object carrying `schema_version: 1` with explicit valid `max_path_bytes`, `call_bounds` (including either zero-retry or retry-enabled bounded settings), and pairwise distinct non-overlapping canonical POSIX `store_root_overrides`.
+//! - `BRANCH-ADMIT-JSON-VALID-EXPLICIT-OVERRIDES`: Condition: `payload` is a valid object carrying `schema_version: 1` with explicit valid `max_path_bytes`, `call_bounds` (including either zero-retry or retry-enabled bounded settings), and pairwise distinct non-overlapping canonical POSIX `store_root_overrides`.
 //!   Decision: narrows every JSON field into typed values and validates via `MacosPlatformPathsSettings::try_new`.
 //!   Dependency: `MacosPlatformPathsSettings::try_new`.
 //!   Outcome: returns `Ok(MacosPlatformPathsSettings)` carrying the admitted explicit settings and overrides.
 //!
 //! Branches (`admit_macos_platform_paths_settings_bytes`):
-//! - `BRANCH-ADMIT-BYTES-EXCEEDS-LIMIT`: Condition: `params.raw_json_bytes.len() > MAX_SETTINGS_JSON_BYTES`.
+//! - `BRANCH-ADMIT-BYTES-EXCEEDS-LIMIT`: Condition: `payload.len() > MAX_SETTINGS_JSON_BYTES`.
 //!   Decision: refuses oversized raw payloads before invoking `serde_json::from_slice` (`XA-01`).
 //!   Dependency: none.
-//!   Outcome: returns `Err(MacosPlatformPathsSettingsError::JsonDocumentBytesExceedLimit { actual_bytes: params.raw_json_bytes.len(), max_allowed: MAX_SETTINGS_JSON_BYTES })`.
-//! - `BRANCH-ADMIT-BYTES-INVALID-JSON-SYNTAX`: Condition: `params.raw_json_bytes.len() <= MAX_SETTINGS_JSON_BYTES` and `serde_json::from_slice` fails on invalid UTF-8 or malformed JSON syntax.
+//!   Outcome: returns `Err(MacosPlatformPathsSettingsError::JsonDocumentBytesExceedLimit { actual_bytes: payload.len(), max_allowed: MAX_SETTINGS_JSON_BYTES })`.
+//! - `BRANCH-ADMIT-BYTES-INVALID-JSON-SYNTAX`: Condition: `payload.len() <= MAX_SETTINGS_JSON_BYTES` and `serde_json::from_slice` fails on invalid UTF-8 or malformed JSON syntax.
 //!   Decision: refuses malformed JSON syntax fail-closed without leaking parser internals (`XA-01`).
 //!   Dependency: `serde_json::from_slice`.
 //!   Outcome: returns `Err(MacosPlatformPathsSettingsError::InvalidJsonSyntax)`.
-//! - `BRANCH-ADMIT-BYTES-DELEGATE-VALUE`: Condition: `params.raw_json_bytes` is within `MAX_SETTINGS_JSON_BYTES` and parses into a `serde_json::Value`.
+//! - `BRANCH-ADMIT-BYTES-DELEGATE-VALUE`: Condition: `payload` is within `MAX_SETTINGS_JSON_BYTES` and parses into a `serde_json::Value`.
 //!   Decision: delegates structural ceiling checks and field admission to `admit_macos_platform_paths_settings`.
 //!   Dependency: `serde_json::from_slice` and `admit_macos_platform_paths_settings`.
 //!   Outcome: returns the exact `MacosPlatformPathsSettingsReturn` produced by `admit_macos_platform_paths_settings`.
@@ -266,3 +266,330 @@
 //!   Decision: exhaustive `match` formats a secret-free diagnostic message using canonical identifier `name()` spellings and bounded numeric values (never echoing raw untrusted keys or path strings), and `source` returns `Some(inner)` for `InvalidPathByteLimit(inner)` and `InvalidCallBounds(inner)` and `None` for all local configuration-refusal variants.
 //!   Dependency: `MacosPlatformPathsSettingsDomain::name`, `MacosSettingsTopLevelKey::name`, `MacosCallBoundsKey::name`, `MacosOverridePathRejectionReason::name`, `StoreRootKind::name`, and `PlatformPathsTransientFailureClass::name`.
 //!   Outcome: writes non-empty secret-free `Display` output and preserves upstream `PlatformPathsDeclarationError` via `Error::source` where wrapped.
+
+mod admission;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test_admission;
+#[cfg(test)]
+mod test_error;
+#[cfg(test)]
+mod test_types;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+use std::collections::BTreeMap;
+
+use platform_paths_port::declaration::{
+    PlatformPathsCallBounds, StoreRootKind, StoreRootPathByteLimit,
+    StoreRootPathByteLimitConstructorParams,
+};
+use serde_json::{Map, Value};
+
+use admission::{check_json_structural_ceilings, decode_call_bounds, decode_store_root_overrides};
+
+impl MacosStoreRootOverridePath {
+    /// Validates and constructs a canonical non-root macOS POSIX absolute store-root override path bounded within `params.path_byte_limit` (`XA-01`, `SI-03`, `SI-05`, `ST-02`).
+    ///
+    /// # Errors
+    /// Returns [`MacosPlatformPathsSettingsError::InvalidStoreRootOverridePath`] classifying the first violated macOS POSIX path rule without echoing untrusted path text.
+    pub fn try_new(
+        params: MacosStoreRootOverridePathConstructorParams,
+    ) -> MacosStoreRootOverridePathReturn {
+        let reject = |reason: MacosOverridePathRejectionReason| {
+            Err(
+                MacosPlatformPathsSettingsError::InvalidStoreRootOverridePath {
+                    store_root: params.store_root,
+                    reason,
+                },
+            )
+        };
+        if params.raw_path.is_empty() {
+            return reject(MacosOverridePathRejectionReason::EmptyPath);
+        }
+        if !params.raw_path.starts_with('/') {
+            return reject(MacosOverridePathRejectionReason::NotPosixAbsolute);
+        }
+        if params.raw_path.as_bytes().contains(&0_u8) {
+            return reject(MacosOverridePathRejectionReason::ContainsNulByte);
+        }
+        if params
+            .raw_path
+            .as_bytes()
+            .iter()
+            .any(|&byte| byte < 0x20_u8 || byte == 0x7F_u8)
+        {
+            return reject(MacosOverridePathRejectionReason::ContainsControlCharacter);
+        }
+        if params.raw_path == "/" {
+            return reject(MacosOverridePathRejectionReason::RootDirectoryForbidden);
+        }
+        let has_non_canonical = params.raw_path.ends_with('/')
+            || params.raw_path.strip_prefix('/').is_none_or(|rest| {
+                rest.split('/')
+                    .any(|segment| segment.is_empty() || segment == "." || segment == "..")
+            });
+        if has_non_canonical {
+            return reject(MacosOverridePathRejectionReason::ContainsNonCanonicalSegment);
+        }
+        if params.raw_path.len() > usize::from(params.path_byte_limit.as_u16()) {
+            return reject(MacosOverridePathRejectionReason::ExceedsPathByteLimit);
+        }
+        Ok(Self {
+            canonical_posix_path: params.raw_path,
+        })
+    }
+
+    /// Returns the validated canonical POSIX absolute path slice.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        self.canonical_posix_path.as_str()
+    }
+
+    /// Returns the UTF-8 byte length of the validated canonical POSIX path.
+    #[must_use]
+    pub fn byte_len(&self) -> u16 {
+        u16::try_from(self.canonical_posix_path.len()).unwrap_or(u16::MAX)
+    }
+}
+
+fn is_strict_posix_ancestor(ancestor: &str, descendant: &str) -> bool {
+    descendant
+        .strip_prefix(ancestor)
+        .is_some_and(|rest| rest.starts_with('/'))
+}
+
+impl MacosPlatformPathsSettings {
+    /// Constructs [`MacosPlatformPathsSettings`] infallibly from pre-validated path-byte limit and call bounds with zero store-root overrides.
+    #[must_use]
+    pub fn from_validated_no_overrides(
+        params: ValidatedMacosPlatformPathsSettingsNoOverridesParams,
+    ) -> Self {
+        Self {
+            schema_version: MACOS_PLATFORM_PATHS_SETTINGS_SCHEMA_VERSION,
+            path_byte_limit: params.path_byte_limit,
+            call_bounds: params.call_bounds,
+            store_root_overrides: BTreeMap::new(),
+        }
+    }
+
+    /// Validates and constructs [`MacosPlatformPathsSettings`] enforcing schema version, path-byte ceiling, call bounds, canonical POSIX overrides, and pairwise non-coincidence / non-overlap (`XA-01`, `SI-03`, `SI-05`, `ST-02`).
+    ///
+    /// # Errors
+    /// Returns [`MacosPlatformPathsSettingsError`] on schema mismatch, declaration bound refusal, invalid override path, coinciding overrides, or overlapping ancestor/descendant overrides.
+    pub fn try_new(
+        params: MacosPlatformPathsSettingsConstructorParams,
+    ) -> MacosPlatformPathsSettingsReturn {
+        if params.schema_version != MACOS_PLATFORM_PATHS_SETTINGS_SCHEMA_VERSION {
+            return Err(MacosPlatformPathsSettingsError::UnsupportedSchemaVersion {
+                schema_version: params.schema_version,
+                supported_version: MACOS_PLATFORM_PATHS_SETTINGS_SCHEMA_VERSION,
+            });
+        }
+        let path_byte_limit =
+            StoreRootPathByteLimit::try_new(StoreRootPathByteLimitConstructorParams {
+                max_path_bytes: params.max_path_bytes,
+            })
+            .map_err(MacosPlatformPathsSettingsError::InvalidPathByteLimit)?;
+        let call_bounds = PlatformPathsCallBounds::try_new(params.call_bounds)
+            .map_err(MacosPlatformPathsSettingsError::InvalidCallBounds)?;
+        let mut validated_overrides = BTreeMap::new();
+        for (store_root, raw_path) in params.store_root_overrides {
+            let override_path =
+                MacosStoreRootOverridePath::try_new(MacosStoreRootOverridePathConstructorParams {
+                    store_root,
+                    raw_path,
+                    path_byte_limit,
+                })?;
+            validated_overrides.insert(store_root, override_path);
+        }
+        let entries: Vec<(StoreRootKind, &str)> = validated_overrides
+            .iter()
+            .map(|(&root, path)| (root, path.as_str()))
+            .collect();
+        for (first_idx, &(first_root, first_path)) in entries.iter().enumerate() {
+            let Some(next_idx) = first_idx.checked_add(1) else {
+                continue;
+            };
+            for &(second_root, second_path) in entries.get(next_idx..).unwrap_or(&[]) {
+                if first_path == second_path {
+                    return Err(
+                        MacosPlatformPathsSettingsError::CoincidingStoreRootOverrides {
+                            first_root,
+                            second_root,
+                        },
+                    );
+                }
+            }
+        }
+        for (first_idx, &(first_root, first_path)) in entries.iter().enumerate() {
+            let Some(next_idx) = first_idx.checked_add(1) else {
+                continue;
+            };
+            for &(second_root, second_path) in entries.get(next_idx..).unwrap_or(&[]) {
+                if is_strict_posix_ancestor(first_path, second_path) {
+                    return Err(
+                        MacosPlatformPathsSettingsError::OverlappingStoreRootOverrides {
+                            ancestor_root: first_root,
+                            descendant_root: second_root,
+                        },
+                    );
+                }
+                if is_strict_posix_ancestor(second_path, first_path) {
+                    return Err(
+                        MacosPlatformPathsSettingsError::OverlappingStoreRootOverrides {
+                            ancestor_root: second_root,
+                            descendant_root: first_root,
+                        },
+                    );
+                }
+            }
+        }
+        Ok(Self {
+            schema_version: params.schema_version,
+            path_byte_limit,
+            call_bounds,
+            store_root_overrides: validated_overrides,
+        })
+    }
+
+    /// Returns the admitted settings schema version.
+    #[must_use]
+    pub const fn schema_version(&self) -> u16 {
+        self.schema_version
+    }
+
+    /// Returns the admitted [`StoreRootPathByteLimit`].
+    #[must_use]
+    pub const fn path_byte_limit(&self) -> StoreRootPathByteLimit {
+        self.path_byte_limit
+    }
+
+    /// Returns the admitted path-byte ceiling as `u16`.
+    #[must_use]
+    pub const fn max_path_bytes(&self) -> u16 {
+        self.path_byte_limit.as_u16()
+    }
+
+    /// Returns the admitted [`PlatformPathsCallBounds`].
+    #[must_use]
+    pub const fn call_bounds(&self) -> &PlatformPathsCallBounds {
+        &self.call_bounds
+    }
+
+    /// Returns the validated map of `ST-02` store-root overrides.
+    #[must_use]
+    pub const fn store_root_overrides(
+        &self,
+    ) -> &BTreeMap<StoreRootKind, MacosStoreRootOverridePath> {
+        &self.store_root_overrides
+    }
+
+    /// Looks up the validated override path for `store_root`, if configured.
+    #[must_use]
+    pub fn override_for(&self, store_root: StoreRootKind) -> Option<&MacosStoreRootOverridePath> {
+        self.store_root_overrides.get(&store_root)
+    }
+}
+
+/// Admits an untrusted parsed JSON document into validated [`MacosPlatformPathsSettings`], enforcing pre-decode structural ceilings, closed keys, schema version `1`, macOS defaults, and domain invariants (`XA-01`, `SI-03`, `SI-05`, `ST-02`).
+///
+/// # Errors
+/// Returns [`MacosPlatformPathsSettingsError`] on any structural ceiling violation, schema/key/type defect, or domain invariant refusal.
+pub fn admit_macos_platform_paths_settings(
+    _deps: &AdmitMacosPlatformPathsSettingsDeps,
+    _params: AdmitMacosPlatformPathsSettingsParams,
+    payload: Value,
+) -> MacosPlatformPathsSettingsReturn {
+    check_json_structural_ceilings(&payload)?;
+    let root = payload
+        .as_object()
+        .ok_or(MacosPlatformPathsSettingsError::RootDocumentMustBeObject)?;
+
+    let mut schema_version: Option<u16> = None;
+    let mut max_path_bytes: Option<u16> = None;
+    let mut call_bounds_obj: Option<&Map<String, Value>> = None;
+    let mut overrides_obj: Option<&Map<String, Value>> = None;
+
+    for (raw_key, val) in root {
+        let key = MacosSettingsTopLevelKey::try_from_name(raw_key)
+            .map_err(|_| MacosPlatformPathsSettingsError::UnknownTopLevelKey)?;
+        match key {
+            MacosSettingsTopLevelKey::SchemaVersion => {
+                let parsed = val
+                    .as_u64()
+                    .and_then(|v| u16::try_from(v).ok())
+                    .ok_or(MacosPlatformPathsSettingsError::InvalidFieldType { key })?;
+                schema_version = Some(parsed);
+            }
+            MacosSettingsTopLevelKey::MaxPathBytes => {
+                let parsed = val
+                    .as_u64()
+                    .and_then(|v| u16::try_from(v).ok())
+                    .ok_or(MacosPlatformPathsSettingsError::InvalidFieldType { key })?;
+                max_path_bytes = Some(parsed);
+            }
+            MacosSettingsTopLevelKey::CallBounds => {
+                let obj = val
+                    .as_object()
+                    .ok_or(MacosPlatformPathsSettingsError::InvalidFieldType { key })?;
+                call_bounds_obj = Some(obj);
+            }
+            MacosSettingsTopLevelKey::StoreRootOverrides => {
+                let obj = val
+                    .as_object()
+                    .ok_or(MacosPlatformPathsSettingsError::InvalidFieldType { key })?;
+                overrides_obj = Some(obj);
+            }
+        }
+    }
+
+    let resolved_schema =
+        schema_version.ok_or(MacosPlatformPathsSettingsError::MissingSchemaVersion)?;
+    if resolved_schema != MACOS_PLATFORM_PATHS_SETTINGS_SCHEMA_VERSION {
+        return Err(MacosPlatformPathsSettingsError::UnsupportedSchemaVersion {
+            schema_version: resolved_schema,
+            supported_version: MACOS_PLATFORM_PATHS_SETTINGS_SCHEMA_VERSION,
+        });
+    }
+    let call_bounds = decode_call_bounds(call_bounds_obj)?;
+    let store_root_overrides = decode_store_root_overrides(overrides_obj)?;
+
+    MacosPlatformPathsSettings::try_new(MacosPlatformPathsSettingsConstructorParams {
+        schema_version: resolved_schema,
+        max_path_bytes: max_path_bytes.unwrap_or(DEFAULT_MACOS_MAX_PATH_BYTES),
+        call_bounds,
+        store_root_overrides,
+    })
+}
+
+/// Admits untrusted raw UTF-8 JSON bytes into validated [`MacosPlatformPathsSettings`], enforcing [`MAX_SETTINGS_JSON_BYTES`] prior to `serde_json::from_slice` and delegating parsed values to [`admit_macos_platform_paths_settings`] (`XA-01`, `SI-03`, `SI-05`, `ST-02`).
+///
+/// # Errors
+/// Returns [`MacosPlatformPathsSettingsError::JsonDocumentBytesExceedLimit`] when over limit, [`MacosPlatformPathsSettingsError::InvalidJsonSyntax`] on invalid UTF-8/JSON, or any refusal returned by [`admit_macos_platform_paths_settings`].
+pub fn admit_macos_platform_paths_settings_bytes(
+    _deps: &AdmitMacosPlatformPathsSettingsBytesDeps,
+    _params: AdmitMacosPlatformPathsSettingsBytesParams,
+    payload: &[u8],
+) -> MacosPlatformPathsSettingsReturn {
+    if payload.len() > MAX_SETTINGS_JSON_BYTES {
+        return Err(
+            MacosPlatformPathsSettingsError::JsonDocumentBytesExceedLimit {
+                actual_bytes: payload.len(),
+                max_allowed: MAX_SETTINGS_JSON_BYTES,
+            },
+        );
+    }
+    let document: Value = serde_json::from_slice(payload)
+        .map_err(|_| MacosPlatformPathsSettingsError::InvalidJsonSyntax)?;
+    admit_macos_platform_paths_settings(
+        &AdmitMacosPlatformPathsSettingsDeps {},
+        AdmitMacosPlatformPathsSettingsParams {},
+        document,
+    )
+}
