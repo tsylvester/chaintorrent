@@ -154,3 +154,332 @@
 //!   Decision: prepares isolated `FilesystemPortSubstitute` (configured to reject symlinks on `SymlinkContaminatedStaging`), `IdempotencyStorePortSubstitute` (configured to `initial_unix_millis` and `lease_duration_millis`), and `InMemoryStoragePort` handles alongside the injected `SharedHashingPort`, builds a fresh `FilesystemCasAdapter`, wraps it in `PreparedCasPortContractSubject`, and advances substitute virtual clocks via `checked_add` without wall-clock sleeps (`PR-04`, `PR-05`, `PR-06`, `XA-03@v3`).
 //!   Dependency: `FilesystemPortSubstitute` from `filesystem_port::port_substitute`, `IdempotencyStorePortSubstitute` from `idempotency_store_port::port_substitute`, `InMemoryStoragePort` from `storage_port::port_substitute`, and `ICasPortContractSubjectFactory` / `ICasPortContractClock` from `cas_port::port_substitute`.
 //!   Outcome: returns `Ok(PreparedCasPortContractSubject)` or `Ok(updated_unix_millis)`, or `Err(Box<CasError>)` on invalid timing or clock overflow.
+
+mod inner_calls;
+mod inner_fs_storage;
+mod inner_idempotency;
+mod inner_storage;
+mod interface;
+mod invoke;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract;
+mod ops_commit;
+mod ops_read_policy;
+mod ops_serve_pin;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_invoke_errors;
+#[cfg(test)]
+mod test_operations;
+#[cfg(test)]
+mod test_policy_ops;
+mod validation;
+
+use std::sync::Mutex;
+
+use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+use cas_port::declaration::{CasIdentifier, CasMemberDeclaration, CasOperationKind};
+use cas_port::error::CasPreEffectDisposition;
+use cas_port::port::{CasCallFuture, CasCallPayload, CasPortParams, ICasPort};
+use filesystem_port::declaration::FilesystemHolderScope;
+use subtle::ConstantTimeEq;
+use tokio::sync::Semaphore;
+
+use crate::declaration::{
+    FILESYSTEM_CAS_IDENTIFIER, FilesystemCasDeclarationForSettingsParams,
+    filesystem_cas_member_declaration_for_settings,
+};
+use crate::error::{
+    FilesystemCasBoundaryFailureKind, FilesystemCasError, FilesystemCasErrorCause,
+    FilesystemCasPreEffectErrorParams,
+};
+use crate::settings::FilesystemCasSettings;
+
+pub use interface::{
+    FILESYSTEM_CAS_DEFAULT_LEASE_DURATION_MILLIS, FILESYSTEM_CAS_DEFAULT_RETENTION_DURATION_MILLIS,
+    FILESYSTEM_CAS_FINGERPRINT_CONTEXT, FILESYSTEM_CAS_FINGERPRINT_KEY_BYTES,
+    FILESYSTEM_CAS_IDEMPOTENCY_NAMESPACE, FILESYSTEM_CAS_SPAN_INNER_CALL,
+    FILESYSTEM_CAS_SPAN_INVOKE, FILESYSTEM_CAS_TRACING_TARGET, FilesystemCasAdapter,
+    FilesystemCasAdapterConstructorParams, FilesystemCasAdapterDeps,
+    FilesystemCasAdapterTryNewReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    FilesystemCasAdapterConstructorParamsOverrides, FilesystemCasAdapterDepsOverrides,
+    FilesystemCasPortContractSubjectFactory, build_cas_idempotency_plan_params,
+    build_cas_plaintext_filesystem_declaration, build_cas_plaintext_storage_declaration,
+    build_default_cas_fingerprint_key, build_default_cas_settings, build_filesystem_cas_adapter,
+    build_filesystem_cas_adapter_constructor_params, build_filesystem_cas_adapter_deps,
+};
+
+fn is_all_zero_constant_time(bytes: &[u8]) -> bool {
+    let mut acc = 0_u8;
+    for byte in bytes {
+        acc |= *byte;
+    }
+    bool::from(acc.ct_eq(&0_u8))
+}
+
+impl FilesystemCasAdapter {
+    /// Validates `fingerprint_key`, holder-scoped `PlaintextCasStore` confinement, and collaborator registration, returning a ready [`FilesystemCasAdapter`] (`PR-04`, `PR-05`, `PR-06`, `XA-04`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: PR-04, XA-04, BRANCH-ADAPTER-TRY-NEW-REJECT-FINGERPRINT-KEY
+    /// // Contract: FilesystemCasAdapter::try_new refuses all-zero 32-byte DerivedKeyMaterial fingerprint keys fail-closed with SecretMaterialForbidden without exposing raw secret bytes.
+    /// // Arrange: default FilesystemCasSettings, an all-zero 32-byte DerivedKeyMaterial SecretWrapper, and minimal injected collaborator bundles.
+    /// // Act: call FilesystemCasAdapter::try_new.
+    /// // Assert: returns Err(FilesystemCasError) with SecretMaterialForbidden carrying DerivedKeyMaterial(32).
+    /// use std::collections::{BTreeMap, BTreeSet};
+    /// use std::sync::Arc;
+    /// use adapter_cas_filesystem::adapter::{
+    ///     FILESYSTEM_CAS_DEFAULT_LEASE_DURATION_MILLIS,
+    ///     FILESYSTEM_CAS_DEFAULT_RETENTION_DURATION_MILLIS,
+    ///     FILESYSTEM_CAS_FINGERPRINT_KEY_BYTES, FILESYSTEM_CAS_IDEMPOTENCY_NAMESPACE,
+    ///     FilesystemCasAdapter, FilesystemCasAdapterConstructorParams, FilesystemCasAdapterDeps,
+    /// };
+    /// use adapter_cas_filesystem::error::FilesystemCasErrorCauseKind;
+    /// use adapter_cas_filesystem::settings::{
+    ///     FilesystemCasDefaultsForRootParams, FilesystemCasRootPath, FilesystemCasRootPathParams,
+    ///     FilesystemCasSettings,
+    /// };
+    /// use boundary_wrappers::secret_wrapper::{
+    ///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
+    /// };
+    /// use filesystem_port::declaration::{
+    ///     FilesystemDeclaration, FilesystemDeclarationParams, FilesystemHolderScope,
+    ///     FilesystemIdentifier, FilesystemOperationKind, FilesystemPathFormDescriptor,
+    ///     PrincipalPermissionFormDescriptor,
+    /// };
+    /// use filesystem_port::port::{
+    ///     FilesystemPortCallFuture, FilesystemPortCallParams, FilesystemPortCallPayload,
+    ///     IFilesystemPort,
+    /// };
+    /// use hashing_port::call::HashingCallDeps;
+    /// use hashing_port::declaration::HashingIdentifier;
+    /// use idempotency_store_port::call::IdempotencyStoreCallDeps;
+    /// use idempotency_store_port::declaration::{
+    ///     IdempotencyNamespace, IdempotencyNamespaceConstructorParams,
+    ///     IdempotencyRecordTableKind, IdempotencyStoreIdentifier, IdempotencyStoreOperationKind,
+    ///     IdempotencyStorePlanParams, IdempotencyStorePlanParamsConstructorParams,
+    ///     RetentionAndLeasePolicy, RetentionAndLeasePolicyConstructorParams,
+    /// };
+    /// use storage_port::call::{StorageCallDeps, StorageCallDepsConstructorParams};
+    /// use storage_port::declaration::StorageIdentifier;
+    ///
+    /// struct StubFsPort;
+    /// impl IFilesystemPort for StubFsPort {
+    ///     fn invoke<'a>(
+    ///         &'a self,
+    ///         _params: FilesystemPortCallParams,
+    ///         _payload: FilesystemPortCallPayload,
+    ///     ) -> FilesystemPortCallFuture<'a> {
+    ///         unreachable!("constructor fails before any port invocation")
+    ///     }
+    /// }
+    ///
+    /// // Arrange
+    /// let root = FilesystemCasRootPath::try_new(FilesystemCasRootPathParams {
+    ///     raw: "/var/lib/chaintorrent/cas".to_owned(),
+    /// })?;
+    /// let settings = FilesystemCasSettings::with_defaults_for_root(
+    ///     FilesystemCasDefaultsForRootParams {
+    ///         cas_root_path: root,
+    ///     },
+    /// );
+    /// let fs_decl = FilesystemDeclaration::try_new(FilesystemDeclarationParams {
+    ///     identifier: FilesystemIdentifier::Os,
+    ///     holder_scope: FilesystemHolderScope::PlaintextCasStore,
+    ///     admitted_operations: BTreeSet::from([FilesystemOperationKind::ReadCommittedEntry]),
+    ///     admitted_path_forms: BTreeSet::from([FilesystemPathFormDescriptor::RootDirectory {
+    ///         holder_scope: FilesystemHolderScope::PlaintextCasStore,
+    ///         includes_same_volume_staging_dir: true,
+    ///     }]),
+    ///     admitted_permission_forms: BTreeSet::from([
+    ///         PrincipalPermissionFormDescriptor::ImmutableReadOnlyFile,
+    ///     ]),
+    ///     admitted_atomic_write_forms: BTreeSet::new(),
+    ///     admitted_single_use_forms: BTreeSet::new(),
+    ///     admitted_finality_declarations: BTreeSet::new(),
+    ///     max_supported_io_bytes: 1_048_576,
+    ///     max_supported_deadline_millis: 15_000,
+    /// })?;
+    /// let idemp_plan = IdempotencyStorePlanParams::try_new(
+    ///     IdempotencyStorePlanParamsConstructorParams {
+    ///         namespace: IdempotencyNamespace::try_new(IdempotencyNamespaceConstructorParams {
+    ///             namespace: FILESYSTEM_CAS_IDEMPOTENCY_NAMESPACE.to_owned(),
+    ///         })?,
+    ///         admitted_tables: BTreeSet::from([
+    ///             IdempotencyRecordTableKind::StageLeasesAndOutcomes,
+    ///         ]),
+    ///         admitted_operations: BTreeSet::from([
+    ///             IdempotencyStoreOperationKind::AcquireStageLease,
+    ///         ]),
+    ///         timing_policy: RetentionAndLeasePolicy::try_new(
+    ///             RetentionAndLeasePolicyConstructorParams {
+    ///                 lease_duration_millis: FILESYSTEM_CAS_DEFAULT_LEASE_DURATION_MILLIS,
+    ///                 retention_duration_millis: FILESYSTEM_CAS_DEFAULT_RETENTION_DURATION_MILLIS,
+    ///             },
+    ///         )?,
+    ///     },
+    /// )?;
+    /// let zero_key = SecretWrapper::try_new(SecretWrapperConstructorParams {
+    ///     form_descriptor: SecretFormDescriptor::DerivedKeyMaterial {
+    ///         declared_byte_length: FILESYSTEM_CAS_FINGERPRINT_KEY_BYTES,
+    ///     },
+    ///     secret_bytes: vec![0_u8; FILESYSTEM_CAS_FINGERPRINT_KEY_BYTES],
+    /// })?;
+    /// let deps = FilesystemCasAdapterDeps {
+    ///     filesystem_identifier: FilesystemIdentifier::Os,
+    ///     filesystem_declaration: fs_decl,
+    ///     filesystem_port: Arc::new(StubFsPort),
+    ///     idempotency_store_deps: IdempotencyStoreCallDeps {
+    ///         members: BTreeMap::new(),
+    ///     },
+    ///     idempotency_store_identifier: IdempotencyStoreIdentifier::Redb,
+    ///     idempotency_store_plan_params: idemp_plan,
+    ///     hashing_deps: HashingCallDeps {
+    ///         members: BTreeMap::new(),
+    ///     },
+    ///     hashing_identifier: HashingIdentifier::CtMerkle,
+    ///     storage_deps: StorageCallDeps::try_new(StorageCallDepsConstructorParams {
+    ///         members: Vec::new(),
+    ///     })?,
+    ///     storage_identifier: StorageIdentifier::Redb,
+    /// };
+    ///
+    /// // Act
+    /// let err = FilesystemCasAdapter::try_new(FilesystemCasAdapterConstructorParams {
+    ///     settings,
+    ///     fingerprint_key: zero_key,
+    ///     deps,
+    /// })
+    /// .expect_err("all-zero fingerprint key must be refused");
+    ///
+    /// // Assert
+    /// assert_eq!(err.cause_kind(), FilesystemCasErrorCauseKind::SecretMaterialForbidden);
+    /// assert_eq!(
+    ///     err.secret_material_form(),
+    ///     Some(SecretFormDescriptor::DerivedKeyMaterial {
+    ///         declared_byte_length: FILESYSTEM_CAS_FINGERPRINT_KEY_BYTES,
+    ///     })
+    /// );
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    pub fn try_new(
+        params: FilesystemCasAdapterConstructorParams,
+    ) -> FilesystemCasAdapterTryNewReturn {
+        let expected_form = SecretFormDescriptor::DerivedKeyMaterial {
+            declared_byte_length: FILESYSTEM_CAS_FINGERPRINT_KEY_BYTES,
+        };
+        if params.fingerprint_key.form_descriptor() != expected_form
+            || is_all_zero_constant_time(params.fingerprint_key.expose_secret_bytes())
+        {
+            return Err(FilesystemCasError::from_pre_effect(
+                FilesystemCasPreEffectErrorParams {
+                    disposition: CasPreEffectDisposition::ValueRefusal,
+                    operation: CasOperationKind::InspectCachePolicy,
+                    cause: FilesystemCasErrorCause::SecretMaterialForbidden {
+                        secret_form: params.fingerprint_key.form_descriptor(),
+                    },
+                    unconsumed_single_use_ticket: None,
+                },
+            ));
+        }
+
+        let fs_scope_ok = params.deps.filesystem_declaration.holder_scope()
+            == FilesystemHolderScope::PlaintextCasStore;
+        let fs_id_ok =
+            params.deps.filesystem_declaration.identifier() == params.deps.filesystem_identifier;
+        let hashing_ok = params
+            .deps
+            .hashing_deps
+            .members
+            .contains_key(&params.deps.hashing_identifier);
+        let idemp_ok = params
+            .deps
+            .idempotency_store_deps
+            .members
+            .contains_key(&params.deps.idempotency_store_identifier);
+        let storage_ok = params
+            .deps
+            .storage_deps
+            .member(params.deps.storage_identifier)
+            .is_some();
+
+        if !fs_scope_ok || !fs_id_ok || !hashing_ok || !idemp_ok || !storage_ok {
+            return Err(FilesystemCasError::from_pre_effect(
+                FilesystemCasPreEffectErrorParams {
+                    disposition: CasPreEffectDisposition::ValueRefusal,
+                    operation: CasOperationKind::InspectCachePolicy,
+                    cause: FilesystemCasErrorCause::BoundaryFailure {
+                        kind: FilesystemCasBoundaryFailureKind::LocalArtifactAbsent,
+                    },
+                    unconsumed_single_use_ticket: None,
+                },
+            ));
+        }
+
+        let declaration = filesystem_cas_member_declaration_for_settings(
+            FilesystemCasDeclarationForSettingsParams {
+                settings: &params.settings,
+            },
+        );
+        let permits = usize::from(params.settings.concurrency_limit().get());
+
+        Ok(Self {
+            settings: params.settings,
+            declaration,
+            fingerprint_key: params.fingerprint_key,
+            deps: params.deps,
+            staging_semaphore: Semaphore::new(permits),
+            accounting: Mutex::new(interface::AdapterAccountingState::default()),
+        })
+    }
+
+    /// Returns the validated holder-scoped [`FilesystemCasSettings`].
+    #[must_use]
+    pub fn settings(&self) -> &FilesystemCasSettings {
+        &self.settings
+    }
+
+    /// Returns the settings-bound [`CasMemberDeclaration`] for this adapter.
+    #[must_use]
+    pub fn declaration(&self) -> &CasMemberDeclaration {
+        &self.declaration
+    }
+
+    /// Returns the fixed CAS family member identifier ([`FILESYSTEM_CAS_IDENTIFIER`]).
+    #[must_use]
+    pub const fn member_identifier(&self) -> CasIdentifier {
+        FILESYSTEM_CAS_IDENTIFIER
+    }
+
+    /// Returns the validated [`SecretFormDescriptor`] of the adapter's internal fingerprint key.
+    #[must_use]
+    pub fn fingerprint_key_form(&self) -> SecretFormDescriptor {
+        self.fingerprint_key.form_descriptor()
+    }
+
+    #[cfg(any(test, feature = "test-support"))]
+    pub(super) fn with_full_contract_declaration(mut self) -> Self {
+        self.declaration = crate::declaration::filesystem_cas_member_declaration();
+        self
+    }
+}
+
+impl ICasPort for FilesystemCasAdapter {
+    fn invoke<'a>(&'a self, params: CasPortParams, payload: CasCallPayload) -> CasCallFuture<'a> {
+        Box::pin(async move {
+            invoke::invoke_adapter(self, params, payload)
+                .await
+                .map_err(|err| *err)
+        })
+    }
+}
