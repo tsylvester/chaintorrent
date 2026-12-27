@@ -392,6 +392,8 @@ pub(super) struct UnixSocketAdapterState {
 /// // Arrange: matching default UnixSocketIpcSettings, UnixSocketIpcDeclarationBundle, VerificationSecret digest key, entropy deps, prompt, and injected transport.
 /// // Act: construct UnixSocketIpcAdapter via try_new, inspect transport_mode(), snapshot(), and Debug output.
 /// // Assert: snapshot reports UnixSocket, InjectedLocalExchange, zero active connections/queue/pending/consumed nonces, and Debug omits raw digest key bytes.
+/// # #[cfg(feature = "test-support")]
+/// # fn run() -> Result<(), Box<dyn std::error::Error>> {
 /// use std::collections::BTreeMap;
 /// use std::sync::Arc;
 /// use adapter_ipc_unix_socket::adapter::{
@@ -467,6 +469,10 @@ pub(super) struct UnixSocketAdapterState {
 /// assert_eq!(snap.consumed_presence_nonce_count, 0);
 /// assert_eq!(snap.completed_call_count, 0);
 /// assert!(!debug_text.contains("TEST_ADAPTER_FINGERPRINT_KEY_32B"));
+/// # Ok(())
+/// # }
+/// # #[cfg(feature = "test-support")]
+/// # run()?;
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 pub struct UnixSocketIpcAdapter {
