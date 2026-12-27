@@ -69,3 +69,318 @@
 //!   Decision: surfaces the carried `IngestDeclarationError` reference unchanged.
 //!   Dependency: none.
 //!   Outcome: returns `Some(inner)`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::error::Error;
+use std::fmt::{self, Display, Formatter};
+
+use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+use hashing_port::declaration::HashingIdentifier;
+use ingest_port::declaration::{
+    EscrowAuthorityPosture, IngestAttestationSchemePolicy, IngestCrashRepetition,
+    IngestCrossSlotRelation, IngestEffectPosture, IngestIdentifier, IngestInheritedProperty,
+    IngestInnerSelection, IngestInputSlot, IngestMemberDeclaration,
+    IngestMemberDeclarationConstructorParams, IngestOutputInheritance, IngestOutputSlot,
+    IngestTransientFailureKind, MIN_INGEST_DEADLINE_MILLIS, MIN_UPSTREAM_TARBALL_CEILING_BYTES,
+    TarballMutabilityPosture, UpstreamTarballSizeCeiling,
+    UpstreamTarballSizeCeilingConstructorParams,
+};
+use package_host_port::declaration::PackageNamespaceIdentifier;
+use protocol_products::deployment_identity::{
+    DeploymentIdFormDescriptor, ParameterSetDigestFormDescriptor,
+};
+use protocol_products::key_commitment::{SignatureSchemeId, TlsProfileDescriptorFormDescriptor};
+use protocol_products::merkle_commitment::CommitmentSchemeId;
+use signature_port::declaration::{SignatureIdentifier, SignatureLayerRole};
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+impl NpmIngestInnerSelectionBindings {
+    /// Returns the sealed inner hashing concrete member (`HashingIdentifier::CtMerkle`, `FF-01`).
+    #[must_use]
+    pub const fn hashing_member(&self) -> HashingIdentifier {
+        self.hashing_member
+    }
+
+    /// Returns the policy-scoped inner signature concrete member set (`LC08`, `S30`).
+    #[must_use]
+    pub fn signature_members(&self) -> &BTreeSet<SignatureIdentifier> {
+        &self.signature_members
+    }
+
+    /// Returns the sealed upstream-ingest signature layer role (`LC08`, `S30`).
+    #[must_use]
+    pub const fn signature_layer_role(&self) -> SignatureLayerRole {
+        self.signature_layer_role
+    }
+
+    /// Returns `true` iff `scheme_id` is an upstream ingest `ECDSA` curve bound in `self.signature_members`, failing closed on unbound curves and protocol-owned schemes (`LC08`, `S30`).
+    #[must_use]
+    pub fn admits_signature_scheme(&self, scheme_id: SignatureSchemeId) -> bool {
+        match scheme_id {
+            SignatureSchemeId::EcdsaP256 => {
+                self.signature_members.contains(&SignatureIdentifier::P256)
+            }
+            SignatureSchemeId::EcdsaP384 => {
+                self.signature_members.contains(&SignatureIdentifier::P384)
+            }
+            SignatureSchemeId::MlDsa87
+            | SignatureSchemeId::MlDsa65
+            | SignatureSchemeId::CompositeMlDsa87EcdsaP384Sha512
+            | SignatureSchemeId::CompositeMlDsa65EcdsaP384Sha512
+            | SignatureSchemeId::Ed25519
+            | SignatureSchemeId::Secp256k1 => false,
+        }
+    }
+}
+
+fn npm_output_inheritances() -> BTreeSet<IngestOutputInheritance> {
+    [
+        IngestOutputInheritance {
+            output_slot: IngestOutputSlot::VerifiedUpstreamTarball,
+            property: IngestInheritedProperty::SourceIdentifier,
+            source_input_slot: IngestInputSlot::TarballFetchRequest,
+        },
+        IngestOutputInheritance {
+            output_slot: IngestOutputSlot::VerifiedUpstreamTarball,
+            property: IngestInheritedProperty::Namespace,
+            source_input_slot: IngestInputSlot::TarballFetchRequest,
+        },
+        IngestOutputInheritance {
+            output_slot: IngestOutputSlot::VerifiedUpstreamTarball,
+            property: IngestInheritedProperty::TarballCeiling,
+            source_input_slot: IngestInputSlot::TarballFetchRequest,
+        },
+        IngestOutputInheritance {
+            output_slot: IngestOutputSlot::VerifiedUpstreamTarball,
+            property: IngestInheritedProperty::MutabilityPosture,
+            source_input_slot: IngestInputSlot::TarballFetchRequest,
+        },
+        IngestOutputInheritance {
+            output_slot: IngestOutputSlot::ValidatedReleaseAttestation,
+            property: IngestInheritedProperty::SourceIdentifier,
+            source_input_slot: IngestInputSlot::AttestationVerificationQuery,
+        },
+        IngestOutputInheritance {
+            output_slot: IngestOutputSlot::ValidatedReleaseAttestation,
+            property: IngestInheritedProperty::Namespace,
+            source_input_slot: IngestInputSlot::AttestationVerificationQuery,
+        },
+        IngestOutputInheritance {
+            output_slot: IngestOutputSlot::ValidatedReleaseAttestation,
+            property: IngestInheritedProperty::AttestationSchemePolicy,
+            source_input_slot: IngestInputSlot::AttestationVerificationQuery,
+        },
+        IngestOutputInheritance {
+            output_slot: IngestOutputSlot::ValidatedReleaseAttestation,
+            property: IngestInheritedProperty::CommitmentScheme,
+            source_input_slot: IngestInputSlot::AttestationVerificationQuery,
+        },
+        IngestOutputInheritance {
+            output_slot: IngestOutputSlot::EscrowProvenanceRecord,
+            property: IngestInheritedProperty::SourceIdentifier,
+            source_input_slot: IngestInputSlot::EscrowProvenanceBindingInput,
+        },
+        IngestOutputInheritance {
+            output_slot: IngestOutputSlot::EscrowProvenanceRecord,
+            property: IngestInheritedProperty::Namespace,
+            source_input_slot: IngestInputSlot::EscrowProvenanceBindingInput,
+        },
+        IngestOutputInheritance {
+            output_slot: IngestOutputSlot::EscrowProvenanceRecord,
+            property: IngestInheritedProperty::AttestationSchemePolicy,
+            source_input_slot: IngestInputSlot::EscrowProvenanceBindingInput,
+        },
+        IngestOutputInheritance {
+            output_slot: IngestOutputSlot::EscrowProvenanceRecord,
+            property: IngestInheritedProperty::CommitmentScheme,
+            source_input_slot: IngestInputSlot::EscrowProvenanceBindingInput,
+        },
+        IngestOutputInheritance {
+            output_slot: IngestOutputSlot::EscrowProvenanceRecord,
+            property: IngestInheritedProperty::DeploymentIdForm,
+            source_input_slot: IngestInputSlot::EscrowProvenanceBindingInput,
+        },
+        IngestOutputInheritance {
+            output_slot: IngestOutputSlot::EscrowProvenanceRecord,
+            property: IngestInheritedProperty::ParameterSetForm,
+            source_input_slot: IngestInputSlot::EscrowProvenanceBindingInput,
+        },
+        IngestOutputInheritance {
+            output_slot: IngestOutputSlot::EscrowProvenanceRecord,
+            property: IngestInheritedProperty::AuthorityPosture,
+            source_input_slot: IngestInputSlot::EscrowProvenanceBindingInput,
+        },
+    ]
+    .into_iter()
+    .collect()
+}
+
+fn build_npm_ingest_member_declaration_with_floors(
+    params: NpmIngestDeclarationParams,
+    min_tarball_ceiling_bytes: u32,
+    min_deadline_millis: u64,
+) -> NpmIngestDeclarationReturn {
+    let (admitted_scheme_policies, signature_members) =
+        match params.settings.attestation_scheme_policy() {
+            IngestAttestationSchemePolicy::EcdsaP256Only => (
+                BTreeSet::from([IngestAttestationSchemePolicy::EcdsaP256Only]),
+                BTreeSet::from([SignatureIdentifier::P256]),
+            ),
+            IngestAttestationSchemePolicy::EcdsaP256OrP384 => (
+                BTreeSet::from([
+                    IngestAttestationSchemePolicy::EcdsaP256Only,
+                    IngestAttestationSchemePolicy::EcdsaP256OrP384,
+                ]),
+                BTreeSet::from([SignatureIdentifier::P256, SignatureIdentifier::P384]),
+            ),
+        };
+
+    let min_tarball_ceiling =
+        UpstreamTarballSizeCeiling::try_new(UpstreamTarballSizeCeilingConstructorParams {
+            max_bytes: min_tarball_ceiling_bytes,
+        })
+        .map_err(NpmIngestDeclarationError::IngestDeclaration)?;
+
+    let declared_single_use_slot_forms: BTreeMap<IngestInputSlot, Option<SingleUseFormDescriptor>> =
+        IngestInputSlot::ALL
+            .into_iter()
+            .map(|slot| (slot, None))
+            .collect();
+
+    let member_declaration =
+        IngestMemberDeclaration::try_new(IngestMemberDeclarationConstructorParams {
+            identifier: IngestIdentifier::Npm,
+            namespace: PackageNamespaceIdentifier::Npm,
+            admitted_scheme_policies,
+            min_tarball_ceiling,
+            max_tarball_ceiling: params.settings.tarball_ceiling(),
+            min_deadline_millis,
+            max_deadline_millis: params.settings.call_budget().deadline_millis(),
+            max_retry_attempts: params.settings.call_budget().max_attempts(),
+            transient_retry_failures: IngestTransientFailureKind::ALL.into_iter().collect(),
+            mutability_posture: TarballMutabilityPosture::ImmutableBytesRequired,
+            accepted_tls_profile_forms: BTreeSet::from([
+                TlsProfileDescriptorFormDescriptor::WebPkiBrowserEndpoint,
+            ]),
+            accepted_commitment_schemes: BTreeSet::from([CommitmentSchemeId::CtMerkle512_4kV1]),
+            accepted_deployment_id_forms: BTreeSet::from([
+                DeploymentIdFormDescriptor::CanonicalBytes64,
+            ]),
+            accepted_parameter_set_forms: BTreeSet::from([
+                ParameterSetDigestFormDescriptor::CanonicalBytes64,
+            ]),
+            authority_posture: EscrowAuthorityPosture::ZeroMaintainerCommitmentNoPublisherGrant,
+            declared_single_use_slot_forms,
+            output_inheritances: npm_output_inheritances(),
+            cross_slot_relations: IngestCrossSlotRelation::ALL.into_iter().collect(),
+            fixed_inner_selections: BTreeSet::from([
+                IngestInnerSelection::Hashing,
+                IngestInnerSelection::Signature,
+            ]),
+            effect_posture: IngestEffectPosture::ReadOnlyNonIrreversible,
+            crash_repetition: IngestCrashRepetition::SafeReadOnlyRepeatable,
+            can_raise_post_admission_refusal: true,
+        })
+        .map_err(NpmIngestDeclarationError::IngestDeclaration)?;
+
+    let inner_selections = NpmIngestInnerSelectionBindings {
+        hashing_member: HashingIdentifier::CtMerkle,
+        signature_members,
+        signature_layer_role: SignatureLayerRole::UpstreamIngestAttestation,
+    };
+
+    Ok(NpmIngestDeclarationSuccessReturn {
+        member_declaration,
+        inner_selections,
+    })
+}
+
+/// Assembles the static `IngestMemberDeclaration` and inner-family member bindings for `adapter-ingest-npm` from validated [`crate::settings::NpmIngestSettings`] (`FF-01`, `PC-02`, `LC08`, `S30`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: FF-01, PC-02, LC08, S30, BRANCH-DECLARATION-P256-OR-P384-POLICY
+/// // Contract: build_npm_ingest_member_declaration seals IngestIdentifier::Npm with ReadOnlyNonIrreversible, ZeroMaintainerCommitmentNoPublisherGrant, and policy-scoped inner bindings.
+/// // Arrange: default validated NpmIngestSettings (EcdsaP256OrP384).
+/// // Act: invoke build_npm_ingest_member_declaration.
+/// // Assert: returns Ok with IngestIdentifier::Npm, PackageNamespaceIdentifier::Npm, ZeroMaintainerCommitmentNoPublisherGrant authority posture, non-irreversible effect posture, and {EcdsaP256Only, EcdsaP256OrP384} admitted policies.
+/// use std::collections::BTreeSet;
+/// use adapter_ingest_npm::declaration::{
+///     NpmIngestDeclarationDeps, NpmIngestDeclarationError, NpmIngestDeclarationParams,
+///     NpmIngestDeclarationPayload, build_npm_ingest_member_declaration,
+/// };
+/// use adapter_ingest_npm::settings::NpmIngestSettings;
+/// use ingest_port::declaration::{
+///     EscrowAuthorityPosture, IngestAttestationSchemePolicy, IngestIdentifier,
+/// };
+/// use package_host_port::declaration::PackageNamespaceIdentifier;
+///
+/// // Arrange
+/// let deps = NpmIngestDeclarationDeps {};
+/// let params = NpmIngestDeclarationParams {
+///     settings: NpmIngestSettings::defaults(),
+/// };
+/// let payload = NpmIngestDeclarationPayload {};
+///
+/// // Act
+/// let output = build_npm_ingest_member_declaration(&deps, params, payload)?;
+///
+/// // Assert
+/// assert_eq!(output.member_declaration.identifier(), IngestIdentifier::Npm);
+/// assert_eq!(
+///     output.member_declaration.namespace(),
+///     PackageNamespaceIdentifier::Npm
+/// );
+/// assert_eq!(
+///     output.member_declaration.authority_posture(),
+///     EscrowAuthorityPosture::ZeroMaintainerCommitmentNoPublisherGrant
+/// );
+/// assert!(!output.member_declaration.performs_irreversible_effect());
+/// assert_eq!(
+///     output.member_declaration.admitted_scheme_policies(),
+///     &BTreeSet::from([
+///         IngestAttestationSchemePolicy::EcdsaP256Only,
+///         IngestAttestationSchemePolicy::EcdsaP256OrP384,
+///     ])
+/// );
+/// # Ok::<(), NpmIngestDeclarationError>(())
+/// ```
+pub fn build_npm_ingest_member_declaration(
+    _deps: &NpmIngestDeclarationDeps,
+    params: NpmIngestDeclarationParams,
+    _payload: NpmIngestDeclarationPayload,
+) -> NpmIngestDeclarationReturn {
+    build_npm_ingest_member_declaration_with_floors(
+        params,
+        MIN_UPSTREAM_TARBALL_CEILING_BYTES,
+        MIN_INGEST_DEADLINE_MILLIS,
+    )
+}
+
+impl Display for NpmIngestDeclarationError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::IngestDeclaration(inner) => {
+                write!(f, "npm ingest member declaration refusal: {inner}")
+            }
+        }
+    }
+}
+
+impl Error for NpmIngestDeclarationError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::IngestDeclaration(inner) => Some(inner),
+        }
+    }
+}
