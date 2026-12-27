@@ -1,0 +1,67 @@
+[package]
+name = "adapter-custody-keyring"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "at-rest-cipher-port/test-support",
+    "boundary-wrappers/test-support",
+    "chain-port/test-support",
+    "credential-store-port/test-support",
+    "custody-port/test-support",
+    "entropy-port/test-support",
+    "filesystem-port/test-support",
+    "idempotency-store-port/test-support",
+    "kdf-port/test-support",
+    "protocol-products/test-support",
+    "signature-port/test-support",
+    "dep:proptest",
+]
+
+[dependencies]
+at-rest-cipher-port = { path = "../at-rest-cipher-port" }
+boundary-wrappers = { path = "../boundary-wrappers" }
+chain-port = { path = "../chain-port" }
+credential-store-port = { path = "../credential-store-port" }
+custody-port = { path = "../custody-port" }
+entropy-port = { path = "../entropy-port" }
+filesystem-port = { path = "../filesystem-port" }
+idempotency-store-port = { path = "../idempotency-store-port" }
+kdf-port = { path = "../kdf-port" }
+proptest = { workspace = true, optional = true }
+protocol-products = { path = "../protocol-products" }
+serde_json.workspace = true
+signature-port = { path = "../signature-port" }
+subtle.workspace = true
+tokio = { workspace = true, features = ["rt", "time"] }
+tracing.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+at-rest-cipher-port = { path = "../at-rest-cipher-port", features = ["test-support"] }
+boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
+chain-port = { path = "../chain-port", features = ["test-support"] }
+concrete-kdf-blake3-keyed = { path = "../concrete-kdf-blake3-keyed" }
+concrete-kdf-kmac256 = { path = "../concrete-kdf-kmac256" }
+concrete-signature-ml-dsa-65 = { path = "../concrete-signature-ml-dsa-65" }
+concrete-signature-ml-dsa-87 = { path = "../concrete-signature-ml-dsa-87" }
+concrete-signature-p256 = { path = "../concrete-signature-p256" }
+concrete-signature-secp256k1 = { path = "../concrete-signature-secp256k1" }
+credential-store-port = { path = "../credential-store-port", features = ["test-support"] }
+custody-port = { path = "../custody-port", features = ["test-support"] }
+entropy-port = { path = "../entropy-port", features = ["test-support"] }
+filesystem-port = { path = "../filesystem-port", features = ["test-support"] }
+idempotency-store-port = { path = "../idempotency-store-port", features = ["test-support"] }
+kdf-port = { path = "../kdf-port", features = ["test-support"] }
+proptest.workspace = true
+protocol-products = { path = "../protocol-products", features = ["test-support"] }
+signature-port = { path = "../signature-port", features = ["test-support"] }
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
+tokio = { workspace = true, features = ["rt", "time", "test-util"] }

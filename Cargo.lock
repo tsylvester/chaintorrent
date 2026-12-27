@@ -66,6 +66,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "adapter-custody-keyring"
+version = "0.1.0"
+dependencies = [
+ "at-rest-cipher-port",
+ "boundary-wrappers",
+ "chain-port",
+ "concrete-kdf-blake3-keyed",
+ "concrete-kdf-kmac256",
+ "concrete-signature-ml-dsa-65",
+ "concrete-signature-ml-dsa-87",
+ "concrete-signature-p256",
+ "concrete-signature-secp256k1",
+ "credential-store-port",
+ "custody-port",
+ "entropy-port",
+ "filesystem-port",
+ "idempotency-store-port",
+ "kdf-port",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "signature-port",
+ "subtle",
+ "telemetry-capture",
+ "tokio",
+ "tracing",
+ "zeroize",
+]
+
+[[package]]
 name = "adapter-discovery-dht"
 version = "0.1.0"
 dependencies = [
