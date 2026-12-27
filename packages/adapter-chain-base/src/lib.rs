@@ -2,3 +2,11 @@
 //!
 //! Depends strictly inward on `chain-port`, declared inner-call family ports (`clock-port`, `hashing-port`, `signature-port`, `chain-forms-port`, `envelope-port`, `proof-port`), Ring 1 `boundary-wrappers`, `canonical-codec`, `protocol-products`, `pairing-capability`, and lockfile-pinned transport/codec crates, with zero production edges to sibling concrete or adapter packages and zero vendor or contract-counterpart leakage across its public API.
 //! Planned across seven flat child node folders (`settings`, `service_declaration`, `error`, internal `rpc_transport`, `abi_bindings`, `archive_decoder`, and `adapter`) plus four coverage-guided fuzz targets (`settings`, `rpc_transport`, `abi_bindings`, `archive_decoder`), reporting secret-free direct `tracing` spans and structured outcome events with zero measured durations verified in `#[cfg(test)]` exclusively via `telemetry-capture/capture` alongside real inner concretes wired strictly in `[dev-dependencies]`.
+
+pub(crate) mod abi_bindings;
+pub mod adapter;
+pub(crate) mod archive_decoder;
+pub mod error;
+pub(crate) mod rpc_transport;
+pub mod service_declaration;
+pub mod settings;
