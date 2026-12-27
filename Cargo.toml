@@ -18,6 +18,7 @@ members = [
     "packages/adapter-discovery-tracker",
     "packages/adapter-entropy-os",
     "packages/adapter-filesystem-os",
+    "packages/adapter-firewall-linux",
     "packages/adapter-firewall-macos",
     "packages/adapter-firewall-windows",
     "packages/adapter-idempotency-store-redb",
