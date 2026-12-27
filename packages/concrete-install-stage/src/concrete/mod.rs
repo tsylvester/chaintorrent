@@ -177,3 +177,44 @@
 //!   Decision: renders validated `Settings`, static `InstallStageMemberDeclaration`, `InstallCoordinatorRuntimeConfig`, and registered inner-family identifier sets alone without requiring `Debug` on trait objects or emitting raw secret bytes (`SI-11@v3`, `IC-04@v3`, `XA-04`).
 //!   Dependency: `Settings::fmt`, `InstallStageMemberDeclaration::fmt`, `InstallCoordinatorRuntimeConfig::fmt`, and `std::fmt::Formatter::debug_struct`.
 //!   Outcome: writes secret-free diagnostic output and returns `std::fmt::Result`.
+
+mod coordinator;
+mod custody_and_store;
+mod custody_seal;
+mod fresh_validation;
+mod host_dispatch;
+mod host_payloads;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_store;
+mod output_assembly;
+mod reconcile_inner;
+mod reconcile_inner_dispatch;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_custody_and_checkpoints;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_harness_helpers;
+#[cfg(test)]
+mod test_harness_store_ops;
+#[cfg(test)]
+mod test_resume_and_contracts;
+
+pub use self::interface::{
+    InstallCoordinatorConstructReturn, InstallCoordinatorConstructorParams, InstallCoordinatorDeps,
+    InstallCoordinatorRuntimeConfig, InstallStageCoordinator, OwnedFilesystemMemberBinding,
+    OwnedSubmissionMemberMap,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    InstallCoordinatorConstructorParamsOverrides, InstallCoordinatorDepsOverrides,
+    InstallCoordinatorRuntimeConfigOverrides, OwnedFilesystemMemberBindingOverrides,
+    build_install_coordinator_constructor_params, build_install_coordinator_deps,
+    build_install_coordinator_runtime_config, build_install_stage_coordinator,
+    build_owned_filesystem_member_binding,
+};
