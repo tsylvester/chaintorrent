@@ -1,4 +1,4 @@
-//! Plan-only Windows Defender Firewall `IFirewallPort` process-boundary adapter over private Windows Defender Firewall rule management and `idempotency-store-port/call` with consented reversible apply, query, compensate, and finalize operations, lease-fenced reconciliation, and direct secret-free `tracing` spans and outcome events (zero measured durations).
+//! Windows Defender Firewall `IFirewallPort` process-boundary adapter over private Windows Defender Firewall rule management and `idempotency-store-port/call` with consented reversible apply, query, compensate, and finalize operations, lease-fenced reconciliation, and direct secret-free `tracing` spans and outcome events (zero measured durations).
 //!
 //! Depends on [`crate::settings`], [`crate::declaration`], [`crate::error`], [`boundary_wrappers::idempotency_primitives`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::deployment_identity`], [`protocol_products::swarm_locators`],
 //! together with [`idempotency_store_port::declaration`], [`idempotency_store_port::error`], [`idempotency_store_port::port`], [`idempotency_store_port::acceptance`], [`idempotency_store_port::call`], [`firewall_port::declaration`], [`firewall_port::error`], [`firewall_port::port`], [`firewall_port::acceptance`], [`firewall_port::call`], and [`firewall_port::reconcile`] (verified in `#[cfg(test)]` against `firewall_port::port_substitute`, `idempotency_store_port::port_substitute`, and `telemetry_capture::capture`).
@@ -18,7 +18,7 @@
 //! - Adapter tracing, fingerprint-slot, and rule-naming constants:
 //!   - `WINDOWS_FIREWALL_ADAPTER_TRACING_TARGET` (`&'static str`, `"adapter_firewall_windows::adapter"`), direct `tracing` target for all adapter spans and structured outcome, deadline, and lease-boundary events (`RO-04`, `RO-05@v2`).
 //!   - `WINDOWS_FIREWALL_RULE_DIGEST_SLOT_INDEX` (`0_u16`) and `WINDOWS_FIREWALL_PRESENCE_DIGEST_SLOT_INDEX` (`1_u16`), canonical `InputFingerprintSlot` indices inside `InputFingerprintRecord` from [`idempotency_store_port::declaration`], aligned with `FIREWALL_RECONCILE_PRESENCE_CUSTODY_SLOT_INDEX` (`0_u16`) from [`firewall_port::reconcile`] and `FIREWALL_RULE_OUTCOME_SLOT_INDEX` (`0_u16`) / `FIREWALL_RULE_OUTCOME_CUSTODY_MODE` from [`firewall_port::port`].
-//!   - `WINDOWS_FIREWALL_RULE_NAME_SEPARATOR` (`"."`), joining `WindowsFirewallSettings::rule_label_prefix()` (`1..=64` bytes from [`crate::settings`]) with a validated `FirewallRuleLabel` suffix so composed Windows Defender Firewall rule names fit `MAX_FIREWALL_RULE_LABEL_BYTES` (`128` from [`firewall_port::declaration`]).
+//!   - `WINDOWS_FIREWALL_RULE_NAME_SEPARATOR` (`"."`) and `MAX_WINDOWS_FIREWALL_OS_RULE_NAME_BYTES` (`255`, Windows Defender Firewall `INetFwRule` name ceiling), joining `WindowsFirewallSettings::rule_label_prefix()` (`1..=64` bytes from [`crate::settings`]) with a validated `FirewallRuleLabel` suffix (`1..=128` bytes from [`firewall_port::declaration`]) to form a `3..=193`-byte (`<= 255`) ASCII `[A-Za-z0-9._-]` private Windows Defender Firewall OS rule name while `FirewallOutput::rule_label()` continues carrying the port-level `rule_spec.rule_label()` (`<= 128` bytes).
 //! - Distinct setup construction error `WindowsFirewallAdapterSetupError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, `< 128` bytes, secret-free):
 //!   - Upstream delegation variant returning `Some(inner)` from `std::error::Error::source`: `Declaration(FirewallDeclarationError)` from [`firewall_port::declaration`].
 //!   - Local setup variants returning `None` from `std::error::Error::source`: `ZeroInitialTimestamp`, `EmptyIdempotencyStoreMembers`, `UnregisteredIdempotencyStoreMember { identifier: IdempotencyStoreIdentifier }`, `MissingRequiredStoreTable { required_table: IdempotencyRecordTableKind }`, and `MissingRequiredStoreOperation { required_operation: IdempotencyStoreOperationKind }` over [`idempotency_store_port::declaration`].
@@ -66,9 +66,9 @@
 //!   Decision: refuses invalid keys, scopes, envelopes, slot forms, cross-slot relations, secret-backed single-use wrappers, privileged ports under `UnprivilegedApplicationPrompt`, out-of-envelope port ranges, or unsupported finality/companion forms ahead of receipt decoding, store calls, or Windows Defender Firewall backend access; maps `composition_refusal` exhaustively onto `FirewallReceiptSlot`; moves any unconsumed `FirewallPresenceNonce` into `FirewallError::from_pre_effect_refusal`; and emits `"windows_firewall.outcome"` (`outcome = "err"`).
 //!   Dependency: `FirewallPortPayload::admit_for_params` from [`firewall_port::port`], `admit_firewall_composition` from [`firewall_port::acceptance`], `Ipv4PeerEndpoint::reachability` and `Ipv6PeerEndpoint::reachability` from [`protocol_products::swarm_locators`], `PrincipalIdFormDescriptor::ALL` from [`protocol_products::deployment_identity`], `FirewallActivePresenceForm::ALL` from [`firewall_port::declaration`], `FirewallError::from_pre_effect_refusal` from [`firewall_port::error`], and direct `tracing` span/event macros.
 //!   Outcome: returns `Err(FirewallError)` (`ValueRefusal`, `ReceiptFormRefusal`, carrying any unconsumed `FirewallPresenceNonce`).
-//! - `BRANCH-INVOKE-RECEIPT-DECODE-OR-RULE-NAME-REFUSED`: Condition: payload admission and `ReceiptCheck` acceptance hold for `FirewallInvocationEnvelope::Fresh(input)`, and either `input.rule_spec().authorizing_principal().decode_receipt(PrincipalIdReceiptParams { accepted_form: input.rule_spec().rule_form().base().principal_form })` fails, `Some(ref nonce)` fails `nonce.inspect_for_receipt(nonce.slot_form())`, or composing the prefixed Windows Defender Firewall rule name (`rule_label_prefix + "." + rule_spec.rule_label()`) exceeds `MAX_FIREWALL_RULE_LABEL_BYTES` (`128`) or fails `FirewallRuleLabel::try_new`.
+//! - `BRANCH-INVOKE-RECEIPT-DECODE-OR-RULE-NAME-REFUSED`: Condition: payload admission and `ReceiptCheck` acceptance hold for `FirewallInvocationEnvelope::Fresh(input)`, and either `input.rule_spec().authorizing_principal().decode_receipt(PrincipalIdReceiptParams { accepted_form: input.rule_spec().rule_form().base().principal_form })` fails, `Some(ref nonce)` fails `nonce.inspect_for_receipt(nonce.slot_form())`, or composing the private Windows Defender Firewall OS rule name (`rule_label_prefix + "." + rule_spec.rule_label()`) exceeds `MAX_WINDOWS_FIREWALL_OS_RULE_NAME_BYTES` (`255`) or contains bytes outside ASCII `[A-Za-z0-9._-]`.
 //!   Decision: fails closed ahead of durable store custody or OS firewall calls, wraps the failure in `WindowsFirewallError::from_declaration_error` or `WindowsFirewallError::from_pre_effect_local` (`FirewallPreEffectDisposition::ValueRefusal`, `WindowsFirewallFailureKind::RuleEnvelopeViolation`) carrying `input.into_unconsumed_presence_nonce()`, lifts via `WindowsFirewallError::into_firewall_error`, and emits `"windows_firewall.outcome"` (`outcome = "err"`).
-//!   Dependency: `PrincipalId::decode_receipt` from [`protocol_products::deployment_identity`], `FirewallPresenceNonce::inspect_for_receipt` and `FirewallRuleLabel::try_new` from [`firewall_port::declaration`], `WindowsFirewallSettings::rule_label_prefix` from [`crate::settings`], `WindowsFirewallError::from_declaration_error`, `WindowsFirewallError::from_pre_effect_local`, and `WindowsFirewallError::into_firewall_error` from [`crate::error`], and direct `tracing` macros.
+//!   Dependency: `PrincipalId::decode_receipt` from [`protocol_products::deployment_identity`], `FirewallPresenceNonce::inspect_for_receipt` from [`firewall_port::declaration`], `WindowsFirewallSettings::rule_label_prefix` from [`crate::settings`], `WindowsFirewallError::from_declaration_error`, `WindowsFirewallError::from_pre_effect_local`, and `WindowsFirewallError::into_firewall_error` from [`crate::error`], and direct `tracing` macros.
 //!   Outcome: returns `Err(FirewallError)` (`ValueRefusal`, `MemberSource` downcastable to `&WindowsFirewallError`, carrying any unconsumed `FirewallPresenceNonce`).
 //! - `BRANCH-INVOKE-READ-ONLY-QUERY-SUCCESS`: Condition: receipt validation holds and `params.operation_kind() == FirewallOperationKind::QueryRule` (`ReadOnlyInspection`, `Fresh`, `presence_authorization: None`), and the private Windows Defender Firewall `QueryRule` backend completes within `self.settings.call_deadline_millis()` via `tokio::time::timeout` with zero `idempotency_store_port::call::call_idempotency_store` call.
 //!   Decision: projects live host rule status (`Absent`, `Provisional`, `CommittedActive`, or `CompensatedRemoved`), effective port range, interface target, `FirewallPortMappingStatus`, `FirewallConsentTraceDisposition::ReadOnlyNoPrompt`, and `settled_fencing_token: None` into `FirewallOutput::try_new`, verifies `FirewallOutput::verify_against_input_spec`, and emits `"windows_firewall.outcome"` (`outcome = "ok"`, `replayed = false`).
@@ -112,3 +112,47 @@
     test,
     doc = "Test verification cross-references: [`firewall_port::port_substitute`], [`idempotency_store_port::port_substitute`], and [`telemetry_capture::capture`]."
 )]
+
+mod backend;
+mod interface;
+mod invoke;
+mod invoke_mutation;
+mod invoke_resume;
+mod invoke_settle;
+mod invoke_store;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_backend;
+mod rules;
+mod setup;
+mod telemetry;
+#[cfg(test)]
+mod test_contracts_and_telemetry;
+#[cfg(test)]
+mod test_invoke_core;
+#[cfg(test)]
+mod test_setup;
+
+pub use self::interface::{
+    BuildWindowsFirewallAdapterFn, MAX_WINDOWS_FIREWALL_OS_RULE_NAME_BYTES,
+    WINDOWS_FIREWALL_ADAPTER_TRACING_TARGET, WINDOWS_FIREWALL_PRESENCE_DIGEST_SLOT_INDEX,
+    WINDOWS_FIREWALL_RULE_DIGEST_SLOT_INDEX, WINDOWS_FIREWALL_RULE_NAME_SEPARATOR,
+    WindowsFirewallAdapter, WindowsFirewallAdapterDeps, WindowsFirewallAdapterParams,
+    WindowsFirewallAdapterPayload, WindowsFirewallAdapterReturn, WindowsFirewallAdapterSetupError,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    TEST_WINDOWS_FIREWALL_INITIAL_UNIX_MILLIS, TestWindowsFirewallAdapterReturn,
+    WindowsFirewallAdapterDepsOverrides, WindowsFirewallAdapterParamsOverrides,
+    WindowsFirewallAdapterPayloadOverrides, WindowsFirewallPortContractSubjectFactory,
+    build_default_windows_firewall_fingerprint_context,
+    build_default_windows_firewall_store_plan_params, build_windows_firewall_adapter_deps,
+    build_windows_firewall_adapter_params, build_windows_firewall_adapter_payload,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_backend::{
+    SimulatedWindowsFirewallControl, SimulatedWindowsFirewallMode,
+    TEST_WINDOWS_FIREWALL_SIMULATED_HRESULT, build_simulated_windows_firewall_adapter,
+};
+pub use self::setup::build_windows_firewall_adapter;
