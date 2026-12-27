@@ -103,3 +103,348 @@
 //! - `BRANCH-ADMIT-BYTES-REFUSE-MALFORMED-JSON`: Condition: `payload` is valid UTF-8 within size bounds and fails strict JSON syntax parsing. Decision: confines `serde_json` parse error locally without leaking vendor error types (`XA-01`). Dependency: none. Outcome: returns `Err(AppleNotarizationVerifierSettingsError::MalformedJsonDocument)`.
 //! - `BRANCH-ADMIT-BYTES-REFUSE-DUPLICATE-KEY`: Condition: `payload` parses syntactically as JSON and repeats any object key within the same JSON object. Decision: duplicate-key scanner refuses ambiguous configuration documents before value admission (`XA-01`). Dependency: none. Outcome: returns `Err(AppleNotarizationVerifierSettingsError::DuplicateJsonKey { key })`.
 //! - `BRANCH-ADMIT-BYTES-DELEGATE-VALUE-ADMISSION`: Condition: `payload` passes pre-parse size bounds, UTF-8 decoding, strict JSON parsing, and duplicate-key rejection. Decision: delegates the parsed `serde_json::Value` to `admit_apple_notarization_verifier_settings` with `deps` and `params`. Dependency: `admit_apple_notarization_verifier_settings`. Outcome: returns `AppleNotarizationVerifierSettingsAdmissionReturn` from `admit_apple_notarization_verifier_settings`.
+
+mod closed_sets;
+mod interface;
+mod json_intake;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admission;
+#[cfg(test)]
+mod test_validated;
+mod validated;
+
+use artifact_verifier_port::declaration::{
+    MAX_PROVENANCE_PAYLOAD_BYTES, MAX_SIGNATURE_BUNDLE_BYTES, MIN_PROVENANCE_PAYLOAD_BYTES,
+    MIN_SIGNATURE_BUNDLE_BYTES,
+};
+use serde_json::{Map, Value};
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+use json_intake::{check_json_depth, reject_duplicate_json_keys};
+use validated::check_u64_range;
+
+fn optional_str(
+    map: &Map<String, Value>,
+    field: AppleNotarizationSettingsField,
+) -> Result<Option<&str>, AppleNotarizationVerifierSettingsError> {
+    match map.get(field.name()) {
+        None => Ok(None),
+        Some(Value::String(text)) => Ok(Some(text.as_str())),
+        Some(
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::Array(_) | Value::Object(_),
+        ) => Err(AppleNotarizationVerifierSettingsError::InvalidFieldType { field }),
+    }
+}
+
+fn optional_u64(
+    map: &Map<String, Value>,
+    field: AppleNotarizationSettingsField,
+    default_value: u64,
+) -> Result<u64, AppleNotarizationVerifierSettingsError> {
+    match map.get(field.name()) {
+        None => Ok(default_value),
+        Some(Value::Number(num)) => match num.as_u64() {
+            Some(parsed) => Ok(parsed),
+            None => Err(AppleNotarizationVerifierSettingsError::InvalidFieldType { field }),
+        },
+        Some(
+            Value::Null | Value::Bool(_) | Value::String(_) | Value::Array(_) | Value::Object(_),
+        ) => Err(AppleNotarizationVerifierSettingsError::InvalidFieldType { field }),
+    }
+}
+
+fn optional_u8_bounded(
+    map: &Map<String, Value>,
+    field: AppleNotarizationSettingsField,
+    default_value: u8,
+    min_value: u8,
+    max_value: u8,
+) -> Result<u8, AppleNotarizationVerifierSettingsError> {
+    let raw = optional_u64(map, field, u64::from(default_value))?;
+    let bounded = check_u64_range(field, raw, u64::from(min_value), u64::from(max_value))?;
+    u8::try_from(bounded).map_err(|_| {
+        AppleNotarizationVerifierSettingsError::IntegerSettingOutOfBounds {
+            field,
+            min_value: u64::from(min_value),
+            max_value: u64::from(max_value),
+            actual_value: raw,
+        }
+    })
+}
+
+fn optional_u16_bounded(
+    map: &Map<String, Value>,
+    field: AppleNotarizationSettingsField,
+    default_value: u16,
+    min_value: u16,
+    max_value: u16,
+) -> Result<u16, AppleNotarizationVerifierSettingsError> {
+    let raw = optional_u64(map, field, u64::from(default_value))?;
+    let bounded = check_u64_range(field, raw, u64::from(min_value), u64::from(max_value))?;
+    u16::try_from(bounded).map_err(|_| {
+        AppleNotarizationVerifierSettingsError::IntegerSettingOutOfBounds {
+            field,
+            min_value: u64::from(min_value),
+            max_value: u64::from(max_value),
+            actual_value: raw,
+        }
+    })
+}
+
+fn optional_usize_bounded(
+    map: &Map<String, Value>,
+    field: AppleNotarizationSettingsField,
+    default_value: usize,
+    min_value: usize,
+    max_value: usize,
+) -> Result<usize, AppleNotarizationVerifierSettingsError> {
+    let default_u64 = u64::try_from(default_value).unwrap_or(u64::MAX);
+    let min_u64 = u64::try_from(min_value).unwrap_or(u64::MAX);
+    let max_u64 = u64::try_from(max_value).unwrap_or(u64::MAX);
+    let raw = optional_u64(map, field, default_u64)?;
+    let bounded = check_u64_range(field, raw, min_u64, max_u64)?;
+    usize::try_from(bounded).map_err(|_| {
+        AppleNotarizationVerifierSettingsError::IntegerSettingOutOfBounds {
+            field,
+            min_value: min_u64,
+            max_value: max_u64,
+            actual_value: raw,
+        }
+    })
+}
+
+/// Narrows an untrusted `&serde_json::Value` configuration document into a validated [`AppleNotarizationVerifierSettings`] (`XA-01`, `SI-04@v2`, `IC-02`, `XA-08@v2`, `S30@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, SI-04@v2, IC-02, XA-08@v2, S30@v2, BRANCH-ADMIT-VALUE-SUCCESS
+/// // Contract: admitting an empty JSON object applies fail-closed shipped defaults.
+/// // Arrange: fieldless deps/params and an empty JSON object payload.
+/// // Act: call admit_apple_notarization_verifier_settings.
+/// // Assert: returns Ok equal to AppleNotarizationVerifierSettings::shipped_defaults().
+/// use adapter_artifact_verifier_apple_notarization::settings::{
+///     AppleNotarizationVerifierSettings, AppleNotarizationVerifierSettingsAdmissionDeps,
+///     AppleNotarizationVerifierSettingsAdmissionParams, AppleNotarizationVerifierSettingsError,
+///     admit_apple_notarization_verifier_settings,
+/// };
+///
+/// // Arrange
+/// let deps = AppleNotarizationVerifierSettingsAdmissionDeps::default();
+/// let params = AppleNotarizationVerifierSettingsAdmissionParams::default();
+/// let payload = serde_json::json!({});
+///
+/// // Act
+/// let admitted = admit_apple_notarization_verifier_settings(&deps, params, &payload)?;
+///
+/// // Assert
+/// assert_eq!(admitted, AppleNotarizationVerifierSettings::shipped_defaults());
+/// # Ok::<(), AppleNotarizationVerifierSettingsError>(())
+/// ```
+pub fn admit_apple_notarization_verifier_settings(
+    _deps: &AppleNotarizationVerifierSettingsAdmissionDeps,
+    _params: AppleNotarizationVerifierSettingsAdmissionParams,
+    payload: &Value,
+) -> AppleNotarizationVerifierSettingsAdmissionReturn {
+    check_json_depth(payload)?;
+    let Value::Object(map) = payload else {
+        return Err(AppleNotarizationVerifierSettingsError::RootNotJsonObject);
+    };
+    if map.len() > MAX_SETTINGS_TOP_LEVEL_KEYS {
+        return Err(
+            AppleNotarizationVerifierSettingsError::TopLevelKeyCountExceedsMaximum {
+                max_keys: MAX_SETTINGS_TOP_LEVEL_KEYS,
+                actual_keys: map.len(),
+            },
+        );
+    }
+    for key in map.keys() {
+        if AppleNotarizationSettingsField::try_from_name(key).is_err() {
+            return Err(AppleNotarizationVerifierSettingsError::UnknownSettingKey {
+                key: key.clone(),
+            });
+        }
+    }
+
+    let schema_version = match optional_str(map, AppleNotarizationSettingsField::SchemaVersion)? {
+        Some(text) => AppleNotarizationSettingsSchemaVersion::try_from_name(text)?,
+        None => AppleNotarizationSettingsSchemaVersion::V1,
+    };
+    let trusted_root_id = match optional_str(map, AppleNotarizationSettingsField::TrustedRootId)? {
+        Some(text) => text.to_owned(),
+        None => DEFAULT_TRUSTED_ROOT_ID.to_owned(),
+    };
+    let stapled_ticket_policy =
+        match optional_str(map, AppleNotarizationSettingsField::TicketPolicy)? {
+            Some(text) => StapledTicketPolicy::try_from_name(text)?,
+            None => StapledTicketPolicy::HardenedRuntime,
+        };
+    let min_notarization_ticket_version = optional_u8_bounded(
+        map,
+        AppleNotarizationSettingsField::MinTicketVersion,
+        DEFAULT_MIN_NOTARIZATION_TICKET_VERSION,
+        MIN_NOTARIZATION_TICKET_VERSION,
+        MAX_NOTARIZATION_TICKET_VERSION,
+    )?;
+    let historical_signer_policy =
+        match optional_str(map, AppleNotarizationSettingsField::SignerLifecycle)? {
+            Some(text) => HistoricalSignerPolicy::try_from_name(text)?,
+            None => HistoricalSignerPolicy::ValidityWindow,
+        };
+    let max_trusted_signer_keys = optional_usize_bounded(
+        map,
+        AppleNotarizationSettingsField::TrustedKeyLimit,
+        DEFAULT_MAX_TRUSTED_SIGNER_KEYS,
+        MIN_TRUSTED_SIGNER_KEYS,
+        MAX_TRUSTED_SIGNER_KEYS_LIMIT,
+    )?;
+    let max_certificate_chain_depth = optional_u8_bounded(
+        map,
+        AppleNotarizationSettingsField::CertChainDepth,
+        DEFAULT_MAX_CERTIFICATE_CHAIN_DEPTH,
+        MIN_CERTIFICATE_CHAIN_DEPTH,
+        MAX_CERTIFICATE_CHAIN_DEPTH,
+    )?;
+    let max_artifact_bytes = optional_u64(
+        map,
+        AppleNotarizationSettingsField::ArtifactByteCeiling,
+        DEFAULT_MAX_ARTIFACT_BYTES,
+    )?;
+    let max_signature_bundle_bytes = optional_usize_bounded(
+        map,
+        AppleNotarizationSettingsField::BundleByteCeiling,
+        DEFAULT_MAX_SIGNATURE_BUNDLE_BYTES,
+        MIN_SIGNATURE_BUNDLE_BYTES,
+        MAX_SIGNATURE_BUNDLE_BYTES,
+    )?;
+    let max_notarization_receipt_bytes = optional_usize_bounded(
+        map,
+        AppleNotarizationSettingsField::ReceiptByteCeiling,
+        DEFAULT_MAX_NOTARIZATION_RECEIPT_BYTES,
+        MIN_PROVENANCE_PAYLOAD_BYTES,
+        MAX_PROVENANCE_PAYLOAD_BYTES,
+    )?;
+    let max_clock_skew_millis = optional_u64(
+        map,
+        AppleNotarizationSettingsField::ClockSkewMillis,
+        DEFAULT_CLOCK_SKEW_MILLIS,
+    )?;
+    let call_deadline_millis = optional_u64(
+        map,
+        AppleNotarizationSettingsField::CallDeadlineMillis,
+        DEFAULT_CALL_DEADLINE_MILLIS,
+    )?;
+    let max_retry_attempts = optional_u8_bounded(
+        map,
+        AppleNotarizationSettingsField::RetryAttempts,
+        DEFAULT_RETRY_ATTEMPTS,
+        MIN_RETRY_ATTEMPTS,
+        MAX_RETRY_ATTEMPTS,
+    )?;
+    let retry_initial_backoff_millis = optional_u64(
+        map,
+        AppleNotarizationSettingsField::InitialBackoffMillis,
+        DEFAULT_RETRY_INITIAL_BACKOFF_MILLIS,
+    )?;
+    let retry_max_backoff_millis = optional_u64(
+        map,
+        AppleNotarizationSettingsField::MaxBackoffMillis,
+        DEFAULT_RETRY_MAX_BACKOFF_MILLIS,
+    )?;
+    let retry_jitter_ratio_bps = optional_u16_bounded(
+        map,
+        AppleNotarizationSettingsField::JitterRatioBps,
+        DEFAULT_RETRY_JITTER_RATIO_BPS,
+        MIN_RETRY_JITTER_RATIO_BPS,
+        MAX_RETRY_JITTER_RATIO_BPS,
+    )?;
+
+    AppleNotarizationVerifierSettings::try_new(AppleNotarizationVerifierSettingsConstructorParams {
+        schema_version,
+        trusted_root_id,
+        stapled_ticket_policy,
+        min_notarization_ticket_version,
+        historical_signer_policy,
+        max_trusted_signer_keys,
+        max_certificate_chain_depth,
+        max_artifact_bytes,
+        max_signature_bundle_bytes,
+        max_notarization_receipt_bytes,
+        max_clock_skew_millis,
+        call_deadline_millis,
+        max_retry_attempts,
+        retry_initial_backoff_millis,
+        retry_max_backoff_millis,
+        retry_jitter_ratio_bps,
+    })
+}
+
+/// Enforces pre-parse byte bounds, UTF-8 validity, strict JSON syntax, and duplicate-key rejection before delegating to [`admit_apple_notarization_verifier_settings`] (`XA-01`, `SI-04@v2`, `IC-02`, `XA-08@v2`, `S30@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, BRANCH-ADMIT-BYTES-DELEGATE-VALUE-ADMISSION, BRANCH-ADMIT-BYTES-REFUSE-DUPLICATE-KEY
+/// // Contract: admit_apple_notarization_verifier_settings_bytes admits valid JSON bytes and refuses duplicate object keys.
+/// // Arrange: fieldless deps/params, valid "{}" bytes, and duplicate-key JSON bytes.
+/// // Act: invoke admit_apple_notarization_verifier_settings_bytes on both inputs.
+/// // Assert: "{}" admits shipped defaults and duplicate keys return DuplicateJsonKey.
+/// use adapter_artifact_verifier_apple_notarization::settings::{
+///     AppleNotarizationVerifierSettings, AppleNotarizationVerifierSettingsAdmissionDeps,
+///     AppleNotarizationVerifierSettingsAdmissionParams, AppleNotarizationVerifierSettingsError,
+///     admit_apple_notarization_verifier_settings_bytes,
+/// };
+///
+/// // Arrange
+/// let deps = AppleNotarizationVerifierSettingsAdmissionDeps::default();
+/// let params = AppleNotarizationVerifierSettingsAdmissionParams::default();
+/// let dup = br#"{"max_retry_attempts":1,"max_retry_attempts":2}"#;
+///
+/// // Act
+/// let ok_res = admit_apple_notarization_verifier_settings_bytes(&deps, params, b"{}");
+/// let dup_res = admit_apple_notarization_verifier_settings_bytes(&deps, params, dup);
+///
+/// // Assert
+/// assert_eq!(ok_res, Ok(AppleNotarizationVerifierSettings::shipped_defaults()));
+/// assert_eq!(
+///     dup_res,
+///     Err(AppleNotarizationVerifierSettingsError::DuplicateJsonKey {
+///         key: "max_retry_attempts".to_owned(),
+///     })
+/// );
+/// ```
+pub fn admit_apple_notarization_verifier_settings_bytes(
+    deps: &AppleNotarizationVerifierSettingsAdmissionDeps,
+    params: AppleNotarizationVerifierSettingsAdmissionParams,
+    payload: &[u8],
+) -> AppleNotarizationVerifierSettingsAdmissionReturn {
+    if payload.len() < MIN_SETTINGS_DOCUMENT_BYTES {
+        return Err(AppleNotarizationVerifierSettingsError::DocumentTooSmall {
+            min_bytes: MIN_SETTINGS_DOCUMENT_BYTES,
+            actual_bytes: payload.len(),
+        });
+    }
+    if payload.len() > MAX_SETTINGS_DOCUMENT_BYTES {
+        return Err(
+            AppleNotarizationVerifierSettingsError::DocumentExceedsMaximumBytes {
+                max_bytes: MAX_SETTINGS_DOCUMENT_BYTES,
+                actual_bytes: payload.len(),
+            },
+        );
+    }
+    let Ok(text) = std::str::from_utf8(payload) else {
+        return Err(AppleNotarizationVerifierSettingsError::InvalidUtf8Document);
+    };
+    let Ok(value) = serde_json::from_str::<Value>(text) else {
+        return Err(AppleNotarizationVerifierSettingsError::MalformedJsonDocument);
+    };
+    reject_duplicate_json_keys(text)?;
+    admit_apple_notarization_verifier_settings(deps, params, &value)
+}
