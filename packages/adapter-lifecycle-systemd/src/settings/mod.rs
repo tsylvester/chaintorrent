@@ -205,3 +205,196 @@
 //!   Decision: exhaustive `match` renders a secret-free diagnostic summary carrying canonical domain/field/kind names and numeric bounds alone (never untrusted JSON text or raw bytes), while `source` returns `Some(inner)` for `Declaration(inner)` and `None` for direct variants.
 //!   Dependency: each closed-set identifier's `name` and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free `Display` output or returns the underlying `Option<&(dyn std::error::Error + 'static)>`.
+
+mod admission;
+mod error_impl;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_regressions;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admit;
+#[cfg(test)]
+mod test_try_new;
+mod types_impl;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_proptest::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_regressions::*;
+
+use serde_json::Value;
+
+use admission::{decode_json_object, validate_constructor_params};
+
+impl SystemdLifecycleSettings {
+    /// Validates and seals [`SystemdLifecycleSettingsConstructorParams`] into an immutable [`SystemdLifecycleSettings`] record (`XA-01`, `SI-06@v2`, `IC-03@v2`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: XA-01, SI-06@v2, IC-03@v2, BRANCH-TRY-NEW-VALID, BRANCH-TRY-NEW-COINCIDENT-ROOT-PATHS
+    /// // Contract: SystemdLifecycleSettings::try_new admits distinct canonical POSIX roots and refuses coincident lock and unit-file roots.
+    /// // Arrange: valid default constructor params and params with identical lock_root_dir and unit_file_root_dir.
+    /// // Act: invoke SystemdLifecycleSettings::try_new on both parameter sets.
+    /// // Assert: valid params return Ok with Linux/Systemd invariants and coincident roots return CoincidentRootPaths.
+    /// use std::collections::BTreeSet;
+    /// use adapter_lifecycle_systemd::settings::{
+    ///     DEFAULT_SYSTEMD_LOCK_LEASE_TTL_MILLIS, DEFAULT_SYSTEMD_LOCK_ROOT_DIR,
+    ///     DEFAULT_SYSTEMD_RETRY_ATTEMPTS, DEFAULT_SYSTEMD_SHUTDOWN_GRACE_MILLIS,
+    ///     DEFAULT_SYSTEMD_SUPERVISOR_DEADLINE_MILLIS, DEFAULT_SYSTEMD_UNIT_FILE_ROOT_DIR,
+    ///     DEFAULT_SYSTEMD_UNIT_NAMESPACE, SystemdLifecycleSettings,
+    ///     SystemdLifecycleSettingsConstructorParams, SystemdLifecycleSettingsError,
+    ///     SystemdSettingsSchemaVersion,
+    /// };
+    /// use lifecycle_port::declaration::{
+    ///     LifecycleHostPlatform, LifecycleIdentifier, LifecycleLockScope,
+    ///     LifecyclePrivilegeScope, LifecycleRestartPolicy,
+    /// };
+    ///
+    /// // Arrange
+    /// let valid_params = SystemdLifecycleSettingsConstructorParams {
+    ///     schema_version: SystemdSettingsSchemaVersion::V1,
+    ///     unit_namespace: DEFAULT_SYSTEMD_UNIT_NAMESPACE.to_owned(),
+    ///     lock_root_dir: DEFAULT_SYSTEMD_LOCK_ROOT_DIR.to_owned(),
+    ///     unit_file_root_dir: DEFAULT_SYSTEMD_UNIT_FILE_ROOT_DIR.to_owned(),
+    ///     allowed_privilege_scopes: BTreeSet::from([LifecyclePrivilegeScope::UserPersistent]),
+    ///     allowed_lock_scopes: BTreeSet::from([LifecycleLockScope::UserPrincipalSingleInstance]),
+    ///     default_restart_policy: LifecycleRestartPolicy::OnFailure,
+    ///     lock_lease_ttl_millis: DEFAULT_SYSTEMD_LOCK_LEASE_TTL_MILLIS,
+    ///     supervisor_deadline_millis: DEFAULT_SYSTEMD_SUPERVISOR_DEADLINE_MILLIS,
+    ///     systemctl_shutdown_grace_millis: DEFAULT_SYSTEMD_SHUTDOWN_GRACE_MILLIS,
+    ///     max_retry_attempts: DEFAULT_SYSTEMD_RETRY_ATTEMPTS,
+    ///     retry_base_backoff_millis: None,
+    ///     retry_max_backoff_millis: None,
+    /// };
+    /// let mut colliding = valid_params.clone();
+    /// colliding.unit_file_root_dir = colliding.lock_root_dir.clone();
+    ///
+    /// // Act
+    /// let admitted = SystemdLifecycleSettings::try_new(valid_params)?;
+    /// let refused = SystemdLifecycleSettings::try_new(colliding);
+    ///
+    /// // Assert
+    /// assert_eq!(admitted.member_id(), LifecycleIdentifier::Systemd);
+    /// assert_eq!(admitted.host_platform(), LifecycleHostPlatform::Linux);
+    /// assert_eq!(refused, Err(SystemdLifecycleSettingsError::CoincidentRootPaths));
+    /// # Ok::<(), SystemdLifecycleSettingsError>(())
+    /// ```
+    pub fn try_new(
+        params: SystemdLifecycleSettingsConstructorParams,
+    ) -> SystemdLifecycleSettingsReturn {
+        validate_constructor_params(params)
+    }
+}
+
+/// Admits an untrusted `&serde_json::Value` document into validated [`SystemdLifecycleSettings`] with fail-closed defaults (`XA-01`, `SI-06@v2`, `IC-03@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, BRANCH-ADMIT-DEFAULTS-AND-DELEGATE, BRANCH-ADMIT-UNKNOWN-FIELD
+/// // Contract: admit_systemd_lifecycle_settings admits minimal v1 JSON objects with fail-closed defaults and refuses unknown keys.
+/// // Arrange: minimal {"schema_version":"v1"} object and an object containing an unknown key.
+/// // Act: call admit_systemd_lifecycle_settings on both JSON values.
+/// // Assert: minimal object admits with zero retries and unknown key yields UnknownIdentifierName for SettingField.
+/// use adapter_lifecycle_systemd::settings::{
+///     AdmitSystemdLifecycleSettingsDeps, AdmitSystemdLifecycleSettingsParams,
+///     SystemdLifecycleSettingsError, SystemdSettingsDomain, admit_systemd_lifecycle_settings,
+/// };
+/// use serde_json::json;
+///
+/// // Arrange
+/// let deps = AdmitSystemdLifecycleSettingsDeps {};
+/// let params = AdmitSystemdLifecycleSettingsParams {};
+/// let minimal = json!({ "schema_version": "v1" });
+/// let unknown = json!({ "schema_version": "v1", "extra": 1 });
+///
+/// // Act
+/// let ok = admit_systemd_lifecycle_settings(&deps, params, &minimal)?;
+/// let err = admit_systemd_lifecycle_settings(&deps, params, &unknown);
+///
+/// // Assert
+/// assert_eq!(ok.max_retry_attempts(), 0);
+/// assert_eq!(
+///     err,
+///     Err(SystemdLifecycleSettingsError::UnknownIdentifierName {
+///         domain: SystemdSettingsDomain::SettingField,
+///     })
+/// );
+/// # Ok::<(), SystemdLifecycleSettingsError>(())
+/// ```
+pub fn admit_systemd_lifecycle_settings(
+    _deps: &AdmitSystemdLifecycleSettingsDeps,
+    _params: AdmitSystemdLifecycleSettingsParams,
+    payload: &Value,
+) -> SystemdLifecycleSettingsReturn {
+    let Value::Object(map) = payload else {
+        return Err(SystemdLifecycleSettingsError::RootMustBeJsonObject);
+    };
+    let params = decode_json_object(map)?;
+    SystemdLifecycleSettings::try_new(params)
+}
+
+/// Admits an untrusted raw UTF-8 JSON byte slice into validated [`SystemdLifecycleSettings`], enforcing the `16 KiB` pre-parse ceiling before JSON parsing (`XA-01`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, BRANCH-ADMIT-BYTES-EMPTY, BRANCH-ADMIT-BYTES-DELEGATED
+/// // Contract: admit_systemd_lifecycle_settings_bytes refuses empty slices ahead of parsing and delegates bounded valid JSON slices.
+/// // Arrange: empty byte slice and minimal valid v1 JSON byte slice.
+/// // Act: invoke admit_systemd_lifecycle_settings_bytes on both slices.
+/// // Assert: empty slice returns EmptySettingsDocument and valid JSON returns Ok.
+/// use adapter_lifecycle_systemd::settings::{
+///     AdmitSystemdLifecycleSettingsBytesDeps, AdmitSystemdLifecycleSettingsBytesParams,
+///     SystemdLifecycleSettingsError, admit_systemd_lifecycle_settings_bytes,
+/// };
+///
+/// // Arrange
+/// let deps = AdmitSystemdLifecycleSettingsBytesDeps {};
+/// let params = AdmitSystemdLifecycleSettingsBytesParams {};
+///
+/// // Act
+/// let empty = admit_systemd_lifecycle_settings_bytes(&deps, params, b"");
+/// let admitted =
+///     admit_systemd_lifecycle_settings_bytes(&deps, params, br#"{"schema_version":"v1"}"#)?;
+///
+/// // Assert
+/// assert_eq!(empty, Err(SystemdLifecycleSettingsError::EmptySettingsDocument));
+/// assert_eq!(admitted.unit_namespace().as_str(), "chaintorrent");
+/// # Ok::<(), SystemdLifecycleSettingsError>(())
+/// ```
+pub fn admit_systemd_lifecycle_settings_bytes(
+    _deps: &AdmitSystemdLifecycleSettingsBytesDeps,
+    _params: AdmitSystemdLifecycleSettingsBytesParams,
+    payload: &[u8],
+) -> SystemdLifecycleSettingsReturn {
+    if payload.is_empty() {
+        return Err(SystemdLifecycleSettingsError::EmptySettingsDocument);
+    }
+    if payload.len() > MAX_SYSTEMD_SETTINGS_JSON_BYTES {
+        return Err(
+            SystemdLifecycleSettingsError::SettingsDocumentExceedsMaximum {
+                actual_bytes: payload.len(),
+                max_bytes: MAX_SYSTEMD_SETTINGS_JSON_BYTES,
+            },
+        );
+    }
+    let Ok(value) = serde_json::from_slice::<Value>(payload) else {
+        return Err(SystemdLifecycleSettingsError::MalformedJsonDocument);
+    };
+    admit_systemd_lifecycle_settings(
+        &AdmitSystemdLifecycleSettingsDeps {},
+        AdmitSystemdLifecycleSettingsParams {},
+        &value,
+    )
+}
