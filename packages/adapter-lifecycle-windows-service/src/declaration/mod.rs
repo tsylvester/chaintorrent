@@ -55,3 +55,187 @@
 //!   Decision: narrows `payload.allowed_lock_scopes()` to `LifecycleLockScopeAdmission::MachineAndUserPrincipalSingleInstance` and constructs `LifecycleMemberDeclarationParams` with the fixed Windows SCM member, platform, privilege, principal-width, finality, and crash-repetition bindings.
 //!   Dependency: `WindowsServiceLifecycleSettings::allowed_lock_scopes` from [`crate::settings`] and `LifecycleMemberDeclaration::new` from [`lifecycle_port::declaration`].
 //!   Outcome: returns `LifecycleMemberDeclaration` with `accepted_lock_scopes() == {MachineSingleInstance, UserPrincipalSingleInstance}` and all fixed Windows SCM capability, form, finality, and crash-repetition invariants (`has_inner_family_selections() == false`).
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+use std::collections::BTreeSet;
+
+use lifecycle_port::declaration::{
+    LifecycleLockScope, LifecycleLockScopeAdmission, LifecycleMemberDeclaration,
+    LifecycleMemberDeclarationParams,
+};
+
+use crate::settings::{
+    WINDOWS_SERVICE_LIFECYCLE_HOST_PLATFORM, WINDOWS_SERVICE_LIFECYCLE_MEMBER_IDENTIFIER,
+    WindowsServiceLifecycleSettings,
+};
+
+impl WindowsServiceLifecycleDeclarationDeps {
+    /// Constructs the fieldless collaborator slot without a production `Default` implementation (`SI-06@v2`, `IC-03@v2`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: SI-06@v2, IC-03@v2, BRANCH-DECLARATION-SLOT-CONSTRUCTORS
+    /// // Contract: WindowsServiceLifecycleDeclarationDeps::empty constructs the fieldless Copy collaborator slot directly.
+    /// // Arrange: WindowsServiceLifecycleDeclarationDeps::empty constructor.
+    /// // Act: construct deps via empty().
+    /// // Assert: equals WindowsServiceLifecycleDeclarationDeps {}.
+    /// use adapter_lifecycle_windows_service::declaration::WindowsServiceLifecycleDeclarationDeps;
+    ///
+    /// // Arrange
+    /// let expected = WindowsServiceLifecycleDeclarationDeps {};
+    ///
+    /// // Act
+    /// let deps = WindowsServiceLifecycleDeclarationDeps::empty();
+    ///
+    /// // Assert
+    /// assert_eq!(deps, expected);
+    /// ```
+    #[must_use]
+    pub const fn empty() -> Self {
+        Self {}
+    }
+}
+
+impl WindowsServiceLifecycleDeclarationParams {
+    /// Constructs the fieldless parameter slot without a production `Default` implementation (`SI-06@v2`, `IC-03@v2`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: SI-06@v2, IC-03@v2, BRANCH-DECLARATION-SLOT-CONSTRUCTORS
+    /// // Contract: WindowsServiceLifecycleDeclarationParams::empty constructs the fieldless Copy parameter slot directly.
+    /// // Arrange: WindowsServiceLifecycleDeclarationParams::empty constructor.
+    /// // Act: construct params via empty().
+    /// // Assert: equals WindowsServiceLifecycleDeclarationParams {}.
+    /// use adapter_lifecycle_windows_service::declaration::WindowsServiceLifecycleDeclarationParams;
+    ///
+    /// // Arrange
+    /// let expected = WindowsServiceLifecycleDeclarationParams {};
+    ///
+    /// // Act
+    /// let params = WindowsServiceLifecycleDeclarationParams::empty();
+    ///
+    /// // Assert
+    /// assert_eq!(params, expected);
+    /// ```
+    #[must_use]
+    pub const fn empty() -> Self {
+        Self {}
+    }
+}
+
+/// Projects validated [`WindowsServiceLifecycleSettings`] into the static pre-fold [`LifecycleMemberDeclaration`] for `LifecycleIdentifier::WindowsService` (`SI-06@v2`, `IC-03@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-06@v2, IC-03@v2, BRANCH-DECLARATION-SLOT-CONSTRUCTORS, BRANCH-DECLARATION-MACHINE-LOCK-SCOPE-ONLY, BRANCH-DECLARATION-USER-PRINCIPAL-LOCK-SCOPE-ONLY, BRANCH-DECLARATION-BOTH-LOCK-SCOPES
+/// // Contract: windows_service_lifecycle_declaration projects validated Windows SCM settings into LifecycleMemberDeclaration with exact lock-scope narrowing and fixed Windows/SystemElevated invariants.
+/// // Arrange: three validated v1 WindowsServiceLifecycleSettings covering MachineSingleInstance-only, UserPrincipalSingleInstance-only, and both lock scopes.
+/// // Act: invoke windows_service_lifecycle_declaration over each validated settings record.
+/// // Assert: each declaration binds WindowsService, Windows, SystemElevated, exact narrowed lock scopes, and has_inner_family_selections() == false.
+/// use std::collections::BTreeSet;
+/// use adapter_lifecycle_windows_service::declaration::{
+///     WindowsServiceLifecycleDeclarationDeps, WindowsServiceLifecycleDeclarationParams,
+///     windows_service_lifecycle_declaration,
+/// };
+/// use adapter_lifecycle_windows_service::settings::{
+///     AdmitWindowsServiceLifecycleSettingsBytesDeps,
+///     AdmitWindowsServiceLifecycleSettingsBytesParams, WindowsServiceLifecycleSettingsError,
+///     admit_windows_service_lifecycle_settings_bytes,
+/// };
+/// use lifecycle_port::declaration::{
+///     LifecycleHostPlatform, LifecycleIdentifier, LifecycleLockScope, LifecyclePrivilegeScope,
+/// };
+///
+/// // Arrange
+/// let deps = WindowsServiceLifecycleDeclarationDeps::empty();
+/// let params = WindowsServiceLifecycleDeclarationParams::empty();
+/// let machine_only_settings = admit_windows_service_lifecycle_settings_bytes(
+///     &AdmitWindowsServiceLifecycleSettingsBytesDeps {},
+///     AdmitWindowsServiceLifecycleSettingsBytesParams {},
+///     br#"{"schema_version":"v1"}"#,
+/// )?;
+/// let user_only_settings = admit_windows_service_lifecycle_settings_bytes(
+///     &AdmitWindowsServiceLifecycleSettingsBytesDeps {},
+///     AdmitWindowsServiceLifecycleSettingsBytesParams {},
+///     br#"{"schema_version":"v1","allowed_lock_scopes":["user_principal_single_instance"]}"#,
+/// )?;
+/// let both_settings = admit_windows_service_lifecycle_settings_bytes(
+///     &AdmitWindowsServiceLifecycleSettingsBytesDeps {},
+///     AdmitWindowsServiceLifecycleSettingsBytesParams {},
+///     br#"{"schema_version":"v1","allowed_lock_scopes":["machine_single_instance","user_principal_single_instance"]}"#,
+/// )?;
+///
+/// // Act
+/// let machine_decl = windows_service_lifecycle_declaration(&deps, params, &machine_only_settings);
+/// let user_decl = windows_service_lifecycle_declaration(&deps, params, &user_only_settings);
+/// let both_decl = windows_service_lifecycle_declaration(&deps, params, &both_settings);
+///
+/// // Assert
+/// assert_eq!(machine_decl.identifier(), LifecycleIdentifier::WindowsService);
+/// assert_eq!(machine_decl.host_platform(), LifecycleHostPlatform::Windows);
+/// assert_eq!(
+///     machine_decl.accepted_privilege_scopes(),
+///     &BTreeSet::from([LifecyclePrivilegeScope::SystemElevated])
+/// );
+/// assert_eq!(
+///     machine_decl.accepted_lock_scopes(),
+///     &BTreeSet::from([LifecycleLockScope::MachineSingleInstance])
+/// );
+/// assert_eq!(
+///     user_decl.accepted_lock_scopes(),
+///     &BTreeSet::from([LifecycleLockScope::UserPrincipalSingleInstance])
+/// );
+/// assert_eq!(
+///     both_decl.accepted_lock_scopes(),
+///     &BTreeSet::from([
+///         LifecycleLockScope::MachineSingleInstance,
+///         LifecycleLockScope::UserPrincipalSingleInstance,
+///     ])
+/// );
+/// assert!(!machine_decl.has_inner_family_selections());
+/// # Ok::<(), WindowsServiceLifecycleSettingsError>(())
+/// ```
+#[must_use]
+pub fn windows_service_lifecycle_declaration(
+    _deps: &WindowsServiceLifecycleDeclarationDeps,
+    _params: WindowsServiceLifecycleDeclarationParams,
+    payload: &WindowsServiceLifecycleSettings,
+) -> WindowsServiceLifecycleDeclarationReturn {
+    let has_machine = payload
+        .allowed_lock_scopes()
+        .contains(&LifecycleLockScope::MachineSingleInstance);
+    let has_user_principal = payload
+        .allowed_lock_scopes()
+        .contains(&LifecycleLockScope::UserPrincipalSingleInstance);
+    let lock_admission = if has_machine && has_user_principal {
+        LifecycleLockScopeAdmission::MachineAndUserPrincipalSingleInstance
+    } else if has_machine {
+        LifecycleLockScopeAdmission::MachineSingleInstanceOnly
+    } else {
+        LifecycleLockScopeAdmission::UserPrincipalSingleInstanceOnly
+    };
+
+    LifecycleMemberDeclaration::new(LifecycleMemberDeclarationParams {
+        identifier: WINDOWS_SERVICE_LIFECYCLE_MEMBER_IDENTIFIER,
+        host_platform: WINDOWS_SERVICE_LIFECYCLE_HOST_PLATFORM,
+        privilege_admission: WINDOWS_SERVICE_LIFECYCLE_PRIVILEGE_ADMISSION,
+        lock_admission,
+        principal_admission: WINDOWS_SERVICE_LIFECYCLE_PRINCIPAL_ADMISSION,
+        finality_profile: WINDOWS_SERVICE_LIFECYCLE_FINALITY_PROFILE,
+        crash_repeating_primary_mutations: BTreeSet::from(
+            WINDOWS_SERVICE_CRASH_REPEATING_PRIMARY_MUTATIONS,
+        ),
+    })
+}
