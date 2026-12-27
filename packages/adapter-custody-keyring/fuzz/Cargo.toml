@@ -21,6 +21,13 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "adapter"
+path = "fuzz_targets/adapter.rs"
+test = false
+doc = false
+bench = false
+
 [workspace]
 members = ["."]
 

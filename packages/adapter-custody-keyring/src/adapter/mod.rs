@@ -229,3 +229,181 @@
 //!   Decision: returns `CustodyRefusalDetail::MissingCustodiedEntitlementEnvelope` (`ValueRefusal`) when an `EntitlementEnvelopeRecord` is absent or mismatches `expected_interval` so callers recover it from chain history (`IW-05@v4`), refuses corrupt framing or AEAD mismatches via `KeyringCustodyCause::BlobFraming`, and on valid decryption returns `CustodiedMaterialView` strictly within `CustodyProtected` wrappers with zero `DecryptedCredential`, `PieceGroupKey`, or `Q17g` pairwise material (`IW-02@v4`, `IW-04@v4`, `IW-05@v4`, `CR-07@v4`, `SI-05@v3`, `PR-04@v3`, `RO-04`, `RO-05`).
 //!   Dependency: `call_filesystem`, `decode_custody_blob_frame`, `call_credential_store`, `call_at_rest_cipher`, and `CustodyError::new` from [`custody_port::error`].
 //!   Outcome: resolves to `Ok(CustodyFamilyOutput::ReadCustodiedMaterial(..))` or `Err(CustodyError)` (`ValueRefusal` on missing entitlement or corrupt framing).
+
+mod blob_frame;
+mod inner_calls;
+mod interface;
+mod invoke_dispatch;
+mod invoke_provision_store;
+mod invoke_read;
+mod invoke_receipts;
+mod invoke_recovery_purge_read;
+mod invoke_store;
+mod invoke_upgrade;
+mod invoke_validation;
+mod key_derivation;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+mod product_codec;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_invoke_ops;
+#[cfg(test)]
+mod test_telemetry_and_deadlines;
+
+use std::sync::{Arc, Mutex};
+
+use custody_port::declaration::CustodyMemberDeclaration;
+use custody_port::error::{CustodyFailedCapability, CustodyRecoveryAction, PreCustodyDisposition};
+
+use crate::declaration::{
+    KeyringDeclarationDeps, KeyringDeclarationParams, KeyringDeclarationPayload,
+    declare_keyring_custody_member,
+};
+use crate::error::{
+    KeyringBlobFramingReason, KeyringCustodyCause, KeyringCustodyError, KeyringCustodyErrorOutcome,
+    KeyringCustodyErrorParams,
+};
+use crate::settings::KeyringCustodySettings;
+
+use self::inner_calls::{build_call_filesystem_deps, empty_unconsumed};
+use self::interface::AdapterStateInner;
+
+pub use self::blob_frame::{decode_custody_blob_frame, encode_custody_blob_frame};
+pub use self::interface::{
+    BackupExportPresenceFuture, BackupExportPresenceParams, BackupExportPresencePayload,
+    BackupExportPresenceReturn, CUSTODY_BLOB_FRAME_LENGTH_PREFIX_BYTES,
+    CUSTODY_BLOB_FRAME_PREFIX_BYTES, CustodyBlobFrame, DecodeCustodyBlobFrameDeps,
+    DecodeCustodyBlobFrameFn, DecodeCustodyBlobFrameParams, DecodeCustodyBlobFrameReturn,
+    EncodeCustodyBlobFrameDeps, EncodeCustodyBlobFrameFn, EncodeCustodyBlobFrameParams,
+    EncodeCustodyBlobFramePayload, EncodeCustodyBlobFrameReturn, IBackupExportPresenceVerifier,
+    KeyringCustodyAdapter, KeyringCustodyAdapterDeps, KeyringCustodyAdapterParams,
+    KeyringCustodyAdapterTryNewReturn, KeyringCustodyInnerPortSelectors,
+    MIN_CUSTODY_BLOB_CIPHERTEXT_BYTES, SharedBackupExportPresenceVerifier, SharedFilesystemPort,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{CustodyBlobFrameBytesStrategy, CustodyBlobFrameRegressionCase};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    BackupExportPresenceParamsOverrides, BackupExportPresencePayloadOverrides,
+    CustodyBlobFrameRegressionCaseOverrides, DecodeCustodyBlobFrameDepsOverrides,
+    DecodeCustodyBlobFrameParamsOverrides, EncodeCustodyBlobFrameDepsOverrides,
+    EncodeCustodyBlobFrameParamsOverrides, EncodeCustodyBlobFramePayloadOverrides,
+    KeyringCustodyAdapterDepsOverrides, KeyringCustodyAdapterParamsOverrides,
+    KeyringCustodyInnerPortSelectorsOverrides, StubBackupExportPresenceMode,
+    StubBackupExportPresenceVerifier, arb_malformed_custody_blob_frame_bytes,
+    build_backup_export_presence_params, build_backup_export_presence_payload,
+    build_custody_blob_frame_regression_case, build_decode_custody_blob_frame_deps,
+    build_decode_custody_blob_frame_params, build_encode_custody_blob_frame_deps,
+    build_encode_custody_blob_frame_params, build_encode_custody_blob_frame_payload,
+    build_keyring_custody_adapter_deps, build_keyring_custody_adapter_params,
+    build_keyring_custody_inner_port_selectors, mock_decode_custody_blob_frame,
+    mock_encode_custody_blob_frame, persisted_custody_blob_frame_regression_cases,
+};
+
+impl std::fmt::Debug for KeyringCustodyAdapterDeps {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("KeyringCustodyAdapterDeps")
+            .field(
+                "filesystem_identifier",
+                &self.filesystem_declaration.identifier(),
+            )
+            .field("has_chain", &self.chain.is_some())
+            .finish()
+    }
+}
+
+impl std::fmt::Debug for KeyringCustodyAdapter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("KeyringCustodyAdapter")
+            .field("identifier", &self.declaration.identifier())
+            .field("device_role", &self.settings.device_role())
+            .field("selectors", &self.selectors)
+            .finish()
+    }
+}
+
+fn missing_inner_port_error() -> KeyringCustodyError {
+    KeyringCustodyError::new(KeyringCustodyErrorParams {
+        operation_kind: None,
+        failed_capability: CustodyFailedCapability::MemberSelection,
+        recovery_action: CustodyRecoveryAction::CorrectInputFormOrSelection,
+        stage_idempotency_key: None,
+        cause: KeyringCustodyCause::BlobFraming {
+            reason: KeyringBlobFramingReason::AuthenticatedDataConflict,
+            blob_version: None,
+            record_kind: None,
+        },
+        outcome: KeyringCustodyErrorOutcome::Recoverable {
+            disposition: PreCustodyDisposition::PreEffectFailure,
+            unconsumed_inputs: empty_unconsumed(),
+        },
+    })
+}
+
+impl KeyringCustodyAdapter {
+    /// Constructs a validated [`KeyringCustodyAdapter`] after verifying that every selected inner family-port identifier is registered in `deps` and `deps.filesystem_declaration.identifier() == params.selectors.filesystem` (`IW-02`, `XA-04`).
+    pub fn try_new(
+        deps: KeyringCustodyAdapterDeps,
+        params: KeyringCustodyAdapterParams,
+    ) -> KeyringCustodyAdapterTryNewReturn {
+        let sel = &params.selectors;
+        let fs_deps = build_call_filesystem_deps(&deps, sel.filesystem);
+        let all_wired = deps
+            .credential_store
+            .members
+            .contains_key(&sel.credential_store)
+            && deps.filesystem_declaration.identifier() == sel.filesystem
+            && fs_deps.members.contains_key(&sel.filesystem)
+            && deps
+                .idempotency_store
+                .members
+                .contains_key(&sel.idempotency_store)
+            && deps
+                .at_rest_cipher
+                .members
+                .contains_key(&sel.at_rest_cipher)
+            && deps.entropy.members.contains_key(&sel.entropy)
+            && deps.kdf.members.contains_key(&sel.kdf)
+            && deps.signature.members.contains_key(&sel.signature)
+            && match sel.chain {
+                None => true,
+                Some(chain_id) => deps.chain.as_ref().is_some_and(|c| c.has_chain(chain_id)),
+            };
+        if !all_wired {
+            return Err(missing_inner_port_error());
+        }
+        let declaration = declare_keyring_custody_member(
+            &KeyringDeclarationDeps {},
+            KeyringDeclarationParams {},
+            KeyringDeclarationPayload {
+                settings: &params.settings,
+            },
+        );
+        Ok(Self {
+            deps,
+            settings: params.settings,
+            selectors: params.selectors,
+            declaration,
+            state: Arc::new(Mutex::new(AdapterStateInner::new_initial())),
+        })
+    }
+
+    /// Borrows the projected [`CustodyMemberDeclaration`] for this adapter instance.
+    #[must_use]
+    pub const fn declaration(&self) -> &CustodyMemberDeclaration {
+        &self.declaration
+    }
+
+    /// Borrows the validated [`KeyringCustodySettings`] governing this adapter instance.
+    #[must_use]
+    pub const fn settings(&self) -> &KeyringCustodySettings {
+        &self.settings
+    }
+}
