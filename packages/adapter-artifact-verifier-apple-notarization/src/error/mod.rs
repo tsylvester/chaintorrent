@@ -138,3 +138,32 @@
 //!   Decision: exhaustive `match` formats closed identifiers, numeric ceilings/versions, optional `os_status` integer, safe `ArtifactVerifierRecoveryAction::name`, and `SingleUseFormDescriptor` metadata alone (rendering `SecretFormDescriptor` metadata via [`boundary_wrappers::secret_wrapper`] without raw bytes, `XA-04`), returning `None` from `std::error::Error::source`.
 //!   Dependency: `<ClosedSet>::name`, `ArtifactVerifierDisposition::name` and `ArtifactVerifierRecoveryAction::name` from [`artifact_verifier_port::error`], and `SingleUseFormDescriptor::fmt` from [`boundary_wrappers::single_use_wrapper`].
 //!   Outcome: writes secret-free `Debug`/`Display` output with zero Apple SDK type leakage and returns `None` from `std::error::Error::source`.
+
+mod error_fmt;
+mod error_ops;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_details_and_error;
+#[cfg(test)]
+mod test_diagnostics_and_lifting;
+
+pub use self::interface::{
+    AppleNotarizationErrorAdmissionError, AppleNotarizationErrorDomain,
+    AppleNotarizationErrorDomainAdmissionReturn, AppleNotarizationFailureCategory,
+    AppleNotarizationFailureCategoryAdmissionReturn, AppleNotarizationFailureDetail,
+    AppleNotarizationVerifierError, AppleNotarizationVerifierErrorParams,
+    AppleNotarizationVerifierErrorTicketSplit, SecurityFrameworkFailureReason,
+    SecurityFrameworkFailureReasonAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AppleNotarizationVerifierErrorOverrides, AppleNotarizationVerifierErrorParamsOverrides,
+    AppleNotarizationVerifierErrorTicketSplitOverrides, build_apple_notarization_verifier_error,
+    build_apple_notarization_verifier_error_params,
+    build_apple_notarization_verifier_error_ticket_split,
+};
