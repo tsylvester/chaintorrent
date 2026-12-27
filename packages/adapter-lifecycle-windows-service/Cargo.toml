@@ -1,0 +1,43 @@
+[package]
+name = "adapter-lifecycle-windows-service"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "boundary-wrappers/test-support",
+    "filesystem-port/test-support",
+    "idempotency-store-port/test-support",
+    "lifecycle-port/test-support",
+    "protocol-products/test-support",
+    "dep:proptest",
+]
+
+[dependencies]
+boundary-wrappers = { path = "../boundary-wrappers" }
+filesystem-port = { path = "../filesystem-port" }
+idempotency-store-port = { path = "../idempotency-store-port" }
+lifecycle-port = { path = "../lifecycle-port" }
+proptest = { workspace = true, optional = true }
+protocol-products = { path = "../protocol-products" }
+serde_json.workspace = true
+subtle.workspace = true
+tokio = { workspace = true, features = ["rt", "time"] }
+tracing.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
+filesystem-port = { path = "../filesystem-port", features = ["test-support"] }
+idempotency-store-port = { path = "../idempotency-store-port", features = ["test-support"] }
+lifecycle-port = { path = "../lifecycle-port", features = ["test-support"] }
+proptest.workspace = true
+protocol-products = { path = "../protocol-products", features = ["test-support"] }
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
+tokio = { workspace = true, features = ["rt", "time", "test-util"] }

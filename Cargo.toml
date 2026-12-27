@@ -20,6 +20,7 @@ members = [
     "packages/adapter-ipc-unix-socket",
     "packages/adapter-lifecycle-launchd",
     "packages/adapter-lifecycle-systemd",
+    "packages/adapter-lifecycle-windows-service",
     "packages/adapter-operator-escalation-ipc",
     "packages/adapter-platform-paths-linux",
     "packages/adapter-platform-paths-macos",
