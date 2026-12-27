@@ -136,9 +136,9 @@
 //!   Outcome: resolves to `Ok(LifecycleFamilyOutput { outcome })`.
 //! - `BRANCH-INVOKE-MUTATION-OBSERVED-CONFLICT-SETTLED`:
 //!   Condition: after lease acquisition, pre-mutation host inspection observes a definitive non-effect conflict (`HeldByOtherInstance` lock contention, superseded `FencingToken`, `NotInstalled` task on `StartService`/`StopService`/`RestartService`/`EnableService`/`FinalizeService`, or existing non-provisional task on `Compensable` `InstallService`).
-//!   Decision: builds the data-only `ObservedServiceSettlement` (`CounterpartyStateOccupied`, `NoEffectObserved`, or `RevertedOnServiceState`, carrying zero stored errors or error codes) and commits it via `call_idempotency_store` (`SettleStageOutcome` under `active_fencing_token`), recovers any `NoEffectObserved`-released `SingleUseLifecycleAuthorizationProduct` from `StageOutcomeSettledResponse::released_unconsumed_inputs`, emits `outcome = "err"`, and returns `ScheduledTaskLifecycleError` (`PreCustodySupervisor` on `NoEffectObserved` carrying recovered authorization, or `PostCustodySupervisor` on `CounterpartyStateOccupied`/`RevertedOnServiceState`) converted via `into_lifecycle_error`.
+//!   Decision: builds the data-only `ObservedServiceSettlement` (`CounterpartyStateOccupied`, `NoEffectObserved`, or `RevertedOnServiceState`, carrying zero stored errors or error codes) and commits it via `call_idempotency_store` (`SettleStageOutcome` under `active_fencing_token`), recovers any `NoEffectObserved`-released `SingleUseLifecycleAuthorizationProduct` from `StageOutcomeSettledResponse::released_unconsumed_inputs`, emits `outcome = "err"`, and returns `ScheduledTaskLifecycleError` (`PreCustodySupervisor` with `LifecyclePreCustodyDisposition::ValueRefusal`, carrying recovered authorization on `NoEffectObserved` and `unconsumed_authorization: None` on `CounterpartyStateOccupied`/`RevertedOnServiceState`) converted via `into_lifecycle_error`.
 //!   Dependency: `ObservedServiceSettlement::try_new` from [`boundary_wrappers::idempotency_primitives`], `call_idempotency_store` from [`idempotency_store_port::call`], `ScheduledTaskLifecycleError::new` and `into_lifecycle_error` from [`crate::error`], and `tracing` event macros.
-//!   Outcome: resolves to `Err(LifecycleError)` (`ValueRefusal` with recovered authorization on `NoEffectObserved`, or `SettledPostEffectFailure` with `unconsumed_authorization: None` on settled conflict).
+//!   Outcome: resolves to `Err(LifecycleError)` (`ValueRefusal`, carrying recovered authorization on `NoEffectObserved` and `unconsumed_authorization: None` on `CounterpartyStateOccupied`/`RevertedOnServiceState`).
 //! - `BRANCH-INVOKE-MUTATION-POST-CUSTODY-AMBIGUOUS-OR-SETTLED-FAILURE`:
 //!   Condition: after durable custody acquisition (`AcquireStageLease` / `ResumeStageByKey`), `effective_deadline_millis` elapses or the Windows Task Scheduler backend, `call_filesystem`, or `SettleStageOutcome` fails mid-flight or after host mutation.
 //!   Decision: leaves any unsettled lease to lapse without renewal so [`lifecycle_port::reconcile`] (`reconcile_lifecycle`) can reclaim and converge it, emits a structured deadline event naming `"supervisor_deadline_millis"` when expired plus `outcome = "err"`, classifies the failure under `PostCustodySupervisor`, `PostCustodyFilesystem`, or `PostCustodyIdempotencyStore` (`AmbiguousInFlightFailure` when unsettled, `SettledPostEffectFailure` when observed after settlement, `unconsumed_authorization: None`), preserving any inner `FilesystemError` or `IdempotencyStoreError` unchanged in `Error::source`, and converts via `into_lifecycle_error`.
@@ -151,3 +151,43 @@
 //!   Decision: wires `ScheduledTaskLifecycleAdapter` over `filesystem_port::port_substitute` and `idempotency_store_port::port_substitute` with deterministic virtual-clock lockstep and all eight `LifecyclePortContractFaultMode` postures without live Windows Task Scheduler privileges, proving producer, consumer, port, reconciliation, single-use recovery, and secret-free zero-duration `tracing` span/event conformance.
 //!   Dependency: `build_scheduled_task_lifecycle_settings` from [`crate::settings`], `run_lifecycle_producer_contract` and `run_lifecycle_consumer_contract` from [`lifecycle_port::call`], `run_lifecycle_port_contract` from `lifecycle_port::port_substitute`, `filesystem_port::port_substitute`, `idempotency_store_port::port_substitute`, and `telemetry_capture::capture::arm`.
 //!   Outcome: returns valid fixtures and passes all producer, consumer, port, reconciliation, and telemetry-capture checks with zero panics and zero leaked secrets or durations.
+
+mod interface;
+mod invoke;
+mod invoke_inspect;
+mod invoke_lease;
+mod lock_file;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_harness;
+mod setup;
+mod store;
+mod store_codec;
+mod supervisor;
+mod supervisor_mutate;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_invoke;
+#[cfg(test)]
+mod test_refusals;
+
+pub use self::interface::{
+    SCHEDULED_TASK_DEDUP_PREFIX, SCHEDULED_TASK_LOCK_FILE_SUFFIX, SCHEDULED_TASK_TRACING_TARGET,
+    ScheduledTaskAdapterSetupError, ScheduledTaskLifecycleAdapter,
+    ScheduledTaskLifecycleAdapterConstructorParams, ScheduledTaskLifecycleAdapterTryNewReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DEFAULT_LOCK_FILE_MAX_IO_BYTES, DEFAULT_SCHEDULED_TASK_STORE_NAMESPACE,
+    ScheduledTaskLifecycleAdapterConstructorParamsOverrides,
+    build_scheduled_task_lifecycle_adapter,
+    build_scheduled_task_lifecycle_adapter_constructor_params,
+    build_scheduled_task_store_plan_params, build_service_lifecycle_filesystem_declaration,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_harness::{
+    ScheduledTaskAdapterSubjectFactory, build_scheduled_task_adapter_subject_factory,
+};
