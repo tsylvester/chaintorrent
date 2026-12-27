@@ -163,3 +163,69 @@
 //!   Decision: delegates strictly to inner port `CallDeps`/`ReadQuorumViewDeps` secret-free `Debug` formatters, `HedgedResolutionError::fmt`, and form-descriptor-only `ResolutionStageUnconsumedSingleUseInputs` summaries without reading or emitting raw secret or signed-intent bytes.
 //!   Dependency: inner `CallDeps::fmt`, `ReadQuorumViewDeps::fmt`, `HedgedResolutionError::fmt`, `ResolutionStageUnconsumedSingleUseInputs::fmt`, and `std::fmt::Formatter`.
 //!   Outcome: writes secret-free diagnostic text and returns `std::fmt::Result`.
+
+mod grant_batch;
+mod grant_batch_helpers;
+mod health;
+mod health_independence;
+mod health_probes;
+mod interface;
+#[cfg(test)]
+mod mock;
+#[cfg(test)]
+mod mock_configs;
+mod payloads_custody_seed;
+mod payloads_idempotency;
+mod payloads_local;
+mod payloads_remote;
+mod payloads_swarm;
+mod prefetch;
+mod prefetch_transfers;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_grant_batch;
+#[cfg(test)]
+mod test_grant_batch_submit;
+#[cfg(test)]
+mod test_harness_grant;
+#[cfg(test)]
+mod test_harness_local;
+#[cfg(test)]
+mod test_harness_remote;
+#[cfg(test)]
+mod test_harness_storage_clock;
+#[cfg(test)]
+mod test_health;
+#[cfg(test)]
+mod test_prefetch;
+
+pub(crate) use self::grant_batch::enqueue_grant_request_batch;
+pub(crate) use self::health::evaluate_independence_health;
+pub(crate) use self::interface::{
+    CacheOnlyHealthDeps, EnqueueGrantRequestBatchError, EnqueueGrantRequestBatchFn,
+    EnqueueGrantRequestBatchFuture, EnqueueGrantRequestBatchParams,
+    EnqueueGrantRequestBatchPayload, EnqueueGrantRequestBatchReturn, EvaluateIndependenceHealthFn,
+    EvaluateIndependenceHealthFuture, EvaluateIndependenceHealthParams,
+    EvaluateIndependenceHealthPayload, EvaluateIndependenceHealthReturn, GrantAndPrefetchDeps,
+    GrantAndPrefetchRemoteDeps, LocalHealthCallConfig, PrefetchSetMatchFn, PrefetchSetMatchFuture,
+    PrefetchSetMatchParams, PrefetchSetMatchPayload, PrefetchSetMatchReturn,
+    RemoteGrantAndPrefetchCallConfig,
+};
+#[cfg(test)]
+pub(crate) use self::mock::{
+    CacheOnlyHealthDepsOverrides, EnqueueGrantRequestBatchErrorOverrides,
+    EnqueueGrantRequestBatchParamsOverrides, EnqueueGrantRequestBatchPayloadOverrides,
+    EvaluateIndependenceHealthParamsOverrides, EvaluateIndependenceHealthPayloadOverrides,
+    GrantAndPrefetchDepsOverrides, GrantAndPrefetchRemoteDepsOverrides,
+    LocalHealthCallConfigOverrides, PrefetchSetMatchParamsOverrides,
+    PrefetchSetMatchPayloadOverrides, RemoteGrantAndPrefetchCallConfigOverrides,
+    build_cache_only_health_deps, build_enqueue_grant_request_batch_error,
+    build_enqueue_grant_request_batch_params, build_enqueue_grant_request_batch_payload,
+    build_evaluate_independence_health_params, build_evaluate_independence_health_payload,
+    build_grant_and_prefetch_deps, build_grant_and_prefetch_remote_deps,
+    build_local_health_call_config, build_prefetch_set_match_params,
+    build_prefetch_set_match_payload, build_remote_grant_and_prefetch_call_config,
+    mock_enqueue_grant_request_batch, mock_evaluate_independence_health, mock_prefetch_set_match,
+};
+pub(crate) use self::prefetch::prefetch_set_match;
