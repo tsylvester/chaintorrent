@@ -111,6 +111,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "adapter-discovery-seeder-map"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "chain-port",
+ "clock-port",
+ "discovery-port",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "telemetry-capture",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "adapter-discovery-tracker"
 version = "0.1.0"
 dependencies = [
