@@ -83,3 +83,370 @@
 //!   Decision: populates `CasInputSlotForms` with `single_use_ticket_form: Some(params.ticket_form)` and delegates to `CasInputSlotForms::validate_single_use_slot`, admitting bounded non-secret single-use ticket form (`PR-04`).
 //!   Dependency: `CasInputSlotForms::validate_single_use_slot` from [`cas_port::declaration`].
 //!   Outcome: returns `Ok(Some(params.ticket_form))`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+use std::collections::BTreeSet;
+
+use cas_port::declaration::{
+    CasCohesiveMemberDeclarationParams, CasCohesiveOperationTable, CasCompensableRefusalProfile,
+    CasCrashRepetitionBehavior, CasCrossSlotRelation, CasEvictionFormDescriptor, CasIdentifier,
+    CasIndependentCiphertextGuarantee, CasInputSlotForms, CasLocalHitBoundaryGuarantee,
+    CasMemberDeclaration, CasPinFormDescriptor, CasPrimaryExecutionScopeProfile,
+    CasPrimaryFinalityProfile, CasProvenanceAcceptanceProfile, CasPublicOutputCustodyGuarantee,
+    CasQuotaMode, CasRootFormDescriptor, CasSingleUseSlotCheckReturn, CasTarballByteLimit,
+    CasTarballLimitPresetParams, CasValidCompensationOperationParams,
+    CasValidEvictionOperationParams, CasValidFinalizerOperationParams,
+    CasValidPrimaryIrreversibleParams, CasValidReadOnlyOperationParams, CasZeroSymlinkGuarantee,
+};
+use protocol_products::deployment_identity::DeploymentIdFormDescriptor;
+use protocol_products::merkle_commitment::MerkleCodecKind;
+
+use crate::settings::DEFAULT_CAS_TARBALL_LIMIT_PRESET;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+/// Infallibly builds the cohesive eight-operation [`CasCohesiveOperationTable`] for [`CasIdentifier::Filesystem`] (`PR-04`, `PR-05`, `PR-06`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: PR-04, PR-05, PR-06, BRANCH-OPERATION-TABLE-COHESIVE
+/// // Contract: filesystem_cas_operation_table configures primary mutations as CompensableAndResumable with PreEffectRefusalOnly and deduplication across crashes.
+/// // Arrange: no inputs required.
+/// // Act: call filesystem_cas_operation_table().
+/// // Assert: commit_artifact uses StageAndInnerFamilyCall, DeduplicatedByContentRootAndKey, and CompensableAndResumable { PreEffectRefusalOnly }, and serve_hit allows post-admission refusal.
+/// use adapter_cas_filesystem::declaration::filesystem_cas_operation_table;
+/// use cas_port::declaration::{
+///     CasCompensableRefusalProfile, CasCrashRepetitionBehavior, CasPrimaryExecutionScopeProfile,
+///     CasPrimaryFinalityProfile,
+/// };
+///
+/// // Arrange & Act
+/// let table = filesystem_cas_operation_table();
+///
+/// // Assert
+/// assert_eq!(
+///     table.commit_artifact.execution_scope_profile,
+///     CasPrimaryExecutionScopeProfile::StageAndInnerFamilyCall
+/// );
+/// assert_eq!(
+///     table.commit_artifact.crash_repetition,
+///     CasCrashRepetitionBehavior::DeduplicatedByContentRootAndKey
+/// );
+/// assert_eq!(
+///     table.commit_artifact.finality_profile,
+///     CasPrimaryFinalityProfile::CompensableAndResumable {
+///         refusal_profile: CasCompensableRefusalProfile::PreEffectRefusalOnly,
+///     }
+/// );
+/// assert!(table.serve_hit.can_raise_post_admission_refusal);
+/// ```
+#[must_use]
+pub const fn filesystem_cas_operation_table() -> CasCohesiveOperationTable {
+    let primary_op = CasValidPrimaryIrreversibleParams {
+        execution_scope_profile: CasPrimaryExecutionScopeProfile::StageAndInnerFamilyCall,
+        crash_repetition: CasCrashRepetitionBehavior::DeduplicatedByContentRootAndKey,
+        finality_profile: CasPrimaryFinalityProfile::CompensableAndResumable {
+            refusal_profile: CasCompensableRefusalProfile::PreEffectRefusalOnly,
+        },
+    };
+    CasCohesiveOperationTable {
+        commit_artifact: primary_op,
+        finalize_commit: CasValidFinalizerOperationParams {
+            crash_repetition: CasCrashRepetitionBehavior::DeduplicatedByContentRootAndKey,
+            can_raise_post_admission_refusal: true,
+        },
+        compensate_commit: CasValidCompensationOperationParams {
+            crash_repetition: CasCrashRepetitionBehavior::DeduplicatedByContentRootAndKey,
+            can_raise_post_admission_refusal: true,
+        },
+        serve_hit: CasValidReadOnlyOperationParams {
+            can_raise_post_admission_refusal: true,
+        },
+        pin_project: primary_op,
+        unpin_project: primary_op,
+        enforce_quota_eviction: CasValidEvictionOperationParams {
+            execution_scope_profile: CasPrimaryExecutionScopeProfile::StageAndInnerFamilyCall,
+            crash_repetition: CasCrashRepetitionBehavior::DeduplicatedByContentRootAndKey,
+            can_raise_post_admission_refusal: true,
+        },
+        inspect_cache_policy: CasValidReadOnlyOperationParams {
+            can_raise_post_admission_refusal: true,
+        },
+    }
+}
+
+fn build_member_declaration(
+    identifier: CasIdentifier,
+    primary_quota_mode: CasQuotaMode,
+    additional_quota_modes: BTreeSet<CasQuotaMode>,
+    primary_eviction_form: CasEvictionFormDescriptor,
+    additional_eviction_forms: BTreeSet<CasEvictionFormDescriptor>,
+    max_tarball_byte_length: CasTarballByteLimit,
+) -> CasMemberDeclaration {
+    CasMemberDeclaration::from_cohesive(CasCohesiveMemberDeclarationParams {
+        identifier,
+        primary_root_form: CasRootFormDescriptor::CtMerkle512PlaintextPublic {
+            codec_kind: MerkleCodecKind::FieldFrame,
+        },
+        additional_root_forms: BTreeSet::from([
+            CasRootFormDescriptor::CtMerkle512PlaintextPublic {
+                codec_kind: MerkleCodecKind::EvmAbi,
+            },
+        ]),
+        primary_pin_form: CasPinFormDescriptor::Unpinned,
+        additional_pin_forms: BTreeSet::from([
+            CasPinFormDescriptor::LiveProjectPinned,
+            CasPinFormDescriptor::LiveProjectUnpin,
+        ]),
+        primary_quota_mode,
+        additional_quota_modes,
+        primary_eviction_form,
+        additional_eviction_forms,
+        provenance_profile: CasProvenanceAcceptanceProfile::UpstreamAndAuthorizedDecryption {
+            primary_deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+            additional_deployment_id_forms: BTreeSet::new(),
+        },
+        symlink_guarantee: CasZeroSymlinkGuarantee::ZeroSymlinks,
+        ciphertext_isolation_guarantee:
+            CasIndependentCiphertextGuarantee::IndependentFromSeedHostObligations,
+        hit_access_boundary_guarantee:
+            CasLocalHitBoundaryGuarantee::LocalRetainedZeroRemoteZeroAuth,
+        admits_public_single_use_input: FILESYSTEM_CAS_ADMITS_PUBLIC_SINGLE_USE_INPUT,
+        max_tarball_byte_length,
+        required_slot_relations: BTreeSet::from(CasCrossSlotRelation::ALL),
+        inner_selection_policy: FILESYSTEM_CAS_INNER_SELECTION_POLICY,
+        outcome_record_version: FILESYSTEM_CAS_OUTCOME_RECORD_VERSION,
+        output_slot_custody_guarantee: CasPublicOutputCustodyGuarantee::PublicMultiUse,
+        operations: filesystem_cas_operation_table(),
+    })
+}
+
+/// Infallibly constructs the static default [`CasMemberDeclaration`] for [`CasIdentifier::Filesystem`] (`PR-04`, `PR-05`, `PR-06`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: PR-04, PR-05, PR-06, BRANCH-STATIC-MEMBER-DECLARATION
+/// // Contract: filesystem_cas_member_declaration publishes the static CasIdentifier::Filesystem declaration with zero-symlink, ciphertext-isolation, and local-hit guarantees.
+/// // Arrange: no inputs required.
+/// // Act: call filesystem_cas_member_declaration().
+/// // Assert: identifier is Filesystem, all three PR-04/PR-05/PR-06 policy guarantees hold, and both MerkleCodecKind variants are accepted.
+/// use adapter_cas_filesystem::declaration::{
+///     FILESYSTEM_CAS_IDENTIFIER, filesystem_cas_member_declaration,
+/// };
+/// use cas_port::declaration::{
+///     CasCiphertextIsolationForm, CasHitAccessBoundaryForm, CasRootFormDescriptor,
+///     CasSymlinkPolicyForm,
+/// };
+///
+/// // Arrange & Act
+/// let decl = filesystem_cas_member_declaration();
+///
+/// // Assert
+/// assert_eq!(decl.identifier(), FILESYSTEM_CAS_IDENTIFIER);
+/// assert_eq!(decl.accepted_root_forms().len(), CasRootFormDescriptor::ALL.len());
+/// assert_eq!(decl.accepted_symlink_policy(), CasSymlinkPolicyForm::ZeroSymlinks);
+/// assert_eq!(
+///     decl.ciphertext_isolation(),
+///     CasCiphertextIsolationForm::IndependentFromSeedHostObligations
+/// );
+/// assert_eq!(
+///     decl.hit_access_boundary(),
+///     CasHitAccessBoundaryForm::LocalRetainedZeroRemoteZeroAuth
+/// );
+/// ```
+#[must_use]
+pub fn filesystem_cas_member_declaration() -> CasMemberDeclaration {
+    build_member_declaration(
+        FILESYSTEM_CAS_IDENTIFIER,
+        CasQuotaMode::UnboundedRetention,
+        BTreeSet::from([CasQuotaMode::BoundedBytes]),
+        CasEvictionFormDescriptor::RefuseOnQuotaExceeded,
+        BTreeSet::from([
+            CasEvictionFormDescriptor::EvictUnpinnedLeastRecentlyUsedWithWarning,
+            CasEvictionFormDescriptor::EvictReauthorizableUnpinnedOnly,
+        ]),
+        CasTarballByteLimit::from_preset(CasTarballLimitPresetParams {
+            preset: DEFAULT_CAS_TARBALL_LIMIT_PRESET,
+        }),
+    )
+}
+
+/// Infallibly constructs the settings-bound [`CasMemberDeclaration`] narrowing quota mode, eviction policy, and tarball ceiling to `params.settings` (`PR-04`, `PR-05`, `PR-06`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: PR-04, PR-05, PR-06, BRANCH-SETTINGS-DECLARATION-UNBOUNDED-QUOTA, BRANCH-SETTINGS-DECLARATION-BOUNDED-QUOTA
+/// // Contract: filesystem_cas_member_declaration_for_settings narrows accepted_quota_modes, accepted_eviction_forms, and max_tarball_byte_length to the admitted FilesystemCasSettings.
+/// // Arrange: one unbounded default FilesystemCasSettings and one bounded FilesystemCasSettings.
+/// // Act: derive a settings-bound CasMemberDeclaration for each configuration.
+/// // Assert: each declaration restricts accepted_quota_modes to the single configured mode and matches the configured eviction policy and tarball ceiling.
+/// use std::collections::BTreeSet;
+/// use std::num::NonZeroU64;
+/// use adapter_cas_filesystem::declaration::{
+///     FilesystemCasDeclarationForSettingsParams,
+///     filesystem_cas_member_declaration_for_settings,
+/// };
+/// use adapter_cas_filesystem::settings::{
+///     FilesystemCasCallDeadline, FilesystemCasConcurrencyLimit,
+///     FilesystemCasDefaultsForRootParams, FilesystemCasPinCardinalityLimit,
+///     FilesystemCasRootPath, FilesystemCasRootPathParams, FilesystemCasSettings,
+///     FilesystemCasSettingsError, FilesystemCasSettingsParams, FilesystemCasStagingSubdir,
+/// };
+/// use cas_port::declaration::{
+///     CasEvictionFormDescriptor, CasNonZeroQuotaBytesParams, CasQuotaBytes,
+///     CasQuotaFormDescriptor, CasQuotaMode, CasTarballByteLimit, CasTarballLimitPreset,
+///     CasTarballLimitPresetParams,
+/// };
+///
+/// // Arrange
+/// let root = FilesystemCasRootPath::try_new(FilesystemCasRootPathParams {
+///     raw: "/var/lib/chaintorrent/cas".to_owned(),
+/// })?;
+/// let unbounded = FilesystemCasSettings::with_defaults_for_root(
+///     FilesystemCasDefaultsForRootParams {
+///         cas_root_path: root.clone(),
+///     },
+/// );
+/// let limit = CasTarballByteLimit::from_preset(CasTarballLimitPresetParams {
+///     preset: CasTarballLimitPreset::LargeSdk256MiB,
+/// });
+/// let bounded = FilesystemCasSettings::try_new(FilesystemCasSettingsParams {
+///     cas_root_path: root,
+///     staging_subdir: FilesystemCasStagingSubdir::default_staging(),
+///     quota_form: CasQuotaFormDescriptor::BoundedBytes {
+///         max_retained_bytes: CasQuotaBytes::from_non_zero(CasNonZeroQuotaBytesParams {
+///             max_retained_bytes: NonZeroU64::MIN.saturating_add(limit.get()),
+///         }),
+///     },
+///     eviction_form: CasEvictionFormDescriptor::RefuseOnQuotaExceeded,
+///     max_tarball_byte_limit: limit,
+///     call_deadline: FilesystemCasCallDeadline::default_deadline(),
+///     concurrency_limit: FilesystemCasConcurrencyLimit::default_limit(),
+///     pin_cardinality_limit: FilesystemCasPinCardinalityLimit::default_limit(),
+/// })?;
+///
+/// // Act
+/// let unbounded_decl = filesystem_cas_member_declaration_for_settings(
+///     FilesystemCasDeclarationForSettingsParams { settings: &unbounded },
+/// );
+/// let bounded_decl = filesystem_cas_member_declaration_for_settings(
+///     FilesystemCasDeclarationForSettingsParams { settings: &bounded },
+/// );
+///
+/// // Assert
+/// assert_eq!(
+///     unbounded_decl.accepted_quota_modes(),
+///     &BTreeSet::from([CasQuotaMode::UnboundedRetention])
+/// );
+/// assert_eq!(
+///     bounded_decl.accepted_quota_modes(),
+///     &BTreeSet::from([CasQuotaMode::BoundedBytes])
+/// );
+/// assert_eq!(
+///     bounded_decl.accepted_eviction_forms(),
+///     &BTreeSet::from([CasEvictionFormDescriptor::RefuseOnQuotaExceeded])
+/// );
+/// assert_eq!(bounded_decl.max_tarball_byte_length(), limit);
+/// # Ok::<(), FilesystemCasSettingsError>(())
+/// ```
+#[must_use]
+pub fn filesystem_cas_member_declaration_for_settings(
+    params: FilesystemCasDeclarationForSettingsParams<'_>,
+) -> CasMemberDeclaration {
+    build_member_declaration(
+        params.settings.member_identifier(),
+        params.settings.quota_form().mode(),
+        BTreeSet::new(),
+        params.settings.eviction_form(),
+        BTreeSet::new(),
+        params.settings.max_tarball_byte_limit(),
+    )
+}
+
+/// Validates a candidate [`boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor`] ahead of plaintext CAS execution, refusing all secret forms and out-of-bounds public forms (`PR-04`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: PR-04, BRANCH-TICKET-FORM-REFUSE-SECRET, BRANCH-TICKET-FORM-REFUSE-OUT-OF-BOUNDS, BRANCH-TICKET-FORM-ADMIT-PUBLIC
+/// // Contract: filesystem_cas_admits_single_use_ticket_form admits bounded PublicUnscoped forms while refusing secret-backed and out-of-bounds forms.
+/// // Arrange: one valid PublicUnscoped form, one secret-backed Unscoped form, and one zero-byte PublicUnscoped form.
+/// // Act: validate each descriptor via filesystem_cas_admits_single_use_ticket_form.
+/// // Assert: the valid form returns Ok(Some(valid)), the secret form returns SecretSingleUseFormForbiddenInCas, and the zero-byte form returns SingleUseByteLengthOutOfBounds.
+/// use adapter_cas_filesystem::declaration::{
+///     FilesystemCasSingleUseTicketCheckParams,
+///     filesystem_cas_admits_single_use_ticket_form,
+/// };
+/// use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+/// use boundary_wrappers::single_use_wrapper::{
+///     MAX_SINGLE_USE_BYTE_LENGTH, MIN_SINGLE_USE_BYTE_LENGTH, PublicSingleUseMaterialKind,
+///     SingleUseFormDescriptor,
+/// };
+/// use cas_port::declaration::CasDeclarationError;
+///
+/// // Arrange
+/// let valid = SingleUseFormDescriptor::PublicUnscoped {
+///     material_kind: PublicSingleUseMaterialKind::DeploymentId,
+///     declared_byte_length: 32,
+/// };
+/// let secret = SingleUseFormDescriptor::Unscoped {
+///     secret_form: SecretFormDescriptor::ProtocolWitness {
+///         declared_byte_length: 32,
+///     },
+/// };
+/// let empty = SingleUseFormDescriptor::PublicUnscoped {
+///     material_kind: PublicSingleUseMaterialKind::SignedIntent,
+///     declared_byte_length: 0,
+/// };
+///
+/// // Act
+/// let ok = filesystem_cas_admits_single_use_ticket_form(
+///     FilesystemCasSingleUseTicketCheckParams { ticket_form: valid },
+/// );
+/// let secret_err = filesystem_cas_admits_single_use_ticket_form(
+///     FilesystemCasSingleUseTicketCheckParams { ticket_form: secret },
+/// );
+/// let bounds_err = filesystem_cas_admits_single_use_ticket_form(
+///     FilesystemCasSingleUseTicketCheckParams { ticket_form: empty },
+/// );
+///
+/// // Assert
+/// assert_eq!(ok, Ok(Some(valid)));
+/// assert_eq!(
+///     secret_err,
+///     Err(CasDeclarationError::SecretSingleUseFormForbiddenInCas {
+///         actual_form: secret,
+///     })
+/// );
+/// assert_eq!(
+///     bounds_err,
+///     Err(CasDeclarationError::SingleUseByteLengthOutOfBounds {
+///         declared_byte_length: 0,
+///         min_byte_length: MIN_SINGLE_USE_BYTE_LENGTH,
+///         max_byte_length: MAX_SINGLE_USE_BYTE_LENGTH,
+///     })
+/// );
+/// ```
+pub fn filesystem_cas_admits_single_use_ticket_form(
+    params: FilesystemCasSingleUseTicketCheckParams,
+) -> CasSingleUseSlotCheckReturn {
+    let slot_forms = CasInputSlotForms {
+        target_root_form: None,
+        tarball_outboard_form: None,
+        tarball_verified_slice_form: None,
+        commit_provenance_form: None,
+        project_pin_form: None,
+        single_use_ticket_form: Some(params.ticket_form),
+    };
+    slot_forms.validate_single_use_slot()
+}
