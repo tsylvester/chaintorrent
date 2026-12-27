@@ -1,0 +1,1 @@
+//! Loopback bind port, pre-parse request size ceiling, canonical registry host, client-evidence alias policy, and call-deadline settings admission for `adapter-package-host-npm` over [`package_host_port::declaration`].
