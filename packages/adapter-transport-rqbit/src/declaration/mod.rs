@@ -141,3 +141,143 @@
 //! - `BRANCH-DECL-ERROR-SOURCE-NONE`: Condition: `std::error::Error::source` is queried on any `RqbitTransportDeclarationError` variant.
 //!   Decision: exhaustive `match` confirms every declaration refusal originates locally in `declaration` with zero wrapped upstream error. Dependency: none.
 //!   Outcome: returns `None`.
+
+mod identifiers;
+mod impl_declaration;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_declaration;
+#[cfg(test)]
+mod test_errors;
+#[cfg(test)]
+mod test_narrow_and_plan;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+use crate::settings::{
+    MAX_CALL_DEADLINE_MILLIS, MAX_PEER_CONNECTIONS_PER_OBJECT, MAX_RETRY_ATTEMPTS,
+    MAX_RETRY_BACKOFF_CEILING_MILLIS, MAX_TOTAL_PEER_CONNECTIONS,
+};
+
+use self::impl_declaration::{build_static_full_holder_scope, build_static_member_declaration};
+
+/// Primary four-slot declaration producer for `adapter-transport-rqbit`, infallibly emitting
+/// either the unnarrowed static catalog capability ceiling or a holder-scoped declaration bound to
+/// admitted [`crate::settings::RqbitTransportSettings`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SW-01@v3, SW-06@v2, EC-02@v3, BRANCH-DECLARE-STATIC-FULL-CAPABILITY, BRANCH-DECLARE-HOLDER-SCOPED, BRANCH-DECL-NARROW-VALID, BRANCH-DECL-PLAN-ADMITTED
+/// // Contract: declare_rqbit_transport produces StaticFullCapability and HolderScoped declarations, narrows monotonically, and admits BitTorrentV1 StageExecution plans inside holder_scope.
+/// // Arrange: fieldless deps/params, admitted default settings from "{}", and a BitTorrentV1 AcquireVerifiedPieces stage plan.
+/// // Act: produce StaticFullCapability declaration, narrow it to admitted settings, and check admits_stage_plan_params.
+/// // Assert: narrowed declaration equals HolderScoped declaration, declares inner Hashing family, and admits the stage plan.
+/// use adapter_transport_rqbit::declaration::{
+///     DeclareRqbitTransportDeps, DeclareRqbitTransportParams, DeclareRqbitTransportPayload,
+///     RqbitTransportDeclarationError, RqbitTransportDeclarationScopeKind,
+///     RqbitTransportInnerFamilyKind, declare_rqbit_transport,
+/// };
+/// use adapter_transport_rqbit::settings::admit_rqbit_transport_settings_json_bytes;
+/// use boundary_wrappers::idempotency_primitives::IdempotencyScopeKind;
+/// use protocol_products::merkle_commitment::{CommitmentSchemeId, MerkleCodecKind};
+/// use protocol_products::piece_geometry::{CounterLayout, ExtentWireWidth, PieceGeometryForm};
+/// use protocol_products::swarm_locators::{SwarmCodecKind, SwarmLocatorKind};
+/// use transport_port::declaration::{
+///     AdmittedTransportStagePlanParams, TransportDialingOperationKind, TransportIdentifier,
+///     TransportObjectKind, TransportObjectTargetForm, TransportPeerDialPolicy,
+///     TransportStageOperationPlan, TransportStagePlanParams,
+/// };
+///
+/// // Arrange
+/// let deps = DeclareRqbitTransportDeps {};
+/// let params = DeclareRqbitTransportParams {};
+/// let settings = admit_rqbit_transport_settings_json_bytes(b"{}")
+///     .expect("empty JSON object must admit defaults");
+/// let plan_params = TransportStagePlanParams::from_operation_plan(AdmittedTransportStagePlanParams {
+///     operation_plan: TransportStageOperationPlan::Dialing {
+///         operation_kind: TransportDialingOperationKind::AcquireVerifiedPieces,
+///         peer_dial_policy: TransportPeerDialPolicy::GlobalUnicastAdmitted,
+///     },
+///     target_form: TransportObjectTargetForm {
+///         object_kind: TransportObjectKind::DeploymentCiphertext,
+///         commitment_scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///         merkle_codec_kind: MerkleCodecKind::FieldFrame,
+///         geometry_form: PieceGeometryForm::FieldFrame {
+///             counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+///             extent_width: ExtentWireWidth::SixtyFour,
+///         },
+///     },
+///     locator_kind: SwarmLocatorKind::BitTorrentV1,
+///     swarm_codec_kind: SwarmCodecKind::FieldFrame,
+/// });
+///
+/// // Act
+/// let static_decl = declare_rqbit_transport(
+///     &deps,
+///     params,
+///     DeclareRqbitTransportPayload::StaticFullCapability,
+/// );
+/// let narrowed = static_decl.narrow_for_holder_settings(&settings)?;
+/// let direct_holder = declare_rqbit_transport(
+///     &deps,
+///     params,
+///     DeclareRqbitTransportPayload::HolderScoped(settings),
+/// );
+/// let plan_admission =
+///     narrowed.admits_stage_plan_params(&plan_params, IdempotencyScopeKind::StageExecution);
+///
+/// // Assert
+/// assert_eq!(static_decl.member_id(), TransportIdentifier::Rqbit);
+/// assert_eq!(
+///     static_decl.scope_kind(),
+///     RqbitTransportDeclarationScopeKind::StaticFullCapability
+/// );
+/// assert_eq!(narrowed, direct_holder);
+/// assert!(narrowed.declared_inner_families().contains(&RqbitTransportInnerFamilyKind::Hashing));
+/// assert_eq!(plan_admission, Ok(()));
+/// # Ok::<(), RqbitTransportDeclarationError>(())
+/// ```
+#[must_use]
+pub fn declare_rqbit_transport(
+    deps: &DeclareRqbitTransportDeps,
+    params: DeclareRqbitTransportParams,
+    payload: DeclareRqbitTransportPayload,
+) -> DeclareRqbitTransportReturn {
+    let DeclareRqbitTransportDeps {} = *deps;
+    let DeclareRqbitTransportParams {} = params;
+
+    let member_declaration = build_static_member_declaration();
+    let inner_hashing_selection = RqbitInnerHashingSelection::fixed_v1();
+
+    match payload {
+        DeclareRqbitTransportPayload::StaticFullCapability => RqbitTransportDeclaration {
+            scope_kind: RqbitTransportDeclarationScopeKind::StaticFullCapability,
+            member_declaration,
+            holder_scope: build_static_full_holder_scope(),
+            inner_hashing_selection,
+            max_peer_connections_per_object: MAX_PEER_CONNECTIONS_PER_OBJECT,
+            max_total_peer_connections: MAX_TOTAL_PEER_CONNECTIONS,
+            call_deadline_millis: MAX_CALL_DEADLINE_MILLIS,
+            retry_backoff_ceiling_millis: MAX_RETRY_BACKOFF_CEILING_MILLIS,
+            max_retry_attempts: MAX_RETRY_ATTEMPTS,
+        },
+        DeclareRqbitTransportPayload::HolderScoped(settings) => RqbitTransportDeclaration {
+            scope_kind: RqbitTransportDeclarationScopeKind::HolderScoped,
+            member_declaration,
+            holder_scope: settings.holder_scope().clone(),
+            inner_hashing_selection,
+            max_peer_connections_per_object: settings.max_peer_connections_per_object(),
+            max_total_peer_connections: settings.max_total_peer_connections(),
+            call_deadline_millis: settings.call_deadline_millis(),
+            retry_backoff_ceiling_millis: settings.retry_backoff_ceiling_millis(),
+            max_retry_attempts: settings.max_retry_attempts(),
+        },
+    }
+}
