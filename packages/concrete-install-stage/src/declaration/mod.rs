@@ -174,3 +174,30 @@
 //!   Decision: reports no inner error source.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod error_fmt;
+mod interface;
+mod logic;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admission;
+
+pub use self::interface::{
+    COORDINATOR_CHECKPOINT_COUNT, COORDINATOR_ENCODING_VERSION, COORDINATOR_INNER_FAMILY_COUNT,
+    COORDINATOR_INPUT_SLOT_COUNT, COORDINATOR_MEMBER_ID, COORDINATOR_OPERATION_COUNT,
+    COORDINATOR_OUTPUT_INHERITANCE, COORDINATOR_OUTPUT_SLOT_COUNT, COORDINATOR_SLOT_RELATION_COUNT,
+    CoordinatorAdmissionCheckReturn, CoordinatorAdmissionContext, CoordinatorDeclarationError,
+    CoordinatorDeclarationReturn, CoordinatorPlanParamsReturn, CoordinatorPlanRequest,
+};
+pub use self::logic::{
+    coordinator_default_finality_for_operation, coordinator_member_declaration,
+    coordinator_plan_params_for_settings, validate_coordinator_admission,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CoordinatorAdmissionContextOverrides, CoordinatorPlanRequestOverrides,
+    build_coordinator_admission_context, build_coordinator_plan_request,
+};
