@@ -192,3 +192,24 @@
 //!   Decision: evaluates outer-field equality and build-configuration-scoped `Option<SingleUseWrapper>` equality.
 //!   Dependency: `FilesystemCasErrorCause::eq`, `SingleUseWrapper::form_descriptor`, and `SingleUseWrapper::eq` from [`boundary_wrappers::single_use_wrapper`].
 //!   Outcome: returns `false`.
+
+mod cas_error;
+mod diagnostics;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_inspection_and_recovery;
+#[cfg(test)]
+mod test_recovery_and_diagnostics;
+
+pub use self::identifiers::{
+    map_filesystem_disposition, map_hashing_disposition, map_idempotency_store_disposition,
+    map_storage_disposition,
+};
+pub use self::interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::*;
