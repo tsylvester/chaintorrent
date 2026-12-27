@@ -180,3 +180,41 @@
 //!   Decision: compares `operation`, `scope`, `execution_scope`, `disposition`, `detail` (delegating to `RedirectDeclarationError::eq`, `SingleUseWrapperError::eq`, `FilesystemError::eq`, and `IdempotencyStoreError::eq`), and `Option<SingleUseWrapper>` via constant-time `SingleUseWrapper::eq` from [`boundary_wrappers::single_use_wrapper`].
 //!   Dependency: `FilesystemError::eq`, `IdempotencyStoreError::eq`, `RedirectDeclarationError::eq`, `SingleUseWrapperError::eq`, and `SingleUseWrapper::eq`.
 //!   Outcome: returns `true` when all fields and any unconsumed `SingleUseWrapper` form and payload bytes match identically, and `false` otherwise.
+
+mod classifiers;
+mod error_fmt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod npm_error;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_constructors;
+#[cfg(test)]
+mod test_fmt_source_and_equality;
+#[cfg(test)]
+mod test_inspection_and_recovery;
+
+pub use self::classifiers::{map_filesystem_disposition, map_idempotency_store_disposition};
+pub use self::interface::{
+    NpmRedirectError, NpmRedirectErrorConstructorParams, NpmRedirectErrorDetail,
+    NpmRedirectErrorParts, NpmRedirectErrorSingleUseSplit, NpmRedirectErrorTryNewReturn,
+    NpmRedirectErrorValidationError, NpmRedirectFailureCategory, NpmRedirectFilesystemErrorParams,
+    NpmRedirectIdempotencyStoreErrorParams, NpmRedirectLocalDetail,
+    NpmRedirectLocalPostCustodyParams, NpmRedirectLocalPreEffectParams, NpmRedirectRecoveryAction,
+    NpmRedirectSingleUseCommitErrorParams, NpmrcSyntaxIssueKind,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    NpmRedirectErrorConstructorParamsOverrides, NpmRedirectErrorOverrides,
+    NpmRedirectErrorPartsOverrides, NpmRedirectErrorSingleUseSplitOverrides,
+    NpmRedirectFilesystemErrorParamsOverrides, NpmRedirectIdempotencyStoreErrorParamsOverrides,
+    NpmRedirectLocalPostCustodyParamsOverrides, NpmRedirectLocalPreEffectParamsOverrides,
+    NpmRedirectSingleUseCommitErrorParamsOverrides, build_npm_redirect_error,
+    build_npm_redirect_error_constructor_params, build_npm_redirect_error_parts,
+    build_npm_redirect_error_single_use_split, build_npm_redirect_filesystem_error_params,
+    build_npm_redirect_idempotency_store_error_params,
+    build_npm_redirect_local_post_custody_params, build_npm_redirect_local_pre_effect_params,
+    build_npm_redirect_single_use_commit_error_params,
+};
