@@ -20,7 +20,7 @@
 //!   - `SEEDER_MAP_TELEMETRY_TARGET: &str = "adapter_discovery_seeder_map::adapter"` and `SEEDER_MAP_INVOKE_SPAN_NAME: &str = "discovery_seeder_map_invoke"` naming the direct `tracing` span and structured-event target asserted in `#[cfg(test)]` through `telemetry-capture/capture` (`RO-04`, `RO-05@v2`).
 //! - Pure deployment-locator validation four-slot signature and types (all omitting production `Default` derives):
 //!   - `ValidateChainDeploymentLocatorsDeps` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`): fieldless struct (`pub struct ValidateChainDeploymentLocatorsDeps {}`); pure locator verification calls zero injected ports.
-//!   - `ValidateChainDeploymentLocatorsParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`): `{ pub expected_deployment_id: DeploymentId, pub expected_object_root: MerkleRoot, pub expected_parameter_set_digest: Option<ParameterSetDigest>, pub max_deployment_locators_per_query: u8 }` over [`protocol_products::deployment_identity`] and [`protocol_products::merkle_commitment`].
+//!   - `ValidateChainDeploymentLocatorsParams` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`): `{ pub expected_deployment_id: DeploymentId, pub expected_object_root: MerkleRoot, pub expected_parameter_set_digest: Option<ParameterSetDigest>, pub max_deployment_locators_per_query: u8 }` over [`protocol_products::deployment_identity`] and [`protocol_products::merkle_commitment`].
 //!   - `ValidateChainDeploymentLocatorsPayload<'a>` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`): `{ pub deployment: &'a DeploymentLedgerRecordView }` borrowing the chain-returned `DeploymentLedgerRecordView` from [`chain_port::ledger_views`] without cloning.
 //!   - `ValidatedChainDeploymentLocators` (`Clone`, `Debug`, `PartialEq`, `Eq`): `{ pub locators: Vec<SwarmLocatorProduct>, pub truncated: bool }` holding `1..=max_deployment_locators_per_query` receipt-decoded deployment-scoped `SwarmLocatorProduct` hints from [`protocol_products::swarm_locators`] and recording whether additional chain locators were capped by `max_deployment_locators_per_query`.
 //!   - `ValidateChainDeploymentLocatorsReturn = Result<ValidatedChainDeploymentLocators, SeederMapDiscoveryError>` and `ValidateChainDeploymentLocatorsFn = for<'a> fn(&ValidateChainDeploymentLocatorsDeps, ValidateChainDeploymentLocatorsParams, ValidateChainDeploymentLocatorsPayload<'a>) -> ValidateChainDeploymentLocatorsReturn`.
@@ -166,3 +166,53 @@
     doc = "",
     doc = "Also cross-references [`telemetry_capture::capture`], [`chain_port::port_substitute`], [`clock_port::port_substitute`], and [`discovery_port::port_substitute`] for `#[cfg(test)]` telemetry and port-contract verification via `telemetry-capture` (`[dev-dependencies]`, `features = [\"test-support\"]`)."
 )]
+
+mod adapter_impl;
+mod interface;
+mod invoke;
+mod invoke_helpers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_chain_port;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fixture;
+mod overlay;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_invoke;
+#[cfg(test)]
+mod test_invoke_retry_and_success;
+#[cfg(test)]
+mod test_new_and_overlay;
+#[cfg(test)]
+mod test_telemetry_and_contract;
+mod validate;
+
+pub use self::interface::{
+    ISeederMapOverlayResolver, OverlaySeederMapResolver, OverlaySeederMapResolverParams,
+    SEEDER_MAP_INVOKE_SPAN_NAME, SEEDER_MAP_TELEMETRY_TARGET, SeederMapDiscoveryAdapter,
+    SeederMapDiscoveryAdapterConstructReturn, SeederMapDiscoveryAdapterConstructorParams,
+    SeederMapOverlayResolveFuture, SeederMapOverlayResolveParams, SeederMapOverlayResolvePayload,
+    SeederMapOverlayResolveReturn, SeederMapOverlayResolverHandle,
+    ValidateChainDeploymentLocatorsDeps, ValidateChainDeploymentLocatorsFn,
+    ValidateChainDeploymentLocatorsParams, ValidateChainDeploymentLocatorsPayload,
+    ValidateChainDeploymentLocatorsReturn, ValidatedChainDeploymentLocators,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DEFAULT_SEEDER_MAP_OVERLAY_RELAY_URI, OverlaySeederMapResolverParamsOverrides,
+    SeederMapDiscoveryAdapterConstructorParamsOverrides, SeederMapDiscoveryContractFixture,
+    SeederMapDiscoveryContractFixtureBundle, SeederMapOverlayResolveParamsOverrides,
+    SeederMapOverlayResolvePayloadOverrides, StubSeederMapOverlayResolver,
+    ValidateChainDeploymentLocatorsDepsOverrides, ValidateChainDeploymentLocatorsParamsOverrides,
+    ValidatedChainDeploymentLocatorsOverrides, build_overlay_seeder_map_resolver_params,
+    build_seeder_map_contract_fixture_bundle, build_seeder_map_discovery_adapter,
+    build_seeder_map_discovery_adapter_constructor_params, build_seeder_map_overlay_resolve_params,
+    build_seeder_map_overlay_resolve_payload, build_validate_chain_deployment_locators_deps,
+    build_validate_chain_deployment_locators_params, build_validated_chain_deployment_locators,
+    mock_validate_chain_deployment_locators,
+};
+pub use self::validate::validate_chain_deployment_locators;
