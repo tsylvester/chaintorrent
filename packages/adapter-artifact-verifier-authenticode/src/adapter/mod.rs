@@ -92,3 +92,476 @@
 //!   Decision: encodes `VerifiedArtifactAttestation` via `VerifiedArtifactAttestation::try_new` under `params.plan_params.expected_output_attestation_form()` (`FreshInstallActivation` or `AtomicUpgradeCutover`), commits any present `SingleUseWrapper` once via `SingleUseWrapper::commit(SingleUseCommitParams { mode: SingleUseCommitMode::OutputEmission })` (returning `SingleUseTicketRefused` with the unconsumed ticket moved out of `SingleUseCommitError::into_unconsumed` if commit fails), and emits a structured secret-free `tracing` success event inside the call span with zero measured duration (`SI-04@v2`, `IC-02`, `XA-04`, `XA-08@v2`, `S30@v2`, `RO-04`, `RO-05@v2`).
 //!   Dependency: `VerifiedArtifactAttestation::try_new` and `ArtifactVerifierPlanParams::expected_output_attestation_form` from [`artifact_verifier_port::declaration`], `SingleUseWrapper::commit` and `SingleUseCommitMode::OutputEmission` from [`boundary_wrappers::single_use_wrapper`], `AuthenticodeVerifierError::into_port_error` from [`crate::error`], and `tracing`.
 //!   Outcome: returns `ArtifactVerifierCallFuture` resolving to `Ok(ArtifactVerifierOutput { verified_attestation, single_use_commit_receipt })`.
+
+mod checks;
+mod engine;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_refusals;
+#[cfg(test)]
+mod test_retry;
+mod wire;
+
+pub use self::interface::{
+    AUTHENTICODE_VERIFIER_TELEMETRY_TARGET, AuthenticodeArtifactVerifierAdapter,
+    AuthenticodeArtifactVerifierAdapterParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AuthenticodeArtifactVerifierAdapterParamsOverrides, AuthenticodeFixtureMintOverrides,
+    AuthenticodeFixtureMintParams, AuthenticodeMintedFixture, AuthenticodeTestSigner,
+    build_authenticode_fixture_mint_params, build_authenticode_verifier_adapter,
+    build_authenticode_verifier_adapter_params, build_deadline_exceeded_authenticode_adapter,
+    build_non_windows_authenticode_verifier_adapter,
+    build_revocation_unavailable_authenticode_adapter,
+    build_trust_provider_unavailable_authenticode_adapter, mint_authenticode_fixture,
+};
+
+use std::fmt::{Debug, Formatter};
+
+use artifact_verifier_port::acceptance::{
+    ArtifactVerifierAcceptanceDeps, ArtifactVerifierAcceptanceParams,
+    ArtifactVerifierAcceptancePayload, admit_artifact_verifier_composition,
+};
+use artifact_verifier_port::declaration::{
+    ArtifactProvenanceBundleReceiptParams, ArtifactTargetOs, ArtifactVerifierDeclarationError,
+    ArtifactVerifierIdentifier, ArtifactVerifierOutput, SignedArtifactBundleReceiptParams,
+    VerifiedArtifactAttestation, VerifiedArtifactAttestationConstructorParams,
+    VerifiedArtifactAttestationView,
+};
+use artifact_verifier_port::error::{
+    ArtifactVerifierError, ArtifactVerifierSlotForm, PreEffectArtifactVerifierDisposition,
+    PreEffectMemberSourceErrorParams, PreEffectRefusalDetailErrorParams,
+    RecoverableArtifactVerifierRefusalDetail, ValidatedArtifactVerifierErrorParams,
+    ValidatedArtifactVerifierErrorSpec,
+};
+use artifact_verifier_port::port::{
+    ArtifactVerifierCallFuture, ArtifactVerifierPortParams, ArtifactVerifierPortPayload,
+    IArtifactVerifierPort,
+};
+use boundary_wrappers::single_use_wrapper::{
+    ReceiptInspectionParams, SingleUseCommitMode, SingleUseCommitParams, SingleUseWrapper,
+};
+use protocol_products::deployment_identity::CompatibilitySuiteIdReceiptParams;
+use protocol_products::key_commitment::{
+    HandshakeKeyCommitmentReceiptParams, PqKeyCommitmentReceiptParams,
+};
+use tracing::Instrument;
+
+use crate::declaration::AuthenticodeVerifierDeclaration;
+use crate::error::{
+    AuthenticodeVerifierError, AuthenticodeVerifierErrorParams, AuthenticodeVerifierFailure,
+};
+use crate::settings::AuthenticodeVerifierSettings;
+
+use self::checks::{
+    check_cross_slot_bindings, check_platform_role_channel_and_downgrade, check_pre_parse_ceilings,
+    evaluate_signer_trust,
+};
+use self::interface::AuthenticodeVerificationEngine;
+
+impl AuthenticodeArtifactVerifierAdapter {
+    /// Infallibly constructs an [`AuthenticodeArtifactVerifierAdapter`] from validated [`AuthenticodeArtifactVerifierAdapterParams`].
+    #[must_use]
+    pub fn new(params: AuthenticodeArtifactVerifierAdapterParams) -> Self {
+        Self {
+            declaration: params.declaration,
+            engine: AuthenticodeVerificationEngine::operational(),
+        }
+    }
+
+    /// Borrows the validated settings-bound [`AuthenticodeVerifierDeclaration`].
+    #[must_use]
+    pub const fn declaration(&self) -> &AuthenticodeVerifierDeclaration {
+        &self.declaration
+    }
+
+    /// Borrows the validated [`AuthenticodeVerifierSettings`].
+    #[must_use]
+    pub const fn settings(&self) -> &AuthenticodeVerifierSettings {
+        self.declaration.settings()
+    }
+
+    /// Returns the fixed member identifier (`ArtifactVerifierIdentifier::Authenticode`).
+    #[must_use]
+    pub const fn member_id(&self) -> ArtifactVerifierIdentifier {
+        self.declaration.member_id()
+    }
+
+    async fn verify_artifact_inner(
+        &self,
+        params: ArtifactVerifierPortParams,
+        payload: ArtifactVerifierPortPayload,
+    ) -> Result<ArtifactVerifierOutput, Box<ArtifactVerifierError>> {
+        let input = payload.input;
+        let input_forms = input.input_forms();
+        let execution_scope = payload
+            .execution_context
+            .execution_idempotency_key()
+            .scope_kind();
+        let mut single_use_ticket = input.single_use_ticket;
+
+        // 1. Pre-decode family acceptance check
+        if let Err(refusal) = admit_artifact_verifier_composition(
+            &ArtifactVerifierAcceptanceDeps {},
+            ArtifactVerifierAcceptanceParams {
+                declaration: self.declaration.port_declaration().clone(),
+                plan_params: params.plan_params.clone(),
+            },
+            ArtifactVerifierAcceptancePayload {
+                input_forms,
+                execution_scope,
+                declared_provenance: None,
+            },
+        ) {
+            if let Some(offending_slot) = refusal.failed_slot() {
+                tracing::warn!(
+                    target: AUTHENTICODE_VERIFIER_TELEMETRY_TARGET,
+                    disposition = "value_refusal",
+                    refusal_detail = "receipt_form",
+                    offending_slot = offending_slot.name(),
+                    "authenticode pre-decode receipt slot form refused"
+                );
+                let slot_form =
+                    ArtifactVerifierSlotForm::from_input_forms(input_forms, offending_slot);
+                return Err(Box::new(ArtifactVerifierError::from_validated(
+                    ValidatedArtifactVerifierErrorParams {
+                        spec: ValidatedArtifactVerifierErrorSpec::PreEffectRefusalDetail(
+                            PreEffectRefusalDetailErrorParams {
+                                disposition: PreEffectArtifactVerifierDisposition::ValueRefusal,
+                                detail:
+                                    RecoverableArtifactVerifierRefusalDetail::ReceiptFormRefusal {
+                                        verifier: Some(ArtifactVerifierIdentifier::Authenticode),
+                                        slot_form,
+                                    },
+                                unconsumed_single_use_ticket: single_use_ticket,
+                            },
+                        ),
+                    },
+                )));
+            }
+            tracing::warn!(
+                target: AUTHENTICODE_VERIFIER_TELEMETRY_TARGET,
+                disposition = "value_refusal",
+                refusal_detail = "stage_policy",
+                "authenticode pre-decode stage policy refused"
+            );
+            return Err(Box::new(ArtifactVerifierError::from_validated(
+                ValidatedArtifactVerifierErrorParams {
+                    spec: ValidatedArtifactVerifierErrorSpec::PreEffectMemberSource(
+                        PreEffectMemberSourceErrorParams {
+                            disposition: PreEffectArtifactVerifierDisposition::ValueRefusal,
+                            verifier: ArtifactVerifierIdentifier::Authenticode,
+                            source: Box::new(refusal),
+                            unconsumed_single_use_ticket: single_use_ticket,
+                        },
+                    ),
+                },
+            )));
+        }
+
+        // 2. Operator-narrowed declaration plan-policy check
+        if let Err(violation) = self.declaration.check_plan_params(&params.plan_params) {
+            tracing::warn!(
+                target: AUTHENTICODE_VERIFIER_TELEMETRY_TARGET,
+                disposition = "value_refusal",
+                recovery_action = "fetch_authentic_compatible_artifact",
+                "authenticode declaration plan policy refused"
+            );
+            return Err(lift_member_failure(
+                AuthenticodeVerifierFailure::DeclarationPolicyViolation(violation),
+                single_use_ticket,
+            ));
+        }
+
+        // 3. Slot receipt decoding (all inputs before any commit)
+        let bundle_view =
+            match input
+                .signed_bundle
+                .decode_receipt(SignedArtifactBundleReceiptParams {
+                    accepted_form: input_forms.bundle_form,
+                }) {
+                Ok(view) => view,
+                Err(err) => {
+                    return Err(log_and_lift_failure(
+                        AuthenticodeVerifierFailure::DeclarationReceiptInvalid(err),
+                        single_use_ticket,
+                    ));
+                }
+            };
+        let provenance_view =
+            match input
+                .provenance_bundle
+                .decode_receipt(ArtifactProvenanceBundleReceiptParams {
+                    accepted_form: input_forms.provenance_form,
+                }) {
+                Ok(view) => view,
+                Err(err) => {
+                    return Err(log_and_lift_failure(
+                        AuthenticodeVerifierFailure::DeclarationReceiptInvalid(err),
+                        single_use_ticket,
+                    ));
+                }
+            };
+        let compatibility_suite_view =
+            match input
+                .compatibility_suite
+                .decode_receipt(CompatibilitySuiteIdReceiptParams {
+                    accepted_form: input_forms.compatibility_suite_form,
+                }) {
+                Ok(view) => view,
+                Err(err) => {
+                    return Err(log_and_lift_failure(
+                        AuthenticodeVerifierFailure::DeclarationReceiptInvalid(
+                            ArtifactVerifierDeclarationError::DeploymentIdentity(err),
+                        ),
+                        single_use_ticket,
+                    ));
+                }
+            };
+        let signer_commitment_view =
+            match input
+                .signer_key_commitment
+                .decode_receipt(HandshakeKeyCommitmentReceiptParams {
+                    accepted_form: input_forms.signer_commitment_form,
+                }) {
+                Ok(view) => view,
+                Err(err) => {
+                    return Err(log_and_lift_failure(
+                        AuthenticodeVerifierFailure::DeclarationReceiptInvalid(
+                            ArtifactVerifierDeclarationError::KeyCommitment(err),
+                        ),
+                        single_use_ticket,
+                    ));
+                }
+            };
+        if let Some(anchor) = &input.rotation_anchor
+            && let Err(err) = anchor.decode_receipt(PqKeyCommitmentReceiptParams {
+                accepted_form: anchor.form_descriptor(),
+            })
+        {
+            return Err(log_and_lift_failure(
+                AuthenticodeVerifierFailure::DeclarationReceiptInvalid(
+                    ArtifactVerifierDeclarationError::KeyCommitment(err),
+                ),
+                single_use_ticket,
+            ));
+        }
+        if let Some(ticket) = &single_use_ticket
+            && let Err(err) = ticket.inspect_for_receipt(ReceiptInspectionParams {
+                accepted_form: ticket.form_descriptor(),
+            })
+        {
+            return Err(log_and_lift_failure(
+                AuthenticodeVerifierFailure::SingleUseTicketRefused(err),
+                single_use_ticket,
+            ));
+        }
+
+        // 4. Active pre-parse byte ceilings
+        if let Err(failure) = check_pre_parse_ceilings(
+            self.settings(),
+            &params.plan_params,
+            &bundle_view,
+            &provenance_view,
+        ) {
+            return Err(lift_member_failure(failure, single_use_ticket));
+        }
+
+        // 5. Platform, role, channel, and downgrade floor
+        if let Err(failure) =
+            check_platform_role_channel_and_downgrade(&params.plan_params, &bundle_view)
+        {
+            return Err(log_and_lift_failure(failure, single_use_ticket));
+        }
+
+        // 6. Cross-slot bindings
+        if let Err(failure) = check_cross_slot_bindings(
+            &bundle_view,
+            &provenance_view,
+            &compatibility_suite_view.bytes,
+            signer_commitment_view.scheme_id,
+            &signer_commitment_view.commitment,
+        ) {
+            return Err(log_and_lift_failure(failure, single_use_ticket));
+        }
+
+        // 7. Signer trust and lifecycle window
+        let lifecycle_state = match evaluate_signer_trust(
+            &params.plan_params,
+            &bundle_view,
+            provenance_view.signed_at_unix_millis,
+        ) {
+            Ok(state) => state,
+            Err(failure) => return Err(log_and_lift_failure(failure, single_use_ticket)),
+        };
+
+        // 8. Bounded Authenticode PKCS#7 / RFC 3161 / WinVerifyTrust verification
+        if let Err(failure) = self
+            .engine
+            .verify_bounded(self.settings(), &bundle_view, &provenance_view)
+            .await
+        {
+            return Err(log_and_lift_failure(failure, single_use_ticket));
+        }
+
+        // 9. Encode VerifiedArtifactAttestation and commit single-use ticket once
+        let verified_attestation = match VerifiedArtifactAttestation::try_new(
+            VerifiedArtifactAttestationConstructorParams {
+                form_descriptor: params.plan_params.expected_output_attestation_form(),
+                view: VerifiedArtifactAttestationView {
+                    verifier: ArtifactVerifierIdentifier::Authenticode,
+                    target_os: bundle_view.target_os,
+                    target_arch: bundle_view.target_arch,
+                    artifact_role: bundle_view.artifact_role,
+                    update_channel: bundle_view.update_channel,
+                    release_version: bundle_view.release_version,
+                    artifact_byte_length: bundle_view.artifact_byte_length,
+                    artifact_sha512_digest: bundle_view.artifact_sha512_digest,
+                    verified_signer_scheme: bundle_view.signer_scheme,
+                    verified_signer_key_commitment: bundle_view.signer_key_commitment,
+                    signer_lifecycle_state: lifecycle_state,
+                    compatibility_suite_digest: compatibility_suite_view.bytes,
+                    verified_at_unix_millis: provenance_view.signed_at_unix_millis,
+                },
+            },
+        ) {
+            Ok(att) => att,
+            Err(err) => {
+                return Err(log_and_lift_failure(
+                    AuthenticodeVerifierFailure::DeclarationReceiptInvalid(err),
+                    single_use_ticket,
+                ));
+            }
+        };
+
+        let single_use_commit_receipt = match single_use_ticket.take() {
+            Some(ticket) => match ticket.commit(SingleUseCommitParams {
+                mode: SingleUseCommitMode::OutputEmission,
+            }) {
+                Ok(receipt) => Some(receipt),
+                Err(commit_err) => {
+                    let reason = commit_err.reason;
+                    let recovered = commit_err.into_unconsumed();
+                    return Err(log_and_lift_failure(
+                        AuthenticodeVerifierFailure::SingleUseTicketRefused(reason),
+                        Some(recovered),
+                    ));
+                }
+            },
+            None => None,
+        };
+
+        tracing::info!(
+            target: AUTHENTICODE_VERIFIER_TELEMETRY_TARGET,
+            verifier = ArtifactVerifierIdentifier::Authenticode.name(),
+            signer_lifecycle = lifecycle_state.name(),
+            attestation_form = params.plan_params.expected_output_attestation_form().name(),
+            "authenticode artifact verification succeeded"
+        );
+        Ok(ArtifactVerifierOutput {
+            verified_attestation,
+            single_use_commit_receipt,
+        })
+    }
+}
+
+impl Debug for AuthenticodeArtifactVerifierAdapter {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let settings = self.settings();
+        f.debug_struct("AuthenticodeArtifactVerifierAdapter")
+            .field("package", &"adapter-artifact-verifier-authenticode")
+            .field("verifier", &ArtifactVerifierIdentifier::Authenticode.name())
+            .field("target_os", &ArtifactTargetOs::Windows.name())
+            .field("max_artifact_bytes", &settings.max_artifact_bytes())
+            .field(
+                "max_signature_bundle_bytes",
+                &settings.max_signature_bundle_bytes(),
+            )
+            .field(
+                "max_provenance_payload_bytes",
+                &settings.max_provenance_payload_bytes(),
+            )
+            .field("call_deadline_millis", &settings.call_deadline_millis())
+            .field("max_retry_attempts", &settings.max_retry_attempts())
+            .field(
+                "revocation_check_mode",
+                &settings.revocation_check_mode().name(),
+            )
+            .finish()
+    }
+}
+
+impl IArtifactVerifierPort for AuthenticodeArtifactVerifierAdapter {
+    fn verify_artifact<'a>(
+        &'a self,
+        params: ArtifactVerifierPortParams,
+        payload: ArtifactVerifierPortPayload,
+    ) -> ArtifactVerifierCallFuture<'a> {
+        let input_forms = payload.input.input_forms();
+        let execution_scope = payload
+            .execution_context
+            .execution_idempotency_key()
+            .scope_kind();
+        let ticket_form_label = match input_forms.single_use_ticket_form {
+            Some(form) => form.payload_kind().name(),
+            None => "none",
+        };
+        let span = tracing::info_span!(
+            target: AUTHENTICODE_VERIFIER_TELEMETRY_TARGET,
+            "verify_artifact",
+            verifier = ArtifactVerifierIdentifier::Authenticode.name(),
+            target_os = params.plan_params.target_os().name(),
+            target_arch = params.plan_params.target_arch().name(),
+            artifact_role = params.plan_params.expected_artifact_role().name(),
+            update_channel = params.plan_params.required_update_channel().name(),
+            bundle_form = input_forms.bundle_form.name(),
+            provenance_form = input_forms.provenance_form.name(),
+            execution_scope = execution_scope.name(),
+            ticket_form = ticket_form_label,
+        );
+        Box::pin(
+            async move {
+                self.verify_artifact_inner(params, payload)
+                    .await
+                    .map_err(|err| *err)
+            }
+            .instrument(span),
+        )
+    }
+}
+
+fn lift_member_failure(
+    failure: AuthenticodeVerifierFailure,
+    unconsumed_single_use_ticket: Option<SingleUseWrapper>,
+) -> Box<ArtifactVerifierError> {
+    Box::new(
+        AuthenticodeVerifierError::new(AuthenticodeVerifierErrorParams {
+            failure,
+            unconsumed_single_use_ticket,
+        })
+        .into_port_error(),
+    )
+}
+
+fn log_and_lift_failure(
+    failure: AuthenticodeVerifierFailure,
+    unconsumed_single_use_ticket: Option<SingleUseWrapper>,
+) -> Box<ArtifactVerifierError> {
+    let disposition = failure.disposition().name();
+    let recovery_action = failure.recovery_action().name();
+    tracing::warn!(
+        target: AUTHENTICODE_VERIFIER_TELEMETRY_TARGET,
+        verifier = ArtifactVerifierIdentifier::Authenticode.name(),
+        disposition = disposition,
+        recovery_action = recovery_action,
+        "authenticode artifact verification refused or failed"
+    );
+    lift_member_failure(failure, unconsumed_single_use_ticket)
+}
