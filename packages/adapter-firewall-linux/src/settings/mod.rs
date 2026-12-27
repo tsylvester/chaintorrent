@@ -168,3 +168,419 @@
 //! - `BRANCH-ERROR-SOURCE-NONE`: Condition: `self` is any local `LinuxFirewallSettingsError` variant originating in `adapter-firewall-linux/settings` queried via `std::error::Error::source`.
 //!   Decision: exhaustive `match` reports zero lower error source. Dependency: none.
 //!   Outcome: returns `None`.
+
+mod admit;
+mod error_impl;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admit;
+#[cfg(test)]
+mod test_error;
+
+pub use admit::{admit_linux_firewall_settings, admit_linux_firewall_settings_bytes};
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+use core::time::Duration;
+use std::fmt;
+
+use firewall_port::declaration::{
+    FirewallConsentPolicy, FirewallIdentifier, FirewallPortMappingPolicy, FirewallPortRange,
+    FirewallPortRangeConstructorParams, FirewallPrivilegeScope, FirewallRuleLabel,
+    FirewallRuleLabelConstructorParams, MAX_EXPLICIT_FIREWALL_PORT_SPAN,
+    MIN_UNPRIVILEGED_FIREWALL_PORT,
+};
+
+impl LinuxFirewallBackend {
+    /// Complete closed set of Linux firewall backend variants in strictly ascending `Ord` order.
+    pub const ALL: [Self; 2] = [Self::Nftables, Self::Ufw];
+
+    /// Returns the canonical lowercase snake-case spelling for this Linux firewall backend.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Nftables => "nftables",
+            Self::Ufw => "ufw",
+        }
+    }
+
+    /// Admits a canonical Linux firewall backend spelling (`"nftables"` or `"ufw"`).
+    pub fn try_from_name(name: &str) -> LinuxFirewallBackendAdmissionReturn {
+        for variant in Self::ALL {
+            if variant.name() == name {
+                return Ok(variant);
+            }
+        }
+        Err(LinuxFirewallSettingsError::UnknownBackendName {
+            unrecognized_name: name.to_owned(),
+        })
+    }
+}
+
+impl TryFrom<&str> for LinuxFirewallBackend {
+    type Error = LinuxFirewallSettingsError;
+
+    fn try_from(value: &str) -> LinuxFirewallBackendAdmissionReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl LinuxFirewallSettingsField {
+    /// Complete closed set of top-level JSON configuration key variants in strictly ascending `Ord` order.
+    pub const ALL: [Self; 10] = [
+        Self::Backend,
+        Self::ChainName,
+        Self::RuleLabelPrefix,
+        Self::AdmittedPortEnvelope,
+        Self::MaxExplicitRangePorts,
+        Self::AllowPrivilegedPorts,
+        Self::ConsentPolicy,
+        Self::PrivilegeScope,
+        Self::PortMappingPolicy,
+        Self::CallDeadlineMillis,
+    ];
+
+    /// Returns the canonical lowercase snake-case JSON key spelling for this field.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Backend => "backend",
+            Self::ChainName => "chain_name",
+            Self::RuleLabelPrefix => "rule_label_prefix",
+            Self::AdmittedPortEnvelope => "admitted_port_envelope",
+            Self::MaxExplicitRangePorts => "max_explicit_range_ports",
+            Self::AllowPrivilegedPorts => "allow_privileged_ports",
+            Self::ConsentPolicy => "consent_policy",
+            Self::PrivilegeScope => "privilege_scope",
+            Self::PortMappingPolicy => "port_mapping_policy",
+            Self::CallDeadlineMillis => "call_deadline_millis",
+        }
+    }
+
+    /// Admits a canonical top-level JSON settings key spelling.
+    pub fn try_from_name(name: &str) -> LinuxFirewallSettingsFieldAdmissionReturn {
+        for variant in Self::ALL {
+            if variant.name() == name {
+                return Ok(variant);
+            }
+        }
+        Err(LinuxFirewallSettingsError::UnknownSettingKey {
+            key: name.to_owned(),
+        })
+    }
+}
+
+impl TryFrom<&str> for LinuxFirewallSettingsField {
+    type Error = LinuxFirewallSettingsError;
+
+    fn try_from(value: &str) -> LinuxFirewallSettingsFieldAdmissionReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl LinuxFirewallPortEnvelopeField {
+    /// Complete closed set of nested `admitted_port_envelope` key variants in strictly ascending `Ord` order.
+    pub const ALL: [Self; 2] = [Self::StartPort, Self::EndPort];
+
+    /// Returns the canonical lowercase snake-case JSON key spelling for this envelope field.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::StartPort => "start_port",
+            Self::EndPort => "end_port",
+        }
+    }
+
+    /// Admits a canonical nested `admitted_port_envelope` JSON key spelling.
+    pub fn try_from_name(name: &str) -> LinuxFirewallPortEnvelopeFieldAdmissionReturn {
+        for variant in Self::ALL {
+            if variant.name() == name {
+                return Ok(variant);
+            }
+        }
+        Err(LinuxFirewallSettingsError::UnknownPortEnvelopeKey {
+            key: name.to_owned(),
+        })
+    }
+}
+
+impl TryFrom<&str> for LinuxFirewallPortEnvelopeField {
+    type Error = LinuxFirewallSettingsError;
+
+    fn try_from(value: &str) -> LinuxFirewallPortEnvelopeFieldAdmissionReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl LinuxFirewallChainName {
+    /// Validates and constructs a bounded OS-safe [`LinuxFirewallChainName`] (`1..=64` bytes, `[A-Za-z0-9][A-Za-z0-9._-]*`).
+    pub fn try_new(
+        params: LinuxFirewallChainNameConstructorParams,
+    ) -> LinuxFirewallChainNameReturn {
+        if params.name.is_empty() {
+            return Err(LinuxFirewallSettingsError::EmptyChainName);
+        }
+        if params.name.len() > MAX_LINUX_CHAIN_NAME_BYTES {
+            return Err(LinuxFirewallSettingsError::ChainNameExceedsMaximum {
+                actual_bytes: params.name.len(),
+                max_bytes: MAX_LINUX_CHAIN_NAME_BYTES,
+            });
+        }
+        for (byte_offset, &byte) in params.name.as_bytes().iter().enumerate() {
+            let valid = if byte_offset == 0 {
+                byte.is_ascii_alphanumeric()
+            } else {
+                byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-')
+            };
+            if !valid {
+                return Err(LinuxFirewallSettingsError::InvalidChainNameSyntax {
+                    offending_byte: byte,
+                    byte_offset,
+                });
+            }
+        }
+        Ok(Self { name: params.name })
+    }
+
+    /// Borrows the validated chain name string.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.name
+    }
+}
+
+impl fmt::Display for LinuxFirewallChainName {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.name)
+    }
+}
+
+impl LinuxFirewallRulePrefix {
+    /// Validates and constructs a bounded [`LinuxFirewallRulePrefix`] (`1..=64` bytes) over [`FirewallRuleLabel`].
+    pub fn try_new(
+        params: LinuxFirewallRulePrefixConstructorParams,
+    ) -> LinuxFirewallRulePrefixReturn {
+        if params.prefix.len() > MAX_RULE_LABEL_PREFIX_BYTES {
+            return Err(LinuxFirewallSettingsError::RulePrefixExceedsMaximum {
+                actual_bytes: params.prefix.len(),
+                max_bytes: MAX_RULE_LABEL_PREFIX_BYTES,
+            });
+        }
+        let label = FirewallRuleLabel::try_new(FirewallRuleLabelConstructorParams {
+            label: params.prefix,
+        })
+        .map_err(LinuxFirewallSettingsError::FirewallDeclaration)?;
+        Ok(Self { label })
+    }
+
+    /// Borrows the validated rule-label prefix string.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        self.label.as_str()
+    }
+
+    /// Borrows the underlying validated [`FirewallRuleLabel`].
+    #[must_use]
+    pub const fn as_rule_label(&self) -> &FirewallRuleLabel {
+        &self.label
+    }
+}
+
+impl fmt::Display for LinuxFirewallRulePrefix {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.label.as_str())
+    }
+}
+
+impl LinuxFirewallCallDeadline {
+    /// Validates and constructs a bounded [`LinuxFirewallCallDeadline`] (`100..=120_000` ms).
+    pub fn try_new(
+        params: LinuxFirewallCallDeadlineConstructorParams,
+    ) -> LinuxFirewallCallDeadlineReturn {
+        if params.millis < MIN_CALL_DEADLINE_MILLIS || params.millis > MAX_CALL_DEADLINE_MILLIS {
+            return Err(LinuxFirewallSettingsError::CallDeadlineOutOfBounds {
+                actual_millis: params.millis,
+                min_millis: MIN_CALL_DEADLINE_MILLIS,
+                max_millis: MAX_CALL_DEADLINE_MILLIS,
+            });
+        }
+        Ok(Self {
+            millis: params.millis,
+        })
+    }
+
+    /// Returns the call deadline in milliseconds.
+    #[must_use]
+    pub const fn as_millis(self) -> u64 {
+        self.millis
+    }
+
+    /// Projects the call deadline as a [`core::time::Duration`].
+    #[must_use]
+    pub const fn as_duration(self) -> Duration {
+        Duration::from_millis(self.millis)
+    }
+}
+
+impl fmt::Display for LinuxFirewallCallDeadline {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}ms", self.millis)
+    }
+}
+
+impl LinuxFirewallSettings {
+    /// Validates cross-field privileged-port, envelope, and explicit-span invariants and constructs [`LinuxFirewallSettings`].
+    pub fn try_new(params: LinuxFirewallSettingsConstructorParams) -> LinuxFirewallSettingsReturn {
+        if params.allow_privileged_ports
+            && params.privilege_scope != FirewallPrivilegeScope::ElevatedSystemRule
+        {
+            return Err(LinuxFirewallSettingsError::PrivilegedPortsRequireElevatedScope);
+        }
+        if !params.allow_privileged_ports
+            && params.admitted_port_envelope.start_port() < MIN_UNPRIVILEGED_FIREWALL_PORT
+        {
+            return Err(LinuxFirewallSettingsError::PrivilegedPortEnvelopeRefused {
+                start_port: params.admitted_port_envelope.start_port(),
+                min_unprivileged_port: MIN_UNPRIVILEGED_FIREWALL_PORT,
+            });
+        }
+        let envelope_port_count = params.admitted_port_envelope.port_count();
+        if params.max_explicit_range_ports < MIN_MAX_EXPLICIT_RANGE_PORTS
+            || params.max_explicit_range_ports > MAX_EXPLICIT_FIREWALL_PORT_SPAN
+            || params.max_explicit_range_ports > envelope_port_count
+        {
+            return Err(LinuxFirewallSettingsError::InvalidMaxExplicitRangePorts {
+                max_explicit_range_ports: params.max_explicit_range_ports,
+                envelope_port_count,
+                max_allowed_span: MAX_EXPLICIT_FIREWALL_PORT_SPAN,
+            });
+        }
+        Ok(Self {
+            backend: params.backend,
+            chain_name: params.chain_name,
+            rule_label_prefix: params.rule_label_prefix,
+            admitted_port_envelope: params.admitted_port_envelope,
+            max_explicit_range_ports: params.max_explicit_range_ports,
+            allow_privileged_ports: params.allow_privileged_ports,
+            consent_policy: params.consent_policy,
+            privilege_scope: params.privilege_scope,
+            port_mapping_policy: params.port_mapping_policy,
+            call_deadline: params.call_deadline,
+        })
+    }
+
+    fn try_default_settings() -> LinuxFirewallSettingsReturn {
+        let chain_name =
+            LinuxFirewallChainName::try_new(LinuxFirewallChainNameConstructorParams {
+                name: DEFAULT_LINUX_CHAIN_NAME.to_owned(),
+            })?;
+        let rule_label_prefix =
+            LinuxFirewallRulePrefix::try_new(LinuxFirewallRulePrefixConstructorParams {
+                prefix: DEFAULT_RULE_LABEL_PREFIX.to_owned(),
+            })?;
+        let admitted_port_envelope =
+            FirewallPortRange::try_new(FirewallPortRangeConstructorParams {
+                start_port: DEFAULT_ENVELOPE_START_PORT,
+                end_port: DEFAULT_ENVELOPE_END_PORT,
+            })
+            .map_err(LinuxFirewallSettingsError::FirewallDeclaration)?;
+        let call_deadline =
+            LinuxFirewallCallDeadline::try_new(LinuxFirewallCallDeadlineConstructorParams {
+                millis: DEFAULT_CALL_DEADLINE_MILLIS,
+            })?;
+        Self::try_new(LinuxFirewallSettingsConstructorParams {
+            backend: LinuxFirewallBackend::Nftables,
+            chain_name,
+            rule_label_prefix,
+            admitted_port_envelope,
+            max_explicit_range_ports: DEFAULT_MAX_EXPLICIT_RANGE_PORTS,
+            allow_privileged_ports: DEFAULT_ALLOW_PRIVILEGED_PORTS,
+            consent_policy: DEFAULT_CONSENT_POLICY,
+            privilege_scope: DEFAULT_PRIVILEGE_SCOPE,
+            port_mapping_policy: DEFAULT_PORT_MAPPING_POLICY,
+            call_deadline,
+        })
+    }
+
+    /// Infallibly constructs the canonical fail-closed default [`LinuxFirewallSettings`].
+    #[must_use]
+    pub fn default_settings() -> Self {
+        match Self::try_default_settings() {
+            Ok(settings) => settings,
+            Err(_) => {
+                unreachable!("declared Linux firewall default constants satisfy all invariants")
+            }
+        }
+    }
+
+    /// Returns the fixed host firewall member identifier ([`FirewallIdentifier::Linux`]).
+    #[must_use]
+    pub const fn member_identifier(&self) -> FirewallIdentifier {
+        FirewallIdentifier::Linux
+    }
+
+    /// Returns the configured Linux host firewall backend (`nftables` or `ufw`).
+    #[must_use]
+    pub const fn backend(&self) -> LinuxFirewallBackend {
+        self.backend
+    }
+
+    /// Borrows the validated Linux firewall chain name.
+    #[must_use]
+    pub const fn chain_name(&self) -> &LinuxFirewallChainName {
+        &self.chain_name
+    }
+
+    /// Borrows the validated rule-label prefix.
+    #[must_use]
+    pub const fn rule_label_prefix(&self) -> &LinuxFirewallRulePrefix {
+        &self.rule_label_prefix
+    }
+
+    /// Returns the validated listening port-range envelope.
+    #[must_use]
+    pub const fn admitted_port_envelope(&self) -> FirewallPortRange {
+        self.admitted_port_envelope
+    }
+
+    /// Returns the maximum explicit multi-port rule span.
+    #[must_use]
+    pub const fn max_explicit_range_ports(&self) -> u16 {
+        self.max_explicit_range_ports
+    }
+
+    /// Returns whether privileged system ports (`1..=1_023`) are enabled.
+    #[must_use]
+    pub const fn allow_privileged_ports(&self) -> bool {
+        self.allow_privileged_ports
+    }
+
+    /// Returns the configured operator consent policy.
+    #[must_use]
+    pub const fn consent_policy(&self) -> FirewallConsentPolicy {
+        self.consent_policy
+    }
+
+    /// Returns the configured privilege-boundary scope.
+    #[must_use]
+    pub const fn privilege_scope(&self) -> FirewallPrivilegeScope {
+        self.privilege_scope
+    }
+
+    /// Returns the configured automatic port-mapping policy.
+    #[must_use]
+    pub const fn port_mapping_policy(&self) -> FirewallPortMappingPolicy {
+        self.port_mapping_policy
+    }
+
+    /// Returns the bounded OS firewall call deadline.
+    #[must_use]
+    pub const fn call_deadline(&self) -> LinuxFirewallCallDeadline {
+        self.call_deadline
+    }
+}
