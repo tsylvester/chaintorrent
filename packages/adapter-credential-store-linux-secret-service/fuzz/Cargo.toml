@@ -1,0 +1,22 @@
+[package]
+name = "adapter-credential-store-linux-secret-service-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+adapter-credential-store-linux-secret-service = { path = ".." }
+libfuzzer-sys = "0.4"
+serde_json = "1.0"
+
+[[bin]]
+name = "settings"
+path = "fuzz_targets/settings.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

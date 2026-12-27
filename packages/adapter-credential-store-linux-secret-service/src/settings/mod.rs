@@ -99,3 +99,402 @@
 //!
 //! Branches (`LinuxSecretServiceSettingsError::fmt` for `std::fmt::Display`):
 //! - `BRANCH-SETTINGS-ERROR-DISPLAY-SECRET-FREE`: Condition: any `LinuxSecretServiceSettingsError` variant is formatted via `std::fmt::Display`. Decision: exhaustive `match` emits a deterministic diagnostic description naming only closed-set fields, byte offsets, and numeric bounds with zero raw untrusted strings or secret bytes (`CR-07`). Dependency: `LinuxSecretServiceSettingsField::name` and `WrappingKeyWidthClass::name` from [`credential_store_port::declaration`]. Outcome: writes a secret-free diagnostic string to the formatter.
+
+mod admission;
+mod interface;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test;
+
+#[cfg(test)]
+mod test_admission;
+
+pub use admission::{
+    admit_linux_secret_service_settings, admit_linux_secret_service_settings_bytes,
+};
+pub use interface::{
+    AdmitLinuxSecretServiceSettingsBytesFn, AdmitLinuxSecretServiceSettingsDeps,
+    AdmitLinuxSecretServiceSettingsFn, AdmitLinuxSecretServiceSettingsParams,
+    AdmitLinuxSecretServiceSettingsReturn, DEFAULT_CALL_DEADLINE_MILLIS, DEFAULT_COLLECTION_LABEL,
+    DEFAULT_KEYSTORE_NAMESPACE, DEFAULT_MAX_AUTHORIZED_PRINCIPALS, DEFAULT_MAX_RETRY_ATTEMPTS,
+    DEFAULT_RETRY_BACKOFF_MILLIS, LinuxSecretServiceBackendMode, LinuxSecretServiceSettings,
+    LinuxSecretServiceSettingsConstructorParams, LinuxSecretServiceSettingsError,
+    LinuxSecretServiceSettingsField, LinuxSecretServiceSettingsSchemaVersion,
+    MAX_CALL_DEADLINE_MILLIS, MAX_COLLECTION_LABEL_BYTES, MAX_MAX_RETRY_ATTEMPTS,
+    MAX_RETRY_BACKOFF_MILLIS, MAX_SETTINGS_JSON_BYTES, MAX_SETTINGS_JSON_DEPTH,
+    MAX_SETTINGS_JSON_NODES, MEMBER_IDENTIFIER, MIN_CALL_DEADLINE_MILLIS,
+    MIN_COLLECTION_LABEL_BYTES, MIN_MAX_RETRY_ATTEMPTS, MIN_RETRY_BACKOFF_MILLIS,
+    SETTINGS_SCHEMA_VERSION_V1,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    LinuxSecretServiceSettingsConstructorParamsOverrides, build_linux_secret_service_settings,
+    build_linux_secret_service_settings_constructor_params, malformed_settings_bytes_strategy,
+    malformed_settings_value_strategy, valid_settings_json_strategy,
+};
+
+use std::collections::BTreeSet;
+
+use credential_store_port::declaration::{
+    CredentialStoreIdentifier, MAX_HOLDER_SCOPE_PRINCIPALS, MAX_KEYSTORE_NAMESPACE_LABEL_BYTES,
+    MIN_HOLDER_SCOPE_PRINCIPALS, WrappingKeyWidthClass,
+};
+
+impl LinuxSecretServiceSettingsSchemaVersion {
+    /// All closed schema version variants in strictly ascending `Ord` and `wire_code` order.
+    pub const ALL: [Self; 1] = [Self::V1];
+
+    /// Returns the canonical lowercase snake-case spelling of this schema version.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::V1 => "v1",
+        }
+    }
+
+    /// Returns the distinct nonzero wire code of this schema version.
+    #[must_use]
+    pub const fn wire_code(self) -> u16 {
+        match self {
+            Self::V1 => SETTINGS_SCHEMA_VERSION_V1,
+        }
+    }
+
+    /// Decodes a schema version from its exact canonical spelling without normalization.
+    #[must_use]
+    pub fn try_from_name(raw: &str) -> Option<Self> {
+        match raw {
+            "v1" => Some(Self::V1),
+            _ => None,
+        }
+    }
+
+    /// Decodes a schema version from its exact nonzero wire code.
+    #[must_use]
+    pub const fn try_from_wire_code(code: u16) -> Option<Self> {
+        match code {
+            SETTINGS_SCHEMA_VERSION_V1 => Some(Self::V1),
+            _ => None,
+        }
+    }
+}
+
+impl LinuxSecretServiceBackendMode {
+    /// All closed backend mode variants in strictly ascending `Ord` and `wire_code` order.
+    pub const ALL: [Self; 2] = [Self::DbusSecretService, Self::KernelKeyringFallback];
+
+    /// Returns the canonical lowercase snake-case spelling of this backend mode.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::DbusSecretService => "dbus_secret_service",
+            Self::KernelKeyringFallback => "kernel_keyring_fallback",
+        }
+    }
+
+    /// Returns the distinct nonzero wire code of this backend mode.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::DbusSecretService => 1,
+            Self::KernelKeyringFallback => 2,
+        }
+    }
+
+    /// Decodes a backend mode from its exact canonical spelling without normalization.
+    #[must_use]
+    pub fn try_from_name(raw: &str) -> Option<Self> {
+        match raw {
+            "dbus_secret_service" => Some(Self::DbusSecretService),
+            "kernel_keyring_fallback" => Some(Self::KernelKeyringFallback),
+            _ => None,
+        }
+    }
+
+    /// Decodes a backend mode from its exact nonzero wire code.
+    #[must_use]
+    pub const fn try_from_wire_code(code: u8) -> Option<Self> {
+        match code {
+            1 => Some(Self::DbusSecretService),
+            2 => Some(Self::KernelKeyringFallback),
+            _ => None,
+        }
+    }
+}
+
+impl LinuxSecretServiceSettingsField {
+    /// All closed settings field variants in strictly ascending `Ord` and `wire_code` order.
+    pub const ALL: [Self; 9] = [
+        Self::SchemaVersion,
+        Self::KeystoreNamespace,
+        Self::CollectionLabel,
+        Self::BackendMode,
+        Self::MaxAuthorizedPrincipals,
+        Self::CallDeadlineMillis,
+        Self::MaxRetryAttempts,
+        Self::RetryBackoffMillis,
+        Self::AcceptedWrappingKeyWidths,
+    ];
+
+    /// Returns the canonical lowercase snake-case JSON key spelling of this field.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::SchemaVersion => "schema_version",
+            Self::KeystoreNamespace => "keystore_namespace",
+            Self::CollectionLabel => "collection_label",
+            Self::BackendMode => "backend_mode",
+            Self::MaxAuthorizedPrincipals => "max_authorized_principals",
+            Self::CallDeadlineMillis => "call_deadline_millis",
+            Self::MaxRetryAttempts => "max_retry_attempts",
+            Self::RetryBackoffMillis => "retry_backoff_millis",
+            Self::AcceptedWrappingKeyWidths => "accepted_wrapping_key_widths",
+        }
+    }
+
+    /// Returns the distinct nonzero wire code of this field.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::SchemaVersion => 1,
+            Self::KeystoreNamespace => 2,
+            Self::CollectionLabel => 3,
+            Self::BackendMode => 4,
+            Self::MaxAuthorizedPrincipals => 5,
+            Self::CallDeadlineMillis => 6,
+            Self::MaxRetryAttempts => 7,
+            Self::RetryBackoffMillis => 8,
+            Self::AcceptedWrappingKeyWidths => 9,
+        }
+    }
+
+    /// Decodes a field identifier from its exact canonical JSON key spelling without normalization.
+    #[must_use]
+    pub fn try_from_name(raw: &str) -> Option<Self> {
+        match raw {
+            "schema_version" => Some(Self::SchemaVersion),
+            "keystore_namespace" => Some(Self::KeystoreNamespace),
+            "collection_label" => Some(Self::CollectionLabel),
+            "backend_mode" => Some(Self::BackendMode),
+            "max_authorized_principals" => Some(Self::MaxAuthorizedPrincipals),
+            "call_deadline_millis" => Some(Self::CallDeadlineMillis),
+            "max_retry_attempts" => Some(Self::MaxRetryAttempts),
+            "retry_backoff_millis" => Some(Self::RetryBackoffMillis),
+            "accepted_wrapping_key_widths" => Some(Self::AcceptedWrappingKeyWidths),
+            _ => None,
+        }
+    }
+
+    /// Decodes a field identifier from its exact nonzero wire code.
+    #[must_use]
+    pub const fn try_from_wire_code(code: u8) -> Option<Self> {
+        match code {
+            1 => Some(Self::SchemaVersion),
+            2 => Some(Self::KeystoreNamespace),
+            3 => Some(Self::CollectionLabel),
+            4 => Some(Self::BackendMode),
+            5 => Some(Self::MaxAuthorizedPrincipals),
+            6 => Some(Self::CallDeadlineMillis),
+            7 => Some(Self::MaxRetryAttempts),
+            8 => Some(Self::RetryBackoffMillis),
+            9 => Some(Self::AcceptedWrappingKeyWidths),
+            _ => None,
+        }
+    }
+}
+
+impl LinuxSecretServiceSettings {
+    /// Validates operational bounds and constructs an immutable [`LinuxSecretServiceSettings`] record.
+    pub fn try_new(
+        params: LinuxSecretServiceSettingsConstructorParams,
+    ) -> AdmitLinuxSecretServiceSettingsReturn {
+        if params.keystore_namespace.is_empty() {
+            return Err(LinuxSecretServiceSettingsError::EmptyKeystoreNamespace);
+        }
+        if params.keystore_namespace.len() > MAX_KEYSTORE_NAMESPACE_LABEL_BYTES {
+            return Err(
+                LinuxSecretServiceSettingsError::KeystoreNamespaceExceedsMaximum {
+                    actual_byte_length: params.keystore_namespace.len(),
+                    max_byte_length: MAX_KEYSTORE_NAMESPACE_LABEL_BYTES,
+                },
+            );
+        }
+        if let Some((byte_offset, &offending_byte)) = params
+            .keystore_namespace
+            .as_bytes()
+            .iter()
+            .enumerate()
+            .find(|(_, byte)| !(0x21..=0x7E).contains(*byte))
+        {
+            return Err(
+                LinuxSecretServiceSettingsError::InvalidKeystoreNamespaceByte {
+                    byte_offset,
+                    offending_byte,
+                },
+            );
+        }
+        if params.collection_label.is_empty() {
+            return Err(LinuxSecretServiceSettingsError::EmptyCollectionLabel);
+        }
+        if params.collection_label.len() > MAX_COLLECTION_LABEL_BYTES {
+            return Err(
+                LinuxSecretServiceSettingsError::CollectionLabelExceedsMaximum {
+                    actual_byte_length: params.collection_label.len(),
+                    max_byte_length: MAX_COLLECTION_LABEL_BYTES,
+                },
+            );
+        }
+        if let Some((byte_offset, &offending_byte)) = params
+            .collection_label
+            .as_bytes()
+            .iter()
+            .enumerate()
+            .find(|(_, byte)| !(0x21..=0x7E).contains(*byte) || **byte == b'/' || **byte == b'\\')
+        {
+            return Err(
+                LinuxSecretServiceSettingsError::InvalidCollectionLabelByte {
+                    byte_offset,
+                    offending_byte,
+                },
+            );
+        }
+        if !(MIN_HOLDER_SCOPE_PRINCIPALS..=MAX_HOLDER_SCOPE_PRINCIPALS)
+            .contains(&params.max_authorized_principals)
+        {
+            return Err(
+                LinuxSecretServiceSettingsError::MaxAuthorizedPrincipalsOutOfRange {
+                    actual: u64::try_from(params.max_authorized_principals).unwrap_or(u64::MAX),
+                    min: MIN_HOLDER_SCOPE_PRINCIPALS,
+                    max: MAX_HOLDER_SCOPE_PRINCIPALS,
+                },
+            );
+        }
+        if !(MIN_CALL_DEADLINE_MILLIS..=MAX_CALL_DEADLINE_MILLIS)
+            .contains(&params.call_deadline_millis)
+        {
+            return Err(
+                LinuxSecretServiceSettingsError::CallDeadlineMillisOutOfRange {
+                    actual_millis: params.call_deadline_millis,
+                    min_millis: MIN_CALL_DEADLINE_MILLIS,
+                    max_millis: MAX_CALL_DEADLINE_MILLIS,
+                },
+            );
+        }
+        if params.max_retry_attempts > MAX_MAX_RETRY_ATTEMPTS {
+            return Err(
+                LinuxSecretServiceSettingsError::MaxRetryAttemptsOutOfRange {
+                    actual: u64::from(params.max_retry_attempts),
+                    min: MIN_MAX_RETRY_ATTEMPTS,
+                    max: MAX_MAX_RETRY_ATTEMPTS,
+                },
+            );
+        }
+        if !(MIN_RETRY_BACKOFF_MILLIS..=MAX_RETRY_BACKOFF_MILLIS)
+            .contains(&params.retry_backoff_millis)
+        {
+            return Err(
+                LinuxSecretServiceSettingsError::RetryBackoffMillisOutOfRange {
+                    actual_millis: params.retry_backoff_millis,
+                    min_millis: MIN_RETRY_BACKOFF_MILLIS,
+                    max_millis: MAX_RETRY_BACKOFF_MILLIS,
+                },
+            );
+        }
+        let Some(total_backoff_millis) =
+            u64::from(params.max_retry_attempts).checked_mul(params.retry_backoff_millis)
+        else {
+            return Err(
+                LinuxSecretServiceSettingsError::RetryBudgetExceedsCallDeadline {
+                    total_backoff_millis: u64::MAX,
+                    call_deadline_millis: params.call_deadline_millis,
+                },
+            );
+        };
+        if total_backoff_millis > params.call_deadline_millis {
+            return Err(
+                LinuxSecretServiceSettingsError::RetryBudgetExceedsCallDeadline {
+                    total_backoff_millis,
+                    call_deadline_millis: params.call_deadline_millis,
+                },
+            );
+        }
+        if params.accepted_wrapping_key_widths.is_empty() {
+            return Err(LinuxSecretServiceSettingsError::EmptyAcceptedWrappingKeyWidths);
+        }
+        Ok(Self {
+            schema_version: params.schema_version,
+            keystore_namespace: params.keystore_namespace,
+            collection_label: params.collection_label,
+            backend_mode: params.backend_mode,
+            max_authorized_principals: params.max_authorized_principals,
+            call_deadline_millis: params.call_deadline_millis,
+            max_retry_attempts: params.max_retry_attempts,
+            retry_backoff_millis: params.retry_backoff_millis,
+            accepted_wrapping_key_widths: params.accepted_wrapping_key_widths,
+        })
+    }
+
+    /// Returns the non-configurable Linux Secret Service adapter member identifier.
+    #[must_use]
+    pub const fn member_identifier(&self) -> CredentialStoreIdentifier {
+        MEMBER_IDENTIFIER
+    }
+
+    /// Returns the admitted configuration document schema version.
+    #[must_use]
+    pub const fn schema_version(&self) -> LinuxSecretServiceSettingsSchemaVersion {
+        self.schema_version
+    }
+
+    /// Returns the validated visible-ASCII keystore namespace label.
+    #[must_use]
+    pub fn keystore_namespace(&self) -> &str {
+        &self.keystore_namespace
+    }
+
+    /// Returns the validated D-Bus collection label.
+    #[must_use]
+    pub fn collection_label(&self) -> &str {
+        &self.collection_label
+    }
+
+    /// Returns the admitted Linux Secret Service backend mode.
+    #[must_use]
+    pub const fn backend_mode(&self) -> LinuxSecretServiceBackendMode {
+        self.backend_mode
+    }
+
+    /// Returns the validated holder-scope principal allowlist ceiling.
+    #[must_use]
+    pub const fn max_authorized_principals(&self) -> usize {
+        self.max_authorized_principals
+    }
+
+    /// Returns the validated per-call deadline in milliseconds.
+    #[must_use]
+    pub const fn call_deadline_millis(&self) -> u64 {
+        self.call_deadline_millis
+    }
+
+    /// Returns the validated maximum retry attempts.
+    #[must_use]
+    pub const fn max_retry_attempts(&self) -> u8 {
+        self.max_retry_attempts
+    }
+
+    /// Returns the validated per-retry backoff delay in milliseconds.
+    #[must_use]
+    pub const fn retry_backoff_millis(&self) -> u64 {
+        self.retry_backoff_millis
+    }
+
+    /// Returns the non-empty set of accepted symmetric wrapping-key widths.
+    #[must_use]
+    pub const fn accepted_wrapping_key_widths(&self) -> &BTreeSet<WrappingKeyWidthClass> {
+        &self.accepted_wrapping_key_widths
+    }
+}
