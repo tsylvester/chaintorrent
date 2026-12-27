@@ -150,3 +150,19 @@
 //! - `BRANCH-ERR-DISPLAY-SECRET-FREE`: Condition: any `RqbitTransportError` or `RqbitTransportErrorValidationError` variant is formatted via `std::fmt::Display`.
 //!   Decision: exhaustive `match` renders canonical identifier spellings (`category().name()`, `disposition().name()`, `recovery_action().name()`, `TransportOperationKind::name`, `HashingOperationKind::name`, `ClockOperationKind::name`, `RqbitVerificationDefectKind::name`, `RqbitEngineFaultKind::name`, `TransportInterruptionReason::name`), non-secret object scopes, verified piece counts, and bounded summaries with zero raw secret bytes and zero insecure bypass suggestions (`XA-04@v4`). Dependency: `<Identifier>::name` across local identifiers, [`clock_port::declaration`], [`hashing_port::declaration`], [`transport_port::declaration`], and [`transport_port::error`], plus `std::fmt::Display::fmt` on wrapped upstream errors.
 //!   Outcome: writes a secret-free diagnostic message and returns `std::fmt::Result`.
+
+mod identifiers;
+mod impl_error;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_constructors;
+#[cfg(test)]
+mod test_display_and_lift;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
