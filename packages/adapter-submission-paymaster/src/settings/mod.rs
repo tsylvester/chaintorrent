@@ -214,3 +214,143 @@
 //!   Decision: applies declared defaults for any omitted optional keys and returns the admitted `PaymasterSubmissionSettings`.
 //!   Dependency: `PaymasterEndpointUrl::try_new`, `TlsProfileDescriptor::try_new`, `PaymasterLiabilityBounds::try_new`, `PaymasterRetryBackoffPolicy::try_new`, and `PaymasterSubmissionSettings::try_new`.
 //!   Outcome: returns `Ok(PaymasterSubmissionSettings)`.
+
+mod admit;
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+mod settings_value;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admit;
+#[cfg(test)]
+mod test_proptest;
+#[cfg(test)]
+mod test_settings_value;
+#[cfg(test)]
+mod test_values;
+mod values;
+
+pub use self::interface::{
+    AdmitPaymasterSettingsFromBytesFn, AdmitPaymasterSettingsFromValueFn,
+    DEFAULT_CALL_DEADLINE_MILLIS, DEFAULT_HTTPS_PORT, DEFAULT_INITIAL_BACKOFF_MILLIS,
+    DEFAULT_LIABILITY_WINDOW_SECONDS, DEFAULT_MAX_BACKOFF_MILLIS, DEFAULT_MAX_CALL_PAYLOAD_BYTES,
+    DEFAULT_MAX_GLOBAL_SPONSOR_UNITS_PER_WINDOW, DEFAULT_MAX_RETRY_ATTEMPTS,
+    DEFAULT_MAX_SPONSOR_UNITS_PER_IDENTITY_WINDOW, DEFAULT_MAX_SPONSOR_UNITS_PER_INTENT,
+    DEFAULT_MAX_SPONSORED_INTENTS_PER_IDENTITY_WINDOW, DEFAULT_MAX_WIRE_RESPONSE_BYTES,
+    MAX_ADMITTED_CHAIN_IDS, MAX_BACKOFF_MILLIS, MAX_ENDPOINT_HOST_BYTES, MAX_ENDPOINT_URL_BYTES,
+    MAX_INITIAL_BACKOFF_MILLIS, MAX_RETRY_ATTEMPTS, MAX_SETTINGS_DOCUMENT_BYTES,
+    MAX_SPONSORED_INTENTS_PER_IDENTITY_WINDOW, MAX_WIRE_RESPONSE_BYTES, MIN_ENDPOINT_URL_BYTES,
+    MIN_INITIAL_BACKOFF_MILLIS, MIN_WIRE_RESPONSE_BYTES, PINNED_KEY_COMMITMENT_HEX_BYTES,
+    PaymasterEndpointUrl, PaymasterEndpointUrlAdmissionReturn,
+    PaymasterEndpointUrlConstructorParams, PaymasterLiabilityBounds,
+    PaymasterLiabilityBoundsAdmissionReturn, PaymasterLiabilityBoundsConstructorParams,
+    PaymasterRetryBackoffPolicy, PaymasterRetryBackoffPolicyAdmissionReturn,
+    PaymasterRetryBackoffPolicyConstructorParams, PaymasterSettingKey,
+    PaymasterSettingKeyAdmissionReturn, PaymasterSettingsAdmissionReturn,
+    PaymasterSettingsConfigurationRefusal, PaymasterSettingsDomain,
+    PaymasterSettingsDomainAdmissionReturn, PaymasterSettingsSchemaVersion,
+    PaymasterSettingsSchemaVersionAdmissionReturn, PaymasterSubmissionSettings,
+    PaymasterSubmissionSettingsConstructorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    PaymasterSettingsBytesStrategy, PaymasterSettingsFuzzRegressionCase,
+    PaymasterSubmissionSettingsStrategy,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    PaymasterEndpointUrlConstructorParamsOverrides, PaymasterEndpointUrlOverrides,
+    PaymasterLiabilityBoundsConstructorParamsOverrides, PaymasterLiabilityBoundsOverrides,
+    PaymasterRetryBackoffPolicyConstructorParamsOverrides, PaymasterRetryBackoffPolicyOverrides,
+    PaymasterSettingsFuzzRegressionCaseOverrides,
+    PaymasterSubmissionSettingsConstructorParamsOverrides, PaymasterSubmissionSettingsOverrides,
+    build_paymaster_endpoint_url, build_paymaster_endpoint_url_constructor_params,
+    build_paymaster_liability_bounds, build_paymaster_liability_bounds_constructor_params,
+    build_paymaster_retry_backoff_policy, build_paymaster_retry_backoff_policy_constructor_params,
+    build_paymaster_settings_fuzz_regression_case, build_paymaster_submission_settings,
+    build_paymaster_submission_settings_constructor_params,
+    mock_admit_paymaster_settings_from_bytes, mock_admit_paymaster_settings_from_value,
+    paymaster_settings_fuzz_regression_cases,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_malformed_paymaster_settings_bytes, arb_paymaster_submission_settings,
+    arb_paymaster_submission_settings_json,
+};
+
+/// Enforces the `1..=MAX_SETTINGS_DOCUMENT_BYTES` pre-parse byte ceiling, parses untrusted UTF-8 JSON bytes into `serde_json::Value`, and delegates to [`admit_paymaster_settings_from_value`] (`XA-01`, `XA-11`, `RO-01`, `RO-02`, `X33`, `LC-10`, `LC-13`, `LC07`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, XA-11, RO-01, RO-02, X33, LC-10, LC-13, LC07, BRANCH-ADMIT-BYTES-DELEGATE, BRANCH-ADMIT-VALUE-VALID
+/// // Contract: admit_paymaster_settings_from_bytes admits bounded JSON bytes for a minimal Eip155 configuration and applies declared defaults.
+/// // Arrange: compact UTF-8 JSON bytes specifying schema_version "v1", an https:// endpoint_url, and eip155:8453.
+/// // Act: call admit_paymaster_settings_from_bytes over the byte slice.
+/// // Assert: returns Ok(PaymasterSubmissionSettings) with Paymaster identifier, Sponsored funding mode, ZeroPricedFreePath payment class, and IntentCounter replay keying.
+/// use adapter_submission_paymaster::settings::{
+///     PaymasterSettingsConfigurationRefusal, admit_paymaster_settings_from_bytes,
+/// };
+/// use protocol_products::key_commitment::ReplayKeyingModeIdentifier;
+/// use submission_port::declaration::{
+///     SubmissionFundingMode, SubmissionIdentifier, SubmissionPaymentClassForm,
+/// };
+///
+/// // Arrange
+/// let raw = br#"{"schema_version":"v1","endpoint_url":"https://paymaster.example.invalid/rpc","admitted_chain_ids":["eip155:8453"]}"#;
+///
+/// // Act
+/// let settings = admit_paymaster_settings_from_bytes(raw)?;
+///
+/// // Assert
+/// assert_eq!(settings.identifier(), SubmissionIdentifier::Paymaster);
+/// assert_eq!(settings.funding_mode(), SubmissionFundingMode::Sponsored);
+/// assert_eq!(settings.payment_class(), SubmissionPaymentClassForm::ZeroPricedFreePath);
+/// assert_eq!(settings.replay_keying_mode(), ReplayKeyingModeIdentifier::IntentCounter);
+/// # Ok::<(), PaymasterSettingsConfigurationRefusal>(())
+/// ```
+pub fn admit_paymaster_settings_from_bytes(raw_json: &[u8]) -> PaymasterSettingsAdmissionReturn {
+    self::admit::admit_from_bytes(raw_json)
+}
+
+/// Narrows an untrusted `serde_json::Value` configuration object into a validated [`PaymasterSubmissionSettings`] (`XA-01`, `XA-11`, `RO-01`, `RO-02`, `X33`, `LC-10`, `LC-13`, `LC07`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, XA-11, RO-02, X33, BRANCH-ADMIT-VALUE-POLICY-GUARD-REFUSAL
+/// // Contract: admit_paymaster_settings_from_value refuses a document attempting to enable TLS 1.3 0-RTT early data with ZeroRttForbidden.
+/// // Arrange: JSON object setting zero_rtt_early_data_enabled to true.
+/// // Act: call admit_paymaster_settings_from_value.
+/// // Assert: returns Err(PaymasterSettingsConfigurationRefusal::ZeroRttForbidden).
+/// use adapter_submission_paymaster::settings::{
+///     PaymasterSettingsConfigurationRefusal, admit_paymaster_settings_from_value,
+/// };
+/// use serde_json::json;
+///
+/// // Arrange
+/// let doc = json!({
+///     "schema_version": "v1",
+///     "endpoint_url": "https://paymaster.example.invalid/rpc",
+///     "admitted_chain_ids": ["eip155:8453"],
+///     "zero_rtt_early_data_enabled": true
+/// });
+///
+/// // Act
+/// let outcome = admit_paymaster_settings_from_value(&doc);
+///
+/// // Assert
+/// assert_eq!(outcome, Err(PaymasterSettingsConfigurationRefusal::ZeroRttForbidden));
+/// ```
+pub fn admit_paymaster_settings_from_value(
+    document: &serde_json::Value,
+) -> PaymasterSettingsAdmissionReturn {
+    self::admit::admit_from_value(document)
+}
