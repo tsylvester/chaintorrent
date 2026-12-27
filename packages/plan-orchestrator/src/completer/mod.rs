@@ -269,3 +269,60 @@
 //!   Decision: preserves BOTH the original `CompleterUnresolvableCause` unchanged and the uniquely owned `dispatch_err` unchanged (alongside any already-acknowledged `Option<OperatorEscalationOutput>` when `SagaAlertCheckpoint` failed after alert delivery) inside `CompleterEscalationFailureRecord` without masking either error and without falsely marking the saga or stage settled, so the record remains discoverable on subsequent completer passes.
 //!   Dependency: `StageIdempotencyKey::derive_child` in [`boundary_wrappers::idempotency_primitives`], `OperatorEscalationAlertProduct::try_new` in [`operator_escalation_port::declaration`], `call_operator_escalation` in [`operator_escalation_port::call`], and `call_idempotency_store` in [`idempotency_store_port::call`].
 //!   Outcome: records `CompleterRecordOutcome::EscalationDispatchFailed` (or `StageBatchEscalationDispatch::DispatchFailed` inside `StageBatchWithEscalations`), and continues processing remaining entries in the bounded page so earlier settled entries and `next_cursor` are preserved.
+
+mod escalation;
+mod interface;
+mod interface_deps;
+mod interface_outcomes;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_deps;
+mod pass;
+mod pass_helpers;
+mod pass_sweeps;
+mod projections;
+mod projections_io;
+mod stage_dispatch;
+mod stage_dispatch_tail;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_fixtures;
+#[cfg(test)]
+mod test_reconcile;
+
+pub use self::interface::{
+    COMPLETER_ESCALATION_CHILD_LABEL_PREFIX, CompleterDeps, CompleterEscalationConfig,
+    CompleterEscalationFailureRecord, CompleterEscalationFailureStage, CompleterEscalationRecord,
+    CompleterInternalError, CompleterInternalFailureKind, CompleterIrreversibleFamilyIdentifier,
+    CompleterParams, CompleterPassFuture, CompleterPassReport, CompleterPassReturn,
+    CompleterPassTarget, CompleterPassTargetKind, CompleterPayload, CompleterRecordEntry,
+    CompleterRecordOutcome, CompleterRecordOutcomeKind, CompleterUnresolvableCause,
+    DirectStageReconcileInput, EmptyIrreversibleFamilyReconcileDepsParams,
+    IrreversibleFamilyReconcileDeps, LapsedSagaBindingMap, LapsedSagaReconcileBinding,
+    LapsedStageBindingMap, LapsedStageReconcileBinding, MAX_COMPLETER_COMPENSATION_STEPS,
+    MAX_COMPLETER_SCAN_BATCH_RECORDS, MIN_COMPLETER_SCAN_BATCH_RECORDS, ReconcileLapsedLeasesFn,
+    SagaRunsSweepInput, StageBatchEscalationDispatch, StageBatchEscalationRecord,
+    StageLeasesSweepInput, StageReconcileInvocation, StageReconcileOutput,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CompleterDepsOverrides, CompleterEscalationConfigOverrides,
+    CompleterEscalationFailureRecordOverrides, CompleterEscalationRecordOverrides,
+    CompleterInternalErrorOverrides, CompleterParamsOverrides, CompleterPassReportOverrides,
+    CompleterPayloadOverrides, CompleterRecordEntryOverrides, DirectStageReconcileInputOverrides,
+    EmptyIrreversibleFamilyReconcileDepsParamsOverrides, IrreversibleFamilyReconcileDepsOverrides,
+    LapsedSagaReconcileBindingOverrides, LapsedStageReconcileBindingOverrides,
+    SagaRunsSweepInputOverrides, StageBatchEscalationRecordOverrides,
+    StageLeasesSweepInputOverrides, build_completer_deps, build_completer_escalation_config,
+    build_completer_escalation_failure_record, build_completer_escalation_record,
+    build_completer_internal_error, build_completer_params, build_completer_pass_report,
+    build_completer_payload, build_completer_record_entry, build_direct_stage_reconcile_input,
+    build_empty_irreversible_family_reconcile_deps_params,
+    build_irreversible_family_reconcile_deps, build_lapsed_saga_reconcile_binding,
+    build_lapsed_stage_reconcile_binding, build_saga_runs_sweep_input,
+    build_stage_batch_escalation_record, build_stage_leases_sweep_input,
+    mock_reconcile_lapsed_leases,
+};
+pub use self::pass::reconcile_lapsed_leases;
