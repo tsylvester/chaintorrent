@@ -29,8 +29,8 @@
 //!     - Infallible validated constructor `pub fn from_validated_settings(params: AppleNotarizationMemberDeclarationParams) -> Self`, invoking `Self::canonical_declaration()` and sealing the static declaration beside `params.settings` with zero redundant re-validation and zero unreachable error paths.
 //!     - Read-only accessors: `pub const fn identifier(&self) -> ArtifactVerifierIdentifier`, `pub const fn target_os(&self) -> ArtifactTargetOs`, `pub const fn signed_bundle_form(&self) -> SignedArtifactBundleFormDescriptor`, `pub const fn provenance_form(&self) -> ArtifactProvenanceFormDescriptor`, `pub const fn inner_selection_policy(&self) -> ArtifactVerifierInnerSelectionPolicy`, `pub const fn side_effect_declaration(&self) -> ArtifactVerifierSideEffectDeclaration`, `pub fn declaration(&self) -> &ArtifactVerifierDeclaration`, `pub fn into_declaration(self) -> ArtifactVerifierDeclaration`, and `pub fn settings(&self) -> &AppleNotarizationVerifierSettings`.
 //! - Strict four-slot trusted standalone declaration entrypoint (`deps`, `params`, `payload`, returning `AppleNotarizationDeclarationReturn`):
-//!   - `AppleNotarizationDeclarationDeps` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, fieldless with `pub const fn new() -> Self` and zero production `Default` — declaration construction performs zero inner-family or process-boundary calls).
-//!   - `AppleNotarizationDeclarationParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, fieldless with `pub const fn new() -> Self` and zero production `Default`).
+//!   - `AppleNotarizationDeclarationDeps` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, fieldless with `pub const fn empty() -> Self` and zero production `Default` — declaration construction performs zero inner-family or process-boundary calls).
+//!   - `AppleNotarizationDeclarationParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, fieldless with `pub const fn empty() -> Self` and zero production `Default`).
 //!   - `AppleNotarizationDeclarationPayload` (`Clone`, `Debug`, `PartialEq`, `Eq`, zero production `Default`), carrying `pub settings: AppleNotarizationVerifierSettings`.
 //!   - `AppleNotarizationDeclarationReturn` (`AppleNotarizationMemberDeclaration`, infallible because `settings` is already validated by [`crate::settings`] and `ArtifactVerifierDeclaration::from_profile` is infallible).
 //!   - `AppleNotarizationDeclarationFn` (`fn(&AppleNotarizationDeclarationDeps, AppleNotarizationDeclarationParams, AppleNotarizationDeclarationPayload) -> AppleNotarizationDeclarationReturn`) and `pub fn declare_apple_notarization_verifier(deps: &AppleNotarizationDeclarationDeps, params: AppleNotarizationDeclarationParams, payload: AppleNotarizationDeclarationPayload) -> AppleNotarizationDeclarationReturn`.
@@ -55,3 +55,218 @@
 //!   Decision: delegates infallibly to `AppleNotarizationMemberDeclaration::from_validated_settings(AppleNotarizationMemberDeclarationParams { settings: payload.settings })` (`SI-04@v2`, `IC-02`, `XA-08@v2`, `S30@v2`).
 //!   Dependency: `AppleNotarizationMemberDeclaration::from_validated_settings`.
 //!   Outcome: returns `AppleNotarizationMemberDeclaration` carrying the static macOS-only `ArtifactVerifierDeclaration` (`ZeroInnerFamilies`, `NonIrreversiblePreExecutionCheck`) paired with `payload.settings`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+use artifact_verifier_port::declaration::{
+    ArtifactProvenanceFormDescriptor, ArtifactTargetOs, ArtifactVerifierDeclaration,
+    ArtifactVerifierIdentifier, ArtifactVerifierInnerSelectionPolicy,
+    ArtifactVerifierSideEffectDeclaration, CanonicalMemberDeclarationParams,
+    SignedArtifactBundleFormDescriptor,
+};
+
+use crate::settings::AppleNotarizationVerifierSettings;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+impl AppleNotarizationDeclarationDeps {
+    /// Constructs the fieldless dependencies slot for [`declare_apple_notarization_verifier`].
+    #[must_use]
+    pub const fn empty() -> Self {
+        Self {}
+    }
+}
+
+impl AppleNotarizationDeclarationParams {
+    /// Constructs the fieldless parameters slot for [`declare_apple_notarization_verifier`].
+    #[must_use]
+    pub const fn empty() -> Self {
+        Self {}
+    }
+}
+
+impl AppleNotarizationMemberDeclaration {
+    /// Produces the canonical static [`ArtifactVerifierDeclaration`] for [`ArtifactVerifierIdentifier::AppleNotarization`] (`SI-04@v2`, `IC-02`, `XA-08@v2`, `S30@v2`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: SI-04@v2, IC-02, XA-08@v2, S30@v2, BRANCH-CANONICAL-DECLARATION
+    /// // Contract: canonical_declaration returns the static macOS-only Apple Notarization declaration with zero inner families and non-irreversible side effects.
+    /// // Arrange: none (pure static profile lookup).
+    /// // Act: call AppleNotarizationMemberDeclaration::canonical_declaration().
+    /// // Assert: identifier is AppleNotarization, accepted_target_oses contains only Macos, and inner/side-effect policies match constants.
+    /// use adapter_artifact_verifier_apple_notarization::declaration::{
+    ///     APPLE_NOTARIZATION_INNER_SELECTION_POLICY, APPLE_NOTARIZATION_SIDE_EFFECT_DECLARATION,
+    ///     APPLE_NOTARIZATION_TARGET_OS, APPLE_NOTARIZATION_VERIFIER_IDENTIFIER,
+    ///     AppleNotarizationMemberDeclaration,
+    /// };
+    /// use artifact_verifier_port::declaration::ArtifactTargetOs;
+    ///
+    /// // Arrange
+    ///
+    /// // Act
+    /// let declaration = AppleNotarizationMemberDeclaration::canonical_declaration();
+    ///
+    /// // Assert
+    /// assert_eq!(declaration.identifier(), APPLE_NOTARIZATION_VERIFIER_IDENTIFIER);
+    /// assert!(declaration.accepted_target_oses().contains(&APPLE_NOTARIZATION_TARGET_OS));
+    /// assert!(!declaration.accepted_target_oses().contains(&ArtifactTargetOs::Linux));
+    /// assert!(!declaration.accepted_target_oses().contains(&ArtifactTargetOs::Windows));
+    /// assert_eq!(declaration.inner_selection_policy(), APPLE_NOTARIZATION_INNER_SELECTION_POLICY);
+    /// assert_eq!(declaration.side_effect_declaration(), APPLE_NOTARIZATION_SIDE_EFFECT_DECLARATION);
+    /// ```
+    #[must_use]
+    pub fn canonical_declaration() -> ArtifactVerifierDeclaration {
+        ArtifactVerifierDeclaration::from_profile(CanonicalMemberDeclarationParams {
+            identifier: APPLE_NOTARIZATION_VERIFIER_IDENTIFIER,
+        })
+    }
+
+    /// Infallibly seals the canonical static [`ArtifactVerifierDeclaration`] beside already-validated [`AppleNotarizationVerifierSettings`] (`SI-04@v2`, `IC-02`, `XA-08@v2`, `S30@v2`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: SI-04@v2, IC-02, XA-08@v2, S30@v2, BRANCH-MEMBER-DECLARATION-FROM-VALIDATED-SETTINGS
+    /// // Contract: from_validated_settings pairs the canonical static declaration with validated settings unchanged.
+    /// // Arrange: shipped fail-closed AppleNotarizationVerifierSettings inside AppleNotarizationMemberDeclarationParams.
+    /// // Act: call AppleNotarizationMemberDeclaration::from_validated_settings.
+    /// // Assert: accessors report AppleNotarization, Macos, AppleNotarizedTicket, StapledNotarizationReceipt, and the handed settings unchanged.
+    /// use adapter_artifact_verifier_apple_notarization::declaration::{
+    ///     APPLE_NOTARIZATION_PROVENANCE_FORM, APPLE_NOTARIZATION_SIGNED_BUNDLE_FORM,
+    ///     APPLE_NOTARIZATION_TARGET_OS, APPLE_NOTARIZATION_VERIFIER_IDENTIFIER,
+    ///     AppleNotarizationMemberDeclaration, AppleNotarizationMemberDeclarationParams,
+    /// };
+    /// use adapter_artifact_verifier_apple_notarization::settings::AppleNotarizationVerifierSettings;
+    ///
+    /// // Arrange
+    /// let settings = AppleNotarizationVerifierSettings::shipped_defaults();
+    /// let params = AppleNotarizationMemberDeclarationParams {
+    ///     settings: settings.clone(),
+    /// };
+    ///
+    /// // Act
+    /// let member_decl = AppleNotarizationMemberDeclaration::from_validated_settings(params);
+    ///
+    /// // Assert
+    /// assert_eq!(member_decl.identifier(), APPLE_NOTARIZATION_VERIFIER_IDENTIFIER);
+    /// assert_eq!(member_decl.target_os(), APPLE_NOTARIZATION_TARGET_OS);
+    /// assert_eq!(member_decl.signed_bundle_form(), APPLE_NOTARIZATION_SIGNED_BUNDLE_FORM);
+    /// assert_eq!(member_decl.provenance_form(), APPLE_NOTARIZATION_PROVENANCE_FORM);
+    /// assert_eq!(member_decl.settings(), &settings);
+    /// ```
+    #[must_use]
+    pub fn from_validated_settings(params: AppleNotarizationMemberDeclarationParams) -> Self {
+        Self {
+            declaration: Self::canonical_declaration(),
+            settings: params.settings,
+        }
+    }
+
+    /// Closed verifier member identifier bound to [`APPLE_NOTARIZATION_VERIFIER_IDENTIFIER`].
+    #[must_use]
+    pub const fn identifier(&self) -> ArtifactVerifierIdentifier {
+        self.declaration.identifier()
+    }
+
+    /// MacOS-only target operating system bound to [`APPLE_NOTARIZATION_TARGET_OS`].
+    #[must_use]
+    pub const fn target_os(&self) -> ArtifactTargetOs {
+        APPLE_NOTARIZATION_TARGET_OS
+    }
+
+    /// Signed-artifact bundle form descriptor bound to [`APPLE_NOTARIZATION_SIGNED_BUNDLE_FORM`].
+    #[must_use]
+    pub const fn signed_bundle_form(&self) -> SignedArtifactBundleFormDescriptor {
+        APPLE_NOTARIZATION_SIGNED_BUNDLE_FORM
+    }
+
+    /// Provenance form descriptor bound to [`APPLE_NOTARIZATION_PROVENANCE_FORM`].
+    #[must_use]
+    pub const fn provenance_form(&self) -> ArtifactProvenanceFormDescriptor {
+        APPLE_NOTARIZATION_PROVENANCE_FORM
+    }
+
+    /// Leaf inner-family selection policy bound to [`APPLE_NOTARIZATION_INNER_SELECTION_POLICY`].
+    #[must_use]
+    pub const fn inner_selection_policy(&self) -> ArtifactVerifierInnerSelectionPolicy {
+        self.declaration.inner_selection_policy()
+    }
+
+    /// Pre-execution side-effect declaration bound to [`APPLE_NOTARIZATION_SIDE_EFFECT_DECLARATION`].
+    #[must_use]
+    pub const fn side_effect_declaration(&self) -> ArtifactVerifierSideEffectDeclaration {
+        self.declaration.side_effect_declaration()
+    }
+
+    /// Read-only borrow of the canonical static [`ArtifactVerifierDeclaration`].
+    #[must_use]
+    pub const fn declaration(&self) -> &ArtifactVerifierDeclaration {
+        &self.declaration
+    }
+
+    /// Consumes this member declaration and returns the owned canonical [`ArtifactVerifierDeclaration`].
+    #[must_use]
+    pub fn into_declaration(self) -> ArtifactVerifierDeclaration {
+        self.declaration
+    }
+
+    /// Read-only borrow of the validated [`AppleNotarizationVerifierSettings`] paired with this declaration.
+    #[must_use]
+    pub const fn settings(&self) -> &AppleNotarizationVerifierSettings {
+        &self.settings
+    }
+}
+
+/// Strict four-slot trusted standalone declaration entrypoint pairing the canonical static Apple Notarization declaration with already-validated settings (`SI-04@v2`, `IC-02`, `XA-08@v2`, `S30@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-04@v2, IC-02, XA-08@v2, S30@v2, BRANCH-DECLARE-APPLE-NOTARIZATION-VERIFIER
+/// // Contract: declare_apple_notarization_verifier delegates infallibly to AppleNotarizationMemberDeclaration::from_validated_settings.
+/// // Arrange: fieldless deps and params constructed via empty(), plus shipped fail-closed settings in payload.
+/// // Act: invoke declare_apple_notarization_verifier(&deps, params, payload).
+/// // Assert: returns AppleNotarizationMemberDeclaration bound to AppleNotarization, Macos, and the handed settings.
+/// use adapter_artifact_verifier_apple_notarization::declaration::{
+///     APPLE_NOTARIZATION_TARGET_OS, APPLE_NOTARIZATION_VERIFIER_IDENTIFIER,
+///     AppleNotarizationDeclarationDeps, AppleNotarizationDeclarationParams,
+///     AppleNotarizationDeclarationPayload, declare_apple_notarization_verifier,
+/// };
+/// use adapter_artifact_verifier_apple_notarization::settings::AppleNotarizationVerifierSettings;
+///
+/// // Arrange
+/// let deps = AppleNotarizationDeclarationDeps::empty();
+/// let params = AppleNotarizationDeclarationParams::empty();
+/// let settings = AppleNotarizationVerifierSettings::shipped_defaults();
+/// let payload = AppleNotarizationDeclarationPayload {
+///     settings: settings.clone(),
+/// };
+///
+/// // Act
+/// let member_decl = declare_apple_notarization_verifier(&deps, params, payload);
+///
+/// // Assert
+/// assert_eq!(member_decl.identifier(), APPLE_NOTARIZATION_VERIFIER_IDENTIFIER);
+/// assert_eq!(member_decl.target_os(), APPLE_NOTARIZATION_TARGET_OS);
+/// assert_eq!(member_decl.settings(), &settings);
+/// ```
+#[must_use]
+pub fn declare_apple_notarization_verifier(
+    _deps: &AppleNotarizationDeclarationDeps,
+    _params: AppleNotarizationDeclarationParams,
+    payload: AppleNotarizationDeclarationPayload,
+) -> AppleNotarizationDeclarationReturn {
+    AppleNotarizationMemberDeclaration::from_validated_settings(
+        AppleNotarizationMemberDeclarationParams {
+            settings: payload.settings,
+        },
+    )
+}
