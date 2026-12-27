@@ -31,8 +31,8 @@
 //!   - `WindowsServiceLifecycleErrorSpec` (move-only `!Clone`, `!Copy`, `Debug`, `Send + Sync + 'static`) wrapped in `WindowsServiceLifecycleErrorVerifiedParams { pub spec: WindowsServiceLifecycleErrorSpec }`, enumerating:
 //!     - `PreCustodySupervisor { operation: LifecycleOperationKind, disposition: LifecyclePreCustodyDisposition, failure_kind: WindowsServiceSupervisorFailureKind, win32_status_code: Option<u32>, unconsumed_authorization: Option<SingleUseLifecycleAuthorizationProduct> }`,
 //!     - `PostCustodySupervisor { operation: LifecycleOperationKind, disposition: LifecyclePostCustodyDisposition, failure_kind: WindowsServiceSupervisorFailureKind, win32_status_code: Option<u32> }`,
-//!     - `InnerFilesystem { operation: LifecycleOperationKind, source: FilesystemError }`, and
-//!     - `InnerIdempotencyStore { operation: LifecycleOperationKind, source: IdempotencyStoreError }`.
+//!     - `InnerFilesystem { operation: LifecycleOperationKind, source: Box<FilesystemError> }`, and
+//!     - `InnerIdempotencyStore { operation: LifecycleOperationKind, source: Box<IdempotencyStoreError> }`.
 //!       Rationale: `WindowsServiceLifecycleError::new` over `WindowsServiceLifecycleErrorSpec` makes post-custody single-use attachment and inner-disposition disagreement unrepresentable at compile time for total production construction, while `try_new` validates arbitrary boundary assemblies including inner pre-custody errors paired with an outer `SingleUseLifecycleAuthorizationProduct`.
 //!   - Boundary constructor input `WindowsServiceLifecycleErrorConstructorParams { pub operation: LifecycleOperationKind, pub disposition: LifecycleDisposition, pub cause: WindowsServiceErrorCause, pub unconsumed_authorization: Option<SingleUseLifecycleAuthorizationProduct> }` (move-only `!Clone`, `!Copy`, descriptor-only `Debug`, `Send + Sync + 'static`, `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`).
 //!   - Closed construction-invariant reason `WindowsServiceErrorConstructionReason` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Display`) enumerating `PostCustodyAuthorizationForbidden { disposition: LifecyclePostCustodyDisposition }`, `InnerFilesystemDispositionMismatch { expected: LifecycleDisposition, actual: LifecycleDisposition }`, and `InnerIdempotencyDispositionMismatch { expected: LifecycleDisposition, actual: LifecycleDisposition }`.
@@ -105,12 +105,12 @@
 //!   Outcome: returns `WindowsServiceLifecycleError` with `unconsumed_authorization == None`.
 //! - `BRANCH-ERROR-NEW-INNER-FILESYSTEM`:
 //!   Condition: `params.spec` is `WindowsServiceLifecycleErrorSpec::InnerFilesystem { operation, source }`.
-//!   Decision: derives `disposition` via `map_filesystem_disposition(source.disposition())` and seals `WindowsServiceErrorCause::Filesystem(Box::new(source))` with `unconsumed_authorization: None` and zero runtime checks.
+//!   Decision: derives `disposition` via `map_filesystem_disposition(source.disposition())` and seals `WindowsServiceErrorCause::Filesystem(source)` with `unconsumed_authorization: None` and zero runtime checks.
 //!   Dependency: `FilesystemError::disposition` from [`filesystem_port::error`] and `map_filesystem_disposition`.
 //!   Outcome: returns `WindowsServiceLifecycleError` preserving `FilesystemError` unchanged.
 //! - `BRANCH-ERROR-NEW-INNER-IDEMPOTENCY-STORE`:
 //!   Condition: `params.spec` is `WindowsServiceLifecycleErrorSpec::InnerIdempotencyStore { operation, source }`.
-//!   Decision: derives `disposition` via `map_idempotency_store_disposition(source.disposition())` and seals `WindowsServiceErrorCause::IdempotencyStore(Box::new(source))` with `unconsumed_authorization: None` and zero runtime checks.
+//!   Decision: derives `disposition` via `map_idempotency_store_disposition(source.disposition())` and seals `WindowsServiceErrorCause::IdempotencyStore(source)` with `unconsumed_authorization: None` and zero runtime checks.
 //!   Dependency: `IdempotencyStoreError::disposition` from [`idempotency_store_port::error`] and `map_idempotency_store_disposition`.
 //!   Outcome: returns `WindowsServiceLifecycleError` preserving `IdempotencyStoreError` unchanged.
 //!
@@ -191,3 +191,19 @@
 //!   Decision: supplies deterministic valid defaults composing `build_single_use_lifecycle_authorization_product` from [`lifecycle_port::declaration`], `build_filesystem_error` from [`filesystem_port::error`], and `build_idempotency_store_error` from [`idempotency_store_port::error`] with zero `Default` bounds, constructing real validated `WindowsServiceLifecycleError` and `WindowsServiceLifecycleErrorConstructionError` instances.
 //!   Dependency: `build_single_use_lifecycle_authorization_product`, `build_filesystem_error`, `build_idempotency_store_error`, and `WindowsServiceLifecycleError::try_new`.
 //!   Outcome: returns valid owned fixtures ready for whole-error equality, inner-source preservation, opaque-source downcasting, and single-use recovery assertions.
+
+mod construction;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_behavior;
+mod windows_service_error;
+
+pub use identifiers::{map_filesystem_disposition, map_idempotency_store_disposition};
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
