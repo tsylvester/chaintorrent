@@ -90,6 +90,7 @@ Developers and content consumers rely on centralized package registries, reposit
 | --- | --- | --- |
 | `cryptography` | Distinct per-holder decryption material per entitlement window over a single common ciphertext without a threshold key-provisioning network or live publisher read-path dependency, with post-quantum confidentiality (settled in [cryptography.md](../research/cryptography.md), [post-quantum-transition.md](../research/post-quantum-transition.md), and [PQ Rederivation Summary Conclusion.md](<../research/PQ Rederivation Summary Conclusion.md>)) | `technical_approach` |
 | `blockchain` | Post-quantum native Layer-1 and capability-isolated multi-chain settlement, entitlement-state, account key-custody, and bandwidth-voucher protocol design (settled in [blockchain.md](../research/blockchain.md) and [blockchain-research-notebook.md](../research/blockchain-research-notebook.md)) | `technical_approach` |
+| `root-custody-recovery-ux` | Cross-OS, cross-surface user-facing backup and fresh-profile `root` custody recovery ceremony for `holder_seed` feeding `ICustodyPort::RecoverRootFromHolderSeed` without silently creating a different principal, central custody, or premature onboarding friction, and grounding whether near-term ECC/AEC risks mandate a pure symmetric + PQ lattice / `ML-DSA-87`-native ceremony ([root-custody-recovery-ux-requirements.md](../research/root-custody-recovery-ux-requirements.md)) | `technical_requirements` |
 
 ## Answers to Document Questions
 
