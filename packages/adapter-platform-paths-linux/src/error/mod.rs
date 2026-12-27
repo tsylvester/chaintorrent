@@ -109,3 +109,399 @@
 //!   Decision: renders canonical identifier spellings (`name()` / `env_var_name()`) for `PathSyntaxKind`, `HostArchitectureIdentifier`, `PrincipalPermissionScope`, `StoreRootKind`, `PlatformPathsTransientFailureClass`, `LinuxEnvironmentVariable`, `PlatformPathsFailedCapability`, and `PlatformPathsRecoveryAction` plus bounded integer limits without exposing raw host paths, raw environment-variable values, or insecure bypass suggestions (`XA-04`), and returns `None` from `std::error::Error::source`.
 //!   Dependency: `PathSyntaxKind::name`, `HostArchitectureIdentifier::name`, `PrincipalPermissionScope::name`, `StoreRootKind::name`, `PlatformPathsTransientFailureClass::name`, `LinuxEnvironmentVariable::env_var_name`, `PlatformPathsFailedCapability::name`, and `PlatformPathsRecoveryAction::name`.
 //!   Outcome: writes non-empty secret-free, vendor-free `Display` and `Debug` text identifying the failed capability and safe recovery action, and returns `None` from `std::error::Error::source`.
+
+mod interface;
+
+pub use interface::*;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_mapping;
+
+use std::fmt;
+
+use platform_paths_port::declaration::{PlatformPathsTransientFailureClass, StoreRootKind};
+use platform_paths_port::error::{
+    MemberSourceErrorParams, PlatformPathsDisposition, PlatformPathsError,
+    PlatformPathsFailedCapability, PlatformPathsFailureContext, PlatformPathsRecoveryAction,
+};
+
+use crate::declaration::LINUX_PLATFORM_PATHS_IDENTIFIER;
+
+impl LinuxEnvironmentVariable {
+    /// Complete closed set of Linux environment variables in strictly ascending derived `Ord` and nonzero `wire_code` order (`1_u8..=7_u8`).
+    pub const ALL: [Self; 7] = [
+        Self::Home,
+        Self::XdgConfigHome,
+        Self::XdgDataHome,
+        Self::XdgCacheHome,
+        Self::XdgStateHome,
+        Self::XdgRuntimeDir,
+        Self::Tmpdir,
+    ];
+
+    /// Returns the canonical lowercase snake-case identifier spelling for this Linux environment variable.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Home => "home",
+            Self::XdgConfigHome => "xdg_config_home",
+            Self::XdgDataHome => "xdg_data_home",
+            Self::XdgCacheHome => "xdg_cache_home",
+            Self::XdgStateHome => "xdg_state_home",
+            Self::XdgRuntimeDir => "xdg_runtime_dir",
+            Self::Tmpdir => "tmpdir",
+        }
+    }
+
+    /// Returns the canonical POSIX uppercase environment-variable spelling for this Linux environment variable.
+    #[must_use]
+    pub const fn env_var_name(self) -> &'static str {
+        match self {
+            Self::Home => "HOME",
+            Self::XdgConfigHome => "XDG_CONFIG_HOME",
+            Self::XdgDataHome => "XDG_DATA_HOME",
+            Self::XdgCacheHome => "XDG_CACHE_HOME",
+            Self::XdgStateHome => "XDG_STATE_HOME",
+            Self::XdgRuntimeDir => "XDG_RUNTIME_DIR",
+            Self::Tmpdir => "TMPDIR",
+        }
+    }
+
+    /// Returns the nonzero wire code (`1_u8..=7_u8`) for this Linux environment variable.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::Home => 1_u8,
+            Self::XdgConfigHome => 2_u8,
+            Self::XdgDataHome => 3_u8,
+            Self::XdgCacheHome => 4_u8,
+            Self::XdgStateHome => 5_u8,
+            Self::XdgRuntimeDir => 6_u8,
+            Self::Tmpdir => 7_u8,
+        }
+    }
+
+    /// Admits a canonical lowercase snake-case Linux environment variable name (`SI-03`, `XA-04`).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LinuxEnvironmentVariableAdmissionError::UnknownEnvironmentVariableName`] when `name` matches no canonical [`Self::name`] spelling.
+    pub fn try_from_name(name: &str) -> LinuxEnvironmentVariableAdmissionReturn {
+        match name {
+            "home" => Ok(Self::Home),
+            "xdg_config_home" => Ok(Self::XdgConfigHome),
+            "xdg_data_home" => Ok(Self::XdgDataHome),
+            "xdg_cache_home" => Ok(Self::XdgCacheHome),
+            "xdg_state_home" => Ok(Self::XdgStateHome),
+            "xdg_runtime_dir" => Ok(Self::XdgRuntimeDir),
+            "tmpdir" => Ok(Self::Tmpdir),
+            _ => Err(LinuxEnvironmentVariableAdmissionError::UnknownEnvironmentVariableName),
+        }
+    }
+
+    /// Admits a nonzero wire code (`1_u8..=7_u8`) into a [`LinuxEnvironmentVariable`] (`SI-03`, `XA-04`).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LinuxEnvironmentVariableAdmissionError::OutOfRangeWireCode`] when `wire_code` is `0_u8` or exceeds `7_u8`.
+    pub fn try_from_wire_code(wire_code: u8) -> LinuxEnvironmentVariableAdmissionReturn {
+        match wire_code {
+            1_u8 => Ok(Self::Home),
+            2_u8 => Ok(Self::XdgConfigHome),
+            3_u8 => Ok(Self::XdgDataHome),
+            4_u8 => Ok(Self::XdgCacheHome),
+            5_u8 => Ok(Self::XdgStateHome),
+            6_u8 => Ok(Self::XdgRuntimeDir),
+            7_u8 => Ok(Self::Tmpdir),
+            _ => Err(LinuxEnvironmentVariableAdmissionError::OutOfRangeWireCode { wire_code }),
+        }
+    }
+}
+
+impl TryFrom<&str> for LinuxEnvironmentVariable {
+    type Error = LinuxEnvironmentVariableAdmissionError;
+
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        Self::try_from_name(value)
+    }
+}
+
+impl TryFrom<u8> for LinuxEnvironmentVariable {
+    type Error = LinuxEnvironmentVariableAdmissionError;
+
+    fn try_from(value: u8) -> Result<Self, Self::Error> {
+        Self::try_from_wire_code(value)
+    }
+}
+
+impl fmt::Display for LinuxEnvironmentVariableAdmissionError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnknownEnvironmentVariableName => {
+                f.write_str("unknown linux environment variable name")
+            }
+            Self::OutOfRangeWireCode { wire_code } => write!(
+                f,
+                "linux environment variable wire code {wire_code} is out of range (expected 1..=7)"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for LinuxEnvironmentVariableAdmissionError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        None
+    }
+}
+
+impl LinuxPlatformPathsError {
+    /// Returns the concrete-independent [`PlatformPathsDisposition`] for this Linux error (strictly `ValueRefusal` or `PreEffectFailure`).
+    #[must_use]
+    pub const fn disposition(&self) -> PlatformPathsDisposition {
+        match self {
+            Self::UnsupportedPathSyntax { .. }
+            | Self::UnsupportedHostArchitecture { .. }
+            | Self::InvalidEnvironmentVariableEncoding { .. }
+            | Self::RelativeOrNonCanonicalPath { .. }
+            | Self::PathExceedsByteLimit { .. }
+            | Self::CoincidentStoreRoots { .. }
+            | Self::PrincipalPermissionBoundaryViolation { .. } => {
+                PlatformPathsDisposition::ValueRefusal
+            }
+            Self::MissingRequiredEnvironmentVariable { .. }
+            | Self::TransientOsLookupFailure { .. }
+            | Self::DiscoveryDeadlineExceeded { .. } => PlatformPathsDisposition::PreEffectFailure,
+        }
+    }
+
+    /// Returns the concrete-independent [`PlatformPathsFailedCapability`] for this Linux error.
+    #[must_use]
+    pub const fn failed_capability(&self) -> PlatformPathsFailedCapability {
+        match self {
+            Self::UnsupportedPathSyntax { .. } | Self::UnsupportedHostArchitecture { .. } => {
+                PlatformPathsFailedCapability::AdapterSelectionAndHostDetection
+            }
+            Self::MissingRequiredEnvironmentVariable { .. }
+            | Self::TransientOsLookupFailure { .. }
+            | Self::DiscoveryDeadlineExceeded { .. } => {
+                PlatformPathsFailedCapability::OsDirectoryDiscoveryBoundary
+            }
+            Self::InvalidEnvironmentVariableEncoding { .. }
+            | Self::RelativeOrNonCanonicalPath { .. }
+            | Self::PathExceedsByteLimit { .. }
+            | Self::CoincidentStoreRoots { .. } => {
+                PlatformPathsFailedCapability::StoreRootDirectoryLayout
+            }
+            Self::PrincipalPermissionBoundaryViolation { .. } => {
+                PlatformPathsFailedCapability::HolderPrincipalScope
+            }
+        }
+    }
+
+    /// Returns the safe [`PlatformPathsRecoveryAction`] for this Linux error.
+    #[must_use]
+    pub const fn recovery_action(&self) -> PlatformPathsRecoveryAction {
+        match self {
+            Self::UnsupportedPathSyntax { .. } | Self::UnsupportedHostArchitecture { .. } => {
+                PlatformPathsRecoveryAction::SelectSupportedPlatformMember
+            }
+            Self::MissingRequiredEnvironmentVariable { .. }
+            | Self::TransientOsLookupFailure { .. }
+            | Self::DiscoveryDeadlineExceeded { .. } => {
+                PlatformPathsRecoveryAction::RetryDiscoveryOrRunRepair
+            }
+            Self::InvalidEnvironmentVariableEncoding { .. }
+            | Self::RelativeOrNonCanonicalPath { .. }
+            | Self::PathExceedsByteLimit { .. }
+            | Self::CoincidentStoreRoots { .. } => {
+                PlatformPathsRecoveryAction::ConfigureDistinctBoundedStoreRoots
+            }
+            Self::PrincipalPermissionBoundaryViolation { .. } => {
+                PlatformPathsRecoveryAction::VerifyHolderPrincipalPermissions
+            }
+        }
+    }
+
+    /// Returns the [`PlatformPathsTransientFailureClass`] when this error is a [`Self::TransientOsLookupFailure`], or `None` otherwise.
+    #[must_use]
+    pub const fn transient_class(&self) -> Option<PlatformPathsTransientFailureClass> {
+        match self {
+            Self::TransientOsLookupFailure {
+                transient_class, ..
+            } => Some(*transient_class),
+            Self::UnsupportedPathSyntax { .. }
+            | Self::UnsupportedHostArchitecture { .. }
+            | Self::MissingRequiredEnvironmentVariable { .. }
+            | Self::InvalidEnvironmentVariableEncoding { .. }
+            | Self::RelativeOrNonCanonicalPath { .. }
+            | Self::PathExceedsByteLimit { .. }
+            | Self::CoincidentStoreRoots { .. }
+            | Self::PrincipalPermissionBoundaryViolation { .. }
+            | Self::DiscoveryDeadlineExceeded { .. } => None,
+        }
+    }
+
+    /// Returns the attributed `ST-02` [`StoreRootKind`] for this Linux error, or `None` when not attributed to a specific store root.
+    #[must_use]
+    pub const fn store_root(&self) -> Option<StoreRootKind> {
+        match self {
+            Self::UnsupportedPathSyntax { .. } | Self::UnsupportedHostArchitecture { .. } => None,
+            Self::MissingRequiredEnvironmentVariable { store_root, .. }
+            | Self::InvalidEnvironmentVariableEncoding { store_root, .. }
+            | Self::RelativeOrNonCanonicalPath { store_root }
+            | Self::PathExceedsByteLimit { store_root, .. }
+            | Self::PrincipalPermissionBoundaryViolation { store_root, .. } => Some(*store_root),
+            Self::CoincidentStoreRoots { first_root, .. } => Some(*first_root),
+            Self::TransientOsLookupFailure { store_root, .. }
+            | Self::DiscoveryDeadlineExceeded { store_root, .. } => *store_root,
+        }
+    }
+
+    /// Consumes this Linux member error and wraps it unchanged into [`PlatformPathsError`] with Linux member attribution (`SI-03`, `SI-05`, `ST-02`, `XA-04`).
+    #[must_use]
+    pub fn into_platform_paths_error(
+        self,
+        params: LinuxPlatformPathsErrorMappingParams,
+    ) -> PlatformPathsError {
+        let context = match params.base_context {
+            Some(base_context) => PlatformPathsFailureContext {
+                execution_key: base_context.execution_key,
+                member: Some(LINUX_PLATFORM_PATHS_IDENTIFIER),
+                principal_form: base_context.principal_form,
+                store_root: self.store_root().or(base_context.store_root),
+                failed_capability: self.failed_capability(),
+                recovery_action: self.recovery_action(),
+            },
+            None => PlatformPathsFailureContext {
+                execution_key: None,
+                member: Some(LINUX_PLATFORM_PATHS_IDENTIFIER),
+                principal_form: None,
+                store_root: self.store_root(),
+                failed_capability: self.failed_capability(),
+                recovery_action: self.recovery_action(),
+            },
+        };
+        PlatformPathsError::from_member_source(MemberSourceErrorParams {
+            disposition: self.disposition(),
+            context,
+            source: Box::new(self),
+        })
+    }
+}
+
+impl fmt::Display for LinuxPlatformPathsError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let capability = self.failed_capability().name();
+        let recovery = self.recovery_action().name();
+        match self {
+            Self::UnsupportedPathSyntax { requested_syntax } => write!(
+                f,
+                "linux platform paths rejected unsupported path syntax {} (capability={capability}, recovery={recovery})",
+                requested_syntax.name()
+            ),
+            Self::UnsupportedHostArchitecture {
+                requested_architecture,
+            } => write!(
+                f,
+                "linux platform paths rejected unsupported host architecture {} (capability={capability}, recovery={recovery})",
+                requested_architecture.name()
+            ),
+            Self::MissingRequiredEnvironmentVariable {
+                variable,
+                permission_scope,
+                store_root,
+            } => write!(
+                f,
+                "linux platform paths missing required environment variable {} for store_root={} scope={} (capability={capability}, recovery={recovery})",
+                variable.env_var_name(),
+                store_root.name(),
+                permission_scope.name()
+            ),
+            Self::InvalidEnvironmentVariableEncoding {
+                variable,
+                store_root,
+            } => write!(
+                f,
+                "linux platform paths refused invalid encoding in environment variable {} for store_root={} (capability={capability}, recovery={recovery})",
+                variable.env_var_name(),
+                store_root.name()
+            ),
+            Self::RelativeOrNonCanonicalPath { store_root } => write!(
+                f,
+                "linux platform paths refused relative or non-canonical path for store_root={} (capability={capability}, recovery={recovery})",
+                store_root.name()
+            ),
+            Self::PathExceedsByteLimit {
+                store_root,
+                actual_bytes,
+                max_allowed_bytes,
+            } => write!(
+                f,
+                "linux platform paths refused path exceeding byte limit for store_root={} ({actual_bytes} > {max_allowed_bytes}; capability={capability}, recovery={recovery})",
+                store_root.name()
+            ),
+            Self::CoincidentStoreRoots {
+                first_root,
+                second_root,
+            } => write!(
+                f,
+                "linux platform paths refused coincident store roots {} and {} (capability={capability}, recovery={recovery})",
+                first_root.name(),
+                second_root.name()
+            ),
+            Self::PrincipalPermissionBoundaryViolation {
+                store_root,
+                permission_scope,
+            } => write!(
+                f,
+                "linux platform paths refused principal permission boundary violation for store_root={} scope={} (capability={capability}, recovery={recovery})",
+                store_root.name(),
+                permission_scope.name()
+            ),
+            Self::TransientOsLookupFailure {
+                transient_class,
+                store_root,
+                attempts_exhausted,
+            } => match store_root {
+                Some(root) => write!(
+                    f,
+                    "linux platform paths transient OS lookup failure {} after {attempts_exhausted} attempts for store_root={} (capability={capability}, recovery={recovery})",
+                    transient_class.name(),
+                    root.name()
+                ),
+                None => write!(
+                    f,
+                    "linux platform paths transient OS lookup failure {} after {attempts_exhausted} attempts (capability={capability}, recovery={recovery})",
+                    transient_class.name()
+                ),
+            },
+            Self::DiscoveryDeadlineExceeded {
+                deadline_millis,
+                store_root,
+            } => match store_root {
+                Some(root) => write!(
+                    f,
+                    "linux platform paths discovery deadline exceeded ({deadline_millis} ms) for store_root={} (capability={capability}, recovery={recovery})",
+                    root.name()
+                ),
+                None => write!(
+                    f,
+                    "linux platform paths discovery deadline exceeded ({deadline_millis} ms; capability={capability}, recovery={recovery})"
+                ),
+            },
+        }
+    }
+}
+
+impl std::error::Error for LinuxPlatformPathsError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        None
+    }
+}
