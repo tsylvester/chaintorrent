@@ -1,5 +1,9 @@
 //! Scripted adversarial local IPC sink response faults for `#[cfg(test)]` unit tests of [`super`] (`XA-03`, `XA-04`, `RO-05`).
 
+use std::future::{Future, poll_fn};
+use std::sync::{Mutex, PoisonError};
+use std::task::{Poll, Waker};
+
 use boundary_wrappers::idempotency_primitives::{
     FencingToken, FencingTokenConstructorParams, InputFingerprint,
     InputFingerprintConstructorParams, ObservedSettlementFactKind, StageIdempotencyKey,
@@ -16,6 +20,42 @@ use super::mock_sink_protocol::{
     STATUS_REPLAYED_OBSERVED_REJECTION, STATUS_SUPERSEDED_RECONCILE_TOKEN, SinkPreparedReply,
     append_receipt_frame, build_receipt_view, encode_receipt_v1, encode_status_frame,
 };
+
+/// One-shot synchronization signal raised by the sink thread once a request enters `HoldOpenUntilClientCloses`.
+pub(super) struct HoldEnteredSignal {
+    state: Mutex<(bool, Option<Waker>)>,
+}
+
+impl HoldEnteredSignal {
+    pub(super) fn new() -> Self {
+        Self {
+            state: Mutex::new((false, None)),
+        }
+    }
+
+    pub(super) fn mark_entered(&self) {
+        let waker = {
+            let mut guard = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+            guard.0 = true;
+            guard.1.take()
+        };
+        if let Some(w) = waker {
+            w.wake();
+        }
+    }
+
+    pub(super) fn wait(&self) -> impl Future<Output = ()> + '_ {
+        poll_fn(|cx| {
+            let mut guard = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+            if guard.0 {
+                Poll::Ready(())
+            } else {
+                guard.1 = Some(cx.waker().clone());
+                Poll::Pending
+            }
+        })
+    }
+}
 
 /// Scripted low-level wire-response fault used by unit tests to exercise malformed and adversarial sink responses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]

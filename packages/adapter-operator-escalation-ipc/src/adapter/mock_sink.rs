@@ -17,7 +17,7 @@ use super::interface::{ESCALATION_IPC_FRAME_PREFIX_BYTES, IPC_REQUEST_HEADER_PAY
 #[cfg(test)]
 pub(super) use super::mock_sink_faults::ScriptedSinkFault;
 #[cfg(test)]
-use super::mock_sink_faults::apply_scripted_fault;
+use super::mock_sink_faults::{HoldEnteredSignal, apply_scripted_fault};
 use super::mock_sink_protocol::{
     ParsedAlertSummary, ParsedRequestHeader, SinkPreparedReply, SinkStoredEntry,
     evaluate_state_machine_reply, parse_alert_summary, parse_request_header,
@@ -48,6 +48,8 @@ struct SinkSharedState {
     current_unix_millis: u64,
     #[cfg(test)]
     scripted_fault: Option<ScriptedSinkFault>,
+    #[cfg(test)]
+    hold_entered: Arc<HoldEnteredSignal>,
     records: BTreeMap<StageIdempotencyKey, SinkStoredEntry>,
 }
 
@@ -76,6 +78,8 @@ impl LocalIpcEscalationSinkFixture {
                 current_unix_millis: initial_unix_millis,
                 #[cfg(test)]
                 scripted_fault: None,
+                #[cfg(test)]
+                hold_entered: Arc::new(HoldEnteredSignal::new()),
                 records: BTreeMap::new(),
             }),
             changed: Condvar::new(),
@@ -183,12 +187,17 @@ impl LocalIpcEscalationSinkFixture {
 
     #[cfg(test)]
     pub(super) fn set_scripted_fault(&self, fault: Option<ScriptedSinkFault>) {
-        let mut guard = self
-            .control
-            .state
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
+        let state = &self.control.state;
+        let mut guard = state.lock().unwrap_or_else(PoisonError::into_inner);
         guard.scripted_fault = fault;
+        guard.hold_entered = Arc::new(HoldEnteredSignal::new());
+    }
+
+    #[cfg(test)]
+    pub(super) fn hold_entered_signal(&self) -> Arc<HoldEnteredSignal> {
+        let state = &self.control.state;
+        let guard = state.lock().unwrap_or_else(PoisonError::into_inner);
+        Arc::clone(&guard.hold_entered)
     }
 }
 
@@ -566,7 +575,13 @@ fn process_sink_request(
     #[cfg(test)]
     if let Some(scripted) = guard.scripted_fault {
         let now = guard.current_unix_millis;
-        return apply_scripted_fault(scripted, header, alert_summary, now);
+        let reply = apply_scripted_fault(scripted, header, alert_summary, now);
+        if matches!(reply, SinkPreparedReply::HoldOpenUntilClientCloses) {
+            let signal = Arc::clone(&guard.hold_entered);
+            drop(guard);
+            signal.mark_entered();
+        }
+        return reply;
     }
     let active_state = guard.active_state;
     let current_ts = guard.current_unix_millis;

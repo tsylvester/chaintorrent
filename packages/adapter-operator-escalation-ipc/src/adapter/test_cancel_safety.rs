@@ -1,6 +1,6 @@
 //! Unit tests verifying future-drop cancel safety across pre-dispatch and in-flight `escalate_incident` and `reconcile_incident` calls with zero real-time waits (`XA-03`, `XA-04`, `RO-05`).
 
-use std::time::Duration;
+use std::future::Future;
 
 use boundary_wrappers::idempotency_primitives::IdempotencyScopeKind;
 use idempotency_store_port::port_substitute::{
@@ -17,20 +17,17 @@ use operator_escalation_port::port::{
     ReconcileIncidentPayload,
 };
 
-use crate::settings::MIN_ESCALATION_CALL_DEADLINE_MILLIS;
-
 use super::mock_sink::ScriptedSinkFault;
 use super::test_harness::{
     assert_refusal_escalation_error, build_wired_fixture, compute_fingerprint,
     host_unresolvable_plan, make_host_unresolvable_alert, make_stage_key, make_token, run_async,
-    run_async_paused,
 };
 
 /// Covers: XA-03@v3, XA-04@v5, RO-05@v3, BRANCH-ESCALATE-CONNECT-OR-PRE-DISPATCH-DEADLINE-FAILED@v2, BRANCH-ESCALATE-IN-FLIGHT-TRANSPORT-DEADLINE-OR-CANCEL@v3
 /// Contract: dropping an escalate_incident future before store custody cancels cleanly without acquiring a lease or transmitting an IPC frame, and dropping it in flight holds no lock guard across .await and leaves the unsettled store lease to lapse cleanly for key-only ResumeByKey recovery.
-/// Arrange: wired fixture for pre-custody drop plus a paused-clock wired fixture with MIN_ESCALATION_CALL_DEADLINE_MILLIS and HoldOpenUntilClientCloses for in-flight drop.
-/// Act: drop an unpolled escalate_incident future then run Fresh on the same key; race an in-flight Fresh escalate_incident future against a 10 ms paused-clock timer to drop it in flight, clear the fault, probe ResumeByKey before lease expiry, then advance the store virtual clock and recover via ResumeByKey.
-/// Assert: pre-custody drop leaves clock invocation_count == 0 and allows immediate Fresh NewlyRecorded; in-flight drop wins the paused-clock select, leaves the pending-alert cache unlocked and populated, surfaces LiveLeaseConflict before lease lapse, and recovers cleanly to NewlyRecorded with cache eviction after lease lapse.
+/// Arrange: wired fixture for pre-custody drop plus a wired fixture with default call deadline and HoldOpenUntilClientCloses scripted sink fault for in-flight drop.
+/// Act: drop an unpolled escalate_incident future then run Fresh on the same key; poll an in-flight Fresh escalate_incident future alongside the sink's HoldOpenUntilClientCloses entry signal and drop it once the sink enters the hold state, clear the fault, probe ResumeByKey before lease expiry, then advance the store virtual clock and recover via ResumeByKey.
+/// Assert: pre-custody drop leaves clock invocation_count == 0 and allows immediate Fresh NewlyRecorded; in-flight drop observes the HoldOpenUntilClientCloses entry signal before completion, leaves the pending-alert cache unlocked and populated, surfaces LiveLeaseConflict before lease lapse, and recovers cleanly to NewlyRecorded with cache eviction after lease lapse.
 #[test]
 fn escalate_incident_drop_cancel_safety_pre_custody_and_in_flight() {
     // Arrange
@@ -44,11 +41,11 @@ fn escalate_incident_drop_cancel_safety_pre_custody_and_in_flight() {
         accepted_form: OperatorEscalationReceiptFormDescriptor::HostUnresolvableLeaseRecorded,
     };
 
-    let in_flight_fixture =
-        build_wired_fixture(Some(MIN_ESCALATION_CALL_DEADLINE_MILLIS), None, 0_u64);
+    let in_flight_fixture = build_wired_fixture(None, None, 0_u64);
     in_flight_fixture
         .sink
         .set_scripted_fault(Some(ScriptedSinkFault::HoldOpenUntilClientCloses));
+    let hold_signal = in_flight_fixture.sink.hold_entered_signal();
     let in_flight_key = make_stage_key(IdempotencyScopeKind::StageExecution, 96_u8);
     let in_flight_alert = make_host_unresolvable_alert(in_flight_key, 1_u32);
 
@@ -76,9 +73,9 @@ fn escalate_incident_drop_cancel_safety_pre_custody_and_in_flight() {
     ))
     .expect("fresh escalation succeeds cleanly after pre-custody future drop");
 
-    // Act (in-flight drop-cancel under paused tokio clock — zero real-time wait)
-    let cancelled_in_flight = run_async_paused(async {
-        let fut = in_flight_fixture.adapter.escalate_incident(
+    // Act (in-flight drop-cancel synchronized on HoldOpenUntilClientCloses entry signal)
+    let cancelled_in_flight = run_async(async {
+        let mut fut = std::pin::pin!(in_flight_fixture.adapter.escalate_incident(
             params,
             EscalateIncidentPayload {
                 idempotency_key: in_flight_key,
@@ -86,10 +83,21 @@ fn escalate_incident_drop_cancel_safety_pre_custody_and_in_flight() {
                     incident_alert: in_flight_alert,
                 }),
             },
-        );
-        tokio::time::timeout(Duration::from_millis(10_u64), fut)
-            .await
-            .is_err()
+        ));
+        let mut hold_wait = std::pin::pin!(hold_signal.wait());
+        std::future::poll_fn(|cx| {
+            if hold_wait.as_mut().poll(cx).is_ready() {
+                return std::task::Poll::Ready(true);
+            }
+            if fut.as_mut().poll(cx).is_ready() {
+                return std::task::Poll::Ready(false);
+            }
+            if hold_wait.as_mut().poll(cx).is_ready() {
+                return std::task::Poll::Ready(true);
+            }
+            std::task::Poll::Pending
+        })
+        .await
     });
     in_flight_fixture.sink.set_scripted_fault(None);
     let cached_after_in_flight_drop = in_flight_fixture.adapter.get_pending_alert(in_flight_key);
@@ -158,9 +166,9 @@ fn escalate_incident_drop_cancel_safety_pre_custody_and_in_flight() {
 
 /// Covers: XA-03@v3, XA-04@v5, RO-05@v3, BRANCH-RECONCILE-CONNECT-OR-PRE-DISPATCH-DEADLINE-FAILED@v2, BRANCH-RECONCILE-IN-FLIGHT-TRANSPORT-DEADLINE-OR-CANCEL@v2
 /// Contract: dropping a reconcile_incident future before transmit leaves sink state unchanged, and dropping it in flight holds no lock guard across .await so subsequent fenced reconciliation re-probes and retries safely.
-/// Arrange: wired fixture for pre-transmit drop plus a paused-clock wired fixture with MIN_ESCALATION_CALL_DEADLINE_MILLIS and HoldOpenUntilClientCloses for in-flight drop.
-/// Act: drop an unpolled reconcile_incident retry future then probe the sink; race an in-flight reconcile_incident probe against a 10 ms paused-clock timer to drop it in flight, clear the fault, then run a follow-up fenced probe and fenced retry.
-/// Assert: pre-transmit drop leaves clock invocation_count == 0 and probe returns None; in-flight drop wins the paused-clock select, follow-up fenced probe returns None, and follow-up fenced retry commits NewlyRecorded.
+/// Arrange: wired fixture for pre-transmit drop plus a wired fixture with default call deadline and HoldOpenUntilClientCloses scripted sink fault for in-flight drop.
+/// Act: drop an unpolled reconcile_incident retry future then probe the sink; poll an in-flight reconcile_incident probe alongside the sink's HoldOpenUntilClientCloses entry signal and drop it once the sink enters the hold state, clear the fault, then run a follow-up fenced probe and fenced retry.
+/// Assert: pre-transmit drop leaves clock invocation_count == 0 and probe returns None; in-flight drop observes the HoldOpenUntilClientCloses entry signal before completion, follow-up fenced probe returns None, and follow-up fenced retry commits NewlyRecorded.
 #[test]
 fn reconcile_incident_drop_cancel_safety_pre_transmit_and_in_flight() {
     // Arrange
@@ -175,11 +183,11 @@ fn reconcile_incident_drop_cancel_safety_pre_transmit_and_in_flight() {
         accepted_form: OperatorEscalationReceiptFormDescriptor::HostUnresolvableLeaseRecorded,
     };
 
-    let in_flight_fixture =
-        build_wired_fixture(Some(MIN_ESCALATION_CALL_DEADLINE_MILLIS), None, 0_u64);
+    let in_flight_fixture = build_wired_fixture(None, None, 0_u64);
     in_flight_fixture
         .sink
         .set_scripted_fault(Some(ScriptedSinkFault::HoldOpenUntilClientCloses));
+    let hold_signal = in_flight_fixture.sink.hold_entered_signal();
     let in_flight_key = make_stage_key(IdempotencyScopeKind::StageExecution, 98_u8);
     let in_flight_alert = make_host_unresolvable_alert(in_flight_key, 1_u32);
     let in_flight_fp = compute_fingerprint(&in_flight_alert, &in_flight_fixture.digest_witness);
@@ -207,9 +215,9 @@ fn reconcile_incident_drop_cancel_safety_pre_transmit_and_in_flight() {
     ))
     .expect("probe after pre-transmit drop succeeds");
 
-    // Act (in-flight drop-cancel under paused tokio clock — zero real-time wait)
-    let cancelled_in_flight = run_async_paused(async {
-        let fut = in_flight_fixture.adapter.reconcile_incident(
+    // Act (in-flight drop-cancel synchronized on HoldOpenUntilClientCloses entry signal)
+    let cancelled_in_flight = run_async(async {
+        let mut fut = std::pin::pin!(in_flight_fixture.adapter.reconcile_incident(
             params,
             ReconcileIncidentPayload {
                 idempotency_key: in_flight_key,
@@ -217,10 +225,21 @@ fn reconcile_incident_drop_cancel_safety_pre_transmit_and_in_flight() {
                 expected_alert_fingerprint: in_flight_fp,
                 retry_alert: None,
             },
-        );
-        tokio::time::timeout(Duration::from_millis(10_u64), fut)
-            .await
-            .is_err()
+        ));
+        let mut hold_wait = std::pin::pin!(hold_signal.wait());
+        std::future::poll_fn(|cx| {
+            if hold_wait.as_mut().poll(cx).is_ready() {
+                return std::task::Poll::Ready(true);
+            }
+            if fut.as_mut().poll(cx).is_ready() {
+                return std::task::Poll::Ready(false);
+            }
+            if hold_wait.as_mut().poll(cx).is_ready() {
+                return std::task::Poll::Ready(true);
+            }
+            std::task::Poll::Pending
+        })
+        .await
     });
     in_flight_fixture.sink.set_scripted_fault(None);
     let follow_probe_out = run_async(in_flight_fixture.adapter.reconcile_incident(
