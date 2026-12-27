@@ -138,3 +138,290 @@
 //!   Decision: renders only closed identifier spellings, namespace labels, and numeric bounds with zero raw secret bytes or vendor handles (`CR-07`), returning `Some(source)` solely on `LinuxSecretServiceAdapterSetupError::IdempotencyStoreAcceptance` and `None` on all local setup and control error variants.
 //!   Dependency: closed-set `name` accessors, `IdempotencyStoreCompositionRefusal::fmt` from [`idempotency_store_port::acceptance`], and `std::fmt::Formatter`.
 //!   Outcome: writes secret-free diagnostic output and returns the exact `Option<&(dyn std::error::Error + 'static)>`.
+
+mod acceptance_mapping;
+mod adapter_managed;
+mod backend;
+mod backend_lifecycle;
+mod backend_seal;
+mod idempotency_bridge;
+mod idempotency_settlement;
+mod interface;
+mod port_impl;
+mod telemetry_and_retry;
+mod traits;
+
+use boundary_wrappers::idempotency_primitives::{
+    IdempotencyScopeKind, SettlementOutcomeRecordVersion,
+};
+use credential_store_port::declaration::{
+    CredentialStoreDeclaration, CredentialStoreDeclarationConstructorParams,
+};
+use idempotency_store_port::acceptance::{
+    IdempotencyStoreAcceptanceDeps, IdempotencyStoreAcceptanceParams,
+    IdempotencyStoreAcceptancePayload, IdempotencyStoreOperationSlotForms,
+    accept_idempotency_store_forms,
+};
+use idempotency_store_port::call::{IdempotencyStoreCallDeps, IdempotencyStoreCallParams};
+use idempotency_store_port::declaration::IdempotencyStoreOperationKind;
+
+use crate::declaration::MEMBER_IDENTIFIER;
+use crate::settings::LinuxSecretServiceSettings;
+
+use self::backend::LinuxSecretServiceBackendHandle;
+use self::idempotency_settlement::expected_public_outcome_form;
+
+pub use self::interface::{
+    ADAPTER_TRACING_TARGET, LinuxSecretServiceAdapter, LinuxSecretServiceAdapterConstructorParams,
+    LinuxSecretServiceAdapterControlError, LinuxSecretServiceAdapterReturn,
+    LinuxSecretServiceAdapterSetupError, STAGE_FINGERPRINT_CUSTOMIZATION,
+    STAGE_FINGERPRINT_DIGEST_KEY_BYTES, ScopeLinuxSecretServiceAdapterParams,
+    ScopeLinuxSecretServiceAdapterPayload, ScopeLinuxSecretServiceAdapterReturn,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    LinuxSecretServiceAdapterConstructorParamsOverrides,
+    ScopeLinuxSecretServiceAdapterParamsOverrides, ScopeLinuxSecretServiceAdapterPayloadOverrides,
+    build_linux_secret_service_adapter, build_linux_secret_service_adapter_constructor_params,
+    build_scope_linux_secret_service_adapter_params,
+    build_scope_linux_secret_service_adapter_payload,
+};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_inspect;
+#[cfg(test)]
+mod test_invoke;
+#[cfg(test)]
+mod test_invoke_errors;
+
+const REQUIRED_IDEMPOTENCY_OPERATIONS: [IdempotencyStoreOperationKind; 3] = [
+    IdempotencyStoreOperationKind::AcquireStageLease,
+    IdempotencyStoreOperationKind::ResumeStageByKey,
+    IdempotencyStoreOperationKind::SettleStageOutcome,
+];
+
+impl LinuxSecretServiceAdapter {
+    /// Validates settings, declaration alignment, outcome-record version, and backing `idempotency-store-port` wiring before binding the private Linux Secret Service backend (`IW-04`, `XA-03@v2`, `XA-04@v2`).
+    pub fn try_new(
+        params: LinuxSecretServiceAdapterConstructorParams,
+    ) -> LinuxSecretServiceAdapterReturn {
+        let declared_identifier = params.declaration.identifier();
+        if declared_identifier != MEMBER_IDENTIFIER {
+            return Err(
+                LinuxSecretServiceAdapterSetupError::DeclarationMemberIdentifierMismatch {
+                    declared_identifier,
+                },
+            );
+        }
+
+        if params.declaration.holder_scope().keystore_namespace()
+            != params.settings.keystore_namespace()
+        {
+            return Err(LinuxSecretServiceAdapterSetupError::DeclarationNamespaceMismatch);
+        }
+
+        if params.declaration.accepted_wrapping_key_widths()
+            != params.settings.accepted_wrapping_key_widths()
+        {
+            return Err(LinuxSecretServiceAdapterSetupError::DeclarationWidthsMismatch);
+        }
+
+        let actual_count = params
+            .declaration
+            .holder_scope()
+            .authorized_principals()
+            .len();
+        let settings_max_principals = params.settings.max_authorized_principals();
+        if actual_count > settings_max_principals {
+            return Err(
+                LinuxSecretServiceAdapterSetupError::DeclarationPrincipalsExceedSettingsLimit {
+                    actual_count,
+                    settings_max_principals,
+                },
+            );
+        }
+
+        if !params
+            .declaration
+            .supported_outcome_record_versions()
+            .contains(&params.outcome_record_version)
+        {
+            return Err(
+                LinuxSecretServiceAdapterSetupError::UnsupportedOutcomeRecordVersion {
+                    record_version: params.outcome_record_version,
+                },
+            );
+        }
+
+        let requested_identifier = params.idempotency_store_params.identifier;
+        let Some(registered_member) = params
+            .idempotency_store_deps
+            .members
+            .get(&requested_identifier)
+        else {
+            return Err(
+                LinuxSecretServiceAdapterSetupError::IdempotencyStoreMemberMissing {
+                    identifier: requested_identifier,
+                },
+            );
+        };
+
+        let store_declared_identifier = registered_member.declaration.identifier();
+        if store_declared_identifier != requested_identifier {
+            return Err(
+                LinuxSecretServiceAdapterSetupError::IdempotencyStoreIdentifierMismatch {
+                    requested_identifier,
+                    declared_identifier: store_declared_identifier,
+                },
+            );
+        }
+
+        for required_op in REQUIRED_IDEMPOTENCY_OPERATIONS {
+            if !params
+                .idempotency_store_params
+                .plan_params
+                .admitted_operations()
+                .contains(&required_op)
+            {
+                return Err(
+                    LinuxSecretServiceAdapterSetupError::MissingRequiredIdempotencyStoreOperation {
+                        missing_operation: required_op,
+                    },
+                );
+            }
+        }
+
+        let expected = expected_public_outcome_form(params.outcome_record_version);
+        let probe_slots = IdempotencyStoreOperationSlotForms::ResumeStageByKey {
+            scope_kind: IdempotencyScopeKind::StageExecution,
+            custodied_input_slots: Vec::new(),
+            expected_outcome_form: expected.outcome_form,
+        };
+        let probe_input_form = probe_slots.to_input_form();
+        if let Err(refusal) = accept_idempotency_store_forms(
+            &IdempotencyStoreAcceptanceDeps,
+            IdempotencyStoreAcceptanceParams {
+                declaration: registered_member.declaration.clone(),
+                plan_params: params.idempotency_store_params.plan_params.clone(),
+            },
+            IdempotencyStoreAcceptancePayload {
+                input_form: probe_input_form,
+                operation_slots: probe_slots,
+            },
+        ) {
+            return Err(
+                LinuxSecretServiceAdapterSetupError::IdempotencyStoreAcceptance(Box::new(refusal)),
+            );
+        }
+
+        let Some(backend) = LinuxSecretServiceBackendHandle::new_for_settings(&params.settings)
+        else {
+            return Err(LinuxSecretServiceAdapterSetupError::DeclarationWidthsMismatch);
+        };
+
+        Ok(Self {
+            settings: params.settings,
+            declaration: params.declaration,
+            idempotency_store_deps: params.idempotency_store_deps,
+            idempotency_store_params: params.idempotency_store_params,
+            outcome_record_version: params.outcome_record_version,
+            backend,
+        })
+    }
+
+    /// Returns the admitted [`LinuxSecretServiceSettings`] bound to this adapter.
+    #[must_use]
+    pub const fn settings(&self) -> &LinuxSecretServiceSettings {
+        &self.settings
+    }
+
+    /// Returns the active [`CredentialStoreDeclaration`] governing this adapter handle.
+    #[must_use]
+    pub const fn declaration(&self) -> &CredentialStoreDeclaration {
+        &self.declaration
+    }
+
+    /// Returns the registered `idempotency-store-port` collaborator bundle.
+    #[must_use]
+    pub const fn idempotency_store_deps(&self) -> &IdempotencyStoreCallDeps {
+        &self.idempotency_store_deps
+    }
+
+    /// Returns the holder-scoped `idempotency-store-port` call parameters.
+    #[must_use]
+    pub const fn idempotency_store_params(&self) -> &IdempotencyStoreCallParams {
+        &self.idempotency_store_params
+    }
+
+    /// Returns the additive [`SettlementOutcomeRecordVersion`] persisted and verified on replay.
+    #[must_use]
+    pub const fn outcome_record_version(&self) -> SettlementOutcomeRecordVersion {
+        self.outcome_record_version
+    }
+
+    /// Derives a least-authority holder-scoped adapter handle sharing the private backend and `idempotency_store_deps` (`IW-04`).
+    pub fn scope_to_holder(
+        &self,
+        params: ScopeLinuxSecretServiceAdapterParams,
+        _payload: ScopeLinuxSecretServiceAdapterPayload,
+    ) -> ScopeLinuxSecretServiceAdapterReturn {
+        let active_scope = self.declaration.holder_scope();
+        if params.confined_holder_scope.keystore_namespace() != active_scope.keystore_namespace() {
+            return Err(LinuxSecretServiceAdapterControlError::NamespaceMismatch);
+        }
+        let unauthorized_principal_count = params
+            .confined_holder_scope
+            .authorized_principals()
+            .difference(active_scope.authorized_principals())
+            .count();
+        if unauthorized_principal_count > 0 {
+            return Err(
+                LinuxSecretServiceAdapterControlError::HolderScopeWideningForbidden {
+                    unauthorized_principal_count,
+                },
+            );
+        }
+
+        let narrowed_declaration =
+            CredentialStoreDeclaration::try_new(CredentialStoreDeclarationConstructorParams {
+                identifier: self.declaration.identifier(),
+                inner_selection_policy: self.declaration.inner_selection_policy(),
+                performs_irreversible_effect: self.declaration.performs_irreversible_effect(),
+                can_raise_post_admission_refusal_or_failure: self
+                    .declaration
+                    .can_raise_post_admission_refusal_or_failure(),
+                supported_operations: self.declaration.supported_operations().clone(),
+                accepted_wrapping_key_widths: self
+                    .declaration
+                    .accepted_wrapping_key_widths()
+                    .clone(),
+                supported_finality_modes: self.declaration.supported_finality_modes().clone(),
+                required_slot_relations: self.declaration.required_slot_relations().clone(),
+                crash_repetition_policy: self.declaration.crash_repetition_policy(),
+                post_effect_refusal_capability: self.declaration.post_effect_refusal_capability(),
+                supported_outcome_record_versions: self
+                    .declaration
+                    .supported_outcome_record_versions()
+                    .clone(),
+                holder_scope: params.confined_holder_scope,
+            })
+            .map_err(|_| LinuxSecretServiceAdapterControlError::NamespaceMismatch)?;
+
+        Ok(Self {
+            settings: self.settings.clone(),
+            declaration: narrowed_declaration,
+            idempotency_store_deps: self.idempotency_store_deps.clone(),
+            idempotency_store_params: self.idempotency_store_params.clone(),
+            outcome_record_version: self.outcome_record_version,
+            backend: self.backend.clone(),
+        })
+    }
+}
