@@ -50,7 +50,7 @@
 //!     - `admitted_single_use_ticket_forms`: `{ DeploymentIdFormDescriptor::CanonicalBytes64.single_use_form_descriptor(), SingleUseFormDescriptor::PublicUnscoped { material_kind: PublicSingleUseMaterialKind::PresenceConfirmationNonce, declared_byte_length: OWNED_SEED_HOST_PRESENCE_NONCE_BYTES } }` (public-only descriptors over [`protocol_products::deployment_identity`] and [`boundary_wrappers::single_use_wrapper`], carrying zero secret material from [`boundary_wrappers::secret_wrapper`]);
 //!     - `requires_delegated_custody_challenge`: `false`;
 //!     - `declared_inner_families`: `OWNED_SEED_HOST_DECLARED_INNER_FAMILIES` (`{Filesystem, Storage, Transport, Hashing, IdempotencyStore}`);
-//!     - `finality`: `SeedHostFinalityDeclaration` with `admitted_custody_finality_modes: {Compensable, Resumable}`, `crash_repetition: SeedHostCrashRepetitionBehavior::DeduplicatedByIdentity`, `can_refuse_after_admission: true`, and `can_refuse_after_own_effect: true`.
+//!     - `finality`: `SeedHostFinalityDeclaration` with `admitted_custody_finality_modes: {Compensable, Resumable}`, `crash_repetition: SeedHostCrashRepetitionBehavior::DeduplicatedByIdentity`, `can_refuse_after_admission: true`, and `can_refuse_after_own_effect: false`.
 //!   - `inner_selections: OwnedSeedHostInnerSelections`.
 //!   - `local_audit_status: SeedHostCustodyAuditStatus` (`SeedHostCustodyAuditStatus::LocalOutboard`).
 //!   - `archive_visibility_supported: bool` (`payload.settings.authority_scope().admitted_operations().contains(&SeedHostOperationKind::InspectArchive)`).
@@ -80,7 +80,7 @@
 //!
 //! Branches (`declare_owned_seed_host`):
 //! - `BRANCH-DECLARE-OWNED-SEED-HOST-SUCCESS`: Condition: `payload.settings` is a validated `OwnedSeedHostSettings` from [`crate::settings`], and both `SeedHostFinalityDeclaration::try_new` and `SeedHostDeclaration::try_new` admit the static owned-adapter declaration parameters.
-//!   Decision: constructs `SeedHostFinalityDeclaration` (`{Compensable, Resumable}`, `DeduplicatedByIdentity`, post-admission and post-effect refusal flags `true`), constructs `SeedHostDeclaration` (`SeedHostIdentifier::Owned`, `payload.settings.authority_scope()`, `MerkleCodecKind::ALL`, `SwarmCodecKind::ALL`, `SwarmLocatorKind::ALL`, `PieceGeometryForm::ALL`, public `DeploymentId` + `PresenceConfirmationNonce` single-use ticket forms, `requires_delegated_custody_challenge: false`, `OWNED_SEED_HOST_DECLARED_INNER_FAMILIES`), derives `OwnedSeedHostInnerSelections` (mapping every `CommitmentSchemeId` in `authority_scope.admitted_commitment_schemes()` through `hashing_identifier_for_commitment_scheme` and pinning `CiphertextStore` / `OwnedCiphertext` / `CiphertextIndex` isolation), and sets `archive_visibility_supported` from `InspectArchive` admission.
+//!   Decision: constructs `SeedHostFinalityDeclaration` (`{Compensable, Resumable}`, `DeduplicatedByIdentity`, `can_refuse_after_admission: true` and `can_refuse_after_own_effect: false`), constructs `SeedHostDeclaration` (`SeedHostIdentifier::Owned`, `payload.settings.authority_scope()`, `MerkleCodecKind::ALL`, `SwarmCodecKind::ALL`, `SwarmLocatorKind::ALL`, `PieceGeometryForm::ALL`, public `DeploymentId` + `PresenceConfirmationNonce` single-use ticket forms, `requires_delegated_custody_challenge: false`, `OWNED_SEED_HOST_DECLARED_INNER_FAMILIES`), derives `OwnedSeedHostInnerSelections` (mapping every `CommitmentSchemeId` in `authority_scope.admitted_commitment_schemes()` through `hashing_identifier_for_commitment_scheme` and pinning `CiphertextStore` / `OwnedCiphertext` / `CiphertextIndex` isolation), and sets `archive_visibility_supported` from `InspectArchive` admission.
 //!   Dependency: `SeedHostFinalityDeclaration::try_new` and `SeedHostDeclaration::try_new` from [`seed_host_port::declaration`], `DeploymentIdFormDescriptor::single_use_form_descriptor` from [`protocol_products::deployment_identity`], `hashing_identifier_for_commitment_scheme`.
 //!   Outcome: returns `Ok(OwnedSeedHostDeclarationBundle)`.
 //! - `BRANCH-DECLARE-OWNED-SEED-HOST-REFUSED`: Condition: `SeedHostFinalityDeclaration::try_new` or `SeedHostDeclaration::try_new` returns `Err(err)`.
@@ -515,7 +515,7 @@ pub fn declare_owned_seed_host(
             .collect(),
         crash_repetition: SeedHostCrashRepetitionBehavior::DeduplicatedByIdentity,
         can_refuse_after_admission: true,
-        can_refuse_after_own_effect: true,
+        can_refuse_after_own_effect: false,
     };
     let admitted_single_use_ticket_forms = BTreeSet::from([
         DeploymentIdFormDescriptor::CanonicalBytes64.single_use_form_descriptor(),

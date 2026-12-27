@@ -153,7 +153,7 @@ fn declare_owned_seed_host_constructs_static_declaration_and_inner_selections() 
         SeedHostCrashRepetitionBehavior::DeduplicatedByIdentity
     );
     assert!(declaration.finality().can_refuse_after_admission());
-    assert!(declaration.finality().can_refuse_after_own_effect());
+    assert!(!declaration.finality().can_refuse_after_own_effect());
 
     let inner = bundle.inner_selections();
     assert_eq!(inner.filesystem_member(), FilesystemIdentifier::Os);
