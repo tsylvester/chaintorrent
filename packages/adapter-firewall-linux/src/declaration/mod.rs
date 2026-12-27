@@ -94,3 +94,357 @@
 //! - `BRANCH-ERROR-SOURCE-NONE`: Condition: `self` is any local `LinuxFirewallDeclarationError` variant (`RuleFormNotAccepted`, `PresenceSlotFormNotAccepted`, or `PortRangeOutsideAdmittedEnvelope`) queried via `std::error::Error::source`.
 //!   Decision: exhaustive `match` reports zero lower error source. Dependency: none.
 //!   Outcome: returns `None`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admission;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+use std::collections::BTreeSet;
+use std::error::Error;
+use std::fmt;
+
+use firewall_port::declaration::{
+    FirewallConsentPolicy, FirewallConsentPolicyNarrowing, FirewallCrossSlotRelation,
+    FirewallIdentifier, FirewallInputForms, FirewallInterfaceScope, FirewallMemberDeclaration,
+    FirewallMemberDeclarationConstructorParams, FirewallOutputFormDescriptor,
+    FirewallOutputInheritanceRule, FirewallPortSelectionMode, FirewallRefusalPosture,
+    FirewallRuleBaseForm, FirewallRuleFormDescriptor, FirewallRuleSpec, FirewallStageEffectMode,
+    FirewallTransportProtocol,
+};
+use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+
+use crate::settings::{LinuxFirewallBackend, LinuxFirewallSettings};
+
+impl LinuxFirewallDeclaration {
+    /// Constructs the validated static [`FirewallMemberDeclaration`] for [`FirewallIdentifier::Linux`] strictly from explicitly supplied [`LinuxFirewallSettings`].
+    pub fn try_new(
+        params: LinuxFirewallDeclarationConstructorParams,
+    ) -> LinuxFirewallDeclarationReturn {
+        let port_selection_modes: &[FirewallPortSelectionMode] =
+            if params.settings.max_explicit_range_ports() >= 2 {
+                &FirewallPortSelectionMode::ALL
+            } else {
+                &[
+                    FirewallPortSelectionMode::Random,
+                    FirewallPortSelectionMode::ExplicitPort,
+                ]
+            };
+
+        let mut accepted_rule_forms = BTreeSet::new();
+        let consent_narrowing = params.settings.consent_policy().into_narrowing();
+
+        for protocol in FirewallTransportProtocol::ALL {
+            for &port_selection_mode in port_selection_modes {
+                for interface_scope in FirewallInterfaceScope::ALL {
+                    for principal_form in PrincipalIdFormDescriptor::ALL {
+                        let base = FirewallRuleBaseForm {
+                            platform: LINUX_FIREWALL_IDENTIFIER,
+                            protocol,
+                            port_selection_mode,
+                            interface_scope,
+                            port_mapping: params.settings.port_mapping_policy(),
+                            privilege_scope: params.settings.privilege_scope(),
+                            principal_form,
+                        };
+                        match consent_narrowing {
+                            FirewallConsentPolicyNarrowing::Active(active_consent) => {
+                                let _ = accepted_rule_forms.insert(
+                                    FirewallRuleFormDescriptor::ApplyConsentedRule {
+                                        base,
+                                        consent_policy: active_consent,
+                                    },
+                                );
+                                let _ = accepted_rule_forms.insert(
+                                    FirewallRuleFormDescriptor::QueryRuleState {
+                                        base,
+                                        consent_policy: active_consent.into_consent_policy(),
+                                    },
+                                );
+                                let _ = accepted_rule_forms.insert(
+                                    FirewallRuleFormDescriptor::CompensateRule {
+                                        base,
+                                        consent_policy: active_consent.into_consent_policy(),
+                                    },
+                                );
+                                let _ = accepted_rule_forms.insert(
+                                    FirewallRuleFormDescriptor::FinalizeProvisionalRule {
+                                        base,
+                                        consent_policy: active_consent,
+                                    },
+                                );
+                            }
+                            FirewallConsentPolicyNarrowing::Disabled => {
+                                let _ = accepted_rule_forms.insert(
+                                    FirewallRuleFormDescriptor::QueryRuleState {
+                                        base,
+                                        consent_policy: FirewallConsentPolicy::Disabled,
+                                    },
+                                );
+                                let _ = accepted_rule_forms.insert(
+                                    FirewallRuleFormDescriptor::CompensateRule {
+                                        base,
+                                        consent_policy: FirewallConsentPolicy::Disabled,
+                                    },
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        let member_declaration =
+            FirewallMemberDeclaration::try_new(FirewallMemberDeclarationConstructorParams {
+                identifier: LINUX_FIREWALL_IDENTIFIER,
+                accepted_rule_forms,
+                accepted_presence_forms: BTreeSet::from(LINUX_FIREWALL_ACCEPTED_PRESENCE_FORMS),
+                required_cross_slot_relations: BTreeSet::from(
+                    LINUX_FIREWALL_REQUIRED_CROSS_SLOT_RELATIONS,
+                ),
+                admitted_port_envelope: params.settings.admitted_port_envelope(),
+                max_explicit_range_ports: params.settings.max_explicit_range_ports(),
+                supported_finality_modes: BTreeSet::from(LINUX_FIREWALL_SUPPORTED_FINALITY_MODES),
+                supported_crash_repetitions: BTreeSet::from(
+                    LINUX_FIREWALL_SUPPORTED_CRASH_REPETITIONS,
+                ),
+                refusal_posture: LINUX_FIREWALL_REFUSAL_POSTURE,
+            })
+            .map_err(LinuxFirewallDeclarationError::FirewallDeclaration)?;
+
+        Ok(Self {
+            settings: params.settings,
+            member_declaration,
+        })
+    }
+
+    /// Returns the fixed host firewall member identifier ([`FirewallIdentifier::Linux`]).
+    #[must_use]
+    pub const fn identifier(&self) -> FirewallIdentifier {
+        LINUX_FIREWALL_IDENTIFIER
+    }
+
+    /// Borrows the validated [`LinuxFirewallSettings`] backing this declaration.
+    #[must_use]
+    pub const fn settings(&self) -> &LinuxFirewallSettings {
+        &self.settings
+    }
+
+    /// Borrows the validated upstream [`FirewallMemberDeclaration`].
+    #[must_use]
+    pub const fn member_declaration(&self) -> &FirewallMemberDeclaration {
+        &self.member_declaration
+    }
+
+    /// Consumes this wrapper and returns the owned [`FirewallMemberDeclaration`].
+    #[must_use]
+    pub fn into_member_declaration(self) -> FirewallMemberDeclaration {
+        self.member_declaration
+    }
+
+    /// Returns the configured Linux host firewall backend (`nftables` or `ufw`).
+    #[must_use]
+    pub const fn backend(&self) -> LinuxFirewallBackend {
+        self.settings.backend()
+    }
+
+    /// Returns the static Linux post-admission refusal posture ([`LINUX_FIREWALL_REFUSAL_POSTURE`]).
+    #[must_use]
+    pub const fn refusal_posture(&self) -> FirewallRefusalPosture {
+        LINUX_FIREWALL_REFUSAL_POSTURE
+    }
+
+    /// Returns the declared inner family selection count (`0`).
+    #[must_use]
+    pub const fn inner_family_selection_count(&self) -> usize {
+        LINUX_FIREWALL_INNER_FAMILY_SELECTION_COUNT
+    }
+
+    /// Returns the static slice of all eight [`FirewallOutputInheritanceRule`] bindings.
+    #[must_use]
+    pub const fn output_inheritance_rules(&self) -> &'static [FirewallOutputInheritanceRule] {
+        self.member_declaration.output_inheritance_rules()
+    }
+
+    /// Verifies that `input_forms` satisfies accepted Linux rule forms, accepted presence forms, and the mandatory cross-slot presence relation (`SI-19`).
+    pub fn admits_input_forms(
+        &self,
+        input_forms: FirewallInputForms,
+    ) -> LinuxFirewallInputFormsAdmissionReturn {
+        if !self
+            .member_declaration
+            .accepted_rule_forms()
+            .contains(&input_forms.rule_spec)
+        {
+            return Err(LinuxFirewallDeclarationError::RuleFormNotAccepted {
+                operation: input_forms.rule_spec.operation_kind(),
+                platform: input_forms.rule_spec.base().platform,
+            });
+        }
+        if !self
+            .member_declaration
+            .accepted_presence_forms()
+            .contains(&input_forms.presence_authorization)
+            || !input_forms.satisfies_cross_slot_relation(
+                FirewallCrossSlotRelation::MutationRequiresSingleUsePresenceAndQueryForbidsPresence,
+            )
+        {
+            return Err(LinuxFirewallDeclarationError::PresenceSlotFormNotAccepted {
+                operation: input_forms.rule_spec.operation_kind(),
+                presence_form: input_forms.presence_authorization,
+            });
+        }
+        Ok(())
+    }
+
+    /// Verifies that `rule_spec` satisfies accepted Linux rule forms, the configured listening port envelope, and the explicit port-span ceiling (`ST-06`).
+    pub fn admits_rule_spec(
+        &self,
+        rule_spec: &FirewallRuleSpec,
+    ) -> LinuxFirewallRuleSpecAdmissionReturn {
+        let rule_form = rule_spec.rule_form();
+        if !self
+            .member_declaration
+            .accepted_rule_forms()
+            .contains(&rule_form)
+        {
+            return Err(LinuxFirewallDeclarationError::RuleFormNotAccepted {
+                operation: rule_form.operation_kind(),
+                platform: rule_form.base().platform,
+            });
+        }
+        let requested_range = rule_spec.port_range();
+        let admitted_envelope = self.settings.admitted_port_envelope();
+        if !requested_range.is_within(admitted_envelope) {
+            return Err(
+                LinuxFirewallDeclarationError::PortRangeOutsideAdmittedEnvelope {
+                    requested: requested_range,
+                    admitted_envelope,
+                },
+            );
+        }
+        let _ = requested_range
+            .validate_for_selection_mode(
+                rule_form.base().port_selection_mode,
+                self.settings.max_explicit_range_ports(),
+            )
+            .map_err(LinuxFirewallDeclarationError::FirewallDeclaration)?;
+        Ok(())
+    }
+
+    /// Gates `rule_form` against this Linux declaration's accepted rule forms and derives its inherited [`FirewallOutputFormDescriptor`].
+    pub fn derive_output_form(
+        &self,
+        rule_form: FirewallRuleFormDescriptor,
+        effect_mode: FirewallStageEffectMode,
+    ) -> LinuxFirewallDerivedOutputFormReturn {
+        if !self
+            .member_declaration
+            .accepted_rule_forms()
+            .contains(&rule_form)
+        {
+            return Err(LinuxFirewallDeclarationError::RuleFormNotAccepted {
+                operation: rule_form.operation_kind(),
+                platform: rule_form.base().platform,
+            });
+        }
+        FirewallOutputFormDescriptor::derive_from_rule_form(rule_form, effect_mode)
+            .map_err(LinuxFirewallDeclarationError::FirewallDeclaration)
+    }
+}
+
+/// Standalone four-slot declaration entrypoint constructing [`LinuxFirewallDeclaration`] from validated [`LinuxFirewallSettings`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-19, ST-06, BRANCH-DECLARATION-ACTIVE-CONSENT-FULL-MODES
+/// // Contract: declare_linux_firewall_member constructs a validated LinuxFirewallDeclaration through the four-slot signature.
+/// // Arrange: fieldless deps/params and payload holding default_settings().
+/// // Act: call declare_linux_firewall_member(&deps, params, payload).
+/// // Assert: returns Ok(declaration) targeting FirewallIdentifier::Linux.
+/// use adapter_firewall_linux::declaration::{
+///     LinuxFirewallDeclarationDeps, LinuxFirewallDeclarationError, LinuxFirewallDeclarationFn,
+///     LinuxFirewallDeclarationParams, LinuxFirewallDeclarationPayload,
+///     declare_linux_firewall_member,
+/// };
+/// use adapter_firewall_linux::settings::LinuxFirewallSettings;
+/// use firewall_port::declaration::FirewallIdentifier;
+///
+/// // Arrange
+/// let deps = LinuxFirewallDeclarationDeps {};
+/// let params = LinuxFirewallDeclarationParams {};
+/// let payload = LinuxFirewallDeclarationPayload {
+///     settings: LinuxFirewallSettings::default_settings(),
+/// };
+/// let entrypoint: LinuxFirewallDeclarationFn = declare_linux_firewall_member;
+///
+/// // Act
+/// let declaration = entrypoint(&deps, params, payload)?;
+///
+/// // Assert
+/// assert_eq!(declaration.identifier(), FirewallIdentifier::Linux);
+/// # Ok::<(), LinuxFirewallDeclarationError>(())
+/// ```
+pub fn declare_linux_firewall_member(
+    _deps: &LinuxFirewallDeclarationDeps,
+    _params: LinuxFirewallDeclarationParams,
+    payload: LinuxFirewallDeclarationPayload,
+) -> LinuxFirewallDeclarationReturn {
+    LinuxFirewallDeclaration::try_new(LinuxFirewallDeclarationConstructorParams {
+        settings: payload.settings,
+    })
+}
+
+impl fmt::Display for LinuxFirewallDeclarationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::FirewallDeclaration(inner) => {
+                write!(f, "linux firewall member declaration refusal: {inner}")
+            }
+            Self::RuleFormNotAccepted {
+                operation,
+                platform,
+            } => write!(
+                f,
+                "linux firewall declaration does not accept rule form for operation {} on platform {}",
+                operation.name(),
+                platform.name()
+            ),
+            Self::PresenceSlotFormNotAccepted {
+                operation,
+                presence_form,
+            } => write!(
+                f,
+                "linux firewall declaration refuses presence slot form {} for operation {}",
+                presence_form.name(),
+                operation.name()
+            ),
+            Self::PortRangeOutsideAdmittedEnvelope {
+                requested,
+                admitted_envelope,
+            } => write!(
+                f,
+                "linux firewall rule port range {requested} lies outside admitted envelope {admitted_envelope}"
+            ),
+        }
+    }
+}
+
+impl Error for LinuxFirewallDeclarationError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::FirewallDeclaration(inner) => Some(inner),
+            Self::RuleFormNotAccepted { .. }
+            | Self::PresenceSlotFormNotAccepted { .. }
+            | Self::PortRangeOutsideAdmittedEnvelope { .. } => None,
+        }
+    }
+}
