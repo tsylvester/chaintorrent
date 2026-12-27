@@ -1,0 +1,47 @@
+[package]
+name = "concrete-identity-stage-fuzz"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+concrete-identity-stage = { path = "..", features = ["test-support"] }
+identity-stage-port = { path = "../../identity-stage-port" }
+libfuzzer-sys = "0.4"
+proptest = { version = "1.11", default-features = false, features = ["std"] }
+serde_json = "1.0"
+
+[[bin]]
+name = "settings"
+path = "fuzz_targets/settings.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_recovery_bundle_parse_and_admit"
+path = "fuzz_targets/fuzz_recovery_bundle_parse_and_admit.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_recovery_bundle_decrypt_framing"
+path = "fuzz_targets/fuzz_recovery_bundle_decrypt_framing.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "offline_kit"
+path = "fuzz_targets/offline_kit.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]

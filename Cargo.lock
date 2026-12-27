@@ -928,6 +928,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6c7a9e344b352bef7873e51ff425c2f90d5aa2a252db2b84289c93ff30beb3d7"
 
 [[package]]
+name = "argon2"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "134c52ddac6d63c576bef8168db10c83c49c26444ecbc68060fef078925a901c"
+dependencies = [
+ "base64ct",
+ "blake2",
+ "cpufeatures 0.3.1",
+ "password-hash",
+ "zeroize",
+]
+
+[[package]]
 name = "ark-bls12-381"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1390,6 +1403,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "blake2"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5b5d4d889834ee8ecfc0f8426ad30faf7cdcb10f741a8e6d7224d95325479f6f"
+dependencies = [
+ "digest 0.11.3",
+]
+
+[[package]]
 name = "blake3"
 version = "1.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1798,6 +1820,52 @@ dependencies = [
  "serde_json",
  "signature-port",
  "tokio",
+]
+
+[[package]]
+name = "concrete-identity-stage"
+version = "0.1.0"
+dependencies = [
+ "aes-gcm",
+ "argon2",
+ "at-rest-cipher-port",
+ "boundary-wrappers",
+ "chain-forms-port",
+ "chain-port",
+ "clock-port",
+ "concrete-chain-forms-evm",
+ "concrete-chain-forms-pq",
+ "concrete-envelope-elgamal-bls12-381-arkworks",
+ "concrete-envelope-mlwe-cat5",
+ "concrete-hashing-blake3-bao",
+ "concrete-hashing-ct-merkle",
+ "concrete-identity-publisher-authority",
+ "concrete-kdf-blake3-keyed",
+ "concrete-kdf-kmac256",
+ "concrete-signature-ml-dsa-65",
+ "concrete-signature-ml-dsa-87",
+ "concrete-signature-p256",
+ "concrete-signature-secp256k1",
+ "custody-port",
+ "entropy-port",
+ "envelope-port",
+ "fips204",
+ "hashing-port",
+ "idempotency-store-port",
+ "identity-port",
+ "identity-stage-port",
+ "kdf-port",
+ "pairing-stage-port",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "signature-port",
+ "submission-port",
+ "subtle",
+ "tiny-keccak",
+ "tokio",
+ "wallet-port",
+ "zeroize",
 ]
 
 [[package]]
@@ -3564,6 +3632,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "password-hash"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aab41826031698d6ffcd9cff78ef56ef998e39dc7e5067cdfebe373842d4723b"
+dependencies = [
+ "phc",
+]
+
+[[package]]
 name = "paste"
 version = "1.0.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3588,6 +3665,16 @@ checksum = "45d3aca230fad2e6f6317ca0a72724338c4960cb97168a85cdee66df4a9a21a8"
 dependencies = [
  "memchr",
  "ucd-trie",
+]
+
+[[package]]
+name = "phc"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "44dc769b75f93afdddd8c7fa12d685292ddeff1e66f7f0f3a234cf1818afe892"
+dependencies = [
+ "base64ct",
+ "ctutils",
 ]
 
 [[package]]

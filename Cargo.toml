@@ -59,6 +59,7 @@ members = [
     "packages/concrete-hashing-blake3-bao",
     "packages/concrete-hashing-ct-merkle",
     "packages/concrete-identity-publisher-authority",
+    "packages/concrete-identity-stage",
     "packages/concrete-install-stage",
     "packages/concrete-kdf-blake3-keyed",
     "packages/concrete-kdf-kmac256",
@@ -129,6 +130,7 @@ aes-gcm = { version = "0.11.1", default-features = false }
 alloy = { version = "2.5.0", default-features = false, features = ["std", "hyper", "rpc-client", "rpc-types"] }
 alloy-primitives = "1.7"
 alloy-sol-types = "1.7"
+argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "zeroize"] }
 ark-bls12-381 = "0.6"
 ark-bn254 = "0.6"
 ark-ec = "0.6"
