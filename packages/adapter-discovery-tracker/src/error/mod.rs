@@ -140,3 +140,454 @@
 //!   Decision: reports no underlying `std::error::Error` cause because OS, socket, HTTP, and bencode vendor faults are confined locally into closed identifiers.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_traits;
+
+pub use self::interface::{
+    TrackerCallDeadlineErrorParams, TrackerDiscoveryError, TrackerDiscoveryErrorKind,
+    TrackerInnerClockErrorParams, TrackerProtocolRefusalReason, TrackerProtocolResponseErrorParams,
+    TrackerProtocolScheme, TrackerSocketStage, TrackerSocketTransportErrorParams,
+    TrackerTargetRefusalErrorParams, TrackerTargetRefusalReason,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    TrackerCallDeadlineErrorParamsOverrides, TrackerInnerClockErrorParamsOverrides,
+    TrackerProtocolResponseErrorParamsOverrides, TrackerSocketTransportErrorParamsOverrides,
+    TrackerTargetRefusalErrorParamsOverrides, build_tracker_call_deadline_error,
+    build_tracker_call_deadline_error_params, build_tracker_discovery_error,
+    build_tracker_inner_clock_error, build_tracker_inner_clock_error_params,
+    build_tracker_inner_clock_member_error, build_tracker_protocol_response_error,
+    build_tracker_protocol_response_error_params, build_tracker_socket_transport_error,
+    build_tracker_socket_transport_error_params, build_tracker_target_refusal_error,
+    build_tracker_target_refusal_error_params,
+};
+
+use std::error::Error;
+use std::fmt::{Display, Formatter};
+
+use clock_port::declaration::ClockOperationKind;
+use clock_port::error::{ClockDisposition, ClockError};
+use discovery_port::error::{
+    DiscoveryDisposition, DiscoveryError, DiscoveryMemberSourceErrorParams,
+};
+
+use crate::declaration::TRACKER_DISCOVERY_IDENTIFIER;
+
+use self::interface::TrackerDiscoveryErrorRepr;
+
+impl TrackerDiscoveryError {
+    /// Constructs a local socket transport failure confined inside `adapter-discovery-tracker`.
+    #[must_use]
+    pub fn socket_transport(params: TrackerSocketTransportErrorParams) -> Self {
+        Self {
+            repr: Box::new(TrackerDiscoveryErrorRepr::SocketTransport {
+                scheme: params.scheme,
+                stage: params.stage,
+                endpoint_index: params.endpoint_index,
+            }),
+        }
+    }
+
+    /// Constructs an untrusted HTTP/UDP tracker protocol or response refusal.
+    #[must_use]
+    pub fn protocol_response(params: TrackerProtocolResponseErrorParams) -> Self {
+        Self {
+            repr: Box::new(TrackerDiscoveryErrorRepr::ProtocolResponse {
+                scheme: params.scheme,
+                reason: params.reason,
+                endpoint_index: params.endpoint_index,
+                status_code: params.status_code,
+            }),
+        }
+    }
+
+    /// Constructs a query-form, output-codec, infohash, or endpoint-availability target refusal.
+    #[must_use]
+    pub fn target_refusal(params: TrackerTargetRefusalErrorParams) -> Self {
+        Self {
+            repr: Box::new(TrackerDiscoveryErrorRepr::TargetRefusal {
+                reason: params.reason,
+            }),
+        }
+    }
+
+    /// Constructs a call-deadline expiry failure for a tracker announce attempt.
+    #[must_use]
+    pub fn call_deadline_exceeded(params: TrackerCallDeadlineErrorParams) -> Self {
+        Self {
+            repr: Box::new(TrackerDiscoveryErrorRepr::CallDeadlineExceeded {
+                scheme: params.scheme,
+                endpoint_index: params.endpoint_index,
+                deadline_millis: params.deadline_millis,
+            }),
+        }
+    }
+
+    /// Constructs an inner `clock-port` failure preserving `params.source` unchanged.
+    #[must_use]
+    pub fn inner_clock_failure(params: TrackerInnerClockErrorParams) -> Self {
+        Self {
+            repr: Box::new(TrackerDiscoveryErrorRepr::InnerClockFailure {
+                operation: params.operation,
+                source: params.source,
+            }),
+        }
+    }
+
+    /// Returns this error's closed [`TrackerDiscoveryErrorKind`] discriminant.
+    #[must_use]
+    pub const fn kind(&self) -> TrackerDiscoveryErrorKind {
+        match &*self.repr {
+            TrackerDiscoveryErrorRepr::SocketTransport { .. } => {
+                TrackerDiscoveryErrorKind::SocketTransport
+            }
+            TrackerDiscoveryErrorRepr::ProtocolResponse { .. } => {
+                TrackerDiscoveryErrorKind::ProtocolResponse
+            }
+            TrackerDiscoveryErrorRepr::TargetRefusal { .. } => {
+                TrackerDiscoveryErrorKind::TargetRefusal
+            }
+            TrackerDiscoveryErrorRepr::CallDeadlineExceeded { .. } => {
+                TrackerDiscoveryErrorKind::CallDeadlineExceeded
+            }
+            TrackerDiscoveryErrorRepr::InnerClockFailure { .. } => {
+                TrackerDiscoveryErrorKind::InnerClockFailure
+            }
+        }
+    }
+
+    /// Projects this error onto its concrete-independent [`DiscoveryDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> DiscoveryDisposition {
+        match &*self.repr {
+            TrackerDiscoveryErrorRepr::ProtocolResponse { .. }
+            | TrackerDiscoveryErrorRepr::TargetRefusal { .. } => DiscoveryDisposition::ValueRefusal,
+            TrackerDiscoveryErrorRepr::SocketTransport { .. }
+            | TrackerDiscoveryErrorRepr::CallDeadlineExceeded { .. } => {
+                DiscoveryDisposition::PreEffectFailure
+            }
+            TrackerDiscoveryErrorRepr::InnerClockFailure { source, .. } => {
+                match source.disposition() {
+                    ClockDisposition::ValueRefusal => DiscoveryDisposition::ValueRefusal,
+                    ClockDisposition::PreEffectFailure
+                    | ClockDisposition::SettledPostEffectFailure
+                    | ClockDisposition::AmbiguousInFlightFailure => {
+                        DiscoveryDisposition::PreEffectFailure
+                    }
+                }
+            }
+        }
+    }
+
+    /// Returns the tracker transport scheme when carried by this variant.
+    #[must_use]
+    pub const fn scheme(&self) -> Option<TrackerProtocolScheme> {
+        match &*self.repr {
+            TrackerDiscoveryErrorRepr::SocketTransport { scheme, .. }
+            | TrackerDiscoveryErrorRepr::ProtocolResponse { scheme, .. }
+            | TrackerDiscoveryErrorRepr::CallDeadlineExceeded { scheme, .. } => Some(*scheme),
+            TrackerDiscoveryErrorRepr::TargetRefusal { .. }
+            | TrackerDiscoveryErrorRepr::InnerClockFailure { .. } => None,
+        }
+    }
+
+    /// Returns the local socket lifecycle stage on `SocketTransport` errors.
+    #[must_use]
+    pub const fn socket_stage(&self) -> Option<TrackerSocketStage> {
+        match &*self.repr {
+            TrackerDiscoveryErrorRepr::SocketTransport { stage, .. } => Some(*stage),
+            TrackerDiscoveryErrorRepr::ProtocolResponse { .. }
+            | TrackerDiscoveryErrorRepr::TargetRefusal { .. }
+            | TrackerDiscoveryErrorRepr::CallDeadlineExceeded { .. }
+            | TrackerDiscoveryErrorRepr::InnerClockFailure { .. } => None,
+        }
+    }
+
+    /// Returns the protocol/response refusal reason on `ProtocolResponse` errors.
+    #[must_use]
+    pub const fn protocol_refusal_reason(&self) -> Option<TrackerProtocolRefusalReason> {
+        match &*self.repr {
+            TrackerDiscoveryErrorRepr::ProtocolResponse { reason, .. } => Some(*reason),
+            TrackerDiscoveryErrorRepr::SocketTransport { .. }
+            | TrackerDiscoveryErrorRepr::TargetRefusal { .. }
+            | TrackerDiscoveryErrorRepr::CallDeadlineExceeded { .. }
+            | TrackerDiscoveryErrorRepr::InnerClockFailure { .. } => None,
+        }
+    }
+
+    /// Returns the query/target refusal reason on `TargetRefusal` errors.
+    #[must_use]
+    pub const fn target_refusal_reason(&self) -> Option<TrackerTargetRefusalReason> {
+        match &*self.repr {
+            TrackerDiscoveryErrorRepr::TargetRefusal { reason } => Some(*reason),
+            TrackerDiscoveryErrorRepr::SocketTransport { .. }
+            | TrackerDiscoveryErrorRepr::ProtocolResponse { .. }
+            | TrackerDiscoveryErrorRepr::CallDeadlineExceeded { .. }
+            | TrackerDiscoveryErrorRepr::InnerClockFailure { .. } => None,
+        }
+    }
+
+    /// Returns the zero-based admitted tracker endpoint index when carried by this variant.
+    #[must_use]
+    pub const fn endpoint_index(&self) -> Option<usize> {
+        match &*self.repr {
+            TrackerDiscoveryErrorRepr::SocketTransport { endpoint_index, .. }
+            | TrackerDiscoveryErrorRepr::ProtocolResponse { endpoint_index, .. }
+            | TrackerDiscoveryErrorRepr::CallDeadlineExceeded { endpoint_index, .. } => {
+                Some(*endpoint_index)
+            }
+            TrackerDiscoveryErrorRepr::TargetRefusal { .. }
+            | TrackerDiscoveryErrorRepr::InnerClockFailure { .. } => None,
+        }
+    }
+
+    /// Returns the optional HTTP status code on `ProtocolResponse` errors.
+    #[must_use]
+    pub const fn status_code(&self) -> Option<u16> {
+        match &*self.repr {
+            TrackerDiscoveryErrorRepr::ProtocolResponse { status_code, .. } => *status_code,
+            TrackerDiscoveryErrorRepr::SocketTransport { .. }
+            | TrackerDiscoveryErrorRepr::TargetRefusal { .. }
+            | TrackerDiscoveryErrorRepr::CallDeadlineExceeded { .. }
+            | TrackerDiscoveryErrorRepr::InnerClockFailure { .. } => None,
+        }
+    }
+
+    /// Returns the elapsed call deadline in milliseconds on `CallDeadlineExceeded` errors.
+    #[must_use]
+    pub const fn deadline_millis(&self) -> Option<u64> {
+        match &*self.repr {
+            TrackerDiscoveryErrorRepr::CallDeadlineExceeded {
+                deadline_millis, ..
+            } => Some(*deadline_millis),
+            TrackerDiscoveryErrorRepr::SocketTransport { .. }
+            | TrackerDiscoveryErrorRepr::ProtocolResponse { .. }
+            | TrackerDiscoveryErrorRepr::TargetRefusal { .. }
+            | TrackerDiscoveryErrorRepr::InnerClockFailure { .. } => None,
+        }
+    }
+
+    /// Returns the active [`ClockOperationKind`] on `InnerClockFailure` errors.
+    #[must_use]
+    pub const fn clock_operation(&self) -> Option<ClockOperationKind> {
+        match &*self.repr {
+            TrackerDiscoveryErrorRepr::InnerClockFailure { operation, .. } => Some(*operation),
+            TrackerDiscoveryErrorRepr::SocketTransport { .. }
+            | TrackerDiscoveryErrorRepr::ProtocolResponse { .. }
+            | TrackerDiscoveryErrorRepr::TargetRefusal { .. }
+            | TrackerDiscoveryErrorRepr::CallDeadlineExceeded { .. } => None,
+        }
+    }
+
+    /// Borrows the preserved inner [`ClockError`] on `InnerClockFailure` errors.
+    #[must_use]
+    pub const fn inner_clock_error(&self) -> Option<&ClockError> {
+        match &*self.repr {
+            TrackerDiscoveryErrorRepr::InnerClockFailure { source, .. } => Some(source),
+            TrackerDiscoveryErrorRepr::SocketTransport { .. }
+            | TrackerDiscoveryErrorRepr::ProtocolResponse { .. }
+            | TrackerDiscoveryErrorRepr::TargetRefusal { .. }
+            | TrackerDiscoveryErrorRepr::CallDeadlineExceeded { .. } => None,
+        }
+    }
+
+    /// Moves `self` unchanged into a pointer-sized [`DiscoveryError`] attributed to
+    /// [`TRACKER_DISCOVERY_IDENTIFIER`].
+    #[must_use]
+    pub fn into_discovery_error(self) -> DiscoveryError {
+        let disposition = self.disposition();
+        DiscoveryError::from_member_source(DiscoveryMemberSourceErrorParams {
+            disposition,
+            member: TRACKER_DISCOVERY_IDENTIFIER,
+            source: Box::new(self),
+        })
+    }
+}
+
+impl PartialEq for TrackerDiscoveryError {
+    fn eq(&self, other: &Self) -> bool {
+        match (&*self.repr, &*other.repr) {
+            (
+                TrackerDiscoveryErrorRepr::SocketTransport {
+                    scheme: lhs_scheme,
+                    stage: lhs_stage,
+                    endpoint_index: lhs_index,
+                },
+                TrackerDiscoveryErrorRepr::SocketTransport {
+                    scheme: rhs_scheme,
+                    stage: rhs_stage,
+                    endpoint_index: rhs_index,
+                },
+            ) => lhs_scheme == rhs_scheme && lhs_stage == rhs_stage && lhs_index == rhs_index,
+            (
+                TrackerDiscoveryErrorRepr::ProtocolResponse {
+                    scheme: lhs_scheme,
+                    reason: lhs_reason,
+                    endpoint_index: lhs_index,
+                    status_code: lhs_status,
+                },
+                TrackerDiscoveryErrorRepr::ProtocolResponse {
+                    scheme: rhs_scheme,
+                    reason: rhs_reason,
+                    endpoint_index: rhs_index,
+                    status_code: rhs_status,
+                },
+            ) => {
+                lhs_scheme == rhs_scheme
+                    && lhs_reason == rhs_reason
+                    && lhs_index == rhs_index
+                    && lhs_status == rhs_status
+            }
+            (
+                TrackerDiscoveryErrorRepr::TargetRefusal { reason: lhs_reason },
+                TrackerDiscoveryErrorRepr::TargetRefusal { reason: rhs_reason },
+            ) => lhs_reason == rhs_reason,
+            (
+                TrackerDiscoveryErrorRepr::CallDeadlineExceeded {
+                    scheme: lhs_scheme,
+                    endpoint_index: lhs_index,
+                    deadline_millis: lhs_deadline,
+                },
+                TrackerDiscoveryErrorRepr::CallDeadlineExceeded {
+                    scheme: rhs_scheme,
+                    endpoint_index: rhs_index,
+                    deadline_millis: rhs_deadline,
+                },
+            ) => lhs_scheme == rhs_scheme && lhs_index == rhs_index && lhs_deadline == rhs_deadline,
+            (
+                TrackerDiscoveryErrorRepr::InnerClockFailure {
+                    operation: lhs_op,
+                    source: lhs_source,
+                },
+                TrackerDiscoveryErrorRepr::InnerClockFailure {
+                    operation: rhs_op,
+                    source: rhs_source,
+                },
+            ) => lhs_op == rhs_op && lhs_source == rhs_source,
+            (
+                TrackerDiscoveryErrorRepr::SocketTransport { .. },
+                TrackerDiscoveryErrorRepr::ProtocolResponse { .. }
+                | TrackerDiscoveryErrorRepr::TargetRefusal { .. }
+                | TrackerDiscoveryErrorRepr::CallDeadlineExceeded { .. }
+                | TrackerDiscoveryErrorRepr::InnerClockFailure { .. },
+            )
+            | (
+                TrackerDiscoveryErrorRepr::ProtocolResponse { .. },
+                TrackerDiscoveryErrorRepr::SocketTransport { .. }
+                | TrackerDiscoveryErrorRepr::TargetRefusal { .. }
+                | TrackerDiscoveryErrorRepr::CallDeadlineExceeded { .. }
+                | TrackerDiscoveryErrorRepr::InnerClockFailure { .. },
+            )
+            | (
+                TrackerDiscoveryErrorRepr::TargetRefusal { .. },
+                TrackerDiscoveryErrorRepr::SocketTransport { .. }
+                | TrackerDiscoveryErrorRepr::ProtocolResponse { .. }
+                | TrackerDiscoveryErrorRepr::CallDeadlineExceeded { .. }
+                | TrackerDiscoveryErrorRepr::InnerClockFailure { .. },
+            )
+            | (
+                TrackerDiscoveryErrorRepr::CallDeadlineExceeded { .. },
+                TrackerDiscoveryErrorRepr::SocketTransport { .. }
+                | TrackerDiscoveryErrorRepr::ProtocolResponse { .. }
+                | TrackerDiscoveryErrorRepr::TargetRefusal { .. }
+                | TrackerDiscoveryErrorRepr::InnerClockFailure { .. },
+            )
+            | (
+                TrackerDiscoveryErrorRepr::InnerClockFailure { .. },
+                TrackerDiscoveryErrorRepr::SocketTransport { .. }
+                | TrackerDiscoveryErrorRepr::ProtocolResponse { .. }
+                | TrackerDiscoveryErrorRepr::TargetRefusal { .. }
+                | TrackerDiscoveryErrorRepr::CallDeadlineExceeded { .. },
+            ) => false,
+        }
+    }
+}
+
+impl Eq for TrackerDiscoveryError {}
+
+impl Display for TrackerDiscoveryError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        match &*self.repr {
+            TrackerDiscoveryErrorRepr::SocketTransport {
+                scheme,
+                stage,
+                endpoint_index,
+            } => write!(
+                f,
+                "tracker discovery {}: scheme={} stage={} endpoint_index={}",
+                self.kind().name(),
+                scheme.name(),
+                stage.name(),
+                endpoint_index
+            ),
+            TrackerDiscoveryErrorRepr::ProtocolResponse {
+                scheme,
+                reason,
+                endpoint_index,
+                status_code,
+            } => match status_code {
+                Some(code) => write!(
+                    f,
+                    "tracker discovery {}: scheme={} reason={} endpoint_index={} status_code={}",
+                    self.kind().name(),
+                    scheme.name(),
+                    reason.name(),
+                    endpoint_index,
+                    code
+                ),
+                None => write!(
+                    f,
+                    "tracker discovery {}: scheme={} reason={} endpoint_index={}",
+                    self.kind().name(),
+                    scheme.name(),
+                    reason.name(),
+                    endpoint_index
+                ),
+            },
+            TrackerDiscoveryErrorRepr::TargetRefusal { reason } => write!(
+                f,
+                "tracker discovery {}: reason={}",
+                self.kind().name(),
+                reason.name()
+            ),
+            TrackerDiscoveryErrorRepr::CallDeadlineExceeded {
+                scheme,
+                endpoint_index,
+                deadline_millis,
+            } => write!(
+                f,
+                "tracker discovery {}: scheme={} endpoint_index={} deadline_millis={}",
+                self.kind().name(),
+                scheme.name(),
+                endpoint_index,
+                deadline_millis
+            ),
+            TrackerDiscoveryErrorRepr::InnerClockFailure { operation, source } => write!(
+                f,
+                "tracker discovery {}: operation={} source={}",
+                self.kind().name(),
+                operation.name(),
+                source
+            ),
+        }
+    }
+}
+
+impl Error for TrackerDiscoveryError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match &*self.repr {
+            TrackerDiscoveryErrorRepr::InnerClockFailure { source, .. } => Some(source),
+            TrackerDiscoveryErrorRepr::SocketTransport { .. }
+            | TrackerDiscoveryErrorRepr::ProtocolResponse { .. }
+            | TrackerDiscoveryErrorRepr::TargetRefusal { .. }
+            | TrackerDiscoveryErrorRepr::CallDeadlineExceeded { .. } => None,
+        }
+    }
+}
