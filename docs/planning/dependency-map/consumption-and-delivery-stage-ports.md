@@ -90,11 +90,13 @@ flowchart TB
     u_ids --> ff_r
 
     subgraph downstream["Downstream Peer Consumers"]
+        d_oirsc["onboarding-identity-and-resolution-stage-concretes.md"]
         d_hcad["host-custody-and-submission-adapters.md"]
         d_wf["workflows-and-composition.md"]
         d_shells["shells-services-and-release.md"]
     end
 
+    core_stage_ports --> d_oirsc
     core_stage_ports --> d_hcad
     core_stage_ports --> d_wf
     core_stage_ports --> d_shells
@@ -107,6 +109,7 @@ flowchart TB
 ### Export: consumption-and-delivery-stage-ports
 - **Producers:** `consumption-stage-port/{declaration,error,port,acceptance,call}`, `delivery-stage-port/{declaration,error,port,acceptance,call,reconcile}`, `identity-stage-port/{declaration,error,port,acceptance,call,reconcile}`, `first-finder-stage-port/{declaration,error,port,acceptance,call,reconcile}`
 - **Downstream consumers:**
+  - [onboarding-identity-and-resolution-stage-concretes.md — Import: consumption-and-delivery-stage-ports](./onboarding-identity-and-resolution-stage-concretes.md#import-consumption-and-delivery-stage-ports)
   - [host-custody-and-submission-adapters.md — Import: consumption-and-delivery-stage-ports](./host-custody-and-submission-adapters.md#import-consumption-and-delivery-stage-ports)
   - [workflows-and-composition.md — Import: consumption-and-delivery-stage-ports](./workflows-and-composition.md#import-consumption-and-delivery-stage-ports)
   - [shells-services-and-release.md — Import: consumption-and-delivery-stage-ports](./shells-services-and-release.md#import-consumption-and-delivery-stage-ports)

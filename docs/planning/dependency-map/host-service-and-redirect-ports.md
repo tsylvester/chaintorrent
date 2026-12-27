@@ -101,7 +101,7 @@ flowchart TB
         d_hlkfa["host-lifecycle-keystore-and-firewall-adapters.md"]
         d_cpira["cas-package-ingest-and-redirect-adapters.md"]
         d_cciss["core-custody-identity-and-sponsored-submission-adapters.md"]
-        d_hcad["host-custody-and-submission-adapters.md"]
+        d_oirsc["onboarding-identity-and-resolution-stage-concretes.md"]
         d_wf["workflows-and-composition.md"]
         d_shells["shells-services-and-release.md"]
     end
@@ -109,7 +109,7 @@ flowchart TB
     host_mut_ports --> d_hlkfa
     host_mut_ports --> d_cpira
     host_mut_ports --> d_cciss
-    host_mut_ports --> d_hcad
+    host_mut_ports --> d_oirsc
     host_mut_ports --> d_wf
     host_mut_ports --> d_shells
 ```
@@ -124,7 +124,7 @@ flowchart TB
   - [host-lifecycle-keystore-and-firewall-adapters.md — Import: host-service-and-redirect-ports](./host-lifecycle-keystore-and-firewall-adapters.md#import-host-service-and-redirect-ports)
   - [cas-package-ingest-and-redirect-adapters.md — Import: host-service-and-redirect-ports](./cas-package-ingest-and-redirect-adapters.md#import-host-service-and-redirect-ports)
   - [core-custody-identity-and-sponsored-submission-adapters.md — Import: host-service-and-redirect-ports](./core-custody-identity-and-sponsored-submission-adapters.md#import-host-service-and-redirect-ports)
-  - [host-custody-and-submission-adapters.md — Import: host-service-and-redirect-ports](./host-custody-and-submission-adapters.md#import-host-service-and-redirect-ports)
+  - [onboarding-identity-and-resolution-stage-concretes.md — Import: host-service-and-redirect-ports](./onboarding-identity-and-resolution-stage-concretes.md#import-host-service-and-redirect-ports)
   - [workflows-and-composition.md — Import: host-service-and-redirect-ports](./workflows-and-composition.md#import-host-service-and-redirect-ports)
   - [shells-services-and-release.md — Import: host-service-and-redirect-ports](./shells-services-and-release.md#import-host-service-and-redirect-ports)
 

@@ -97,6 +97,7 @@ flowchart TB
 
     subgraph downstream["Downstream Peer Consumers"]
         d_cconc["cryptographic-and-process-concretes.md"]
+        d_oirsc["onboarding-identity-and-resolution-stage-concretes.md"]
         d_hcad["host-custody-and-submission-adapters.md"]
         d_wf["workflows-and-composition.md"]
         d_shells["shells-services-and-release.md"]
@@ -105,7 +106,7 @@ flowchart TB
     cp_c --> d_cconc
     cp_c --> d_hcad
     sc_c --> d_hcad
-    platform_ports --> d_hcad
+    platform_ports --> d_oirsc
     cp_c --> d_wf
     sc_c --> d_wf
     platform_ports --> d_wf
@@ -137,7 +138,7 @@ flowchart TB
 - **Producers:** `platform-paths-port/{declaration,error,port,acceptance,call,port_substitute}`, `ipc-port/{declaration,error,port,acceptance,call,port_substitute}`, `artifact-verifier-port/{declaration,error,port,acceptance,call,port_substitute}`
 - **Downstream consumers:**
   - [platform-boundary-adapters.md — Import: platform-boundary-ports](./platform-boundary-adapters.md#import-platform-boundary-ports)
-  - [host-custody-and-submission-adapters.md — Import: platform-boundary-ports](./host-custody-and-submission-adapters.md#import-platform-boundary-ports)
+  - [onboarding-identity-and-resolution-stage-concretes.md — Import: platform-boundary-ports](./onboarding-identity-and-resolution-stage-concretes.md#import-platform-boundary-ports)
   - [workflows-and-composition.md — Import: platform-boundary-ports](./workflows-and-composition.md#import-platform-boundary-ports)
   - [shells-services-and-release.md — Import: platform-boundary-ports](./shells-services-and-release.md#import-platform-boundary-ports)
 

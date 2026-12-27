@@ -85,12 +85,14 @@ flowchart TB
 
     subgraph downstream["Downstream Peer Consumers"]
         d_cciss["core-custody-identity-and-sponsored-submission-adapters.md"]
+        d_oirsc["onboarding-identity-and-resolution-stage-concretes.md"]
         d_hcad["host-custody-and-submission-adapters.md"]
         d_wf["workflows-and-composition.md"]
         d_shells["shells-services-and-release.md"]
     end
 
     custody_id_ports --> d_cciss
+    custody_id_ports --> d_oirsc
     custody_id_ports --> d_hcad
     custody_id_ports --> d_wf
     custody_id_ports --> d_shells
@@ -104,6 +106,7 @@ flowchart TB
 - **Producers:** `custody-port/{declaration,error,port,acceptance,call,reconcile,port_substitute}`, `pairing-stage-port/{declaration,error,port,acceptance,call}`, `wallet-port/{declaration,error,port,acceptance,call,port_substitute}`, `identity-port/{declaration,error,port,acceptance,call}`
 - **Downstream consumers:**
   - [core-custody-identity-and-sponsored-submission-adapters.md — Import: custody-and-identity-ports](./core-custody-identity-and-sponsored-submission-adapters.md#import-custody-and-identity-ports)
+  - [onboarding-identity-and-resolution-stage-concretes.md — Import: custody-and-identity-ports](./onboarding-identity-and-resolution-stage-concretes.md#import-custody-and-identity-ports)
   - [host-custody-and-submission-adapters.md — Import: custody-and-identity-ports](./host-custody-and-submission-adapters.md#import-custody-and-identity-ports)
   - [workflows-and-composition.md — Import: custody-and-identity-ports](./workflows-and-composition.md#import-custody-and-identity-ports)
   - [shells-services-and-release.md — Import: custody-and-identity-ports](./shells-services-and-release.md#import-custody-and-identity-ports)

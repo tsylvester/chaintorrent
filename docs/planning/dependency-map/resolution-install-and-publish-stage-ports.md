@@ -94,11 +94,13 @@ flowchart TB
     u_ids --> cl_r
 
     subgraph downstream["Downstream Peer Consumers"]
+        d_oirsc["onboarding-identity-and-resolution-stage-concretes.md"]
         d_hcad["host-custody-and-submission-adapters.md"]
         d_wf["workflows-and-composition.md"]
         d_shells["shells-services-and-release.md"]
     end
 
+    workflow_stage_ports --> d_oirsc
     workflow_stage_ports --> d_hcad
     workflow_stage_ports --> d_wf
     workflow_stage_ports --> d_shells
@@ -111,6 +113,7 @@ flowchart TB
 ### Export: resolution-install-and-publish-stage-ports
 - **Producers:** `resolution-stage-port/{declaration,error,port,acceptance,call,reconcile}`, `install-stage-port/{declaration,error,port,acceptance,call,reconcile}`, `publish-stage-port/{declaration,error,port,acceptance,call,reconcile}`, `claim-stage-port/{declaration,error,port,acceptance,call,reconcile}`
 - **Downstream consumers:**
+  - [onboarding-identity-and-resolution-stage-concretes.md — Import: resolution-install-and-publish-stage-ports](./onboarding-identity-and-resolution-stage-concretes.md#import-resolution-install-and-publish-stage-ports)
   - [host-custody-and-submission-adapters.md — Import: resolution-install-and-publish-stage-ports](./host-custody-and-submission-adapters.md#import-resolution-install-and-publish-stage-ports)
   - [workflows-and-composition.md — Import: resolution-install-and-publish-stage-ports](./workflows-and-composition.md#import-resolution-install-and-publish-stage-ports)
   - [shells-services-and-release.md — Import: resolution-install-and-publish-stage-ports](./shells-services-and-release.md#import-resolution-install-and-publish-stage-ports)

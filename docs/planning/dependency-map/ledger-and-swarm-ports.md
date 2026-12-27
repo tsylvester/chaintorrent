@@ -184,6 +184,7 @@ flowchart TB
 - **Downstream consumers:**
   - [swarm-and-storage-adapters.md — Import: chain-port](./swarm-and-storage-adapters.md#import-chain-port)
   - [core-custody-identity-and-sponsored-submission-adapters.md — Import: chain-port](./core-custody-identity-and-sponsored-submission-adapters.md#import-chain-port)
+  - [onboarding-identity-and-resolution-stage-concretes.md — Import: chain-port](./onboarding-identity-and-resolution-stage-concretes.md#import-chain-port)
   - [host-custody-and-submission-adapters.md — Import: chain-port](./host-custody-and-submission-adapters.md#import-chain-port)
   - [workflows-and-composition.md — Import: chain-port](./workflows-and-composition.md#import-chain-port)
   - [shells-services-and-release.md — Import: chain-port](./shells-services-and-release.md#import-chain-port)
@@ -193,7 +194,7 @@ flowchart TB
 - **Downstream consumers:**
   - [swarm-and-storage-adapters.md — Import: storage-port](./swarm-and-storage-adapters.md#import-storage-port)
   - [cas-package-ingest-and-redirect-adapters.md — Import: storage-port](./cas-package-ingest-and-redirect-adapters.md#import-storage-port)
-  - [host-custody-and-submission-adapters.md — Import: storage-port](./host-custody-and-submission-adapters.md#import-storage-port)
+  - [onboarding-identity-and-resolution-stage-concretes.md — Import: storage-port](./onboarding-identity-and-resolution-stage-concretes.md#import-storage-port)
   - [workflows-and-composition.md — Import: storage-port](./workflows-and-composition.md#import-storage-port)
   - [shells-services-and-release.md — Import: storage-port](./shells-services-and-release.md#import-storage-port)
 
@@ -201,6 +202,7 @@ flowchart TB
 - **Producers:** `transport-port/declaration`, `transport-port/error`, `transport-port/port`, `transport-port/acceptance`, `transport-port/call`, `transport-port/port_substitute`
 - **Downstream consumers:**
   - [swarm-and-storage-adapters.md — Import: transport-port](./swarm-and-storage-adapters.md#import-transport-port)
+  - [onboarding-identity-and-resolution-stage-concretes.md — Import: transport-port](./onboarding-identity-and-resolution-stage-concretes.md#import-transport-port)
   - [host-custody-and-submission-adapters.md — Import: transport-port](./host-custody-and-submission-adapters.md#import-transport-port)
   - [workflows-and-composition.md — Import: transport-port](./workflows-and-composition.md#import-transport-port)
   - [shells-services-and-release.md — Import: transport-port](./shells-services-and-release.md#import-transport-port)
@@ -209,6 +211,7 @@ flowchart TB
 - **Producers:** `discovery-port/declaration`, `discovery-port/error`, `discovery-port/port`, `discovery-port/acceptance`, `discovery-port/admit_peers`, `discovery-port/aggregate`, `discovery-port/call`, `discovery-port/port_substitute`
 - **Downstream consumers:**
   - [swarm-and-storage-adapters.md — Import: discovery-port](./swarm-and-storage-adapters.md#import-discovery-port)
+  - [onboarding-identity-and-resolution-stage-concretes.md — Import: discovery-port](./onboarding-identity-and-resolution-stage-concretes.md#import-discovery-port)
   - [host-custody-and-submission-adapters.md — Import: discovery-port](./host-custody-and-submission-adapters.md#import-discovery-port)
   - [workflows-and-composition.md — Import: discovery-port](./workflows-and-composition.md#import-discovery-port)
   - [shells-services-and-release.md — Import: discovery-port](./shells-services-and-release.md#import-discovery-port)
@@ -217,6 +220,7 @@ flowchart TB
 - **Producers:** `seed-host-port/declaration`, `seed-host-port/error`, `seed-host-port/port`, `seed-host-port/acceptance`, `seed-host-port/call`, `seed-host-port/reconcile`, `seed-host-port/port_substitute`
 - **Downstream consumers:**
   - [swarm-and-storage-adapters.md — Import: seed-host-port](./swarm-and-storage-adapters.md#import-seed-host-port)
+  - [onboarding-identity-and-resolution-stage-concretes.md — Import: seed-host-port](./onboarding-identity-and-resolution-stage-concretes.md#import-seed-host-port)
   - [host-custody-and-submission-adapters.md — Import: seed-host-port](./host-custody-and-submission-adapters.md#import-seed-host-port)
   - [workflows-and-composition.md — Import: seed-host-port](./workflows-and-composition.md#import-seed-host-port)
   - [shells-services-and-release.md — Import: seed-host-port](./shells-services-and-release.md#import-seed-host-port)

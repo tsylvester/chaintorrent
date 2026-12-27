@@ -96,12 +96,14 @@ flowchart TB
 
     subgraph downstream["Downstream Peer Consumers"]
         d_cciss["core-custody-identity-and-sponsored-submission-adapters.md"]
+        d_oirsc["onboarding-identity-and-resolution-stage-concretes.md"]
         d_hcad["host-custody-and-submission-adapters.md"]
         d_wf["workflows-and-composition.md"]
         d_shells["shells-services-and-release.md"]
     end
 
     settle_claim_ports --> d_cciss
+    settle_claim_ports --> d_oirsc
     settle_claim_ports --> d_hcad
     settle_claim_ports --> d_wf
     settle_claim_ports --> d_shells
@@ -115,6 +117,7 @@ flowchart TB
 - **Producers:** `payment-port/{declaration,error,port,acceptance,call,reconcile,port_substitute}`, `submission-port/{declaration,error,port,acceptance,call,reconcile,port_substitute}`, `publisher-proof-port/{declaration,error,port,acceptance,call,port_substitute}`, `claim-verifier-port/{declaration,error,port,acceptance,call,port_substitute}`
 - **Downstream consumers:**
   - [core-custody-identity-and-sponsored-submission-adapters.md — Import: settlement-and-claim-ports](./core-custody-identity-and-sponsored-submission-adapters.md#import-settlement-and-claim-ports)
+  - [onboarding-identity-and-resolution-stage-concretes.md — Import: settlement-and-claim-ports](./onboarding-identity-and-resolution-stage-concretes.md#import-settlement-and-claim-ports)
   - [host-custody-and-submission-adapters.md — Import: settlement-and-claim-ports](./host-custody-and-submission-adapters.md#import-settlement-and-claim-ports)
   - [workflows-and-composition.md — Import: settlement-and-claim-ports](./workflows-and-composition.md#import-settlement-and-claim-ports)
   - [shells-services-and-release.md — Import: settlement-and-claim-ports](./shells-services-and-release.md#import-settlement-and-claim-ports)

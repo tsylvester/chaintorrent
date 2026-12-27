@@ -4,7 +4,7 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 
 **Role & granularity.** Adapter and concrete packages implementing `chain-port` across Stage-1 `adapter-chain-base` (privately owning EVM Solidity `contracts/evm` on `$0.00` public-plaintext `Base` + public dogfood `LC-03`/`S23` with Day-1 `bytes64` `pq_key_commitment` `X33`) and Stage-2 `adapter-chain-pq` (privately owning `Hyperion` PQ Solidity `contracts/pq`, `< 4 KiB` `CT-JMT-512` `ct_proof_transport`, and `HARD` `B_freeze` snapshot importer `LC09`/`S43`/`R11`/`R13` targeting first-party `Chain_PQ`).
 Also covers separated non-irreversible `concrete-sidecar-stage` (`bench.rs`) and the remaining unrefined adapters and concretes implementing the pairing, wallet/escrow-identity, settlement/claim, and application-stage ports across [host-and-stage-ports.md](./host-and-stage-ports.md) through [resolution-install-and-publish-stage-ports.md](./resolution-install-and-publish-stage-ports.md).
-The `22` refined host, IPC, keystore, firewall, lifecycle, artifact-verifier, redirect, CAS, package-host, and upstream ingest adapters live in [platform-boundary-adapters.md](./platform-boundary-adapters.md), [host-lifecycle-keystore-and-firewall-adapters.md](./host-lifecycle-keystore-and-firewall-adapters.md), and [cas-package-ingest-and-redirect-adapters.md](./cas-package-ingest-and-redirect-adapters.md), and the `4` refined Story-1 core custody, publisher-authority identity, and sponsored submission packages live in [core-custody-identity-and-sponsored-submission-adapters.md](./core-custody-identity-and-sponsored-submission-adapters.md).
+The `22` refined host, IPC, keystore, firewall, lifecycle, artifact-verifier, redirect, CAS, package-host, and upstream ingest adapters live in [platform-boundary-adapters.md](./platform-boundary-adapters.md), [host-lifecycle-keystore-and-firewall-adapters.md](./host-lifecycle-keystore-and-firewall-adapters.md), and [cas-package-ingest-and-redirect-adapters.md](./cas-package-ingest-and-redirect-adapters.md), the `4` refined Story-1 core custody, publisher-authority identity, and sponsored submission packages live in [core-custody-identity-and-sponsored-submission-adapters.md](./core-custody-identity-and-sponsored-submission-adapters.md), and the `3` refined Story-1 onboarding, identity, and package-resolution stage concretes (`concrete-install-stage`, `concrete-identity-stage`, `concrete-resolution-stage`) live in [onboarding-identity-and-resolution-stage-concretes.md](./onboarding-identity-and-resolution-stage-concretes.md).
 `adapter-chain-base`, `adapter-chain-pq`, and `concrete-sidecar-stage` are mapped at flat `<package>/<folder>` **source-unit** resolution, while remaining clusters expand under `refine` with zero production sibling-concrete edges (`[dev-dependencies]` test targets wiring declared inner concretes) and composition-root-only production imports.
 
 ---
@@ -41,39 +41,35 @@ The `22` refined host, IPC, keystore, firewall, lifecycle, artifact-verifier, re
 
 ### Import: entropy-port
 - **Upstream source:** [process-and-custody-ports.md — Export: entropy-port](./process-and-custody-ports.md#export-entropy-port)
-- **Consumed by:** `concrete-q17g-pairing-stage`, `concrete-identity-stage`, `concrete-first-finder-stage`, `concrete-delivery-stage`, `concrete-install-stage`, `concrete-claim-stage`
+- **Consumed by:** `concrete-q17g-pairing-stage`, `concrete-first-finder-stage`, `concrete-delivery-stage`, `concrete-claim-stage`
 
 ### Import: clock-port
 - **Upstream source:** [process-and-custody-ports.md — Export: clock-port](./process-and-custody-ports.md#export-clock-port)
-- **Consumed by:** `adapter-chain-base`, `adapter-chain-pq`, `adapter-submission-self-funded`, `adapter-claim-verifier-attestor`, `concrete-consumption-stage`, `concrete-resolution-stage`
-
-### Import: filesystem-port
-- **Upstream source:** [process-and-custody-ports.md — Export: filesystem-port](./process-and-custody-ports.md#export-filesystem-port)
-- **Consumed by:** `concrete-install-stage`
+- **Consumed by:** `adapter-chain-base`, `adapter-chain-pq`, `adapter-submission-self-funded`, `adapter-claim-verifier-attestor`, `concrete-consumption-stage`
 
 ### Import: idempotency-store-port
 - **Upstream source:** [process-and-custody-ports.md — Export: idempotency-store-port](./process-and-custody-ports.md#export-idempotency-store-port)
-- **Consumed by:** `adapter-payment-*`, `adapter-submission-self-funded`, and write-path irreversible `concrete-{delivery,identity,first-finder,resolution,install,publish,claim}-stage` (zero `idempotency-store-port` dep on `concrete-q17g-pairing-stage`, `concrete-sidecar-stage`, or `concrete-consumption-stage`)
+- **Consumed by:** `adapter-payment-*`, `adapter-submission-self-funded`, and write-path irreversible `concrete-{delivery,first-finder,publish,claim}-stage` (zero `idempotency-store-port` dep on `concrete-q17g-pairing-stage`, `concrete-sidecar-stage`, or `concrete-consumption-stage`)
 
 ### Import: at-rest-cipher-port
 - **Upstream source:** [process-and-custody-ports.md — Export: at-rest-cipher-port](./process-and-custody-ports.md#export-at-rest-cipher-port)
-- **Consumed by:** `concrete-q17g-pairing-stage`, `concrete-identity-stage`, `concrete-first-finder-stage`, `concrete-delivery-stage`, `concrete-install-stage`, `concrete-publish-stage`, `concrete-claim-stage`
+- **Consumed by:** `concrete-q17g-pairing-stage`, `concrete-first-finder-stage`, `concrete-delivery-stage`, `concrete-publish-stage`, `concrete-claim-stage`
 
 ### Import: hashing-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: hashing-port](./cryptographic-delivery-families.md#export-hashing-port)
-- **Consumed by:** `adapter-chain-base`, `adapter-chain-pq`, `concrete-sidecar-stage`, `concrete-identity-escrow`, `adapter-claim-verifier-attestor`, `concrete-consumption-stage`, `concrete-identity-stage`, `concrete-first-finder-stage`, `concrete-resolution-stage`, `concrete-install-stage`, `concrete-publish-stage`, `concrete-claim-stage`
+- **Consumed by:** `adapter-chain-base`, `adapter-chain-pq`, `concrete-sidecar-stage`, `concrete-identity-escrow`, `adapter-claim-verifier-attestor`, `concrete-consumption-stage`, `concrete-first-finder-stage`, `concrete-publish-stage`, `concrete-claim-stage`
 
 ### Import: kdf-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: kdf-port](./cryptographic-delivery-families.md#export-kdf-port)
-- **Consumed by:** `concrete-sidecar-stage`, `concrete-identity-stage`, `concrete-install-stage`, `concrete-publish-stage`, `concrete-claim-stage`
+- **Consumed by:** `concrete-sidecar-stage`, `concrete-publish-stage`, `concrete-claim-stage`
 
 ### Import: signature-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: signature-port](./cryptographic-delivery-families.md#export-signature-port)
-- **Consumed by:** `adapter-chain-base`, `adapter-chain-pq`, `adapter-wallet-*`, `concrete-identity-escrow`, `adapter-submission-self-funded`, `adapter-claim-verifier-attestor`, `concrete-consumption-stage`, `concrete-delivery-stage`, `concrete-identity-stage`, `concrete-first-finder-stage`, `concrete-install-stage`, `concrete-publish-stage`, `concrete-claim-stage`
+- **Consumed by:** `adapter-chain-base`, `adapter-chain-pq`, `adapter-wallet-*`, `concrete-identity-escrow`, `adapter-submission-self-funded`, `adapter-claim-verifier-attestor`, `concrete-consumption-stage`, `concrete-delivery-stage`, `concrete-first-finder-stage`, `concrete-publish-stage`, `concrete-claim-stage`
 
 ### Import: chain-forms-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: chain-forms-port](./cryptographic-delivery-families.md#export-chain-forms-port)
-- **Consumed by:** `adapter-chain-base`, `adapter-chain-pq`, `concrete-identity-escrow`, `adapter-submission-self-funded`, `concrete-delivery-stage`, `concrete-identity-stage`, `concrete-first-finder-stage`, `concrete-resolution-stage`, `concrete-install-stage`, `concrete-publish-stage`, `concrete-claim-stage`
+- **Consumed by:** `adapter-chain-base`, `adapter-chain-pq`, `concrete-identity-escrow`, `adapter-submission-self-funded`, `concrete-delivery-stage`, `concrete-first-finder-stage`, `concrete-publish-stage`, `concrete-claim-stage`
 
 ### Import: kem-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: kem-port](./cryptographic-delivery-families.md#export-kem-port)
@@ -81,7 +77,7 @@ The `22` refined host, IPC, keystore, firewall, lifecycle, artifact-verifier, re
 
 ### Import: envelope-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: envelope-port](./cryptographic-delivery-families.md#export-envelope-port)
-- **Consumed by:** `adapter-chain-base`, `adapter-chain-pq`, `concrete-q17g-pairing-stage`, `concrete-consumption-stage`, `concrete-delivery-stage`, `concrete-identity-stage`, `concrete-first-finder-stage`, `concrete-install-stage`, `concrete-publish-stage`, `concrete-claim-stage`
+- **Consumed by:** `adapter-chain-base`, `adapter-chain-pq`, `concrete-q17g-pairing-stage`, `concrete-consumption-stage`, `concrete-delivery-stage`, `concrete-first-finder-stage`, `concrete-publish-stage`, `concrete-claim-stage`
 
 ### Import: proof-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: proof-port](./cryptographic-delivery-families.md#export-proof-port)
@@ -89,23 +85,19 @@ The `22` refined host, IPC, keystore, firewall, lifecycle, artifact-verifier, re
 
 ### Import: chain-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: chain-port](./ledger-and-swarm-ports.md#export-chain-port)
-- **Consumed by:** `adapter-chain-base`, `adapter-chain-pq`, `concrete-identity-escrow`, `adapter-payment-*`, `adapter-submission-self-funded`, `concrete-consumption-stage`, `concrete-delivery-stage`, `concrete-identity-stage`, `concrete-first-finder-stage`, `concrete-resolution-stage`, `concrete-install-stage`, `concrete-publish-stage`, `concrete-claim-stage`
-
-### Import: storage-port
-- **Upstream source:** [ledger-and-swarm-ports.md — Export: storage-port](./ledger-and-swarm-ports.md#export-storage-port)
-- **Consumed by:** `concrete-resolution-stage`, `concrete-install-stage`
+- **Consumed by:** `adapter-chain-base`, `adapter-chain-pq`, `concrete-identity-escrow`, `adapter-payment-*`, `adapter-submission-self-funded`, `concrete-consumption-stage`, `concrete-delivery-stage`, `concrete-first-finder-stage`, `concrete-publish-stage`, `concrete-claim-stage`
 
 ### Import: transport-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: transport-port](./ledger-and-swarm-ports.md#export-transport-port)
-- **Consumed by:** `concrete-consumption-stage`, `concrete-first-finder-stage`, `concrete-resolution-stage`, `concrete-install-stage`, `concrete-publish-stage`, `concrete-claim-stage`
+- **Consumed by:** `concrete-consumption-stage`, `concrete-first-finder-stage`, `concrete-publish-stage`, `concrete-claim-stage`
 
 ### Import: discovery-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: discovery-port](./ledger-and-swarm-ports.md#export-discovery-port)
-- **Consumed by:** `concrete-consumption-stage`, `concrete-first-finder-stage`, `concrete-resolution-stage`, `concrete-install-stage`
+- **Consumed by:** `concrete-consumption-stage`, `concrete-first-finder-stage`
 
 ### Import: seed-host-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: seed-host-port](./ledger-and-swarm-ports.md#export-seed-host-port)
-- **Consumed by:** `concrete-consumption-stage`, `concrete-first-finder-stage`, `concrete-resolution-stage`, `concrete-install-stage`, `concrete-publish-stage`, `concrete-claim-stage`
+- **Consumed by:** `concrete-consumption-stage`, `concrete-first-finder-stage`, `concrete-publish-stage`, `concrete-claim-stage`
 
 ### Import: cipher-port
 - **Upstream source:** [host-and-stage-ports.md — Export: cipher-port](./host-and-stage-ports.md#export-cipher-port)
@@ -115,33 +107,25 @@ The `22` refined host, IPC, keystore, firewall, lifecycle, artifact-verifier, re
 - **Upstream source:** [host-and-stage-ports.md — Export: sidecar-stage-port](./host-and-stage-ports.md#export-sidecar-stage-port)
 - **Consumed by:** `concrete-sidecar-stage`, `concrete-consumption-stage` (`concrete-sidecar-stage` wired behind `sidecar-stage-port` at composition roots — zero concrete-to-concrete edge), `concrete-first-finder-stage`, `concrete-publish-stage`, `concrete-claim-stage`
 
-### Import: platform-boundary-ports
-- **Upstream source:** [host-and-stage-ports.md — Export: platform-boundary-ports](./host-and-stage-ports.md#export-platform-boundary-ports)
-- **Consumed by:** `concrete-install-stage`
-
-### Import: host-service-and-redirect-ports
-- **Upstream source:** [host-service-and-redirect-ports.md — Export: host-service-and-redirect-ports](./host-service-and-redirect-ports.md#export-host-service-and-redirect-ports)
-- **Consumed by:** `concrete-install-stage`
-
 ### Import: cas-package-and-ingest-ports
 - **Upstream source:** [cas-package-and-ingest-ports.md — Export: cas-package-and-ingest-ports](./cas-package-and-ingest-ports.md#export-cas-package-and-ingest-ports)
-- **Consumed by:** `adapter-publisher-proof-*`, `concrete-consumption-stage`, `concrete-first-finder-stage`, `concrete-resolution-stage`, `concrete-install-stage`, `concrete-publish-stage`
+- **Consumed by:** `adapter-publisher-proof-*`, `concrete-consumption-stage`, `concrete-first-finder-stage`, `concrete-publish-stage`
 
 ### Import: custody-and-identity-ports
 - **Upstream source:** [custody-and-identity-ports.md — Export: custody-and-identity-ports](./custody-and-identity-ports.md#export-custody-and-identity-ports)
-- **Consumed by:** `concrete-q17g-pairing-stage`, `adapter-wallet-*`, `concrete-identity-escrow`, `concrete-consumption-stage`, `concrete-delivery-stage`, `concrete-identity-stage`, `concrete-first-finder-stage`, `concrete-resolution-stage`, `concrete-install-stage`, `concrete-publish-stage`, `concrete-claim-stage`
+- **Consumed by:** `concrete-q17g-pairing-stage`, `adapter-wallet-*`, `concrete-identity-escrow`, `concrete-consumption-stage`, `concrete-delivery-stage`, `concrete-first-finder-stage`, `concrete-publish-stage`, `concrete-claim-stage`
 
 ### Import: settlement-and-claim-ports
 - **Upstream source:** [settlement-and-claim-ports.md — Export: settlement-and-claim-ports](./settlement-and-claim-ports.md#export-settlement-and-claim-ports)
-- **Consumed by:** `adapter-payment-*`, `adapter-submission-self-funded`, `adapter-publisher-proof-*`, `adapter-claim-verifier-attestor`, `concrete-delivery-stage`, `concrete-identity-stage`, `concrete-first-finder-stage`, `concrete-resolution-stage`, `concrete-install-stage`, `concrete-publish-stage`, `concrete-claim-stage`
+- **Consumed by:** `adapter-payment-*`, `adapter-submission-self-funded`, `adapter-publisher-proof-*`, `adapter-claim-verifier-attestor`, `concrete-delivery-stage`, `concrete-first-finder-stage`, `concrete-publish-stage`, `concrete-claim-stage`
 
 ### Import: consumption-and-delivery-stage-ports
 - **Upstream source:** [consumption-and-delivery-stage-ports.md — Export: consumption-and-delivery-stage-ports](./consumption-and-delivery-stage-ports.md#export-consumption-and-delivery-stage-ports)
-- **Consumed by:** `concrete-consumption-stage`, `concrete-delivery-stage`, `concrete-identity-stage`, `concrete-first-finder-stage`
+- **Consumed by:** `concrete-consumption-stage`, `concrete-delivery-stage`, `concrete-first-finder-stage`
 
 ### Import: resolution-install-and-publish-stage-ports
 - **Upstream source:** [resolution-install-and-publish-stage-ports.md — Export: resolution-install-and-publish-stage-ports](./resolution-install-and-publish-stage-ports.md#export-resolution-install-and-publish-stage-ports)
-- **Consumed by:** `concrete-resolution-stage`, `concrete-install-stage`, `concrete-publish-stage`, `concrete-claim-stage`
+- **Consumed by:** `concrete-publish-stage`, `concrete-claim-stage`
 
 ---
 
@@ -177,10 +161,7 @@ The `22` refined host, IPC, keystore, firewall, lifecycle, artifact-verifier, re
 | `adapter-claim-verifier-attestor` (adapter package) | `0-RTT`-rejecting `XA-11` TLS 1.3 `CT-CLAIM-VOUCHER-V1` client and voucher-verification adapter package implementing `claim-verifier-port` | [boundary-wrappers](#import-boundary-wrappers), [canonical-codec](#import-canonical-codec), [protocol-products](#import-protocol-products), [clock-port](#import-clock-port), [hashing-port](#import-hashing-port), [signature-port](#import-signature-port), [settlement-and-claim-ports](#import-settlement-and-claim-ports) | PC-03 to PC-07, XA-11, X33 claim-voucher adapter |
 | `concrete-consumption-stage` (concrete package) | See [concrete-consumption-stage and concrete-delivery-stage ownership](#concrete-consumption-stage-and-concrete-delivery-stage-ownership) below | See [concrete-consumption-stage and concrete-delivery-stage ownership](#concrete-consumption-stage-and-concrete-delivery-stage-ownership) below | EC-03 to EC-08, CR-01, CR-04, CR-07, CR-08, XA-06, XA-10 separated read-path consumption stage concrete |
 | `concrete-delivery-stage` (concrete package) | See [concrete-consumption-stage and concrete-delivery-stage ownership](#concrete-consumption-stage-and-concrete-delivery-stage-ownership) below | See [concrete-consumption-stage and concrete-delivery-stage ownership](#concrete-consumption-stage-and-concrete-delivery-stage-ownership) below | CD-01 to CD-06, CD-08, XA-03 write-path irreversible delivery stage concrete |
-| `concrete-identity-stage` (concrete package) | See [concrete-identity-stage ownership](#concrete-identity-stage-ownership) below | See [concrete-identity-stage ownership](#concrete-identity-stage-ownership) below | IW-01 to IW-07, EC-04, LC-13, CR-07, SI-11, SI-14, SI-15, SI-18 to SI-20, ST-04, XA-01 to XA-03, XA-06, NF-M13, X33 identity stage concrete |
 | `concrete-first-finder-stage` (concrete package) | See [concrete-first-finder-stage ownership](#concrete-first-finder-stage-ownership) below | See [concrete-first-finder-stage ownership](#concrete-first-finder-stage-ownership) below | FF-01 to FF-09, CR-05 First Finder stage concrete |
-| `concrete-resolution-stage` (concrete package) | See [concrete-resolution-stage ownership](#concrete-resolution-stage-ownership) below | See [concrete-resolution-stage ownership](#concrete-resolution-stage-ownership) below | PR-03, PR-06 to PR-12, LC-12, SI-13, SI-20, XA-03 resolution and health stage concrete |
-| `concrete-install-stage` (concrete package) | See [concrete-install-stage ownership](#concrete-install-stage-ownership) below | See [concrete-install-stage ownership](#concrete-install-stage-ownership) below | SI-01 to SI-20, IC-01 to IC-08 installation stage concrete |
 | `concrete-publish-stage` (concrete package) | See [concrete-publish-stage ownership](#concrete-publish-stage-ownership) below | See [concrete-publish-stage ownership](#concrete-publish-stage-ownership) below | PC-01 to PC-03, CR-05, LC-03, LI-01, FF-09, R10 explicit publisher stage concrete |
 | `concrete-claim-stage` (concrete package) | See [concrete-claim-stage ownership](#concrete-claim-stage-ownership) below | See [concrete-claim-stage ownership](#concrete-claim-stage-ownership) below | PC-03 to PC-07, CD-06, LC-09, X33 escrow claim stage concrete |
 
@@ -199,15 +180,6 @@ The `22` refined host, IPC, keystore, firewall, lifecycle, artifact-verifier, re
 - Implements `IChainPort` for Stage-2 first-party `Chain_PQ` over `adapter-chain-pq/ct_proof_transport` and `adapter-chain-pq/b_freeze_importer`, targeting the open reproducible `Hash-Card`-anchored `Chain_PQ` runtime (`LC09`, `BS35`) on `theQRL/go-qrl` 512-bit `QRVM` + single-slot `CometBFT` `ABCI 2.0` (`~1.5–2.0 s` `HARD` Era-1 PoA `N >= 21` `< 1/3` `IValidatorPowerAdapter`, two-stage `< 150 µs` mempool `BS22`, 3D vector metering `[exec_gas, transient_witness_bytes, archive_bytes]` + `StateSlotQuota` `Q15`, permanent `tx_envelope_root_64B` `E_n` vs. prunable `witness_root_64B` `π` `BS08`/`BS23`), gating confidential third-party paid catalogs (`LC-03`, `S23`) while keeping [private-projects.md](../features/private-projects.md) deferred.
 - Privately owns and verifies `Hyperion`/Yul-IR PQ Solidity `contracts/pq` (`64 B` `bytes64` native accounts `LC04`, `FF-04` state-locked `deployment_id`, `R10` dynamic unbounded supply, `LC-11` delivery-only/reentrancy-guarded transitions, `LC07` `Sponsorship Envelope`s / `QuotaAllowance`s / `VoucherChannelEscrow` `BS32`) and enforces `Chain_PQ` `QRVM` precompile boundaries: `0x03` `ML-DSA-87`, `CSHAKE256_512` (`S45`), `0x06`, `0x08`–`0x0A`, `0x0B` contract-only `p256`/`p384` attestation verification (`LC08`, `S40`) strictly forbidden at sender authentication, `0x0C`–`0x0E`, and conjunctive-only `0x10`–`0x19` for `Alternative D` (`S32`), with **`0x01` (`ecrecover`) and `0x07` disabled from genesis across all paths** (`LC01`, `BS27`, `BS29`), inherited `0x02`/`0x04`/`0x05` `QRVM` utility precompiles held at their pre-work disposition gate, and `HARD` `B_freeze` snapshot migration governed by `LC09`, `S43`, `R11`, `R13`.
 
-#### concrete-identity-stage ownership
-
-- Upstream product, process & cryptographic ports: [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [entropy-port](#import-entropy-port), [idempotency-store-port](#import-idempotency-store-port), [at-rest-cipher-port](#import-at-rest-cipher-port), [hashing-port](#import-hashing-port), [kdf-port](#import-kdf-port), [signature-port](#import-signature-port), [chain-forms-port](#import-chain-forms-port), and [envelope-port](#import-envelope-port).
-- Upstream ledger, custody, settlement & stage ports: [chain-port](#import-chain-port), [custody-and-identity-ports](#import-custody-and-identity-ports), [settlement-and-claim-ports](#import-settlement-and-claim-ports), and [consumption-and-delivery-stage-ports](#import-consumption-and-delivery-stage-ports).
-- Stage concrete package implementing `identity-stage-port`: `LC-13` device-registry accounts, `ML-DSA-87` `pq_key_commitment` rotation (`X33`), `Q17g` pairing coordination, device admission/revocation, and revoked-device local purge (`EC-04`, `IW-01`–`IW-07`).
-- Concluded `IW-05` pure symmetric + PQ-native `DeviceRole::Root` backup and recovery workflow ([root-custody-recovery-ux-conclusion.md](../../research/root-custody-recovery-ux-conclusion.md)) above committed `ICustodyPort::invoke` with **zero `custody-port` or Milestone `#16a` churn** (`R-PORT-COMPAT`): local `.ctrecovery.json` (`v1`, `<= 32_768` B, depth `<= 4`, canonical binary AAD `b"CT-RECOVERY-BUNDLE-AAD-V1"`, `KMAC256` `CMT-4` `key_commitment`, single-use `AES-256-GCM`, optional pre-KDF `ML-DSA-87` provenance, zero ECC/AEC), one new crate RustCrypto `argon2` (`Argon2id` `64 MiB`/`19 MiB`/`256 MiB`, `m in 19_456..=262_144`, `m*t <= 1_048_576`, plus `recovery_key_kmac256`; `NF-M13`), and two `XA-01` coverage-guided fuzz targets (`fuzz_recovery_bundle_parse_and_admit`, `fuzz_recovery_bundle_decrypt_framing`).
-- Split-factor offline recovery kits (`C-KIT-COMPANION-SHEET` zero-secret HTML/PDF + UTF-8 CLI sheet + blank analog passphrase box; optional `C-KIT-ENCRYPTED-PAPER-QR` ciphertext QR + `<= 65`-char chunked BIP-350 Bech32m; zero plaintext `holder_seed` PDFs), 4-tier progressive gates (Tier 0 `PCN-CACHE-ONLY-MODE` silence, Tier 1 non-blocking installs & async First Finder bootstrap, Tier 2 blocking `PC-01`+publisher seed / `PC-03` / `RO-02` / `LC-05` paid resale / `IW-05` `Reader` pairing / `IW-06`/`LC-01` rotation, Tier 3 `SI-18` explicit removal), and mandatory 4-phase zero-plaintext setup round-trip verification (`BackupVerificationReceipt` + `RecoveryConfirmation`).
-- Fail-closed `S0`–`S9` fresh-profile restore FSM: `SI-20` isolation, `SI-14` healthy-profile preservation, `reconcile_custody` (`SI-15`/`XA-03`) crash resume, 3-layer `Reader` refusal, explicit two-branch gate (zero error fallback to Create), local `CT-KEY-COMMIT-V1` + AAD match, 2-of-3 `XA-06` `chain-port/quorum_view` pre-flight (hard-halting on unreachable/stale/divergent quorum), quorum-confirmed `S4B` pre-binding gate (`Base` fail-closed pending `D-CHAIN-PORT-UNBOUND-ACCOUNT-VIEW`), opt-in on-chain-first `ML-DSA-87` `ExplicitRotation`, single-call `RecoverRootFromHolderSeed` (`<= 256`) + checkpointed `PersistEntitlementEnvelope` (`4_u8`) `> 256` overflow backfill (`E-UX-05`) + `CD-04` lazy fallback, and `LC-13` active-signer revocation audit with last-`ControlBranch` guard.
-
 #### concrete-first-finder-stage ownership
 
 - Upstream product & cryptographic/process ports: [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [entropy-port](#import-entropy-port), [idempotency-store-port](#import-idempotency-store-port), [at-rest-cipher-port](#import-at-rest-cipher-port), [hashing-port](#import-hashing-port), [signature-port](#import-signature-port), [chain-forms-port](#import-chain-forms-port), [kem-port](#import-kem-port), [envelope-port](#import-envelope-port), and [proof-port](#import-proof-port).
@@ -220,18 +192,6 @@ The `22` refined host, IPC, keystore, firewall, lifecycle, artifact-verifier, re
 - `concrete-consumption-stage` invokes `sidecar-stage-port` (with `concrete-sidecar-stage` wired at composition roots — zero concrete-to-concrete edge), enforces 2-of-3 `chain-port/quorum_view` per-attempt authorization within `τ_soft`/`τ_wallet` (`XA-06`), streams decryption into atomic `cas-port` commit, and zeroizes decrypt-capable material at `HARD` (`EC-03`–`EC-08`, `CR-07`).
 - `concrete-delivery-stage` (write-path irreversible concrete implementing `delivery-stage-port` `+ reconcile`) imports: [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [entropy-port](#import-entropy-port), [idempotency-store-port](#import-idempotency-store-port), [at-rest-cipher-port](#import-at-rest-cipher-port), [signature-port](#import-signature-port), [chain-forms-port](#import-chain-forms-port), [kem-port](#import-kem-port), [envelope-port](#import-envelope-port), [proof-port](#import-proof-port), [chain-port](#import-chain-port), [custody-and-identity-ports](#import-custody-and-identity-ports), [settlement-and-claim-ports](#import-settlement-and-claim-ports), and [consumption-and-delivery-stage-ports](#import-consumption-and-delivery-stage-ports).
 - `concrete-delivery-stage` executes `CD-01` mint delivery, `CD-02` chainable resale delivery, `CD-04` archive `E_n` pickup, `CD-05`/`CD-08` asset-scope holder-assisted grant authorship (refusing entitlement-scope authorship), and `CD-06` claim-lineage delivery.
-
-#### concrete-resolution-stage ownership
-
-- Upstream product, process & cryptographic ports: [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [clock-port](#import-clock-port), [idempotency-store-port](#import-idempotency-store-port), [hashing-port](#import-hashing-port), and [chain-forms-port](#import-chain-forms-port).
-- Upstream ledger, swarm, host & stage ports: [chain-port](#import-chain-port), [storage-port](#import-storage-port), [transport-port](#import-transport-port), [discovery-port](#import-discovery-port), [seed-host-port](#import-seed-host-port), [cas-package-and-ingest-ports](#import-cas-package-and-ingest-ports), [custody-and-identity-ports](#import-custody-and-identity-ports), [settlement-and-claim-ports](#import-settlement-and-claim-ports), and [resolution-install-and-publish-stage-ports](#import-resolution-install-and-publish-stage-ports).
-- Stage concrete package implementing `resolution-stage-port`: `SI-20` zero-traffic `PCN-CACHE-ONLY-MODE` bypass vs strict 5-stage hedged CAS → local ciphertext → swarm → upstream ingest → bounded grant-wait resolution (`PR-03`), durable batched grant requests (`LC-12`, `PR-10`), `SET_MATCH` background prefetch (`PR-11`), and independence health (`PR-12`, `SI-13`, `XA-03`).
-
-#### concrete-install-stage ownership
-
-- Upstream product, process & cryptographic ports: [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [entropy-port](#import-entropy-port), [filesystem-port](#import-filesystem-port), [idempotency-store-port](#import-idempotency-store-port), [at-rest-cipher-port](#import-at-rest-cipher-port), [hashing-port](#import-hashing-port), [kdf-port](#import-kdf-port), [signature-port](#import-signature-port), [chain-forms-port](#import-chain-forms-port), and [envelope-port](#import-envelope-port).
-- Upstream ledger, swarm, host & stage ports: [chain-port](#import-chain-port), [storage-port](#import-storage-port), [transport-port](#import-transport-port), [discovery-port](#import-discovery-port), [seed-host-port](#import-seed-host-port), [platform-boundary-ports](#import-platform-boundary-ports), [host-service-and-redirect-ports](#import-host-service-and-redirect-ports), [cas-package-and-ingest-ports](#import-cas-package-and-ingest-ports), [custody-and-identity-ports](#import-custody-and-identity-ports), [settlement-and-claim-ports](#import-settlement-and-claim-ports), and [resolution-install-and-publish-stage-ports](#import-resolution-install-and-publish-stage-ports).
-- Stage concrete package implementing `install-stage-port`: compensable clean-machine onboarding, all 6 `ST-02` store-root creation/permissioning, OS service persistence & consented `firewall-port` rules, reversible npm redirect, first-run identity/relayer setup (`SI-11`), active 5-state readiness probes (`SI-13`, `IC-08`), repair, signed atomic update, and state-preserving uninstall (`SI-01`–`SI-20`, `IC-01`–`IC-08`).
 
 #### concrete-publish-stage ownership
 
@@ -253,10 +213,10 @@ The `22` refined host, IPC, keystore, firewall, lifecycle, artifact-verifier, re
 flowchart TB
     subgraph upstream["Upstream Peer Imports"]
         u_found["foundation-and-core-primitives.md (wrappers, codecs, products, test-support telemetry-capture, lattice, pairing & hash-to-scalar capabilities)"]
-        u_proc["process-and-custody-ports.md (entropy, clock, filesystem, idempotency-store, at-rest-cipher ports)"]
+        u_proc["process-and-custody-ports.md (entropy, clock, idempotency-store, at-rest-cipher ports)"]
         u_cryp["cryptographic-delivery-families.md (hashing, kdf, signature, chain-forms, kem, envelope, proof ports)"]
-        u_ledg["ledger-and-swarm-ports.md (chain, storage, transport, discovery, seed-host ports)"]
-        u_hostp["host-and-stage-ports.md + 6 split host/CAS/custody/settlement/stage port peers"]
+        u_ledg["ledger-and-swarm-ports.md (chain, transport, discovery, seed-host ports)"]
+        u_hostp["host-and-stage-ports.md + 5 split CAS/custody/settlement/stage port peers"]
     end
 
     subgraph chain_sidecar["Base & Chain_PQ Chain Adapters (Private Solidity Suites) & Sidecar Concrete"]
@@ -280,10 +240,7 @@ flowchart TB
         direction TB
         stc_cons["concrete-consumption-stage (0 concrete-to-concrete edge)"]
         stc_del["concrete-delivery-stage"]
-        stc_id["concrete-identity-stage"]
         stc_ff["concrete-first-finder-stage"]
-        stc_res["concrete-resolution-stage"]
-        stc_inst["concrete-install-stage"]
         stc_pub["concrete-publish-stage"]
         stc_clm["concrete-claim-stage"]
     end
@@ -338,7 +295,7 @@ flowchart TB
   - [shells-services-and-release.md — Import: host-cas-and-custody-adapters](./shells-services-and-release.md#import-host-cas-and-custody-adapters)
 
 ### Export: application-stage-concretes
-- **Producers:** `concrete-sidecar-stage`, `concrete-consumption-stage`, `concrete-delivery-stage`, `concrete-identity-stage`, `concrete-first-finder-stage`, `concrete-resolution-stage`, `concrete-install-stage`, `concrete-publish-stage`, `concrete-claim-stage`
+- **Producers:** `concrete-sidecar-stage`, `concrete-consumption-stage`, `concrete-delivery-stage`, `concrete-first-finder-stage`, `concrete-publish-stage`, `concrete-claim-stage`
 - **Downstream consumers:**
   - [workflows-and-composition.md — Import: application-stage-concretes](./workflows-and-composition.md#import-application-stage-concretes)
   - [shells-services-and-release.md — Import: application-stage-concretes](./shells-services-and-release.md#import-application-stage-concretes)
@@ -348,4 +305,4 @@ flowchart TB
 ## Threshold Splits
 
 - **Cluster split threshold:** Multi-package adapter/concrete clusters split into one atomic package per member (`settings` → `declaration` or `service_declaration` → `error` → `adapter` or `concrete`, one primary function per flat node folder and `< 600` lines per file per [standalone-signature.md](../../agents/standards/code/composition/standalone-signature.md) and [file-length.md](../../agents/process/proof/file-length.md)) when `refine` expands them.
-- **Subgroup split threshold & cut seams ([./README.md](./README.md)):** Whenever `refine` pushes this file past `~450` lines or `~40` internal Mermaid nodes / `~100` directed edges, split along zero-edge parallel implementation seams into `chain-and-settlement-adapters.md` (`adapter-chain-{base,pq}`, `adapter-payment-*`, `adapter-submission-self-funded`, `adapter-publisher-proof-*`, `adapter-claim-verifier-attestor`), `custody-and-identity-adapters.md` (`concrete-q17g-pairing-stage`, `adapter-wallet-*`, `concrete-identity-escrow`), and `application-stage-concretes.md` (`concrete-{sidecar,consumption,delivery,identity,first-finder,resolution,install,publish,claim}-stage`).
+- **Subgroup split threshold & cut seams ([./README.md](./README.md)):** Story-1 `concrete-install-stage`, `concrete-identity-stage`, and `concrete-resolution-stage` split out to [onboarding-identity-and-resolution-stage-concretes.md](./onboarding-identity-and-resolution-stage-concretes.md) on refinement to keep this file below the `~450`-line / `~40`-node triggers. Whenever further `refine` passes push this file past `~450` lines or `~40` internal Mermaid nodes / `~100` directed edges, split along zero-edge parallel implementation seams into `chain-and-settlement-adapters.md` (`adapter-chain-{base,pq}`, `adapter-payment-*`, `adapter-submission-self-funded`, `adapter-publisher-proof-*`, `adapter-claim-verifier-attestor`), `custody-and-identity-adapters.md` (`concrete-q17g-pairing-stage`, `adapter-wallet-*`, `concrete-identity-escrow`), and `application-stage-concretes.md` (`concrete-{sidecar,consumption,delivery,first-finder,publish,claim}-stage`).

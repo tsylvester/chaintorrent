@@ -78,11 +78,13 @@ flowchart TB
     u_ids --> cas_r
 
     subgraph downstream["Downstream Peer Consumers"]
+        d_oirsc["onboarding-identity-and-resolution-stage-concretes.md"]
         d_hcad["host-custody-and-submission-adapters.md"]
         d_wf["workflows-and-composition.md"]
         d_shells["shells-services-and-release.md"]
     end
 
+    cas_pkg_ports --> d_oirsc
     cas_pkg_ports --> d_hcad
     cas_pkg_ports --> d_wf
     cas_pkg_ports --> d_shells
@@ -96,6 +98,7 @@ flowchart TB
 - **Producers:** `cas-port/{declaration,error,port,acceptance,call,reconcile,port_substitute}`, `package-host-port/{declaration,error,port,acceptance,call,port_substitute}`, `ingest-port/{declaration,error,port,acceptance,call,port_substitute}`
 - **Downstream consumers:**
   - [cas-package-ingest-and-redirect-adapters.md — Import: cas-package-and-ingest-ports](./cas-package-ingest-and-redirect-adapters.md#import-cas-package-and-ingest-ports)
+  - [onboarding-identity-and-resolution-stage-concretes.md — Import: cas-package-and-ingest-ports](./onboarding-identity-and-resolution-stage-concretes.md#import-cas-package-and-ingest-ports)
   - [host-custody-and-submission-adapters.md — Import: cas-package-and-ingest-ports](./host-custody-and-submission-adapters.md#import-cas-package-and-ingest-ports)
   - [workflows-and-composition.md — Import: cas-package-and-ingest-ports](./workflows-and-composition.md#import-cas-package-and-ingest-ports)
   - [shells-services-and-release.md — Import: cas-package-and-ingest-ports](./shells-services-and-release.md#import-cas-package-and-ingest-ports)
