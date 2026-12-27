@@ -1,0 +1,1 @@
+//! Plan-only node folder for the static Windows `platform-paths-port` member declaration over [`crate::settings`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], and [`platform_paths_port::declaration`].
