@@ -3,6 +3,25 @@
 version = 4
 
 [[package]]
+name = "adapter-artifact-verifier-sigstore"
+version = "0.1.0"
+dependencies = [
+ "artifact-verifier-port",
+ "boundary-wrappers",
+ "fips204",
+ "p256",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "sha2 0.11.3",
+ "subtle",
+ "telemetry-capture",
+ "tokio",
+ "tracing",
+ "zeroize",
+]
+
+[[package]]
 name = "adapter-at-rest-cipher-aes-gcm"
 version = "0.1.0"
 dependencies = [
