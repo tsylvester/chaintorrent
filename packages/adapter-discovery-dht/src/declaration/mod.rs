@@ -91,3 +91,187 @@
 //! - `BRANCH-DECLARE-SETTINGS-SCOPED-VALID`: Condition: `payload` is `DeclareDhtDiscoveryPayload::SettingsScoped(settings)`.
 //!   Decision: constructs the static full-capability declaration and monotonically narrows it via `narrow_for_settings(&settings)` to the admitted `udp_bind_scope`, `max_candidates_per_query`, `query_fan_out`, `max_concurrent_lookups`, `max_udp_datagram_bytes`, `call_deadline_millis`, `retry_initial_backoff_millis`, `retry_backoff_ceiling_millis`, and `max_retry_attempts` (`SW-02@v2`). Dependency: `DiscoveryDeclaration::try_new` from [`discovery_port::declaration`], `DhtDiscoveryDeclaration::narrow_for_settings`, `DhtDiscoverySettings` accessors from [`crate::settings`].
 //!   Outcome: returns `Ok(DeclareDhtDiscoverySuccessReturn { declaration })` with `declaration.scope_kind() == DhtDiscoveryDeclarationScopeKind::SettingsScoped` (or propagates `Err(DhtDiscoveryDeclarationError::DiscoveryDeclaration(source))` unchanged).
+
+mod error_fmt;
+mod impls;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_declaration;
+#[cfg(test)]
+mod test_narrowing;
+
+use crate::settings::{
+    DhtUdpBindScope, MAX_CALL_DEADLINE_MILLIS, MAX_MAX_CONCURRENT_LOOKUPS, MAX_MAX_RETRY_ATTEMPTS,
+    MAX_QUERY_FAN_OUT, MAX_RETRY_BACKOFF_CEILING_MILLIS, MAX_RETRY_INITIAL_BACKOFF_MILLIS,
+    MAX_UDP_DATAGRAM_BYTES,
+};
+
+pub use self::interface::{
+    DHT_DISCOVERY_ACCEPTED_QUERY_FORMS_COUNT, DHT_DISCOVERY_MAX_CANDIDATES_PER_QUERY_CEILING,
+    DHT_DISCOVERY_SUPPORTED_OUTPUT_CODECS_COUNT, DeclareDhtDiscoveryDeps, DeclareDhtDiscoveryFn,
+    DeclareDhtDiscoveryParams, DeclareDhtDiscoveryPayload, DeclareDhtDiscoveryReturn,
+    DeclareDhtDiscoverySuccessReturn, DhtDiscoveryDeclaration,
+    DhtDiscoveryDeclarationConstructorParams, DhtDiscoveryDeclarationDomain,
+    DhtDiscoveryDeclarationDomainAdmissionReturn, DhtDiscoveryDeclarationError,
+    DhtDiscoveryDeclarationReturn, DhtDiscoveryDeclarationScopeKind,
+    DhtDiscoveryDeclarationScopeKindAdmissionReturn, DhtDiscoveryPlanAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DeclareDhtDiscoveryDepsOverrides, DeclareDhtDiscoveryParamsOverrides,
+    DeclareDhtDiscoverySuccessReturnOverrides, DhtDiscoveryDeclarationConstructorParamsOverrides,
+    DhtDiscoveryDeclarationOverrides, arb_dht_discovery_declaration,
+    build_declare_dht_discovery_deps, build_declare_dht_discovery_params,
+    build_declare_dht_discovery_success_return, build_dht_discovery_declaration,
+    build_dht_discovery_declaration_constructor_params, mock_declare_dht_discovery,
+};
+
+fn build_static_full_capability_declaration() -> DhtDiscoveryDeclarationReturn {
+    let member_declaration =
+        self::impls::build_dht_member_declaration(DHT_DISCOVERY_MAX_CANDIDATES_PER_QUERY_CEILING)?;
+    DhtDiscoveryDeclaration::try_new(DhtDiscoveryDeclarationConstructorParams {
+        scope_kind: DhtDiscoveryDeclarationScopeKind::StaticFullCapability,
+        member_declaration,
+        udp_bind_scope: DhtUdpBindScope::DualStackUnspecified,
+        query_fan_out: MAX_QUERY_FAN_OUT,
+        max_concurrent_lookups: MAX_MAX_CONCURRENT_LOOKUPS,
+        max_udp_datagram_bytes: MAX_UDP_DATAGRAM_BYTES,
+        call_deadline_millis: MAX_CALL_DEADLINE_MILLIS,
+        retry_initial_backoff_millis: MAX_RETRY_INITIAL_BACKOFF_MILLIS,
+        retry_backoff_ceiling_millis: MAX_RETRY_BACKOFF_CEILING_MILLIS,
+        max_retry_attempts: MAX_MAX_RETRY_ATTEMPTS,
+    })
+}
+
+/// Constructs a static full-capability or settings-narrowed [`DhtDiscoveryDeclaration`] for
+/// `DiscoveryIdentifier::Dht` with zero inner family dependencies and zero network, socket, or clock I/O.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SW-02@v2, BRANCH-DECLARE-STATIC-FULL-CAPABILITY, BRANCH-DECLARE-SETTINGS-SCOPED-VALID, BRANCH-ADMITS-PLAN-PARAMS-VALID, BRANCH-ADMITS-PLAN-PARAMS-REFUSED
+/// // Contract: declare_dht_discovery constructs StaticFullCapability and SettingsScoped declarations and enforces per-source candidate ceilings and source inclusion on stage plans.
+/// // Arrange: fieldless deps/params, admitted settings capped at 32 candidates with loopback_only bind scope, a valid Dht stage plan at 32 candidates, and an over-limit stage plan at 64 candidates.
+/// // Act: invoke declare_dht_discovery for static and settings-scoped payloads, then check admits_plan_params on the settings-scoped declaration.
+/// // Assert: static declaration exposes all 24 query forms and 256-candidate ceiling, settings-scoped declaration narrows to 32 candidates, admits the 32-candidate plan, and refuses the 64-candidate plan with PlanCandidatesPerSourceExceedsDeclaration.
+/// use std::collections::BTreeSet;
+/// use adapter_discovery_dht::declaration::{
+///     DHT_DISCOVERY_ACCEPTED_QUERY_FORMS_COUNT, DHT_DISCOVERY_MAX_CANDIDATES_PER_QUERY_CEILING,
+///     DeclareDhtDiscoveryDeps, DeclareDhtDiscoveryParams, DeclareDhtDiscoveryPayload,
+///     DhtDiscoveryDeclarationError, DhtDiscoveryDeclarationScopeKind, declare_dht_discovery,
+/// };
+/// use adapter_discovery_dht::settings::{
+///     AdmitDhtDiscoverySettingsDeps, AdmitDhtDiscoverySettingsParams, DhtUdpBindScope,
+///     admit_dht_discovery_settings,
+/// };
+/// use discovery_port::declaration::{
+///     DiscoveryAdmittedPeerPolicy, DiscoveryIdentifier, DiscoveryStagePlanParams,
+///     DiscoveryStagePlanParamsConstructorParams,
+/// };
+/// use protocol_products::deployment_identity::SettlementTierIdentifier;
+/// use protocol_products::swarm_locators::SwarmCodecKind;
+///
+/// // Arrange
+/// let deps = DeclareDhtDiscoveryDeps {};
+/// let params = DeclareDhtDiscoveryParams {};
+/// let settings_deps = AdmitDhtDiscoverySettingsDeps {};
+/// let settings_params = AdmitDhtDiscoverySettingsParams {};
+/// let capped_settings = admit_dht_discovery_settings(
+///     &settings_deps,
+///     settings_params,
+///     serde_json::json!({
+///         "udp_bind_scope": "loopback_only",
+///         "max_candidates_per_query": 32
+///     }),
+/// )
+/// .expect("capped DHT settings admit");
+/// let ok_plan = DiscoveryStagePlanParams::try_new(DiscoveryStagePlanParamsConstructorParams {
+///     configured_sources: BTreeSet::from([DiscoveryIdentifier::Dht]),
+///     admitted_peer_policy: DiscoveryAdmittedPeerPolicy::GlobalUnicast,
+///     output_codec_kind: SwarmCodecKind::FieldFrame,
+///     max_candidates_per_source: 32,
+///     max_aggregated_candidates: 32,
+///     minimum_seeder_map_settlement_tier: SettlementTierIdentifier::Soft,
+/// })?;
+/// let over_limit_plan =
+///     DiscoveryStagePlanParams::try_new(DiscoveryStagePlanParamsConstructorParams {
+///         configured_sources: BTreeSet::from([DiscoveryIdentifier::Dht]),
+///         admitted_peer_policy: DiscoveryAdmittedPeerPolicy::GlobalUnicast,
+///         output_codec_kind: SwarmCodecKind::EvmAbi,
+///         max_candidates_per_source: 64,
+///         max_aggregated_candidates: 64,
+///         minimum_seeder_map_settlement_tier: SettlementTierIdentifier::Soft,
+///     })?;
+///
+/// // Act
+/// let static_out =
+///     declare_dht_discovery(&deps, params, DeclareDhtDiscoveryPayload::StaticFullCapability)?;
+/// let scoped_out = declare_dht_discovery(
+///     &deps,
+///     params,
+///     DeclareDhtDiscoveryPayload::SettingsScoped(capped_settings),
+/// )?;
+/// let admitted = scoped_out.declaration.admits_plan_params(&ok_plan);
+/// let refused = scoped_out.declaration.admits_plan_params(&over_limit_plan);
+///
+/// // Assert
+/// assert_eq!(
+///     static_out.declaration.scope_kind(),
+///     DhtDiscoveryDeclarationScopeKind::StaticFullCapability
+/// );
+/// assert_eq!(
+///     static_out
+///         .declaration
+///         .member_declaration()
+///         .accepted_query_forms()
+///         .len(),
+///     DHT_DISCOVERY_ACCEPTED_QUERY_FORMS_COUNT
+/// );
+/// assert_eq!(
+///     static_out
+///         .declaration
+///         .member_declaration()
+///         .max_candidates_per_query(),
+///     DHT_DISCOVERY_MAX_CANDIDATES_PER_QUERY_CEILING
+/// );
+/// assert_eq!(
+///     scoped_out.declaration.scope_kind(),
+///     DhtDiscoveryDeclarationScopeKind::SettingsScoped
+/// );
+/// assert_eq!(
+///     scoped_out.declaration.udp_bind_scope(),
+///     DhtUdpBindScope::LoopbackOnly
+/// );
+/// assert_eq!(admitted, Ok(()));
+/// assert_eq!(
+///     refused,
+///     Err(
+///         DhtDiscoveryDeclarationError::PlanCandidatesPerSourceExceedsDeclaration {
+///             requested_limit: 64,
+///             declared_limit: 32,
+///         }
+///     )
+/// );
+/// # Ok::<(), DhtDiscoveryDeclarationError>(())
+/// ```
+pub fn declare_dht_discovery(
+    deps: &DeclareDhtDiscoveryDeps,
+    params: DeclareDhtDiscoveryParams,
+    payload: DeclareDhtDiscoveryPayload,
+) -> DeclareDhtDiscoveryReturn {
+    let DeclareDhtDiscoveryDeps {} = *deps;
+    let DeclareDhtDiscoveryParams {} = params;
+
+    let static_declaration = build_static_full_capability_declaration()?;
+    let declaration = match payload {
+        DeclareDhtDiscoveryPayload::StaticFullCapability => static_declaration,
+        DeclareDhtDiscoveryPayload::SettingsScoped(settings) => {
+            static_declaration.narrow_for_settings(&settings)?
+        }
+    };
+    Ok(DeclareDhtDiscoverySuccessReturn { declaration })
+}
