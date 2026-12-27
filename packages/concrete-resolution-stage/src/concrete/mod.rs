@@ -155,3 +155,51 @@
 //!   Decision: accessors return immutable references directly with zero mutation or I/O, and `Debug::fmt` renders validated `Settings`, static `ResolutionStageMemberDeclaration`, `HedgedResolutionRuntimeConfig`, and registered inner-family identifier sets and reconciler presence flags alone without requiring `Debug` on trait objects or emitting raw secret bytes (`XA-04`).
 //!   Dependency: `Settings::fmt`, `ResolutionStageMemberDeclaration::fmt`, `HedgedResolutionRuntimeConfig::fmt`, inner `CallDeps::fmt`, and `std::fmt::Formatter::debug_struct`.
 //!   Outcome: returns the exact immutable reference or writes secret-free diagnostic output returning `std::fmt::Result`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_configs;
+mod resume;
+mod resume_helpers;
+mod resume_reconcilers;
+mod stage;
+mod stage_fresh;
+mod stage_helpers;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_fresh;
+#[cfg(test)]
+mod test_harness_local;
+#[cfg(test)]
+mod test_harness_remote;
+#[cfg(test)]
+mod test_harness_store;
+#[cfg(test)]
+mod test_resume;
+#[cfg(test)]
+mod test_resume_reconcilers;
+
+pub use self::interface::{
+    HedgedResolutionConstructReturn, HedgedResolutionConstructorParams, HedgedResolutionDeps,
+    HedgedResolutionInnerReconcileConfig, HedgedResolutionLocalDeps,
+    HedgedResolutionLocalRuntimeConfig, HedgedResolutionRemoteDeps,
+    HedgedResolutionRemoteRuntimeConfig, HedgedResolutionRuntimeConfig, HedgedResolutionStage,
+    OwnedSubmissionMemberMap,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    HedgedResolutionConstructorParamsOverrides, HedgedResolutionDepsOverrides,
+    HedgedResolutionInnerReconcileConfigOverrides, HedgedResolutionLocalDepsOverrides,
+    HedgedResolutionLocalRuntimeConfigOverrides, HedgedResolutionRemoteDepsOverrides,
+    HedgedResolutionRemoteRuntimeConfigOverrides, HedgedResolutionRuntimeConfigOverrides,
+    build_hedged_resolution_constructor_params, build_hedged_resolution_deps,
+    build_hedged_resolution_inner_reconcile_config, build_hedged_resolution_local_deps,
+    build_hedged_resolution_local_runtime_config, build_hedged_resolution_remote_deps,
+    build_hedged_resolution_remote_runtime_config, build_hedged_resolution_runtime_config,
+    build_hedged_resolution_stage,
+};
