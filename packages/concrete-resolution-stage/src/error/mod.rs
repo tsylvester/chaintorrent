@@ -175,3 +175,39 @@
 //!   Decision: exhaustive `match` delegates matching variants to their inner error's `PartialEq` (or `HedgedResolutionProtocolRefusal::eq`) and returns `false` across mismatched variants, while `BoundedResolutionStageErrorProjection` compares `stage_error` and `overflow_single_use_inputs` via `PartialEq`.
 //!   Dependency: inner error `PartialEq::eq` implementations.
 //!   Outcome: returns `true` iff variants and compared outer/test-support fields match.
+
+mod interface;
+mod member_error;
+#[cfg(any(test, feature = "test-support"))]
+mod member_error_eq;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod projection;
+mod protocol_refusal;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_member_error;
+#[cfg(test)]
+mod test_projection;
+
+pub use self::interface::{
+    BoundedProjectionReturn, BoundedResolutionStageErrorProjection, HedgedResolutionError,
+    HedgedResolutionProtocolRefusal, MAX_SINGLE_USE_RECOVERY_BATCH_SIZE,
+    ProjectIntoResolutionStageErrorFn, ProjectIntoResolutionStageErrorWithBatchFallbackFn,
+    ProjectProtocolRefusalIntoStageErrorFn, ProjectProtocolRefusalParams,
+    ProjectResolutionStageErrorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    BoundedResolutionStageErrorProjectionOverrides, ProjectProtocolRefusalParamsOverrides,
+    ProjectResolutionStageErrorParamsOverrides, build_bounded_resolution_stage_error_projection,
+    build_project_protocol_refusal_params, build_project_resolution_stage_error_params,
+    mock_project_into_resolution_stage_error,
+    mock_project_into_resolution_stage_error_with_batch_fallback,
+    mock_project_protocol_refusal_into_stage_error,
+};
+pub use self::projection::{
+    project_into_resolution_stage_error, project_into_resolution_stage_error_with_batch_fallback,
+    project_protocol_refusal_into_stage_error,
+};
