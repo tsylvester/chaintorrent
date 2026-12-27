@@ -52,3 +52,116 @@
 //!   Decision: populates `ValidatedPlatformPathsMemberDeclarationParams` with `LINUX_PLATFORM_PATHS_IDENTIFIER` (`Linux`), `LINUX_PATH_SYNTAX` (`PosixAbsolute`), all static Linux capability sets (`LINUX_ACCEPTED_PRINCIPAL_FORMS`, `LINUX_SUPPORTED_ARCHITECTURES`, `LINUX_SUPPORTED_PERMISSION_SCOPES`, `LINUX_ADMITTED_EXECUTION_SCOPES`), `payload.settings.path_byte_limit()`, and the admitted non-empty `retryable_transient_failures` set cloned from `payload.settings.call_bounds()`, delegating to `PlatformPathsMemberDeclaration::from_validated` (`SI-03`, `SI-05`, `ST-02`).
 //!   Dependency: `LinuxPlatformPathsSettings::path_byte_limit`, `LinuxPlatformPathsSettings::call_bounds`, `PlatformPathsCallBounds::retryable_transient_failures`, and `PlatformPathsMemberDeclaration::from_validated`.
 //!   Outcome: returns `PlatformPathsMemberDeclaration` with `member() == PlatformPathsIdentifier::Linux`, `path_syntax() == PathSyntaxKind::PosixAbsolute`, `max_supported_path_bytes() == payload.settings.path_byte_limit()`, `retryable_transient_failures()` equal to `payload.settings.call_bounds().retryable_transient_failures()`, complete `PrincipalIdFormDescriptor::ALL`, `HostArchitectureIdentifier::ALL`, `PrincipalPermissionScope::ALL`, `PlatformPathsSlotRelation::ALL`, and `ExecutionIdempotencyScopeKind::ALL`, `irreversibility_mode() == PlatformPathsIrreversibilityMode::NonIrreversibleReadOnly`, `crash_repetition_safe() == true`, `can_raise_post_admission_refusal() == true`, `can_refuse_after_own_effect() == false`, and `has_inner_family_selections() == false`.
+
+mod interface;
+
+pub use interface::*;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+#[cfg(test)]
+mod test;
+
+use boundary_wrappers::idempotency_primitives::ExecutionIdempotencyScopeKind;
+use platform_paths_port::declaration::{
+    HostArchitectureIdentifier, PlatformPathsMemberDeclaration, PrincipalPermissionScope,
+    ValidatedPlatformPathsMemberDeclarationParams,
+};
+use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+
+/// Projects an already-admitted [`crate::settings::LinuxPlatformPathsSettings`] value into a validated [`PlatformPathsMemberDeclaration`] for `PlatformPathsIdentifier::Linux` ahead of composition-root DAG fold (`SI-03`, `SI-05`, `ST-02`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-03, SI-05, ST-02, BRANCH-LINUX-DECLARATION-WITH-RETRIES
+/// // Contract: declare_linux_platform_paths_member projects admitted LinuxPlatformPathsSettings into a validated Linux PosixAbsolute PlatformPathsMemberDeclaration carrying the admitted path_byte_limit and retryable_transient_failures.
+/// // Arrange: default LinuxPlatformPathsSettings admitted from minimal JSON bytes plus fieldless declaration deps, params, and borrowed payload.
+/// // Act: call declare_linux_platform_paths_member.
+/// // Assert: returned declaration binds Linux, PosixAbsolute, DEFAULT_LINUX_MAX_PATH_BYTES, all PlatformPathsTransientFailureClass members, NonIrreversibleReadOnly, and has_inner_family_selections == false.
+/// use adapter_platform_paths_linux::declaration::{
+///     LinuxPlatformPathsDeclarationDeps, LinuxPlatformPathsDeclarationParams,
+///     LinuxPlatformPathsDeclarationPayload, declare_linux_platform_paths_member,
+/// };
+/// use adapter_platform_paths_linux::settings::{
+///     AdmitLinuxPlatformPathsSettingsBytesDeps, AdmitLinuxPlatformPathsSettingsBytesParams,
+///     DEFAULT_LINUX_MAX_PATH_BYTES, LinuxPlatformPathsSettingsError,
+///     admit_linux_platform_paths_settings_bytes,
+/// };
+/// use platform_paths_port::declaration::{
+///     PathSyntaxKind, PlatformPathsIdentifier, PlatformPathsIrreversibilityMode,
+///     PlatformPathsTransientFailureClass,
+/// };
+///
+/// // Arrange
+/// let settings = admit_linux_platform_paths_settings_bytes(
+///     &AdmitLinuxPlatformPathsSettingsBytesDeps {},
+///     AdmitLinuxPlatformPathsSettingsBytesParams {},
+///     br#"{"schema_version":1}"#,
+/// )?;
+/// let deps = LinuxPlatformPathsDeclarationDeps {};
+/// let params = LinuxPlatformPathsDeclarationParams {};
+/// let payload = LinuxPlatformPathsDeclarationPayload {
+///     settings: &settings,
+/// };
+///
+/// // Act
+/// let declaration = declare_linux_platform_paths_member(&deps, params, payload);
+///
+/// // Assert
+/// assert_eq!(declaration.member(), PlatformPathsIdentifier::Linux);
+/// assert_eq!(declaration.path_syntax(), PathSyntaxKind::PosixAbsolute);
+/// assert_eq!(
+///     declaration.max_supported_path_bytes_u16(),
+///     DEFAULT_LINUX_MAX_PATH_BYTES
+/// );
+/// assert_eq!(
+///     declaration.retryable_transient_failures(),
+///     &PlatformPathsTransientFailureClass::ALL.into_iter().collect()
+/// );
+/// assert_eq!(
+///     declaration.irreversibility_mode(),
+///     PlatformPathsIrreversibilityMode::NonIrreversibleReadOnly
+/// );
+/// assert!(!declaration.has_inner_family_selections());
+/// Ok::<(), LinuxPlatformPathsSettingsError>(())
+/// ```
+#[must_use]
+pub fn declare_linux_platform_paths_member(
+    deps: &LinuxPlatformPathsDeclarationDeps,
+    params: LinuxPlatformPathsDeclarationParams,
+    payload: LinuxPlatformPathsDeclarationPayload<'_>,
+) -> LinuxPlatformPathsDeclarationReturn {
+    let _ = (deps, params);
+    PlatformPathsMemberDeclaration::from_validated(ValidatedPlatformPathsMemberDeclarationParams {
+        member: LINUX_PLATFORM_PATHS_IDENTIFIER,
+        path_syntax: LINUX_PATH_SYNTAX,
+        primary_principal_form: PrincipalIdFormDescriptor::EvmBytes20,
+        additional_principal_forms: [PrincipalIdFormDescriptor::ProtocolBytes64]
+            .into_iter()
+            .collect(),
+        primary_architecture: HostArchitectureIdentifier::X86_64,
+        additional_architectures: [HostArchitectureIdentifier::Aarch64].into_iter().collect(),
+        primary_permission_scope: PrincipalPermissionScope::HolderUserExclusive,
+        additional_permission_scopes: [PrincipalPermissionScope::ServicePrincipalExclusive]
+            .into_iter()
+            .collect(),
+        max_supported_path_bytes: payload.settings.path_byte_limit(),
+        primary_execution_scope: ExecutionIdempotencyScopeKind::StageExecution,
+        additional_execution_scopes: [
+            ExecutionIdempotencyScopeKind::InnerFamilyCall,
+            ExecutionIdempotencyScopeKind::SagaCompensation,
+            ExecutionIdempotencyScopeKind::SagaFinalizer,
+        ]
+        .into_iter()
+        .collect(),
+        retryable_transient_failures: payload
+            .settings
+            .call_bounds()
+            .retryable_transient_failures()
+            .clone(),
+    })
+}
