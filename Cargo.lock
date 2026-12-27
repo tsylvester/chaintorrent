@@ -207,6 +207,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "adapter-platform-paths-linux"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "platform-paths-port",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "telemetry-capture",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "adapter-seed-host-owned"
 version = "0.1.0"
 dependencies = [
