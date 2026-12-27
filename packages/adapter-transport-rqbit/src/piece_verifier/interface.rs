@@ -22,7 +22,7 @@ pub(crate) enum PieceVerifierIdentifierDomain {
     Domain,
     /// Closed [`RqbitVerifiedObjectRole`] domain (`"object_role"`, wire code `2`).
     ObjectRole,
-    /// Closed [`PieceVerificationTargetKind`] domain (`"target_kind"`, wire code `3`).
+    /// Closed `PieceVerificationTargetKind` domain (`"target_kind"`, wire code `3`).
     TargetKind,
 }
 
@@ -46,6 +46,7 @@ pub(crate) type RqbitVerifiedObjectRoleAdmissionReturn =
     Result<RqbitVerifiedObjectRole, PieceVerifierError>;
 
 /// Closed identifier classifying `0`-byte root-leaf verification versus indexed piece verification.
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum PieceVerificationTargetKind {
     /// `0`-byte `EmptyObjectRootLeaf` verification target (`"empty_leaf"`, wire code `1`).
@@ -55,6 +56,7 @@ pub(crate) enum PieceVerificationTargetKind {
 }
 
 /// Two-arm boundary admission return type for [`PieceVerificationTargetKind`].
+#[cfg(test)]
 pub(crate) type PieceVerificationTargetKindAdmissionReturn =
     Result<PieceVerificationTargetKind, PieceVerifierError>;
 
@@ -133,6 +135,7 @@ pub(crate) struct VerifyPiecePayload {
 pub(crate) type VerifyPieceReturn = Result<VerifiedPieceOutput, PieceVerifierError>;
 
 /// Standalone four-slot function-pointer signature implemented by [`super::verify_transport_piece`].
+#[cfg(test)]
 pub(crate) type VerifyPieceFn =
     fn(&VerifyPieceDeps, VerifyPieceParams, VerifyPiecePayload) -> VerifyPieceReturn;
 

@@ -5,18 +5,27 @@
 use std::error::Error;
 use std::fmt::{Display, Formatter};
 
+#[cfg(test)]
 use hashing_port::declaration::HashingVerifiedBytesProduct;
+#[cfg(test)]
 use hashing_port::error::HashingError;
+#[cfg(test)]
 use protocol_products::merkle_commitment::{CommitmentSchemeId, MerkleObjectRole, MerkleRoot};
 
+#[cfg(test)]
 use crate::declaration::RqbitTransportDeclarationError;
+#[cfg(test)]
 use crate::error::RqbitVerificationDefectKind;
 
 use super::interface::{
-    PieceVerificationTarget, PieceVerificationTargetKind,
-    PieceVerificationTargetKindAdmissionReturn, PieceVerifierError, PieceVerifierIdentifierDomain,
+    PieceVerificationTarget, PieceVerifierError, PieceVerifierIdentifierDomain,
     PieceVerifierIdentifierDomainAdmissionReturn, RqbitVerifiedObjectRole,
-    RqbitVerifiedObjectRoleAdmissionReturn, VerifiedPieceOutput, VerifiedPieceSpan,
+    RqbitVerifiedObjectRoleAdmissionReturn,
+};
+#[cfg(test)]
+use super::interface::{
+    PieceVerificationTargetKind, PieceVerificationTargetKindAdmissionReturn, VerifiedPieceOutput,
+    VerifiedPieceSpan,
 };
 
 impl PieceVerifierIdentifierDomain {
@@ -113,6 +122,7 @@ impl RqbitVerifiedObjectRole {
     }
 
     /// Projects this swarm-transportable role onto [`MerkleObjectRole`].
+    #[cfg(test)]
     #[must_use]
     pub(crate) const fn into_merkle_object_role(self) -> MerkleObjectRole {
         match self {
@@ -165,6 +175,7 @@ impl TryFrom<u8> for RqbitVerifiedObjectRole {
     }
 }
 
+#[cfg(test)]
 impl PieceVerificationTargetKind {
     /// Complete closed target-kind set in declaration and strictly ascending nonzero wire-code
     /// order.
@@ -216,6 +227,7 @@ impl PieceVerificationTargetKind {
     }
 }
 
+#[cfg(test)]
 impl TryFrom<&str> for PieceVerificationTargetKind {
     type Error = PieceVerifierError;
 
@@ -224,6 +236,7 @@ impl TryFrom<&str> for PieceVerificationTargetKind {
     }
 }
 
+#[cfg(test)]
 impl TryFrom<u8> for PieceVerificationTargetKind {
     type Error = PieceVerifierError;
 
@@ -234,6 +247,7 @@ impl TryFrom<u8> for PieceVerificationTargetKind {
 
 impl PieceVerificationTarget {
     /// Returns the closed target-kind classification for this verification target.
+    #[cfg(test)]
     #[must_use]
     pub(crate) const fn kind(&self) -> PieceVerificationTargetKind {
         match self {
@@ -252,6 +266,7 @@ impl PieceVerificationTarget {
     }
 }
 
+#[cfg(test)]
 impl VerifiedPieceSpan {
     /// Returns the closed target-kind classification for this verified span.
     #[must_use]
@@ -281,6 +296,7 @@ impl VerifiedPieceSpan {
     }
 }
 
+#[cfg(test)]
 impl VerifiedPieceOutput {
     /// Borrows the verified slice-bytes product emitted by `hashing-port/call`.
     #[must_use]
@@ -319,6 +335,7 @@ impl VerifiedPieceOutput {
     }
 }
 
+#[cfg(test)]
 impl PieceVerifierError {
     /// Borrows the preserved [`RqbitTransportDeclarationError`] when `self` is `Declaration`.
     #[must_use]
