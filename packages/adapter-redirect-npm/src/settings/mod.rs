@@ -167,3 +167,48 @@
 //!   Decision: delegates sub-structure validation to `NpmrcTargetBounds::try_new`, `NpmLoopbackPortBounds::try_new`, `NpmBackupAndPassthroughBounds::try_new`, and `NpmRedirectCallDeadlines::try_new`.
 //!   Dependency: `NpmrcTargetBounds::try_new`, `NpmLoopbackPortBounds::try_new`, `NpmBackupAndPassthroughBounds::try_new`, and `NpmRedirectCallDeadlines::try_new`.
 //!   Outcome: returns `Ok(NpmRedirectSettings)` when all sub-structures succeed, or propagates the first `Err(NpmRedirectSettingsError)` unchanged.
+
+mod admission;
+mod bounds;
+mod interface;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test;
+
+#[cfg(test)]
+mod test_admission;
+
+pub use admission::{admit_npm_redirect_settings_bytes, admit_npm_redirect_settings_value};
+pub use interface::{
+    DEFAULT_APPLY_DEADLINE_MILLIS, DEFAULT_BACKUP_POLICY, DEFAULT_FINALIZE_DEADLINE_MILLIS,
+    DEFAULT_MAX_LOOPBACK_PORT, DEFAULT_MAX_NPMRC_FILE_BYTES, DEFAULT_MAX_PASSTHROUGH_SCOPES,
+    DEFAULT_MIN_LOOPBACK_PORT, DEFAULT_OBSERVE_DEADLINE_MILLIS, DEFAULT_RESTORE_DEADLINE_MILLIS,
+    MAX_CALL_DEADLINE_MILLIS, MAX_NPM_REDIRECT_SETTINGS_JSON_BYTES,
+    MAX_NPM_REDIRECT_SETTINGS_JSON_DEPTH, MAX_NPMRC_FILE_BYTES, MAX_NPMRC_PATH_BYTES,
+    MIN_CALL_DEADLINE_MILLIS, MIN_NPMRC_FILE_BYTES, MIN_NPMRC_PATH_BYTES,
+    NPM_REDIRECT_SETTINGS_SCHEMA_VERSION_V1, NpmBackupAndPassthroughBounds,
+    NpmBackupAndPassthroughBoundsParams, NpmBackupAndPassthroughBoundsReturn,
+    NpmLoopbackPortBounds, NpmLoopbackPortBoundsParams, NpmLoopbackPortBoundsReturn,
+    NpmRedirectCallDeadlines, NpmRedirectCallDeadlinesParams, NpmRedirectCallDeadlinesReturn,
+    NpmRedirectJsonValueKind, NpmRedirectSettings, NpmRedirectSettingsError,
+    NpmRedirectSettingsField, NpmRedirectSettingsParams, NpmRedirectSettingsReturn,
+    NpmrcPathRefusalReason, NpmrcTargetBounds, NpmrcTargetBoundsParams, NpmrcTargetBoundsReturn,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    NpmBackupAndPassthroughBoundsOverrides, NpmBackupAndPassthroughBoundsParamsOverrides,
+    NpmLoopbackPortBoundsOverrides, NpmLoopbackPortBoundsParamsOverrides,
+    NpmRedirectCallDeadlinesOverrides, NpmRedirectCallDeadlinesParamsOverrides,
+    NpmRedirectSettingsOverrides, NpmRedirectSettingsParamsOverrides, NpmrcTargetBoundsOverrides,
+    NpmrcTargetBoundsParamsOverrides, arb_malformed_npm_redirect_settings_bytes,
+    arb_valid_npm_redirect_settings_json, build_npm_backup_and_passthrough_bounds,
+    build_npm_backup_and_passthrough_bounds_params, build_npm_loopback_port_bounds,
+    build_npm_loopback_port_bounds_params, build_npm_redirect_call_deadlines,
+    build_npm_redirect_call_deadlines_params, build_npm_redirect_settings,
+    build_npm_redirect_settings_params, build_npmrc_target_bounds,
+    build_npmrc_target_bounds_params, npm_redirect_settings_regression_fixtures,
+};
