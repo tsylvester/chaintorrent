@@ -118,3 +118,241 @@
     test,
     doc = "Test-only verification targets cross-reference [`firewall_port::port_substitute`], [`idempotency_store_port::port_substitute`], and [`telemetry_capture::capture`]."
 )]
+
+mod backend;
+#[cfg(any(test, feature = "test-support"))]
+mod backend_harness;
+mod identifiers;
+mod interface;
+pub use interface::*;
+mod invoke;
+mod invoke_mutation;
+mod store_coord;
+mod store_settle;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+#[cfg(test)]
+mod test;
+
+#[cfg(test)]
+mod test_invoke;
+
+#[cfg(test)]
+mod test_invoke_mutations;
+
+#[cfg(test)]
+mod test_contracts_and_telemetry;
+
+use std::collections::BTreeMap;
+use std::fmt::{self, Debug, Formatter};
+use std::sync::{Arc, Mutex};
+
+use boundary_wrappers::idempotency_primitives::MIN_ISSUED_AT_UNIX_MILLIS;
+use firewall_port::call::{FirewallRegisteredMember, FirewallRegisteredMemberParams};
+use firewall_port::declaration::FirewallMemberDeclaration;
+use firewall_port::reconcile::{
+    FirewallReconcileFingerprintContext, FirewallReconcileMember, FirewallReconcileMemberParams,
+};
+use idempotency_store_port::call::IdempotencyStoreCallDeps;
+use idempotency_store_port::declaration::{
+    IdempotencyRecordTableKind, IdempotencyStoreIdentifier, IdempotencyStoreOperationKind,
+    IdempotencyStorePlanParams,
+};
+
+use crate::declaration::{
+    DeclareMacosFirewallMemberDeps, DeclareMacosFirewallMemberParams,
+    DeclareMacosFirewallMemberPayload, MACOS_FIREWALL_DECLARATION_IDENTIFIER,
+    declare_macos_firewall_member,
+};
+use crate::settings::MacosFirewallSettings;
+
+use identifiers::lock_state;
+
+const REQUIRED_STORE_OPERATIONS: [IdempotencyStoreOperationKind; 4] = [
+    IdempotencyStoreOperationKind::AcquireStageLease,
+    IdempotencyStoreOperationKind::ResumeStageByKey,
+    IdempotencyStoreOperationKind::RenewStageLease,
+    IdempotencyStoreOperationKind::SettleStageOutcome,
+];
+
+impl MacosFirewallAdapter {
+    /// Validates `initial_call_started_at_unix_millis`, store collaborator registry and permissions, and derives the macOS [`FirewallMemberDeclaration`] to construct a [`MacosFirewallAdapter`].
+    pub fn try_new(
+        params: MacosFirewallAdapterConstructorParams,
+    ) -> MacosFirewallAdapterTryNewReturn {
+        if params.initial_call_started_at_unix_millis < MIN_ISSUED_AT_UNIX_MILLIS {
+            return Err(MacosFirewallAdapterSetupError::ZeroCallStartTimestamp);
+        }
+        if params.idempotency_store.members.is_empty() {
+            return Err(MacosFirewallAdapterSetupError::EmptyIdempotencyStoreMembers);
+        }
+        let Some(registered_store) = params
+            .idempotency_store
+            .members
+            .get(&params.store_identifier)
+        else {
+            return Err(
+                MacosFirewallAdapterSetupError::UnregisteredIdempotencyStoreMember {
+                    identifier: params.store_identifier,
+                },
+            );
+        };
+        if registered_store.declaration.identifier() != params.store_identifier {
+            return Err(
+                MacosFirewallAdapterSetupError::UnregisteredIdempotencyStoreMember {
+                    identifier: params.store_identifier,
+                },
+            );
+        }
+        let required_table = IdempotencyRecordTableKind::StageLeasesAndOutcomes;
+        if !params
+            .store_plan_params
+            .admitted_tables()
+            .contains(&required_table)
+            || !registered_store
+                .declaration
+                .supported_tables()
+                .contains(&required_table)
+        {
+            return Err(MacosFirewallAdapterSetupError::MissingRequiredStoreTable {
+                required_table,
+            });
+        }
+        for required_operation in REQUIRED_STORE_OPERATIONS {
+            if !params
+                .store_plan_params
+                .admitted_operations()
+                .contains(&required_operation)
+                || !registered_store
+                    .declaration
+                    .supported_operations()
+                    .contains(&required_operation)
+            {
+                return Err(
+                    MacosFirewallAdapterSetupError::MissingRequiredStoreOperation {
+                        required_operation,
+                    },
+                );
+            }
+        }
+        let declaration = declare_macos_firewall_member(
+            &DeclareMacosFirewallMemberDeps {},
+            DeclareMacosFirewallMemberParams {},
+            DeclareMacosFirewallMemberPayload {
+                settings: params.settings.clone(),
+            },
+        )
+        .map_err(MacosFirewallAdapterSetupError::FirewallDeclaration)?;
+        let state = MacosFirewallAdapterState {
+            staged_specs: BTreeMap::new(),
+            staged_presence_forms: BTreeMap::new(),
+            health_state: MacosFirewallAdapterHealthState::Ready,
+            current_call_started_at_unix_millis: params.initial_call_started_at_unix_millis,
+            #[cfg(any(test, feature = "test-support"))]
+            in_memory_backend: None,
+        };
+        Ok(Self {
+            settings: params.settings,
+            declaration,
+            idempotency_store: params.idempotency_store,
+            store_identifier: params.store_identifier,
+            store_plan_params: params.store_plan_params,
+            fingerprint_context: params.fingerprint_context,
+            shared_state: Arc::new(Mutex::new(state)),
+            #[cfg(any(test, feature = "test-support"))]
+            handle_behavior_override: None,
+        })
+    }
+
+    /// Borrows the validated [`MacosFirewallSettings`].
+    #[must_use]
+    pub const fn settings(&self) -> &MacosFirewallSettings {
+        &self.settings
+    }
+
+    /// Borrows the derived static [`FirewallMemberDeclaration`].
+    #[must_use]
+    pub const fn declaration(&self) -> &FirewallMemberDeclaration {
+        &self.declaration
+    }
+
+    /// Borrows the durable [`IdempotencyStoreCallDeps`] collaborator map.
+    #[must_use]
+    pub const fn idempotency_store(&self) -> &IdempotencyStoreCallDeps {
+        &self.idempotency_store
+    }
+
+    /// Returns the selected durable [`IdempotencyStoreIdentifier`].
+    #[must_use]
+    pub const fn store_identifier(&self) -> IdempotencyStoreIdentifier {
+        self.store_identifier
+    }
+
+    /// Borrows the holder-scoped [`IdempotencyStorePlanParams`].
+    #[must_use]
+    pub const fn store_plan_params(&self) -> &IdempotencyStorePlanParams {
+        &self.store_plan_params
+    }
+
+    /// Borrows the validated [`FirewallReconcileFingerprintContext`].
+    #[must_use]
+    pub const fn fingerprint_context(&self) -> &FirewallReconcileFingerprintContext {
+        &self.fingerprint_context
+    }
+
+    /// Projects a secret-free diagnostic [`MacosFirewallAdapterHealthSnapshot`] (`RO-05@v2`).
+    #[must_use]
+    pub fn health_snapshot(&self) -> MacosFirewallAdapterHealthSnapshot {
+        let health_state = {
+            let guard = lock_state(&self.shared_state);
+            guard.health_state
+        };
+        MacosFirewallAdapterHealthSnapshot {
+            platform: MACOS_FIREWALL_DECLARATION_IDENTIFIER,
+            backend_mode: self.settings.backend_mode(),
+            health_state,
+            admitted_port_envelope: self.settings.admitted_port_envelope(),
+            call_deadline_millis: self.settings.call_deadline_millis(),
+            max_retry_attempts: self.settings.max_retry_attempts(),
+        }
+    }
+
+    /// Consumes `self` into a composition-root [`FirewallRegisteredMember`].
+    #[must_use]
+    pub fn into_registered_member(self) -> FirewallRegisteredMember {
+        let declaration = self.declaration.clone();
+        FirewallRegisteredMember::new(FirewallRegisteredMemberParams {
+            declaration,
+            port: Arc::new(self),
+        })
+    }
+
+    /// Consumes `self` into a reconciliation [`FirewallReconcileMember`].
+    #[must_use]
+    pub fn into_reconcile_member(self) -> FirewallReconcileMember {
+        let declaration = self.declaration.clone();
+        FirewallReconcileMember::new(FirewallReconcileMemberParams {
+            declaration,
+            port: Arc::new(self),
+        })
+    }
+}
+
+impl Debug for MacosFirewallAdapter {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        let snapshot = self.health_snapshot();
+        formatter
+            .debug_struct("MacosFirewallAdapter")
+            .field("platform", &snapshot.platform.name())
+            .field("backend_mode", &snapshot.backend_mode.name())
+            .field("health_state", &snapshot.health_state.name())
+            .field("store_identifier", &self.store_identifier.name())
+            .field("call_deadline_millis", &snapshot.call_deadline_millis)
+            .field("max_retry_attempts", &snapshot.max_retry_attempts)
+            .finish()
+    }
+}
