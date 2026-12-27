@@ -1,0 +1,69 @@
+[package]
+name = "adapter-chain-base"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "boundary-wrappers/test-support",
+    "canonical-codec/test-support",
+    "chain-forms-port/test-support",
+    "chain-port/test-support",
+    "clock-port/test-support",
+    "envelope-port/test-support",
+    "hashing-port/test-support",
+    "pairing-capability/test-support",
+    "proof-port/test-support",
+    "protocol-products/test-support",
+    "signature-port/test-support",
+    "dep:proptest",
+]
+
+[dependencies]
+alloy-primitives.workspace = true
+alloy-sol-types.workspace = true
+boundary-wrappers = { path = "../boundary-wrappers" }
+canonical-codec = { path = "../canonical-codec" }
+chain-forms-port = { path = "../chain-forms-port" }
+chain-port = { path = "../chain-port" }
+clock-port = { path = "../clock-port" }
+envelope-port = { path = "../envelope-port" }
+hashing-port = { path = "../hashing-port" }
+pairing-capability = { path = "../pairing-capability" }
+proof-port = { path = "../proof-port" }
+proptest = { workspace = true, optional = true }
+protocol-products = { path = "../protocol-products" }
+serde_json.workspace = true
+signature-port = { path = "../signature-port" }
+tokio = { workspace = true, features = ["io-util", "net", "rt", "time"] }
+tracing.workspace = true
+
+[dev-dependencies]
+boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
+canonical-codec = { path = "../canonical-codec", features = ["test-support"] }
+chain-forms-port = { path = "../chain-forms-port", features = ["test-support"] }
+chain-port = { path = "../chain-port", features = ["test-support"] }
+clock-port = { path = "../clock-port", features = ["test-support"] }
+concrete-chain-forms-evm = { path = "../concrete-chain-forms-evm" }
+concrete-envelope-elgamal-bls12-381-arkworks = { path = "../concrete-envelope-elgamal-bls12-381-arkworks" }
+concrete-hashing-blake3-bao = { path = "../concrete-hashing-blake3-bao" }
+concrete-hashing-ct-merkle = { path = "../concrete-hashing-ct-merkle" }
+concrete-proof-schnorr-bls12-381-arkworks = { path = "../concrete-proof-schnorr-bls12-381-arkworks" }
+concrete-signature-ml-dsa-87 = { path = "../concrete-signature-ml-dsa-87" }
+concrete-signature-p256 = { path = "../concrete-signature-p256" }
+concrete-signature-secp256k1 = { path = "../concrete-signature-secp256k1" }
+envelope-port = { path = "../envelope-port", features = ["test-support"] }
+hashing-port = { path = "../hashing-port", features = ["test-support"] }
+pairing-capability = { path = "../pairing-capability", features = ["test-support"] }
+proof-port = { path = "../proof-port", features = ["test-support"] }
+proptest.workspace = true
+protocol-products = { path = "../protocol-products", features = ["test-support"] }
+signature-port = { path = "../signature-port", features = ["test-support"] }
+telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
+tokio = { workspace = true, features = ["io-util", "net", "rt", "time", "test-util"] }

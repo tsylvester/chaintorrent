@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "packages/adapter-at-rest-cipher-aes-gcm",
+    "packages/adapter-chain-base",
     "packages/adapter-clock-os",
     "packages/adapter-discovery-dht",
     "packages/adapter-discovery-local",

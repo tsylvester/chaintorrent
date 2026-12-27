@@ -21,6 +21,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "adapter-chain-base"
+version = "0.1.0"
+dependencies = [
+ "alloy-primitives",
+ "alloy-sol-types",
+ "boundary-wrappers",
+ "canonical-codec",
+ "chain-forms-port",
+ "chain-port",
+ "clock-port",
+ "concrete-chain-forms-evm",
+ "concrete-envelope-elgamal-bls12-381-arkworks",
+ "concrete-hashing-blake3-bao",
+ "concrete-hashing-ct-merkle",
+ "concrete-proof-schnorr-bls12-381-arkworks",
+ "concrete-signature-ml-dsa-87",
+ "concrete-signature-p256",
+ "concrete-signature-secp256k1",
+ "envelope-port",
+ "hashing-port",
+ "pairing-capability",
+ "proof-port",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "signature-port",
+ "telemetry-capture",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "adapter-clock-os"
 version = "0.1.0"
 dependencies = [
