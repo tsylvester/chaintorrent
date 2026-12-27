@@ -155,3 +155,43 @@
 //!   Decision: exhaustive `match` identifies the refusal as originating directly in `concrete-resolution-stage/declaration` with zero lower source.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod error_fmt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod projection;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_output_forms;
+
+pub use self::interface::{
+    ActiveInnerFamilySlotsForSettingsFn, AdmittedOperationsForSettingsFn,
+    BuildPlanParametersFromSettingsFn, DeriveOutputFormForInputFn, DeriveOutputFormParams,
+    DeriveOutputFormReturn, HEDGED_RESOLUTION_ACCEPTED_INPUT_FORM_COUNT,
+    HEDGED_RESOLUTION_CACHE_ONLY_INNER_FAMILY_SLOT_COUNT,
+    HEDGED_RESOLUTION_CACHE_ONLY_OPERATION_COUNT,
+    HEDGED_RESOLUTION_CAN_RAISE_POST_ADMISSION_REFUSAL, HEDGED_RESOLUTION_CRASH_REPETITION_POLICY,
+    HEDGED_RESOLUTION_CROSS_SLOT_RELATION_COUNT, HEDGED_RESOLUTION_EMITTED_OUTPUT_FORM_COUNT,
+    HEDGED_RESOLUTION_FINALITY_MODE_COUNT, HEDGED_RESOLUTION_INNER_FAMILY_SLOT_COUNT,
+    HEDGED_RESOLUTION_MEMBER_ID, HEDGED_RESOLUTION_OPERATING_MODE_COUNT,
+    HEDGED_RESOLUTION_OPERATION_COUNT, HEDGED_RESOLUTION_PERFORMS_IRREVERSIBLE_SIDE_EFFECT,
+    HEDGED_RESOLUTION_REFUSAL_CAN_FOLLOW_OWN_EFFECT, HedgedResolutionDeclarationError,
+    HedgedResolutionMemberDeclarationFn, MemberDeclarationConformanceReturn,
+    PlanParametersFromSettingsParams, PlanParametersFromSettingsReturn,
+    VerifyMemberDeclarationConformanceFn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DeriveOutputFormParamsOverrides, PlanParametersFromSettingsParamsOverrides,
+    build_derive_output_form_params, build_plan_parameters_from_settings_params,
+    mock_active_inner_family_slots_for_settings, mock_admitted_operations_for_settings,
+    mock_build_plan_parameters_from_settings, mock_derive_output_form_for_input,
+    mock_hedged_resolution_member_declaration, mock_verify_member_declaration_conformance,
+};
+pub use self::projection::{
+    active_inner_family_slots_for_settings, admitted_operations_for_settings,
+    build_plan_parameters_from_settings, derive_output_form_for_input,
+    hedged_resolution_member_declaration, verify_member_declaration_conformance,
+};
