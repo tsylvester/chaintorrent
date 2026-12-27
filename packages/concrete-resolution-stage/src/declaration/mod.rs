@@ -1,0 +1,17 @@
+//! Plan-only static `ResolutionStageMemberDeclaration` for `ResolutionStageIdentifier::HedgedResolution` matching `ResolutionStageMemberDeclaration::for_member` across both operating modes, `5` operations, `134` input forms, `90` output forms, `10` cross-slot relations, all `12` `ResolutionInnerFamilySlot`s (including `ConsumptionStage`), `Compensable`/`Resumable` finality, and `LeaseFencedReconcileOnLapse`.
+//!
+//! Cross-references [`crate::settings`], [`boundary_wrappers`], [`protocol_products`], and [`resolution_stage_port::declaration`].
+//!
+//! Requirements:
+//! - `IC-05`
+//! - `PR-03`
+//! - `PR-06`
+//! - `PR-07`
+//! - `PR-08`
+//! - `PR-09`
+//! - `PR-10`
+//! - `PR-11`
+//! - `PR-12`
+//! - `LC-12`
+//! - `SI-13`
+//! - `SI-20`

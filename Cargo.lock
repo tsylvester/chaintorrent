@@ -1978,6 +1978,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "concrete-resolution-stage"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "cas-port",
+ "chain-forms-port",
+ "chain-port",
+ "clock-port",
+ "concrete-chain-forms-evm",
+ "concrete-chain-forms-pq",
+ "concrete-hashing-blake3-bao",
+ "concrete-hashing-ct-merkle",
+ "consumption-stage-port",
+ "custody-port",
+ "discovery-port",
+ "hashing-port",
+ "idempotency-store-port",
+ "ingest-port",
+ "proptest",
+ "protocol-products",
+ "resolution-stage-port",
+ "seed-host-port",
+ "serde_json",
+ "storage-port",
+ "submission-port",
+ "tokio",
+ "transport-port",
+]
+
+[[package]]
 name = "concrete-signature-ml-dsa-65"
 version = "0.1.0"
 dependencies = [
