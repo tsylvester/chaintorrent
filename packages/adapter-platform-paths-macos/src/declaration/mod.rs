@@ -38,3 +38,177 @@
 //!   Decision: assembles `ValidatedPlatformPathsMemberDeclarationParams` with `PlatformPathsIdentifier::Macos`, `PathSyntaxKind::PosixAbsolute`, `PrincipalIdFormDescriptor::EvmBytes20` plus `{ ProtocolBytes64 }`, `HostArchitectureIdentifier::X86_64` plus `{ Aarch64 }`, `PrincipalPermissionScope::HolderUserExclusive` plus `{ ServicePrincipalExclusive }`, `payload.settings.path_byte_limit()`, `ExecutionIdempotencyScopeKind::StageExecution` plus `{ InnerFamilyCall, SagaCompensation, SagaFinalizer }`, and cloned `payload.settings.call_bounds().retryable_transient_failures()`, and delegates infallibly to `PlatformPathsMemberDeclaration::from_validated`.
 //!   Dependency: `MacosPlatformPathsSettings::path_byte_limit`, `MacosPlatformPathsSettings::call_bounds`, `PlatformPathsCallBounds::retryable_transient_failures`, and `PlatformPathsMemberDeclaration::from_validated`.
 //!   Outcome: returns `PlatformPathsMemberDeclaration` with `member() == PlatformPathsIdentifier::Macos`, `path_syntax() == PathSyntaxKind::PosixAbsolute`, all `PrincipalIdFormDescriptor::ALL`, all `HostArchitectureIdentifier::ALL`, all `PrincipalPermissionScope::ALL`, `max_supported_path_bytes() == payload.settings.path_byte_limit()`, all `PlatformPathsSlotRelation::ALL`, all `ExecutionIdempotencyScopeKind::ALL`, `retryable_transient_failures()` equal to `payload.settings.call_bounds().retryable_transient_failures()`, `irreversibility_mode() == PlatformPathsIrreversibilityMode::NonIrreversibleReadOnly`, `crash_repetition_safe() == true`, `can_raise_post_admission_refusal() == true`, `can_refuse_after_own_effect() == false`, and `has_inner_family_selections() == false`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+use std::collections::BTreeSet;
+
+use platform_paths_port::declaration::{
+    PlatformPathsMemberDeclaration, ValidatedPlatformPathsMemberDeclarationParams,
+};
+
+/// Projects admitted macOS platform-paths settings into a validated static [`PlatformPathsMemberDeclaration`] for [`PlatformPathsIdentifier::Macos`](platform_paths_port::declaration::PlatformPathsIdentifier::Macos) (`SI-03`, `SI-05`, `ST-02`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-03, SI-05, ST-02, BRANCH-MACOS-DECLARATION-NO-RETRIES
+/// // Contract: declare_macos_platform_paths_member projects zero-retry macOS settings into PlatformPathsMemberDeclaration with Macos, PosixAbsolute, all static capabilities, admitted path-byte limit, and empty retryable_transient_failures.
+/// // Arrange: MacosPlatformPathsSettings with zero-retry PlatformPathsCallBounds and StoreRootPathByteLimit::min_limit().
+/// // Act: invoke declare_macos_platform_paths_member with fieldless deps, fieldless params, and payload.
+/// // Assert: returned declaration carries Macos, PosixAbsolute, min_limit byte ceiling, empty retryable_transient_failures, NonIrreversibleReadOnly, and read-only leaf-adapter flags.
+/// use std::collections::BTreeSet;
+///
+/// use adapter_platform_paths_macos::declaration::{
+///     DeclareMacosPlatformPathsMemberDeps, DeclareMacosPlatformPathsMemberParams,
+///     DeclareMacosPlatformPathsMemberPayload, declare_macos_platform_paths_member,
+/// };
+/// use adapter_platform_paths_macos::settings::{
+///     DEFAULT_MACOS_DISCOVERY_DEADLINE_MILLIS, MacosPlatformPathsSettings,
+///     ValidatedMacosPlatformPathsSettingsNoOverridesParams,
+/// };
+/// use platform_paths_port::declaration::{
+///     PathSyntaxKind, PlatformPathsCallBounds, PlatformPathsCallBoundsConstructorParams,
+///     PlatformPathsIdentifier, PlatformPathsIrreversibilityMode, StoreRootPathByteLimit,
+/// };
+///
+/// // Arrange
+/// let call_bounds = PlatformPathsCallBounds::try_new(PlatformPathsCallBoundsConstructorParams {
+///     deadline_millis: DEFAULT_MACOS_DISCOVERY_DEADLINE_MILLIS,
+///     max_retry_attempts: 0,
+///     retry_base_backoff_millis: 0,
+///     retryable_transient_failures: BTreeSet::new(),
+/// })?;
+/// let settings = MacosPlatformPathsSettings::from_validated_no_overrides(
+///     ValidatedMacosPlatformPathsSettingsNoOverridesParams {
+///         path_byte_limit: StoreRootPathByteLimit::min_limit(),
+///         call_bounds,
+///     },
+/// );
+/// let deps = DeclareMacosPlatformPathsMemberDeps {};
+/// let params = DeclareMacosPlatformPathsMemberParams {};
+/// let payload = DeclareMacosPlatformPathsMemberPayload { settings };
+///
+/// // Act
+/// let declaration = declare_macos_platform_paths_member(&deps, params, payload);
+///
+/// // Assert
+/// assert_eq!(declaration.member(), PlatformPathsIdentifier::Macos);
+/// assert_eq!(declaration.path_syntax(), PathSyntaxKind::PosixAbsolute);
+/// assert_eq!(
+///     declaration.max_supported_path_bytes(),
+///     StoreRootPathByteLimit::min_limit()
+/// );
+/// assert!(declaration.retryable_transient_failures().is_empty());
+/// assert_eq!(
+///     declaration.irreversibility_mode(),
+///     PlatformPathsIrreversibilityMode::NonIrreversibleReadOnly
+/// );
+/// assert!(declaration.crash_repetition_safe());
+/// assert!(declaration.can_raise_post_admission_refusal());
+/// assert!(!declaration.can_refuse_after_own_effect());
+/// assert!(!declaration.has_inner_family_selections());
+/// # Ok::<(), platform_paths_port::declaration::PlatformPathsDeclarationError>(())
+/// ```
+///
+/// ```
+/// // Covers: SI-03, SI-05, ST-02, BRANCH-MACOS-DECLARATION-WITH-RETRIES
+/// // Contract: declare_macos_platform_paths_member projects retry-enabled macOS settings into PlatformPathsMemberDeclaration preserving the admitted retryable_transient_failures set and path-byte limit.
+/// // Arrange: MacosPlatformPathsSettings with retry-enabled PlatformPathsCallBounds and StoreRootPathByteLimit::max_limit().
+/// // Act: invoke declare_macos_platform_paths_member with fieldless deps, fieldless params, and payload.
+/// // Assert: returned declaration carries Macos, PosixAbsolute, max_limit byte ceiling, and exact admitted retryable_transient_failures.
+/// use std::collections::BTreeSet;
+///
+/// use adapter_platform_paths_macos::declaration::{
+///     DeclareMacosPlatformPathsMemberDeps, DeclareMacosPlatformPathsMemberParams,
+///     DeclareMacosPlatformPathsMemberPayload, declare_macos_platform_paths_member,
+/// };
+/// use adapter_platform_paths_macos::settings::{
+///     DEFAULT_MACOS_DISCOVERY_DEADLINE_MILLIS, DEFAULT_MACOS_MAX_RETRY_ATTEMPTS,
+///     DEFAULT_MACOS_RETRY_BASE_BACKOFF_MILLIS, MacosPlatformPathsSettings,
+///     ValidatedMacosPlatformPathsSettingsNoOverridesParams,
+/// };
+/// use platform_paths_port::declaration::{
+///     PathSyntaxKind, PlatformPathsCallBounds, PlatformPathsCallBoundsConstructorParams,
+///     PlatformPathsIdentifier, PlatformPathsTransientFailureClass, StoreRootPathByteLimit,
+/// };
+///
+/// // Arrange
+/// let retryable: BTreeSet<PlatformPathsTransientFailureClass> =
+///     PlatformPathsTransientFailureClass::ALL.into_iter().collect();
+/// let call_bounds = PlatformPathsCallBounds::try_new(PlatformPathsCallBoundsConstructorParams {
+///     deadline_millis: DEFAULT_MACOS_DISCOVERY_DEADLINE_MILLIS,
+///     max_retry_attempts: DEFAULT_MACOS_MAX_RETRY_ATTEMPTS,
+///     retry_base_backoff_millis: DEFAULT_MACOS_RETRY_BASE_BACKOFF_MILLIS,
+///     retryable_transient_failures: retryable.clone(),
+/// })?;
+/// let settings = MacosPlatformPathsSettings::from_validated_no_overrides(
+///     ValidatedMacosPlatformPathsSettingsNoOverridesParams {
+///         path_byte_limit: StoreRootPathByteLimit::max_limit(),
+///         call_bounds,
+///     },
+/// );
+/// let deps = DeclareMacosPlatformPathsMemberDeps {};
+/// let params = DeclareMacosPlatformPathsMemberParams {};
+/// let payload = DeclareMacosPlatformPathsMemberPayload { settings };
+///
+/// // Act
+/// let declaration = declare_macos_platform_paths_member(&deps, params, payload);
+///
+/// // Assert
+/// assert_eq!(declaration.member(), PlatformPathsIdentifier::Macos);
+/// assert_eq!(declaration.path_syntax(), PathSyntaxKind::PosixAbsolute);
+/// assert_eq!(
+///     declaration.max_supported_path_bytes(),
+///     StoreRootPathByteLimit::max_limit()
+/// );
+/// assert_eq!(declaration.retryable_transient_failures(), &retryable);
+/// # Ok::<(), platform_paths_port::declaration::PlatformPathsDeclarationError>(())
+/// ```
+#[must_use]
+pub fn declare_macos_platform_paths_member(
+    _deps: &DeclareMacosPlatformPathsMemberDeps,
+    _params: DeclareMacosPlatformPathsMemberParams,
+    payload: DeclareMacosPlatformPathsMemberPayload,
+) -> DeclareMacosPlatformPathsMemberReturn {
+    let [primary_principal_form, additional_principal_form] = MACOS_ACCEPTED_PRINCIPAL_FORMS;
+    let [primary_architecture, additional_architecture] = MACOS_SUPPORTED_ARCHITECTURES;
+    let [primary_permission_scope, additional_permission_scope] = MACOS_SUPPORTED_PERMISSION_SCOPES;
+    let [
+        primary_execution_scope,
+        second_execution_scope,
+        third_execution_scope,
+        fourth_execution_scope,
+    ] = MACOS_ADMITTED_EXECUTION_SCOPES;
+
+    PlatformPathsMemberDeclaration::from_validated(ValidatedPlatformPathsMemberDeclarationParams {
+        member: MACOS_PLATFORM_PATHS_MEMBER,
+        path_syntax: MACOS_PLATFORM_PATHS_SYNTAX,
+        primary_principal_form,
+        additional_principal_forms: BTreeSet::from([additional_principal_form]),
+        primary_architecture,
+        additional_architectures: BTreeSet::from([additional_architecture]),
+        primary_permission_scope,
+        additional_permission_scopes: BTreeSet::from([additional_permission_scope]),
+        max_supported_path_bytes: payload.settings.path_byte_limit(),
+        primary_execution_scope,
+        additional_execution_scopes: BTreeSet::from([
+            second_execution_scope,
+            third_execution_scope,
+            fourth_execution_scope,
+        ]),
+        retryable_transient_failures: payload
+            .settings
+            .call_bounds()
+            .retryable_transient_failures()
+            .clone(),
+    })
+}
