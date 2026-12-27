@@ -107,3 +107,155 @@
 //! - `BRANCH-ADMIT-ENDPOINTS-OR-TLS-REFUSAL`: Condition: `rpc_endpoints` fails `BaseRpcEndpointList::try_new`, `archive_endpoints` fails `BaseArchiveEndpointList::try_new`, or `tls_profile` fails `TlsProfileDescriptor::try_new` (including `zero_rtt_early_data_enabled == true`, classical-only ECDHE, `KyberDraft`, non-`0x11ED` primary group, disabled `FIPS 203` `ek` check, disabled hedged RNG, or invalid pinned `ML-DSA-87` commitment). Decision: enforces HTTPS-only distinct endpoint lists and `0-RTT`-rejecting `XA-11@v2` TLS 1.3 profiles ahead of adapter construction. Dependency: `HttpsRpcEndpointUrl::try_new`, `BaseRpcEndpointList::try_new`, `BaseArchiveEndpointList::try_new`, and `TlsProfileDescriptor::try_new` from [`protocol_products::key_commitment`]. Outcome: returns `Err(BaseSettingsRefusal)` naming the endpoint or `InvalidTlsProfile(KeyCommitmentError)` refusal.
 //! - `BRANCH-ADMIT-RETRY-OR-GAS-ORACLE-REFUSAL`: Condition: merged optional/defaulted deadline and retry settings fail `BaseRetryAndDeadlineSettings::try_new`, or merged optional/defaulted `gas_oracle` settings fail `BaseGasOracleSettings::try_new`. Decision: enforces `XA-10@v3` backoff/deadline envelopes and OP-Stack gas-oracle ceilings. Dependency: `BaseRetryAndDeadlineSettings::try_new` and `BaseGasOracleSettings::try_new`. Outcome: returns `Err(BaseSettingsRefusal)` naming the violated numeric bound or ordering invariant.
 //! - `BRANCH-ADMIT-SUCCESS`: Condition: pre-parse ceilings, JSON object schema, `BaseSettingsSchemaVersion::V1`, `Eip155Caip2ChainId`, distinct `20`-byte `Registry`/`AdapterRegistry` addresses, Stage-1 `Base` pricing-policy set, HTTPS-only distinct RPC/archive endpoint lists, `0-RTT`-rejecting `XA-11@v2` `TlsProfileDescriptor`, `XA-10@v3` retry/deadline bounds, and gas-oracle bounds all validate. Decision: assembles `BaseChainAdapterSettings` via `BaseChainAdapterSettings::from_validated` with zero network, RPC, TLS, filesystem, or clock side effects. Dependency: `BaseChainAdapterSettings::from_validated`. Outcome: returns `Ok(BaseChainAdapterSettings)`.
+
+mod admit;
+mod admit_nested;
+mod error_fmt;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admit;
+#[cfg(test)]
+mod test_admit_domain;
+#[cfg(test)]
+mod test_proptest;
+#[cfg(test)]
+mod test_values;
+mod values;
+
+pub use self::interface::{
+    AdmitBaseChainSettingsFn, BASE_MAINNET_CHAIN_ID, BASE_SEPOLIA_CHAIN_ID,
+    BaseArchiveEndpointList, BaseArchiveEndpointListConstructorParams,
+    BaseArchiveEndpointListReturn, BaseChainAdapterSettings,
+    BaseChainAdapterSettingsConstructorParams, BaseChainAdapterSettingsReturn, BaseEndpointRole,
+    BaseEndpointRoleAdmissionReturn, BaseGasOracleSettings, BaseGasOracleSettingsConstructorParams,
+    BaseGasOracleSettingsReturn, BaseNumericBoundField, BaseNumericBoundFieldAdmissionReturn,
+    BaseRetryAndDeadlineSettings, BaseRetryAndDeadlineSettingsConstructorParams,
+    BaseRetryAndDeadlineSettingsReturn, BaseRpcEndpointList, BaseRpcEndpointListConstructorParams,
+    BaseRpcEndpointListReturn, BaseSettingKey, BaseSettingKeyAdmissionReturn,
+    BaseSettingsAdmissionDeps, BaseSettingsAdmissionParams, BaseSettingsAdmissionPayload,
+    BaseSettingsAdmissionReturn, BaseSettingsDomain, BaseSettingsDomainAdmissionReturn,
+    BaseSettingsRefusal, BaseSettingsSchemaVersion, BaseSettingsSchemaVersionAdmissionReturn,
+    DEFAULT_CALL_DEADLINE_MILLIS, DEFAULT_FEE_HISTORY_BLOCKS, DEFAULT_GAS_FEE_MULTIPLIER_BPS,
+    DEFAULT_L1_DATA_FEE_BUFFER_BPS, DEFAULT_MAX_FEE_PER_GAS_WEI, DEFAULT_MAX_RETRY_ATTEMPTS,
+    DEFAULT_PRIORITY_FEE_WEI, DEFAULT_RETRY_BASE_BACKOFF_MILLIS, DEFAULT_RETRY_MAX_BACKOFF_MILLIS,
+    HttpsRpcEndpointUrl, HttpsRpcEndpointUrlConstructorParams, HttpsRpcEndpointUrlReturn,
+    MAX_ARCHIVE_ENDPOINTS, MAX_CALL_DEADLINE_MILLIS, MAX_ENDPOINT_URL_BYTES,
+    MAX_FEE_HISTORY_BLOCKS, MAX_GAS_FEE_MULTIPLIER_BPS, MAX_L1_DATA_FEE_BUFFER_BPS,
+    MAX_MAX_FEE_PER_GAS_WEI, MAX_PRIORITY_FEE_WEI, MAX_RETRY_ATTEMPTS,
+    MAX_RETRY_BASE_BACKOFF_MILLIS, MAX_RETRY_MAX_BACKOFF_MILLIS, MAX_RPC_ENDPOINTS,
+    MAX_SETTINGS_DOCUMENT_BYTES, MAX_SETTINGS_JSON_DEPTH, MAX_SETTINGS_OBJECT_KEYS,
+    MAX_SETTINGS_STRING_BYTES, MIN_ARCHIVE_ENDPOINTS, MIN_CALL_DEADLINE_MILLIS,
+    MIN_ENDPOINT_URL_BYTES, MIN_FEE_HISTORY_BLOCKS, MIN_GAS_FEE_MULTIPLIER_BPS,
+    MIN_L1_DATA_FEE_BUFFER_BPS, MIN_MAX_FEE_PER_GAS_WEI, MIN_PRIORITY_FEE_WEI,
+    MIN_RETRY_BASE_BACKOFF_MILLIS, MIN_RETRY_MAX_BACKOFF_MILLIS, MIN_RPC_ENDPOINTS,
+    ValidatedBaseChainAdapterSettingsParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    BaseChainAdapterSettingsStrategy, BaseSettingsFuzzRegressionCase,
+    BaseSettingsJsonBytesStrategy, BaseSettingsJsonValueStrategy,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    BaseArchiveEndpointListConstructorParamsOverrides,
+    BaseChainAdapterSettingsConstructorParamsOverrides, BaseChainAdapterSettingsOverrides,
+    BaseGasOracleSettingsConstructorParamsOverrides,
+    BaseRetryAndDeadlineSettingsConstructorParamsOverrides,
+    BaseRpcEndpointListConstructorParamsOverrides, BaseSettingsAdmissionDepsOverrides,
+    BaseSettingsAdmissionParamsOverrides, BaseSettingsFuzzRegressionCaseOverrides,
+    HttpsRpcEndpointUrlConstructorParamsOverrides,
+    ValidatedBaseChainAdapterSettingsParamsOverrides, base_settings_fuzz_regression_cases,
+    build_base_archive_endpoint_list, build_base_archive_endpoint_list_constructor_params,
+    build_base_chain_adapter_settings, build_base_chain_adapter_settings_constructor_params,
+    build_base_gas_oracle_settings, build_base_gas_oracle_settings_constructor_params,
+    build_base_retry_and_deadline_settings,
+    build_base_retry_and_deadline_settings_constructor_params, build_base_rpc_endpoint_list,
+    build_base_rpc_endpoint_list_constructor_params, build_base_settings_admission_deps,
+    build_base_settings_admission_params, build_base_settings_fuzz_regression_case,
+    build_https_rpc_endpoint_url, build_https_rpc_endpoint_url_constructor_params,
+    build_validated_base_chain_adapter_settings_params, mock_admit_base_chain_settings,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_malformed_base_settings_json_bytes, arb_malformed_base_settings_json_value,
+    arb_valid_base_chain_adapter_settings, arb_valid_base_settings_json_bytes,
+};
+
+/// Pure pre-fold settings admission narrowing untrusted raw JSON bytes or `serde_json::Value` into [`BaseChainAdapterSettings`] (`XA-01@v2`, `LC-03`, `XA-10@v3`, `XA-11@v2`, `R-14`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01@v2, LC-03, XA-10@v3, XA-11@v2, R-14, BRANCH-ADMIT-SUCCESS
+/// // Contract: admit_base_chain_settings admits bounded Stage-1 Base JSON settings and applies declared shipped defaults for omitted optional fields.
+/// // Arrange: fieldless deps, standard pre-parse ceilings, and a minimal valid Base JSON document.
+/// // Act: invoke admit_base_chain_settings over BaseSettingsAdmissionPayload::JsonValue.
+/// // Assert: returns Ok(BaseChainAdapterSettings) with ChainIdentifier::Base, V1 schema, Base mainnet chain ID, and shipped defaults.
+/// use adapter_chain_base::settings::{
+///     BASE_MAINNET_CHAIN_ID, BaseSettingsAdmissionDeps, BaseSettingsAdmissionParams,
+///     BaseSettingsAdmissionPayload, BaseSettingsSchemaVersion, DEFAULT_CALL_DEADLINE_MILLIS,
+///     admit_base_chain_settings,
+/// };
+/// use chain_port::ledger_views::ChainIdentifier;
+/// use serde_json::json;
+///
+/// {
+///     // Arrange
+///     let deps = BaseSettingsAdmissionDeps {};
+///     let params = BaseSettingsAdmissionParams::standard_ceilings();
+///     let payload = BaseSettingsAdmissionPayload::JsonValue(json!({
+///         "schema_version": "v1",
+///         "chain_id": BASE_MAINNET_CHAIN_ID,
+///         "rpc_endpoints": [
+///             "https://base-rpc-1.example.invalid",
+///             "https://base-rpc-2.example.invalid",
+///             "https://base-rpc-3.example.invalid"
+///         ],
+///         "archive_endpoints": [
+///             "https://base-archive-1.example.invalid"
+///         ],
+///         "registry_contract": "0x1111111111111111111111111111111111111111",
+///         "adapter_registry_contract": "0x2222222222222222222222222222222222222222",
+///         "tls_profile": {
+///             "form": "tls_profile_webpki_browser_endpoint",
+///             "primary_group": "secp384r1_mlkem1024",
+///             "fallback_floor_group": "x25519_mlkem768",
+///             "cipher_suite": "tls_aes_256_gcm_sha384",
+///             "peer_authentication_mode": "webpki_hybrid_chain",
+///             "classical_only_ecdhe_enabled": false,
+///             "kyber_draft_enabled": false,
+///             "fips203_ek_validation_required": true,
+///             "hedged_encapsulation_rng_required": true,
+///             "zero_rtt_early_data_enabled": false
+///         }
+///     }));
+///
+///     // Act
+///     let settings = admit_base_chain_settings(&deps, params, payload)
+///         .expect("valid Stage-1 Base settings JSON must admit");
+///
+///     // Assert
+///     assert_eq!(settings.chain_identifier(), ChainIdentifier::Base);
+///     assert_eq!(settings.schema_version(), BaseSettingsSchemaVersion::V1);
+///     assert_eq!(settings.caip2_chain_id().chain_id(), BASE_MAINNET_CHAIN_ID);
+///     assert_eq!(
+///         settings.retry_and_deadline().call_deadline_millis(),
+///         DEFAULT_CALL_DEADLINE_MILLIS
+///     );
+/// } // doctest_admit_base_chain_settings
+/// ```
+pub fn admit_base_chain_settings(
+    deps: &BaseSettingsAdmissionDeps,
+    params: BaseSettingsAdmissionParams,
+    payload: BaseSettingsAdmissionPayload,
+) -> BaseSettingsAdmissionReturn {
+    let BaseSettingsAdmissionDeps {} = *deps;
+    admit::admit_base_chain_settings_impl(params, payload)
+}
