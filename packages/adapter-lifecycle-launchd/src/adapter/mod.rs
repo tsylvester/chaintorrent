@@ -135,3 +135,197 @@
 //!   Decision: classifies unsettled or interrupted in-flight mutations as `LifecyclePostCustodyDisposition::AmbiguousInFlight` (leaving the lease to lapse without renewal for `reconcile_lifecycle` in [`lifecycle_port::reconcile`]) and observed post-effect failures as `LifecyclePostCustodyDisposition::SettledPostEffect`, wraps confined `LaunchdLocalFailureDetail` or intact inner `FilesystemError` / `IdempotencyStoreError` inside `LaunchdLifecycleError` (`unconsumed_authorization: None`), converts via `into_lifecycle_error`, and emits a structured `outcome = "err"` event inside the call span.
 //!   Dependency: `LaunchdLifecycleError::{new, try_from_filesystem_error, try_from_idempotency_store_error, into_lifecycle_error}` from [`crate::error`], and `tracing` span/event macros.
 //!   Outcome: resolves to `Err(LifecycleError)` (`SettledPostEffectFailure` or `AmbiguousInFlightFailure`, downcastable `LaunchdLifecycleError` member source, `has_unconsumed_authorization() == false`).
+
+mod fs_ops;
+mod instrumentation;
+mod interface;
+mod invoke;
+mod invoke_lease;
+mod invoke_ops;
+mod invoke_service;
+mod invoke_service_inspect;
+mod plist_and_lock;
+mod setup;
+mod store_dispatch;
+mod store_ops;
+mod supervisor;
+
+pub use interface::*;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contract_and_telemetry;
+#[cfg(test)]
+mod test_fixture;
+
+/// Strict four-slot composition-root factory constructing a validated [`LaunchdLifecycleAdapter`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-06@v2, IC-03@v2, XA-03@v2, XA-04, BRANCH-ADAPTER-SETUP-RUN-KEY-SCOPE-REFUSED, BRANCH-ADAPTER-DIAGNOSTICS-AND-ERROR-SOURCE
+/// // Contract: construct_launchd_adapter enforces SagaRun enclosing run keys ahead of collaborator calls and renders secret-free Debug/Display diagnostics with Error::source() == None on local refusals.
+/// // Arrange: validated LaunchdLifecycleSettings, stub IFilesystemPort collaborator, empty store deps, secret-wrapped fingerprint config, and a StageExecution run key.
+/// // Act: invoke construct_launchd_adapter through ConstructLaunchdAdapterFn and inspect the returned LaunchdAdapterSetupError.
+/// // Assert: returns Err(LaunchdAdapterSetupError::RunKeyScopeNotSagaRun { actual_scope: StageExecution }) with source() == None and secret-free Debug/Display output.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use std::error::Error;
+///
+/// use adapter_lifecycle_launchd::adapter::{
+///     ConstructLaunchdAdapterDeps, ConstructLaunchdAdapterFn, ConstructLaunchdAdapterParams,
+///     LaunchdAdapterFingerprintConfig, LaunchdAdapterSetupError, LaunchdFilesystemCollaborator,
+///     LaunchdIdempotencyStoreCollaborator, LaunchdLifecycleAdapterConstructorParams,
+///     construct_launchd_adapter,
+/// };
+/// use adapter_lifecycle_launchd::settings::{
+///     AdmitLaunchdSettingsBytesDeps, AdmitLaunchdSettingsBytesParams, admit_launchd_settings_bytes,
+/// };
+/// use boundary_wrappers::idempotency_primitives::{
+///     CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind, MIN_ISSUED_AT_UNIX_MILLIS,
+///     STAGE_IDENTITY_DIGEST_BYTE_LENGTH, StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
+/// };
+/// use boundary_wrappers::secret_wrapper::{
+///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
+/// };
+/// use filesystem_port::declaration::{
+///     FilesystemDeclaration, FilesystemDeclarationParams, FilesystemHolderScope,
+///     FilesystemIdentifier, FilesystemOperationKind, FilesystemPathFormDescriptor,
+///     PrincipalPermissionFormDescriptor,
+/// };
+/// use filesystem_port::port::{
+///     FilesystemPortCallFuture, FilesystemPortCallParams, FilesystemPortCallPayload,
+///     IFilesystemPort,
+/// };
+/// use idempotency_store_port::call::{IdempotencyStoreCallDeps, IdempotencyStoreCallParams};
+/// use idempotency_store_port::declaration::{
+///     DerivedTablePlanParams, IdempotencyNamespace, IdempotencyNamespaceConstructorParams,
+///     IdempotencyRecordTableKind, IdempotencyStoreIdentifier, IdempotencyStoreOperationKind,
+///     IdempotencyStorePlanParams, RetentionAndLeasePolicy,
+///     RetentionAndLeasePolicyConstructorParams,
+/// };
+///
+/// struct StubFsPort;
+/// impl IFilesystemPort for StubFsPort {
+///     fn invoke<'a>(
+///         &'a self,
+///         _params: FilesystemPortCallParams,
+///         _payload: FilesystemPortCallPayload,
+///     ) -> FilesystemPortCallFuture<'a> {
+///         Box::pin(async { unreachable!() })
+///     }
+/// }
+///
+/// // Arrange
+/// let settings = admit_launchd_settings_bytes(
+///     &AdmitLaunchdSettingsBytesDeps {},
+///     AdmitLaunchdSettingsBytesParams {},
+///     b"{}",
+/// )?;
+/// let fs_decl = FilesystemDeclaration::try_new(FilesystemDeclarationParams {
+///     identifier: FilesystemIdentifier::Os,
+///     holder_scope: FilesystemHolderScope::ServiceLifecycleStore,
+///     admitted_operations: BTreeSet::from([FilesystemOperationKind::ReadCommittedEntry]),
+///     admitted_path_forms: BTreeSet::from([FilesystemPathFormDescriptor::NamedRelativeEntry {
+///         holder_scope: FilesystemHolderScope::ServiceLifecycleStore,
+///         max_relative_depth: 2,
+///     }]),
+///     admitted_permission_forms: BTreeSet::from([PrincipalPermissionFormDescriptor::FileReadWrite]),
+///     admitted_atomic_write_forms: BTreeSet::new(),
+///     admitted_single_use_forms: BTreeSet::new(),
+///     admitted_finality_declarations: BTreeSet::new(),
+///     max_supported_io_bytes: 65_536,
+///     max_supported_deadline_millis: 5_000,
+/// })?;
+/// let secret = SecretWrapper::try_new(SecretWrapperConstructorParams {
+///     form_descriptor: SecretFormDescriptor::WrappingKey {
+///         declared_byte_length: 32,
+///     },
+///     secret_bytes: b"DOCTEST_SECRET_MARKER_0123456789".to_vec(),
+/// })?;
+/// let digest_key = SecretWrapper::try_new(SecretWrapperConstructorParams {
+///     form_descriptor: SecretFormDescriptor::WrappingKey {
+///         declared_byte_length: 32,
+///     },
+///     secret_bytes: b"DOCTEST_DIGKEY_MARKER_0123456789".to_vec(),
+/// })?;
+/// let store_plan = IdempotencyStorePlanParams::from_operations(DerivedTablePlanParams {
+///     namespace: IdempotencyNamespace::try_new(IdempotencyNamespaceConstructorParams {
+///         namespace: "chaintorrent.launchd.doctest".to_owned(),
+///     })?,
+///     timing_policy: RetentionAndLeasePolicy::try_new(RetentionAndLeasePolicyConstructorParams {
+///         lease_duration_millis: 5_000,
+///         retention_duration_millis: 60_000,
+///     })?,
+///     primary_table: IdempotencyRecordTableKind::StageLeasesAndOutcomes,
+///     additional_tables: BTreeSet::new(),
+///     primary_operation: IdempotencyStoreOperationKind::AcquireStageLease,
+///     additional_operations: BTreeSet::new(),
+/// });
+/// let non_saga_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::StageExecution,
+///     correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x22_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: MIN_ISSUED_AT_UNIX_MILLIS,
+/// })?;
+/// let payload = LaunchdLifecycleAdapterConstructorParams {
+///     settings,
+///     filesystem: LaunchdFilesystemCollaborator {
+///         identifier: FilesystemIdentifier::Os,
+///         declaration: fs_decl,
+///         port: Box::new(StubFsPort),
+///         holder_scope: FilesystemHolderScope::ServiceLifecycleStore,
+///         max_io_bytes: 65_536,
+///         call_deadline_millis: 5_000,
+///     },
+///     idempotency_store: LaunchdIdempotencyStoreCollaborator {
+///         deps: IdempotencyStoreCallDeps {
+///             members: BTreeMap::new(),
+///         },
+///         call_params: IdempotencyStoreCallParams {
+///             identifier: IdempotencyStoreIdentifier::Redb,
+///             plan_params: store_plan,
+///         },
+///     },
+///     fingerprint_config: LaunchdAdapterFingerprintConfig {
+///         secret,
+///         digest_key,
+///         context: b"doctest-ctx".to_vec(),
+///     },
+///     run_key: non_saga_key,
+/// };
+/// let params_debug = format!("{payload:?}");
+/// let factory: ConstructLaunchdAdapterFn = construct_launchd_adapter;
+///
+/// // Act
+/// let err = factory(
+///     &ConstructLaunchdAdapterDeps {},
+///     ConstructLaunchdAdapterParams {},
+///     payload,
+/// )
+/// .expect_err("StageExecution run_key must be refused");
+///
+/// // Assert
+/// assert_eq!(
+///     err,
+///     LaunchdAdapterSetupError::RunKeyScopeNotSagaRun {
+///         actual_scope: IdempotencyScopeKind::StageExecution,
+///     }
+/// );
+/// assert!(err.source().is_none());
+/// assert!(!params_debug.contains("DOCTEST_SECRET_MARKER"));
+/// assert!(!params_debug.contains("DOCTEST_DIGKEY_MARKER"));
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn construct_launchd_adapter(
+    _deps: &ConstructLaunchdAdapterDeps,
+    _params: ConstructLaunchdAdapterParams,
+    payload: LaunchdLifecycleAdapterConstructorParams,
+) -> LaunchdLifecycleAdapterTryNewReturn {
+    LaunchdLifecycleAdapter::try_new(payload)
+}
