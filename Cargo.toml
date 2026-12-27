@@ -32,6 +32,7 @@ members = [
     "packages/adapter-platform-paths-linux",
     "packages/adapter-platform-paths-macos",
     "packages/adapter-platform-paths-windows",
+    "packages/adapter-redirect-npm",
     "packages/adapter-seed-host-owned",
     "packages/adapter-storage-redb",
     "packages/adapter-submission-paymaster",
