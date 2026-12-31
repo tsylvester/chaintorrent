@@ -2,7 +2,13 @@
 
 Part of [Planning documents](../planning-documents.md).
 
-A chain document reads the owner records, the [as-built record](as-built.md) where one exists, its descriptor line in `docs/templates/Document descriptors.md`, and the earlier chain documents its row of the [chain table](chain.md#documents) lists under **Reads** and no others. Of the research, it reads the conclusion and deferred requirements of each concluded research area whose gated document is this document or a document its row lists under **Reads**. In multi-author mode it reads each author's copy of each document it lists. It fills every section of its template from those sources and states each element's source. An element no source supports is an open question: either a question for the owner or an outcome that needs research. An unanswered [proposal](owner-records.md) supports nothing. Where one would answer the question, the question names it, so that the owner can settle it with a yes.
+A chain document reads the owner records, the [as-built record](as-built.md) where one exists, its descriptor line in `docs/templates/Document descriptors.md`, and the earlier chain documents its row of the [chain table](chain.md#documents) lists under **Reads** and no others. Of the research, it reads the conclusion and deferred requirements of each concluded research area whose gated document is this document or a document its row lists under **Reads**. In multi-author mode it reads each author's copy of each document it lists. It fills every section of its template from those sources. 
+
+Each document is written to the stated requirements of its document descriptor, with the extent, depth, and complexity required for the extent, depth, and complexity of the concept and its requirements. A simple, straightforward project is not made overly complex and obtuse to justify longer document authorship, and a complex project is never simplified to keep a document short. 
+
+When the source says that a given section is not required, that section is ommitted, its content is not fabricated to satisfy the template while disregarding the instruction. 
+
+An element no source supports is an open question: either a question for the owner or an outcome that needs research. An unanswered [proposal](owner-records.md) supports nothing. Where one would answer the question, the question names it, so that the owner can settle it with a yes.
 
 Where a product already exists, a chain document describes it as it is and plans only what the owner wants added or changed:
 
