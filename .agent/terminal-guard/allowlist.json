@@ -33,6 +33,7 @@
       "test": ["forge test"]
     },
     "typescript": {
+      "typecheck": ["tsc --noEmit"],
       "test": ["node --test"]
     }
   },

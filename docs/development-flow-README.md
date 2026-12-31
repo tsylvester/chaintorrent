@@ -90,7 +90,7 @@ When hand-feeding, carry the role the same way so the guards still apply: in Cla
 
 Only the `run-checks` runs the `orchestrate` role dispatches confirm tests, only `orchestrate` makes planning and node commits (run by its `run-git` runs), among them each chain document it brings back in step, and no agent commits the documents an `orchestratePlanning` session writes ([environment](agents/process/environment.md)). When hand-feeding, the owner runs the tests, supplies their output to the role that needs it, and makes every commit ([environment](agents/process/environment.md), [workplan-structure](agents/standards/structure/workplan-structure/commits.md)).
 
-## Find your drop-in point
+## Find your starting point
 
 Read the repo's state, find the row that matches it, and start from that row's prompt. The orchestrators find this themselves: from any planning row, `orchestratePlanning` takes over; from any build row, `orchestrate` takes over.
 
