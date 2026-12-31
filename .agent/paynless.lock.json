@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "packageVersion": "0.1.1",
+  "packageVersion": "0.1.2",
   "local": false,
   "files": {
     ".agent/nextest-measure/Cargo.toml": "114928d0bb33a931e52b80e44087539286d4007af228eaf6513976003c825f72",
@@ -208,8 +208,6 @@
     "docs/agents/process/proof/file-length.md": "4554403c474483d7339a0d5e3363be7f7d9668c41fb75736d6aefa4ccb5302a1",
     "docs/agents/process/proof/linting-proof.md": "8418eed451d2d33e1f35aba0c40c3d23ae9d746fbd2feaf5b445f764a19a433e",
     "docs/agents/process/proof/linting-proof/completion-proof.md": "fd0945f384388c8531b3446585892eb1da31fc06496bb1848ae9865f8a56988e",
-    "docs/agents/process/proof/linting-proof/declared-lint-scope.md": "5e1d164e4e61844c9a0b4b83c16b7920df4cc5a6196ed52c2660a58a6d94d5ce",
-    "docs/agents/process/proof/linting-proof/once-after-edits.md": "00bb12e9f2ffca441e6027b1ec849521401c5544f1da1871add8f876255a5eff",
     "docs/agents/process/proof/linting-proof/plan-only-allowances.md": "98501b0474593979ebe5ecc45821913899bd99b808810e3cb67bc836153c5827",
     "docs/agents/process/proof/linting-proof/receipts.md": "7e58d143d3b51b416f2fe6c6441f47535dd79e8a3dd4894e75cb92802393f265",
     "docs/agents/process/proof/linting-proof/recurring-lints.md": "47fb9211e7994f7a62f3b6100b6a249a21e669a89829d7b44593f36fad70f237",
@@ -276,9 +274,9 @@
     "docs/agents/standards/best-practices/correctness/no-hidden-defaults.md": "6f7e9d30b3f34ed5f3b0ba001f231be124f41e52345df46d6671d6d83e0aca7d",
     "docs/agents/standards/best-practices/correctness/parse-at-the-boundary.md": "c8d87f490720a8966234ab33c29d261960388a6862c77cf8c9346ca3bf53030c",
     "docs/agents/standards/best-practices/correctness/totality.md": "00b07c46d80cf467304731ce88c1ebb1ae5bba824dfd52b52e21a75116690b13",
-    "docs/agents/standards/best-practices/evolution.md": "b59384482a07858fdea3d322e7fb2f15aac7ffa9cfece863826b7c8eb1cd2704",
     "docs/agents/standards/best-practices/evolution/admitted-dependencies.md": "6876090b87510eace90290ff1a15655bc47631edb896fc2a3252b2bd955123c7",
     "docs/agents/standards/best-practices/evolution/behavior-is-preserved.md": "7e5e87920a322339a8d9c4337ff31fd974268ccb80962c649b5e1d845aa22805",
+    "docs/agents/standards/best-practices/evolution/public-api-and-semver.md": "08799f1fcc3e626471ba48d9b66b7d455695e35f8ac40f8d521c8a8c5ffb026f",
     "docs/agents/standards/best-practices/evolution/versioned-formats.md": "0be7f6d9ff16a65de4f5df7f07dad6e1ac15c34ae871a95d5efadba3ea1ea984",
     "docs/agents/standards/best-practices/failure.md": "b75e681a60c68796ad78ac3fc7f67fb2be138f871f620458af148baa1d11ca64",
     "docs/agents/standards/best-practices/failure/errors-are-values.md": "aea90b711e85089dd3c9b04b72f86a199940d968015a6a60db2f30b637e1cbed",
@@ -332,7 +330,6 @@
     "docs/agents/standards/code/dependency-injection/trusted-deps.md": "5a531edcab434854a555226acab8942df0ec77b42c399a50869385505dc4099f",
     "docs/agents/standards/code/errors-and-returns.md": "e851196adae6f063fe46e4c4b3b8dc8b5bbd08aac3f92fba67a5abc7d8c047f6",
     "docs/agents/standards/code/errors-and-returns/equality-and-recovery.md": "9af9abd0d64152f896ff3fd1c9de56499c04ff2d6365e93281916fc448c5a43d",
-    "docs/agents/standards/code/errors-and-returns/family-errors.md": "b4d20874e4152c2cbba3f71ad7546a774a2e1d760c5b2b2a9d9f4a9ec399db3d",
     "docs/agents/standards/code/errors-and-returns/orchestrator-error-and-recovery.md": "7d683799048d75ff973ec1834ad083140e5e3c1d9ace089694e2a6c454a0f695",
     "docs/agents/standards/code/errors-and-returns/outcome-records.md": "6c39e68c2bf7f03a529cff0c7e516fd7db5ae61bbd4466f536a8d1c83f2b45a0",
     "docs/agents/standards/code/errors-and-returns/ownership-and-thread-safety.md": "b12d45545af2e5305979457972ace29268b12f78f99c295175c7a0628f9a58ba",
@@ -351,7 +348,6 @@
     "docs/agents/standards/code/instrumentation/required-instrumentation.md": "10771a4aa52705a7a76df50f3dcfc246681dc3f4756a9a06154957d7b58579ed",
     "docs/agents/standards/code/types.md": "723baaf7c7d91b2d7d08cdd4219c169853e5b4e678cd33d5104a43e90f167c49",
     "docs/agents/standards/code/types/casting-exception.md": "20e511fce0531304c92b11ca0a0ef202fe72c57ca2de51637910ad80442711c9",
-    "docs/agents/standards/code/types/closed-set-matches.md": "7e745961c598bb29c03abb94f3c93da22b9766602e803f2bfdbea409556ae69e",
     "docs/agents/standards/code/types/closed-set-ordering.md": "c6056983831cdc147c6bf79ad660f2f9918c6b41016090277ea351d6a594e25a",
     "docs/agents/standards/code/types/identifiers.md": "37ff0c9d5e55283540c59f8d49597ce63492dc2ddfb26291d7f88f8407319562",
     "docs/agents/standards/code/types/imports.md": "ffda4ad3864b962b968c121a1c1aedf04488cfd17e1f0c664fd13922a9229e5b",
@@ -497,8 +493,20 @@
     "docs/templates/review/antithesis_non_functional_requirements.md": "7a277365473f2f3ebce6b457b271231aabdb77873f0ba46de50f8739a1eee492",
     "docs/templates/review/antithesis_risk_register.md": "5ea35f2e74270ea4a8f5ec6ee5a677ca8b8d8b445add915560659b469de0fe79"
   },
-  "conflictedPaths": [],
+  "conflictedPaths": [
+    "docs/agents/process/proof/linting-proof/declared-lint-scope.md",
+    "docs/agents/process/proof/linting-proof/once-after-edits.md",
+    "docs/agents/standards/best-practices/evolution.md",
+    "docs/agents/standards/code/errors-and-returns/family-errors.md",
+    "docs/agents/standards/code/types/closed-set-matches.md"
+  ],
   "createdDirs": [],
   "gitkeepPaths": [],
-  "conflictFiles": {}
+  "conflictFiles": {
+    "docs/owner-queue/paynless-conflict-docs-agents-process-proof-linting-proof-declared-lint-scope-md.md": "c93a2d63dec9544eaef3e5d494353fc46d8e832ec0cd41bc6b74285001fa8390",
+    "docs/owner-queue/paynless-conflict-docs-agents-process-proof-linting-proof-once-after-edits-md.md": "62c434b69b3a36307ffc9ad509357a0a6565a7e2732fcc558cca6d17ad661582",
+    "docs/owner-queue/paynless-conflict-docs-agents-standards-best-practices-evolution-md.md": "dcd340735ed1212ba8360fb06f8c5f9c8194369ddce59919c65cbf786911fc52",
+    "docs/owner-queue/paynless-conflict-docs-agents-standards-code-errors-and-returns-family-errors-md.md": "f870287274f1a4b706dd12bf4fe15c20cf5279227241fcc2bd9b0664d136e9b7",
+    "docs/owner-queue/paynless-conflict-docs-agents-standards-code-types-closed-set-matches-md.md": "62c66773459d99d076db69aa4089f8bd7b9120fdd1d841104b2ea70847280db9"
+  }
 }
