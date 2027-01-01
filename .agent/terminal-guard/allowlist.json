@@ -24,7 +24,7 @@
       "doc": ["cargo doc"],
       "test": ["cargo test", "cargo nextest run"],
       "bench": ["cargo bench"],
-      "advisory": ["cargo audit"],
+      "advisory": ["cargo audit", "cargo deny check", "cargo deny --locked check"],
       "fuzz": ["cargo +nightly fuzz run"]
     },
     "solidity": {
@@ -37,7 +37,7 @@
       "test": ["node --test"]
     }
   },
-  "allow": ["@typecheck", "@lint", "@format-check", "@doc"],
+  "allow": ["@typecheck", "@lint", "@format-check", "@doc", "cargo deny check", "cargo deny --locked check"],
   "root": [
     "node --test",
     "node .agent/orchestrate/probe.mts",

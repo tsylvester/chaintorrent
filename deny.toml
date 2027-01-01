@@ -29,11 +29,152 @@ confidence-threshold = 0.93
 ignore = true
 
 [bans]
+# Ruling A1: transitional monorepo keeps multiple-versions = "warn" because third-party upstream
+# ecosystems split across incompatible majors (RustCrypto 0.10/0.11, rand/getrandom, librqbit, syn,
+# windows-sys/windows-link). scripts/check-layer-dag.mts enforces zero first-party duplicates;
+# multiple-versions = "deny" activates per split workspace in Phase 3b/3c.
 multiple-versions = "warn"
 wildcards = "deny"
 allow-wildcard-paths = true
 deny = [
-    { name = "crypto-bigint", version = "<0.7.6" },
+    # crypto-bigint 0.5.5 appears in Cargo.lock only via inactive optional dep alloy-primitives/k256
+    # (k256 0.13.4 -> elliptic-curve 0.13.8 -> crypto-bigint 0.5.5) and is absent from the active graph,
+    # so banning <0.7.6 unconditionally (without wrappers) blocks any crate from activating it.
+    { name = "crypto-bigint", version = "<0.7.6", reason = "Ban legacy crypto-bigint < 0.7.6 across the entire active dependency graph" },
+
+    # Ruling A2: freeze L3 port dependents so no new L0/L1/L2 crate can acquire upward edges.
+    {
+        name = "package-host-port",
+        wrappers = [
+            "adapter-ingest-npm",
+            "adapter-package-host-npm",
+            "concrete-install-stage",
+            "concrete-resolution-stage",
+            "ingest-port",
+            "plan-orchestrator",
+            "settings-catalogue",
+        ],
+        reason = "L3 port: no new upward edges permitted during transitional monorepo (Ruling A2)",
+    },
+    {
+        name = "ingest-port",
+        wrappers = [
+            "adapter-ingest-npm",
+            "concrete-install-stage",
+            "concrete-resolution-stage",
+            "plan-orchestrator",
+            "settings-catalogue",
+        ],
+        reason = "L3 port: no new upward edges permitted during transitional monorepo (Ruling A2)",
+    },
+    {
+        name = "redirect-port",
+        wrappers = [
+            "adapter-redirect-npm",
+            "concrete-install-stage",
+            "plan-orchestrator",
+            "settings-catalogue",
+        ],
+        reason = "L3 port: no new upward edges permitted during transitional monorepo (Ruling A2)",
+    },
+    {
+        name = "publisher-proof-port",
+        wrappers = [
+            "concrete-install-stage",
+            "plan-orchestrator",
+            "settings-catalogue",
+        ],
+        reason = "L3 port: no new upward edges permitted during transitional monorepo (Ruling A2)",
+    },
+    {
+        name = "resolution-stage-port",
+        wrappers = [
+            "concrete-resolution-stage",
+            "plan-orchestrator",
+        ],
+        reason = "L3 port: no new upward edges permitted during transitional monorepo (Ruling A2)",
+    },
+
+    # Ruling A2: freeze the 7 L2 ports currently imported upward by plan-orchestrator.
+    {
+        name = "artifact-verifier-port",
+        wrappers = [
+            "adapter-artifact-verifier-apple-notarization",
+            "adapter-artifact-verifier-authenticode",
+            "adapter-artifact-verifier-sigstore",
+            "concrete-install-stage",
+            "plan-orchestrator",
+            "settings-catalogue",
+        ],
+        reason = "L2 port currently imported upward by plan-orchestrator: no new upward edges permitted (Ruling A2)",
+    },
+    {
+        name = "credential-store-port",
+        wrappers = [
+            "adapter-credential-store-linux-secret-service",
+            "adapter-credential-store-macos-keychain",
+            "adapter-credential-store-windows-dpapi",
+            "adapter-custody-keyring",
+            "concrete-install-stage",
+            "plan-orchestrator",
+        ],
+        reason = "L2 port currently imported upward by plan-orchestrator: no new upward edges permitted (Ruling A2)",
+    },
+    {
+        name = "firewall-port",
+        wrappers = [
+            "adapter-firewall-linux",
+            "adapter-firewall-macos",
+            "adapter-firewall-windows",
+            "concrete-install-stage",
+            "plan-orchestrator",
+            "settings-catalogue",
+        ],
+        reason = "L2 port currently imported upward by plan-orchestrator: no new upward edges permitted (Ruling A2)",
+    },
+    {
+        name = "install-stage-port",
+        wrappers = [
+            "concrete-install-stage",
+            "plan-orchestrator",
+        ],
+        reason = "L2 port currently imported upward by plan-orchestrator: no new upward edges permitted (Ruling A2)",
+    },
+    {
+        name = "ipc-port",
+        wrappers = [
+            "adapter-ipc-named-pipe",
+            "adapter-ipc-unix-socket",
+            "concrete-install-stage",
+            "plan-orchestrator",
+            "settings-catalogue",
+        ],
+        reason = "L2 port currently imported upward by plan-orchestrator: no new upward edges permitted (Ruling A2)",
+    },
+    {
+        name = "lifecycle-port",
+        wrappers = [
+            "adapter-lifecycle-launchd",
+            "adapter-lifecycle-scheduled-task",
+            "adapter-lifecycle-systemd",
+            "adapter-lifecycle-windows-service",
+            "concrete-install-stage",
+            "plan-orchestrator",
+        ],
+        reason = "L2 port currently imported upward by plan-orchestrator: no new upward edges permitted (Ruling A2)",
+    },
+    {
+        name = "platform-paths-port",
+        wrappers = [
+            "adapter-platform-paths-linux",
+            "adapter-platform-paths-macos",
+            "adapter-platform-paths-windows",
+            "concrete-install-stage",
+            "plan-orchestrator",
+            "settings-catalogue",
+        ],
+        reason = "L2 port currently imported upward by plan-orchestrator: no new upward edges permitted (Ruling A2)",
+    },
 ]
 
 [sources]

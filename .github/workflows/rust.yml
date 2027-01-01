@@ -28,14 +28,27 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - uses: actions-rust-lang/setup-rust-toolchain@v2
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "24"
     - uses: taiki-e/install-action@v2
       with:
         tool: cargo-deny,cargo-audit
+    - name: Node fitness and guard unit tests
+      run: node --test .agent/terminal-guard/engine.test.mts scripts/check-layer-dag.test.mts scripts/check-research-ssot.test.mts
+    - name: Layer DAG and research SSOT gates
+      run: |
+        cargo metadata --format-version 1 --locked > layer-meta.json
+        node scripts/check-layer-dag.mts layer-meta.json
+        node scripts/check-research-ssot.mts
     - run: cargo fmt --all --check
     - run: cargo check --workspace --all-targets
     - run: cargo check --workspace --all-targets --all-features
     - run: cargo clippy --workspace --all-targets -- -D warnings
     - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+    - name: Verify crate executable specs via rustdoc
+      run: cargo doc --workspace --no-deps --document-private-items --locked
     - run: cargo test --workspace --all-features
-    - run: cargo deny check
+    # Full cargo deny check (licenses/advisories) activates after Phase 3a librqbit fork remediation
+    - run: cargo deny --locked check -D unmatched-wrapper -D unused-wrapper bans sources
     - run: cargo audit

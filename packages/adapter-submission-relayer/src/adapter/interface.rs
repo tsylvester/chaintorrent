@@ -207,7 +207,7 @@ pub struct RelayerSubmissionAdapterInnerDeps {
     pub chain_targets: BTreeMap<Caip2ChainNamespace, RelayerChainTargetBinding>,
 }
 
-/// Constructor parameters for [`RelayerSubmissionAdapter::try_new`] and [`RelayerSubmissionAdapter::try_new_with_transport`].
+/// Constructor parameters for [`RelayerSubmissionAdapter::try_new`] and `RelayerSubmissionAdapter::try_new_with_transport`.
 pub struct RelayerSubmissionAdapterConstructorParams {
     /// Validated pre-fold relayer settings from [`crate::settings`].
     pub settings: RelayerSubmissionSettings,
@@ -217,7 +217,7 @@ pub struct RelayerSubmissionAdapterConstructorParams {
     pub inner_deps: RelayerSubmissionAdapterInnerDeps,
 }
 
-/// Direct two-arm return alias for [`RelayerSubmissionAdapter::try_new`] and [`RelayerSubmissionAdapter::try_new_with_transport`].
+/// Direct two-arm return alias for [`RelayerSubmissionAdapter::try_new`] and `RelayerSubmissionAdapter::try_new_with_transport`.
 pub type RelayerSubmissionAdapterTryNewReturn =
     Result<RelayerSubmissionAdapter, RelayerSubmissionError>;
 
@@ -248,7 +248,7 @@ pub(super) struct RelayerAccountingState {
         BTreeMap<SubmissionDeduplicationKey, RelayerProvisionalReservation>,
 }
 
-/// Private transport backend dispatching either live `XA-11@v2` TLS 1.3 over `tokio::net` or a `test-support` [`IRelayerWireTransport`].
+/// Private transport backend dispatching either live `XA-11@v2` TLS 1.3 over `tokio::net` or a `test-support` `IRelayerWireTransport`.
 pub(super) enum RelayerTransportBackend {
     /// Production `XA-11@v2` `0-RTT`-rejecting TLS 1.3 + pinned pure `ML-DSA-87` transport over `tokio::net`/`tokio::io`.
     LiveTls13,
