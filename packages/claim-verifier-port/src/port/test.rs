@@ -29,8 +29,11 @@ use crate::declaration::{
 };
 use crate::error::{
     ClaimVerifierDisposition, ClaimVerifierError, ClaimVerifierMemberErrorConstructorParams,
-    ClaimVerifierMemberErrorConstructorParamsOverrides, ClaimVerifierRecoveryAction,
+    ClaimVerifierMemberErrorConstructorParamsOverrides, ClaimVerifierMemberRefusalCategory,
+    ClaimVerifierMemberValueRefusalConstructorParams,
+    ClaimVerifierMemberValueRefusalConstructorParamsOverrides, ClaimVerifierRecoveryAction,
     ClaimVerifierUnconsumedInput, build_claim_verifier_member_error_constructor_params,
+    build_claim_verifier_member_value_refusal_constructor_params,
 };
 
 use super::interface::{
@@ -139,13 +142,14 @@ impl IClaimVerifierPort for MemberErrorPort {
                     source: Box::new(self.failure),
                 })
             }
-            StubMemberFailure::VoucherNonceReplayed => {
-                ClaimVerifierError::value_refusal(ClaimVerifierMemberErrorConstructorParams {
+            StubMemberFailure::VoucherNonceReplayed => ClaimVerifierError::value_refusal(
+                ClaimVerifierMemberValueRefusalConstructorParams {
                     member_id,
                     unconsumed,
+                    category: ClaimVerifierMemberRefusalCategory::VoucherRefused,
                     source: Box::new(self.failure),
-                })
-            }
+                },
+            ),
         };
         Box::pin(ready(Err(err)))
     }
@@ -169,7 +173,7 @@ impl IClaimVerifierPort for BorrowedPendingPort {
     }
 }
 
-/// Covers: PC-03, PC-04, PC-06, PC-07, XA-11, X33
+/// Covers: PC-03, PC-04, PC-06@v2, PC-07, XA-11, X33
 /// Contract: IClaimVerifierPort is dyn-compatible across &, Box, and Arc trait objects, satisfies Send + Sync bounds alongside ClaimVerifierPortParams and ClaimVerifierPortReturn, and dispatches all three operations directly to ClaimVerifierOutput.
 /// Arrange: EchoOperationPort behind &dyn, Box<dyn>, and Arc<dyn IClaimVerifierPort> plus VoucherRequest, KeyQuery, and VoucherVerification payloads.
 /// Act: check static Send/Sync bounds and invoke each trait-object form for one operation kind, asserting the returned future is Send and polling it once.
@@ -318,11 +322,11 @@ fn port_params_builder_delegates_defaults_and_applies_overrides() {
     assert!(debug_text.contains("ClaimVerifierPortParams"));
 } // port_params_builder_delegates_defaults_and_applies_overrides
 
-/// Covers: PC-03, PC-04, PC-06, PC-07, XA-11, X33
-/// Contract: IClaimVerifierPort::invoke surfaces ClaimVerifierError directly on PreEffectFailure and ValueRefusal with whole-error equality, unchanged downcastable member error sources, and by-value single-use recovery.
-/// Arrange: Arc<dyn IClaimVerifierPort> instances returning PreEffectFailure(TlsHandshakeRefused) on RequestVoucher and ValueRefusal(VoucherNonceReplayed) on VerifyVoucher alongside matching expected ClaimVerifierError values.
+/// Covers: PC-03, PC-04, PC-06@v2, PC-07, XA-11, X33
+/// Contract: IClaimVerifierPort::invoke surfaces ClaimVerifierError directly on PreEffectFailure and ValueRefusal with whole-error equality, member_refusal_category projection, unchanged downcastable member error sources, and by-value single-use recovery.
+/// Arrange: Arc<dyn IClaimVerifierPort> instances returning PreEffectFailure(TlsHandshakeRefused) on RequestVoucher and ValueRefusal(VoucherRefused, VoucherNonceReplayed) on VerifyVoucher alongside matching expected ClaimVerifierError values.
 /// Act: invoke both trait objects, poll once, downcast member_source() and Error::source(), compare whole ClaimVerifierError values, and consume both via into_unconsumed().
-/// Assert: both errors equal their expected ClaimVerifierError, carry expected disposition and recovery action, downcast both source accessors to the exact StubMemberFailure variant, and return the intact SingleUseWrapper and ClaimVoucherProduct by move.
+/// Assert: both errors equal their expected ClaimVerifierError, carry expected disposition, member_refusal_category, and recovery action, downcast both source accessors to the exact StubMemberFailure variant, and return the intact SingleUseWrapper and ClaimVoucherProduct by move.
 #[test]
 fn port_invoke_surfaces_member_errors_with_opaque_source_and_single_use_recovery() {
     // Arrange
@@ -377,10 +381,10 @@ fn port_invoke_surfaces_member_errors_with_opaque_source_and_single_use_recovery
         context: None,
         body: Some(ClaimVerifierPayloadBody::VoucherVerification(verify_input)),
     });
-    let expected_replay_err =
-        ClaimVerifierError::value_refusal(build_claim_verifier_member_error_constructor_params(
+    let expected_replay_err = ClaimVerifierError::value_refusal(
+        build_claim_verifier_member_value_refusal_constructor_params(
             Box::new(StubMemberFailure::VoucherNonceReplayed),
-            ClaimVerifierMemberErrorConstructorParamsOverrides {
+            ClaimVerifierMemberValueRefusalConstructorParamsOverrides {
                 unconsumed: Some(ClaimVerifierUnconsumedInput::VoucherVerification(Some(
                     Box::new(
                         build_claim_voucher_verification_input(
@@ -390,9 +394,11 @@ fn port_invoke_surfaces_member_errors_with_opaque_source_and_single_use_recovery
                         .voucher,
                     ),
                 ))),
+                category: Some(ClaimVerifierMemberRefusalCategory::VoucherRefused),
                 ..Default::default()
             },
-        ));
+        ),
+    );
     let expected_voucher = build_claim_voucher_verification_input(
         ClaimVoucherVerificationInputConstructorParamsOverrides::default(),
     )
@@ -411,6 +417,7 @@ fn port_invoke_surfaces_member_errors_with_opaque_source_and_single_use_recovery
                 err.disposition(),
                 ClaimVerifierDisposition::PreEffectFailure
             );
+            assert_eq!(err.member_refusal_category(), None);
             assert_eq!(
                 err.recovery_action(),
                 ClaimVerifierRecoveryAction::RestoreVerifierAndResubmit
@@ -449,6 +456,10 @@ fn port_invoke_surfaces_member_errors_with_opaque_source_and_single_use_recovery
             assert_eq!(err, expected_replay_err);
             assert_eq!(err.disposition(), ClaimVerifierDisposition::ValueRefusal);
             assert_eq!(
+                err.member_refusal_category(),
+                Some(ClaimVerifierMemberRefusalCategory::VoucherRefused)
+            );
+            assert_eq!(
                 err.recovery_action(),
                 ClaimVerifierRecoveryAction::RequestNewVoucher
             );
@@ -482,7 +493,7 @@ fn port_invoke_surfaces_member_errors_with_opaque_source_and_single_use_recovery
     }
 } // port_invoke_surfaces_member_errors_with_opaque_source_and_single_use_recovery
 
-/// Covers: PC-06, XA-11
+/// Covers: PC-06@v2, XA-11
 /// Contract: ClaimVerifierCallFuture<'a> ties its lifetime to &'a self, remains Send while borrowing self, returns Poll::Pending while in flight, and releases its borrow cleanly when dropped before completion.
 /// Arrange: a stack-owned BorrowedPendingPort coerced to &dyn IClaimVerifierPort with valid ClaimVerifierPortParams and KeyQuery payload.
 /// Act: invoke through &dyn IClaimVerifierPort, verify Send, poll once without consuming the future, and drop the pending future before reusing the port.

@@ -52,7 +52,7 @@ pub const SUBSTITUTE_SIGNING_SECRET_BYTES: usize = 32;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-11, BRANCH-CLOSED-SET-ORDER-AND-SPELLING, BRANCH-SERVICE-MODE-REFUSAL-PROJECTION
+/// // Covers: XA-11@v2, BRANCH-CLOSED-SET-ORDER-AND-SPELLING, BRANCH-SERVICE-MODE-REFUSAL-PROJECTION
 /// // Contract: ClaimVerifierOuterEdgeRefusalKind::ALL is strictly ascending and projects bijectively through ClaimVerifierSubstituteServiceMode.
 /// // Arrange: ClaimVerifierOuterEdgeRefusalKind::ALL.
 /// // Act: project each kind through from_outer_edge_refusal and outer_edge_refusal and collect name() spellings.
@@ -432,7 +432,7 @@ pub(super) struct SubstituteState {
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03, PC-04, PC-06, PC-07, XA-11, X33, BRANCH-SUBSTITUTE-NEW-VALID, BRANCH-INVOKE-REQUEST-VOUCHER-ISSUED
+/// // Covers: PC-03, PC-04@v2, PC-06@v2, PC-07, XA-11@v2, X33, BRANCH-SUBSTITUTE-NEW-VALID, BRANCH-INVOKE-REQUEST-VOUCHER-ISSUED
 /// // Contract: ClaimVerifierPortSubstitute issues CT-CLAIM-VOUCHER-V1 vouchers through IClaimVerifierPort::invoke with monotonic nonces and zero raw proof retention.
 /// // Arrange: a default Healthy ClaimVerifierPortSubstitute, RequestVoucher plan, and VoucherRequest payload.
 /// // Act: invoke IClaimVerifierPort::invoke and poll the immediately ready Send future once.

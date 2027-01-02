@@ -386,7 +386,7 @@ pub(super) fn build_full_passing_suite() -> Result<
     ))
 }
 
-/// Covers: PC-03, PC-04, PC-06, PC-07, XA-11, X33, BRANCH-PORT-CONTRACT-ALL-SECTIONS-VERIFIED
+/// Covers: PC-03, PC-04@v2, PC-06@v2, PC-07, XA-11@v2, X33, BRANCH-PORT-CONTRACT-ALL-SECTIONS-VERIFIED
 /// Contract: run_claim_verifier_port_contract executes all five sections end-to-end over ClaimVerifierPortSubstitute (covering Active/Rotated/Revoked/BoundSchemeAlternate discovery, BaseDualSigned and PqPureMlDsa87 round trips with exact and signature-malleated replays, rotated key lifecycle gating, and all four outer-edge PreEffectFailure modes).
 /// Arrange: a Healthy ClaimVerifierPortSubstitute with active, rotated, revoked, BoundSchemeAlternate, and ChainPq keys plus all four outer-edge refusal substitutes.
 /// Act: invoke run_claim_verifier_port_contract.
@@ -418,7 +418,7 @@ fn port_contract_passes_all_five_sections_over_claim_verifier_port_substitute()
     Ok(())
 } // port_contract_passes_all_five_sections_over_claim_verifier_port_substitute
 
-/// Covers: PC-03, PC-07, XA-11, X33, BRANCH-PORT-CONTRACT-EMPTY-OR-INCOMPLETE-COVERAGE, BRANCH-PORT-CONTRACT-CONSUMER-FAILED
+/// Covers: PC-03, PC-07, XA-11@v2, X33, BRANCH-PORT-CONTRACT-EMPTY-OR-INCOMPLETE-COVERAGE, BRANCH-PORT-CONTRACT-CONSUMER-FAILED
 /// Contract: run_claim_verifier_port_contract refuses empty sections in ALL order, missing outer-edge coverage/collaborators, and consumer-contract failures wrapped in ConsumerContractFailure.
 /// Arrange: payloads emptying each required section, omitting TlsHandshakeRefused coverage, omitting TlsHandshakeRefused collaborator, and triggering empty consumer Accepted section.
 /// Act: invoke run_claim_verifier_port_contract for each invalid input.

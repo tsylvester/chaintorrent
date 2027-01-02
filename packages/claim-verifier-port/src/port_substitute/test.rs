@@ -25,7 +25,7 @@ use super::mock::{
     build_claim_verifier_port_substitute_constructor_params, build_substitute_registered_key,
 };
 
-/// Covers: PC-03, PC-07, XA-11, BRANCH-CLOSED-SET-ORDER-AND-SPELLING
+/// Covers: PC-03, PC-07, XA-11@v2, BRANCH-CLOSED-SET-ORDER-AND-SPELLING
 /// Contract: ALL arrays for ClaimVerifierOuterEdgeRefusalKind, ClaimVerifierSubstituteServiceMode, ClaimVerifierPortContractSection, and ClaimVerifierPortLifecycleOutcome are strictly ascending under Ord and name() returns distinct declared snake-case spellings.
 /// Arrange: ALL arrays of all four closed identifiers inserted in reverse order into BTreeSets.
 /// Act: compare adjacent pairs, collect BTreeSet iteration order, and collect name() spellings.
@@ -108,7 +108,7 @@ fn closed_set_identifiers_match_all_order_and_canonical_spellings() {
     );
 } // closed_set_identifiers_match_all_order_and_canonical_spellings
 
-/// Covers: XA-11, BRANCH-SERVICE-MODE-REFUSAL-PROJECTION
+/// Covers: XA-11@v2, BRANCH-SERVICE-MODE-REFUSAL-PROJECTION
 /// Contract: outer_edge_refusal maps Healthy to None and the four refusal modes bijectively with from_outer_edge_refusal.
 /// Arrange: Healthy plus all four ClaimVerifierOuterEdgeRefusalKind variants.
 /// Act: evaluate outer_edge_refusal on Healthy and round-trip every refusal kind through from_outer_edge_refusal and outer_edge_refusal.
@@ -136,7 +136,7 @@ fn service_mode_projects_outer_edge_refusal_bijectively() {
     );
 } // service_mode_projects_outer_edge_refusal_bijectively
 
-/// Covers: PC-06, PC-07, XA-11, X33, BRANCH-SUBSTITUTE-STATE-ACCESSORS-AND-DEBUG
+/// Covers: PC-06@v2, PC-07, XA-11@v2, X33, BRANCH-SUBSTITUTE-STATE-ACCESSORS-AND-DEBUG
 /// Contract: substitute state accessors read and mutate service_mode, spent_vouchers, and issued_voucher_count synchronously, and Debug on ClaimVerifierPortSubstitute and ClaimVerifierPortContractDeps renders metadata only without secret bytes.
 /// Arrange: a substitute carrying a sentinel 32-byte signing_secret marker and default ClaimVerifierPortContractDeps.
 /// Act: inspect declaration, initial service_mode, mutate service_mode, mark a deduplication identity spent, inspect issued_voucher_count, and format Debug on both structs.
@@ -204,7 +204,7 @@ fn substitute_accessors_and_debug_render_metadata_without_secrets() {
     assert!(deps_debug.contains("TlsHandshakeRefused"));
 } // substitute_accessors_and_debug_render_metadata_without_secrets
 
-/// Covers: PC-03, PC-06, PC-07, XA-11, X33, BRANCH-SUBSTITUTE-NEW-VALID
+/// Covers: PC-03, PC-06@v2, PC-07, XA-11@v2, X33, BRANCH-SUBSTITUTE-NEW-VALID
 /// Contract: ClaimVerifierPortSubstitute is Send + Sync and ClaimVerifierSubstituteConfigError, ClaimVerifierSubstituteError, and ClaimVerifierPortContractError are Send + Sync + 'static.
 /// Arrange: compile-time trait-bound assertions over substitute and error types.
 /// Act: instantiate generic Send + Sync helper assertions.

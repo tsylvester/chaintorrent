@@ -7,7 +7,7 @@
 //! Requirements:
 //! - `PC-03`
 //! - `PC-04`
-//! - `PC-06`
+//! - `PC-06@v2`
 //! - `PC-07`
 //! - `XA-11`
 //! - `X33`
@@ -41,7 +41,8 @@
 //! - Transport security, bounded execution, non-irreversible lifecycle, and error surfacing:
 //!   - Outside-service `RequestVoucher` and `QueryKeys` calls negotiate strictly the `TlsProfileDescriptor` from [`protocol_products::key_commitment`] carried on the input envelope (`SecP384r1MlKem1024` `0x11ED` primary, `X25519MlKem768` `0x11EC` floor, `TLS_AES_256_GCM_SHA384` `0x1302`, classical-only ECDHE and `KyberDraft` disabled, `FIPS 203` `ek` validation and hedged encapsulation RNG enabled, TLS 1.3 `0-RTT` early data disabled, and pinned pure `ML-DSA-87` peer commitments on `PinnedMlDsa87Channel`), failing closed as `PreEffectFailure` on any handshake violation (`XA-11`).
 //!   - Every member is strictly non-irreversible (`ClaimVerifierFinalityMode::NonIrreversible`, `ClaimVerifierCrashRepetitionMode::IdempotentWithoutCustody`, zero `reconcile` surface, zero durable store custody), bounds outside-service calls to `params.plan_params.call_deadline_millis()`, retries at most `params.plan_params.max_retry_attempts()` with backoff and jitter solely on member-declared `ClaimVerifierTransientFailureKind` failures (never retrying `ValueRefusal`, revoked keys, nonce replays, or `XA-11` TLS refusals), is cancel-safe when the returned future is dropped before completion, and holds no lock guard across an `.await` point.
-//!   - Member-observed payload, proof, key, or nonce refusals return `ClaimVerifierError::value_refusal` carrying the member's own error unchanged as an opaque source; elapsed deadlines, unavailable endpoints, rate limits, and refused `XA-11` TLS handshakes return `ClaimVerifierError::pre_effect_failure` carrying the member's own error unchanged as an opaque source; both return every unconsumed single-use input in `ClaimVerifierUnconsumedInput` by move (`PC-06`).
+//!   - Member-observed refusals return `ClaimVerifierError::value_refusal` via `ClaimVerifierMemberValueRefusalConstructorParams`, pairing the member's own error unchanged as an opaque source with the matching `ClaimVerifierMemberRefusalCategory` (`RequestRefused` for malformed or ineligible request envelopes, `TlsProfileDescriptor` receipt-decode refusals, or empty key queries; `ProofRefused` for rejected raw proof material; `VoucherRefused` for rejected, out-of-window, revoked-key, rotated-key, commitment-mismatched, or nonce-replayed claim vouchers; and `VerifierIssuanceUnavailable` when no active signing key admits issuance or `VoucherNonce` capacity is exhausted).
+//!     Elapsed deadlines, unavailable endpoints, rate limits, and refused `XA-11` TLS handshakes return `ClaimVerifierError::pre_effect_failure` via `ClaimVerifierMemberErrorConstructorParams` carrying the member's own error unchanged as an opaque source; both return every unconsumed single-use input in `ClaimVerifierUnconsumedInput` by move (`PC-06`).
 //!
 //! Rationale:
 //! - `IClaimVerifierPort` exposes one cohesive `invoke` method over closed `ClaimVerifierPayload` and `ClaimVerifierOutput` envelopes rather than separate per-operation methods or a synchronous `declaration` method because every `claim-verifier-port` implementer provides all three `ClaimVerifierOperationKind` capabilities behind one uniform three-slot `Send`-future dispatch surface matching the family call boundary, while member declarations are collected from each member package ahead of the fold before runtime port instances are constructed.

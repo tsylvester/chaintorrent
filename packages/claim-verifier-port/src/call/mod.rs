@@ -7,7 +7,7 @@
 //! Requirements:
 //! - `PC-03`
 //! - `PC-04`
-//! - `PC-06@v2`
+//! - `PC-06@v3`
 //! - `PC-07`
 //! - `XA-11`
 //! - `X33`
@@ -67,10 +67,10 @@
 //!   Decision: forwards `ClaimVerifierPortParams { plan_params: params.plan_params }` and `payload` unchanged to the selected `IClaimVerifierPort` without holding any lock guard across `.await` and without reading raw proof material or private voucher encodings (`PC-03`, `PC-04`, `PC-06`, `PC-07`, `XA-11`, `X33`).
 //!   Dependency: `ClaimVerifierPlanParams::member_id`, `BTreeMap::get`, and `IClaimVerifierPort::invoke`.
 //!   Outcome: returns `Ok(ClaimVerifierOutput)` directly with zero per-function return wrapper and zero mutation.
-//! - `BRANCH-CALL-MEMBER-DISPATCH-ERROR@v2`: Condition: `deps.members.get(&params.plan_params.member_id())` returns `Some(member)` and `member.invoke(ClaimVerifierPortParams { plan_params: params.plan_params }, payload)` resolves to `Err(err)`.
-//!   Decision: preserves `err` unchanged without altering its disposition, discarding or converting its opaque member source, or consuming its moved `ClaimVerifierUnconsumedInput` (`PC-06`, `PC-07`, `XA-11`, `X33`).
+//! - `BRANCH-CALL-MEMBER-DISPATCH-ERROR@v3`: Condition: `deps.members.get(&params.plan_params.member_id())` returns `Some(member)` and `member.invoke(ClaimVerifierPortParams { plan_params: params.plan_params }, payload)` resolves to `Err(err)`.
+//!   Decision: preserves `err` unchanged without altering its disposition or `member_refusal_category`, discarding or converting its opaque member source, or consuming its moved `ClaimVerifierUnconsumedInput` (`PC-06`, `PC-07`, `XA-11`, `X33`).
 //!   Dependency: `ClaimVerifierPlanParams::member_id`, `BTreeMap::get`, and `IClaimVerifierPort::invoke`.
-//!   Outcome: returns `Err(ClaimVerifierError)` unchanged with its disposition, opaque member source or refusal detail, recovery action, and unconsumed single-use input intact.
+//!   Outcome: returns `Err(ClaimVerifierError)` unchanged with its disposition, `member_refusal_category`, opaque member source or refusal detail, recovery action, and unconsumed single-use input intact.
 //!
 //! Branches (`#[cfg(any(test, feature = "test-support"))]` `ClaimVerifierConsumerContractSection` `ALL`/`Ord`/`name` and contract-deps `std::fmt::Debug`):
 //! - `BRANCH-CONTRACT-SECTION-ORDER-AND-SPELLING`: Condition: `ClaimVerifierConsumerContractSection::ALL` is inspected across adjacent pairs and `BTreeSet` insertion, and `name(self)` is queried on `Accepted`, `RefusedForm`, and `ValueRefusal`. Decision: derived `Ord` ranks variants in strictly ascending `ALL` order, and exhaustive `match` maps each variant to its distinct lowercase snake-case spelling (`"accepted"`, `"refused_form"`, `"value_refusal"`). Dependency: `Ord::cmp`. Outcome: `ALL` and `BTreeSet` iteration orders match identically and `name` returns the exact `&'static str` spelling.

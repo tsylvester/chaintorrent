@@ -26,8 +26,9 @@ use crate::declaration::{
     build_voucher_verification_input_form,
 };
 use crate::error::{
-    ClaimVerifierDisposition, ClaimVerifierError, ClaimVerifierMemberErrorConstructorParams,
-    ClaimVerifierRecoveryAction, ClaimVerifierRefusalConstructorParams, ClaimVerifierRefusalDetail,
+    ClaimVerifierDisposition, ClaimVerifierError, ClaimVerifierMemberRefusalCategory,
+    ClaimVerifierMemberValueRefusalConstructorParams, ClaimVerifierRecoveryAction,
+    ClaimVerifierRefusalConstructorParams, ClaimVerifierRefusalDetail,
     ClaimVerifierUnconsumedInput,
 };
 use crate::port::{ClaimVerifierPortParams, IClaimVerifierPort};
@@ -95,15 +96,20 @@ fn assert_verify_member_refusal(
 ) -> Result<(), Box<dyn Error>> {
     let expected_voucher_copy = clone_voucher_with_mutation(expected_voucher, |_| {})?;
     let expected_err =
-        ClaimVerifierError::value_refusal(ClaimVerifierMemberErrorConstructorParams {
+        ClaimVerifierError::value_refusal(ClaimVerifierMemberValueRefusalConstructorParams {
             member_id: ClaimVerifierIdentifier::Attestor,
             unconsumed: ClaimVerifierUnconsumedInput::VoucherVerification(Some(Box::new(
                 expected_voucher_copy,
             ))),
+            category: ClaimVerifierMemberRefusalCategory::VoucherRefused,
             source: Box::new(expected_source.clone()),
         });
     assert_eq!(err, expected_err);
     assert_eq!(err.disposition(), ClaimVerifierDisposition::ValueRefusal);
+    assert_eq!(
+        err.member_refusal_category(),
+        Some(ClaimVerifierMemberRefusalCategory::VoucherRefused)
+    );
     assert_eq!(
         err.recovery_action(),
         ClaimVerifierRecoveryAction::RequestNewVoucher
@@ -121,11 +127,11 @@ fn assert_verify_member_refusal(
     Ok(())
 }
 
-/// Covers: PC-03, PC-06, BRANCH-INVOKE-VERIFY-DECODE-OR-METADATA-REFUSED
-/// Contract: VerifyVoucher refuses malformed encodings with family_refusal(VoucherForms), wrong chain_id with VoucherChainIdMismatch, and unadmitted proof_class with UnadmittedVoucherProofClass while recovering ClaimVoucherProduct intact.
+/// Covers: PC-03, PC-06@v2, BRANCH-INVOKE-VERIFY-DECODE-OR-METADATA-REFUSED@v2
+/// Contract: VerifyVoucher refuses malformed encodings with family_refusal(VoucherForms, None member_refusal_category), wrong chain_id with VoucherChainIdMismatch (VoucherRefused), and unadmitted proof_class with UnadmittedVoucherProofClass (VoucherRefused) while recovering ClaimVoucherProduct intact.
 /// Arrange: a Healthy substitute, a malformed voucher sample, and an issued BaseDualSigned voucher verified against mismatched chain_id and restricted proof_class plan.
 /// Act: invoke VerifyVoucher on all three refusal cases.
-/// Assert: malformed yields whole family_refusal(VoucherForms), wrong chain yields VoucherChainIdMismatch, restricted proof class yields UnadmittedVoucherProofClass, all with whole outer error equality, RequestNewVoucher, and intact recovered ClaimVoucherProduct.
+/// Assert: malformed yields whole family_refusal(VoucherForms) with None member_refusal_category, wrong chain yields VoucherChainIdMismatch with Some(VoucherRefused), restricted proof class yields UnadmittedVoucherProofClass with Some(VoucherRefused), all with whole outer error equality, RequestNewVoucher, and intact recovered ClaimVoucherProduct.
 #[test]
 fn invoke_verify_refuses_malformed_chain_mismatch_and_unadmitted_proof_class()
 -> Result<(), Box<dyn Error>> {
@@ -201,6 +207,7 @@ fn invoke_verify_refuses_malformed_chain_mismatch_and_unadmitted_proof_class()
         e_malformed.disposition(),
         ClaimVerifierDisposition::ValueRefusal
     );
+    assert_eq!(e_malformed.member_refusal_category(), None);
     assert_eq!(
         e_malformed.recovery_action(),
         ClaimVerifierRecoveryAction::RequestNewVoucher
@@ -232,11 +239,11 @@ fn invoke_verify_refuses_malformed_chain_mismatch_and_unadmitted_proof_class()
     Ok(())
 } // invoke_verify_refuses_malformed_chain_mismatch_and_unadmitted_proof_class
 
-/// Covers: PC-06, PC-07, BRANCH-INVOKE-VERIFY-KEY-LOOKUP-OR-COMMITMENT-REFUSED
-/// Contract: VerifyVoucher refuses missing registered keys with UnregisteredVerifierKey and calldata preimage or key-commitment mismatches with CalldataKeyCommitmentMismatch while recovering ClaimVoucherProduct intact.
+/// Covers: PC-06@v2, PC-07, BRANCH-INVOKE-VERIFY-KEY-LOOKUP-OR-COMMITMENT-REFUSED@v2
+/// Contract: VerifyVoucher refuses missing registered keys with UnregisteredVerifierKey and calldata preimage or key-commitment mismatches with CalldataKeyCommitmentMismatch under VoucherRefused while recovering ClaimVoucherProduct intact.
 /// Arrange: a Healthy substitute, an issued BaseDualSigned voucher verified with an absent classical key in registered_keys, and a copy verified with mutated PQ calldata public key bytes.
 /// Act: invoke VerifyVoucher on both refusal cases.
-/// Assert: returns whole outer errors with UnregisteredVerifierKey(DualClassical) and CalldataKeyCommitmentMismatch(PrimaryMlDsa87), ValueRefusal, RequestNewVoucher, and intact recovered ClaimVoucherProduct.
+/// Assert: returns whole outer errors with Some(VoucherRefused), UnregisteredVerifierKey(DualClassical) and CalldataKeyCommitmentMismatch(PrimaryMlDsa87), ValueRefusal, RequestNewVoucher, and intact recovered ClaimVoucherProduct.
 #[test]
 fn invoke_verify_refuses_unregistered_or_mismatched_calldata_keys() -> Result<(), Box<dyn Error>> {
     // Arrange
@@ -304,11 +311,11 @@ fn invoke_verify_refuses_unregistered_or_mismatched_calldata_keys() -> Result<()
     Ok(())
 } // invoke_verify_refuses_unregistered_or_mismatched_calldata_keys
 
-/// Covers: PC-03, PC-06, PC-07, BRANCH-INVOKE-VERIFY-KEY-STATUS-OR-WINDOW-REFUSED
-/// Contract: VerifyVoucher refuses Revoked keys unconditionally, Rotated keys when allow_rotated_keys_for_verification == false, vouchers outside key validity windows, and calls outside voucher windows while recovering ClaimVoucherProduct intact.
+/// Covers: PC-03, PC-06@v2, PC-07, BRANCH-INVOKE-VERIFY-KEY-STATUS-OR-WINDOW-REFUSED@v2
+/// Contract: VerifyVoucher refuses Revoked keys unconditionally, Rotated keys when allow_rotated_keys_for_verification == false, vouchers outside key validity windows, and calls outside voucher windows under VoucherRefused while recovering ClaimVoucherProduct intact.
 /// Arrange: an issued BaseDualSigned voucher verified past voucher expiry, with an extended voucher expiry outside the key validity window, after rotating the PQ key (allow_rotated=false), and after revoking the PQ key (allow_rotated=true).
 /// Act: invoke VerifyVoucher across all four lifecycle/window refusal cases.
-/// Assert: each returns its exact whole outer error and ClaimVerifierSubstituteError variant with ValueRefusal, RequestNewVoucher, and intact recovered ClaimVoucherProduct.
+/// Assert: each returns its exact whole outer error with Some(VoucherRefused) and ClaimVerifierSubstituteError variant, ValueRefusal, RequestNewVoucher, and intact recovered ClaimVoucherProduct.
 #[test]
 fn invoke_verify_refuses_revoked_disallowed_rotated_and_window_violations()
 -> Result<(), Box<dyn Error>> {
@@ -408,11 +415,11 @@ fn invoke_verify_refuses_revoked_disallowed_rotated_and_window_violations()
     Ok(())
 } // invoke_verify_refuses_revoked_disallowed_rotated_and_window_violations
 
-/// Covers: PC-03, PC-06, PC-07, X33, BRANCH-INVOKE-VERIFY-SIGNATURE-FAILED, BRANCH-INVOKE-VERIFY-VOUCHER-VERIFIED, BRANCH-INVOKE-VERIFY-NONCE-REPLAYED
-/// Contract: VerifyVoucher refuses forged PQ/classical signatures without spending the nonce, verifies valid BaseDualSigned (including Rotated with allow_rotated=true) and PqPureMlDsa87 vouchers while recording deduplication_identity, and refuses exact and signature-malleated replays with VoucherNonceReplayed ahead of signature verification.
+/// Covers: PC-03, PC-06@v2, PC-07, X33, BRANCH-INVOKE-VERIFY-SIGNATURE-FAILED@v2, BRANCH-INVOKE-VERIFY-VOUCHER-VERIFIED, BRANCH-INVOKE-VERIFY-NONCE-REPLAYED@v2
+/// Contract: VerifyVoucher refuses forged PQ/classical signatures under VoucherRefused without spending the nonce, verifies valid BaseDualSigned (including Rotated with allow_rotated=true) and PqPureMlDsa87 vouchers while recording deduplication_identity, and refuses exact and signature-malleated replays under VoucherRefused with VoucherNonceReplayed ahead of signature verification.
 /// Arrange: a Healthy substitute with default Eip155 keys and a ChainPq key, issuing one BaseDualSigned voucher and one PqPureMlDsa87 voucher.
 /// Act: test forged PQ and classical signatures (confirming unspent), rotate PQ key and verify with allow_rotated=true, replay exact and signature-malleated copies, and verify the PqPureMlDsa87 voucher.
-/// Assert: forged signatures return SignatureVerificationFailed(PrimaryMlDsa87 / DualClassical) without spending, valid verifications return VerifiedVoucher and mark spent, and both exact and signature-malleated replays return VoucherNonceReplayed recovering ClaimVoucherProduct intact.
+/// Assert: forged signatures return SignatureVerificationFailed(PrimaryMlDsa87 / DualClassical) under Some(VoucherRefused) without spending, valid verifications return VerifiedVoucher and mark spent, and both exact and signature-malleated replays return VoucherNonceReplayed under Some(VoucherRefused) recovering ClaimVoucherProduct intact.
 #[test]
 fn invoke_verify_enforces_signatures_replay_independence_and_success() -> Result<(), Box<dyn Error>>
 {

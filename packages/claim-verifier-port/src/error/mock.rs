@@ -6,9 +6,41 @@ use crate::declaration::ClaimVerifierIdentifier;
 
 use super::interface::{
     ClaimVerifierError, ClaimVerifierMemberErrorConstructorParams,
+    ClaimVerifierMemberRefusalCategory, ClaimVerifierMemberValueRefusalConstructorParams,
     ClaimVerifierRefusalConstructorParams, ClaimVerifierRefusalDetail,
     ClaimVerifierUnconsumedInput,
 };
+
+/// Optional field overrides for [`build_claim_verifier_member_value_refusal_constructor_params`].
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct ClaimVerifierMemberValueRefusalConstructorParamsOverrides {
+    /// Optional replacement [`ClaimVerifierIdentifier`].
+    pub member_id: Option<ClaimVerifierIdentifier>,
+    /// Optional replacement move-only [`ClaimVerifierUnconsumedInput`].
+    pub unconsumed: Option<ClaimVerifierUnconsumedInput>,
+    /// Optional replacement [`ClaimVerifierMemberRefusalCategory`].
+    pub category: Option<ClaimVerifierMemberRefusalCategory>,
+}
+
+/// Builds valid [`ClaimVerifierMemberValueRefusalConstructorParams`] taking the handed opaque member `source` ahead of `overrides`, defaulting omitted fields to `Attestor`, `KeyQuery`, and `RequestRefused`.
+#[must_use]
+pub fn build_claim_verifier_member_value_refusal_constructor_params(
+    source: Box<dyn Error + Send + Sync + 'static>,
+    overrides: ClaimVerifierMemberValueRefusalConstructorParamsOverrides,
+) -> ClaimVerifierMemberValueRefusalConstructorParams {
+    ClaimVerifierMemberValueRefusalConstructorParams {
+        member_id: overrides
+            .member_id
+            .unwrap_or(ClaimVerifierIdentifier::Attestor),
+        unconsumed: overrides
+            .unconsumed
+            .unwrap_or(ClaimVerifierUnconsumedInput::KeyQuery),
+        category: overrides
+            .category
+            .unwrap_or(ClaimVerifierMemberRefusalCategory::RequestRefused),
+        source,
+    }
+}
 
 /// Optional field overrides for [`build_claim_verifier_member_error_constructor_params`].
 #[derive(Debug, Default, PartialEq, Eq)]

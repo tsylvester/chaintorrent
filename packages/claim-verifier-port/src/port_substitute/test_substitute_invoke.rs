@@ -22,6 +22,7 @@ use crate::declaration::{
 };
 use crate::error::{
     ClaimVerifierDisposition, ClaimVerifierError, ClaimVerifierMemberErrorConstructorParams,
+    ClaimVerifierMemberRefusalCategory, ClaimVerifierMemberValueRefusalConstructorParams,
     ClaimVerifierRecoveryAction, ClaimVerifierRefusalConstructorParams, ClaimVerifierRefusalDetail,
     ClaimVerifierUnconsumedInput,
 };
@@ -39,11 +40,11 @@ use super::mock::{
 };
 use super::test_harness::{TEST_TIMESTAMP, build_proof_material, poll_ready, test_call_context};
 
-/// Covers: PC-06, PC-07, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-REFUSED
-/// Contract: invoke runs admit_claim_verifier_composition ahead of decode or state access and returns ValueRefusal with mapped ClaimVerifierRefusalDetail and intact moved single-use input.
+/// Covers: PC-06@v2, PC-07, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-REFUSED
+/// Contract: invoke runs admit_claim_verifier_composition ahead of decode or state access and returns ValueRefusal with None member_refusal_category, mapped ClaimVerifierRefusalDetail, and intact moved single-use input.
 /// Arrange: a Healthy substitute and a VoucherRequest payload paired with QueryKeys plan_params.
 /// Act: invoke IClaimVerifierPort::invoke on the substitute.
-/// Assert: returns Err(ClaimVerifierError) with ValueRefusal, ReceiptFormRefusal { slot: Operation }, None member_source, CorrectRequest recovery, and recovered raw_proof_material.
+/// Assert: returns Err(ClaimVerifierError) with ValueRefusal, None member_refusal_category, ReceiptFormRefusal { slot: Operation }, None member_source, CorrectRequest recovery, and recovered raw_proof_material.
 #[test]
 fn invoke_refuses_receipt_acceptance_failure_with_move_recovery() -> Result<(), Box<dyn Error>> {
     // Arrange
@@ -87,6 +88,7 @@ fn invoke_refuses_receipt_acceptance_failure_with_move_recovery() -> Result<(), 
     });
     assert_eq!(err, expected_err);
     assert_eq!(err.disposition(), ClaimVerifierDisposition::ValueRefusal);
+    assert_eq!(err.member_refusal_category(), None);
     assert_eq!(
         err.refusal_detail(),
         Some(&ClaimVerifierRefusalDetail::ReceiptFormRefusal {
@@ -107,11 +109,11 @@ fn invoke_refuses_receipt_acceptance_failure_with_move_recovery() -> Result<(), 
     Ok(())
 } // invoke_refuses_receipt_acceptance_failure_with_move_recovery
 
-/// Covers: PC-06, XA-11, BRANCH-INVOKE-OUTER-EDGE-PRE-EFFECT-FAILURE
-/// Contract: every non-Healthy service_mode returns PreEffectFailure with RestoreVerifierAndResubmit, downcastable ClaimVerifierSubstituteError source, intact moved SingleUseWrapper, and zero state mutation.
+/// Covers: PC-06@v2, XA-11@v2, BRANCH-INVOKE-OUTER-EDGE-PRE-EFFECT-FAILURE
+/// Contract: every non-Healthy service_mode returns PreEffectFailure with None member_refusal_category, RestoreVerifierAndResubmit, downcastable ClaimVerifierSubstituteError source, intact moved SingleUseWrapper, and zero state mutation.
 /// Arrange: all four ClaimVerifierOuterEdgeRefusalKind modes mapped to their expected ClaimVerifierSubstituteError variants.
 /// Act: invoke IClaimVerifierPort::invoke for each mode.
-/// Assert: each returns PreEffectFailure, RestoreVerifierAndResubmit, exact downcasted ClaimVerifierSubstituteError, intact proof bytes, and issued_voucher_count == 0.
+/// Assert: each returns PreEffectFailure, None member_refusal_category, RestoreVerifierAndResubmit, exact downcasted ClaimVerifierSubstituteError, intact proof bytes, and issued_voucher_count == 0.
 #[test]
 fn invoke_returns_pre_effect_failure_across_all_outer_edge_modes() -> Result<(), Box<dyn Error>> {
     // Arrange
@@ -173,6 +175,7 @@ fn invoke_returns_pre_effect_failure_across_all_outer_edge_modes() -> Result<(),
             err.disposition(),
             ClaimVerifierDisposition::PreEffectFailure
         );
+        assert_eq!(err.member_refusal_category(), None);
         assert_eq!(
             err.recovery_action(),
             ClaimVerifierRecoveryAction::RestoreVerifierAndResubmit
@@ -192,11 +195,11 @@ fn invoke_returns_pre_effect_failure_across_all_outer_edge_modes() -> Result<(),
     Ok(())
 } // invoke_returns_pre_effect_failure_across_all_outer_edge_modes
 
-/// Covers: PC-06, XA-11, BRANCH-INVOKE-TLS-PROFILE-DECODE-FAILED
-/// Contract: invoke fails closed with ValueRefusal and ClaimVerifierSubstituteError::TlsProfileDecode when TlsProfileDescriptor::decode_receipt refuses a malformed XA-11 profile on RequestVoucher or QueryKeys, preserving unconsumed raw_proof_material.
+/// Covers: PC-06@v2, XA-11@v2, BRANCH-INVOKE-TLS-PROFILE-DECODE-FAILED@v2
+/// Contract: invoke fails closed with ValueRefusal, RequestRefused category, CorrectRequest recovery, and ClaimVerifierSubstituteError::TlsProfileDecode when TlsProfileDescriptor::decode_receipt refuses a malformed XA-11 profile on RequestVoucher or QueryKeys, preserving unconsumed raw_proof_material.
 /// Arrange: a Healthy substitute and both a RequestVoucher and a QueryKeys payload carrying a malformed PinnedMlDsa87Channel TLS profile.
 /// Act: invoke IClaimVerifierPort::invoke on both payloads.
-/// Assert: both return ValueRefusal with downcastable TlsProfileDecode(_), SupplyNewProof / CorrectRequest recovery, and RequestVoucher recovers raw_proof_material intact.
+/// Assert: both return ValueRefusal with Some(RequestRefused), CorrectRequest recovery, downcastable TlsProfileDecode(_), and RequestVoucher recovers raw_proof_material intact.
 #[test]
 fn invoke_refuses_malformed_tls_profile_on_request_and_query() -> Result<(), Box<dyn Error>> {
     // Arrange
@@ -260,11 +263,12 @@ fn invoke_refuses_malformed_tls_profile_on_request_and_query() -> Result<(), Box
     let expected_source = ClaimVerifierSubstituteError::TlsProfileDecode(expected_tls_err);
     assert_eq!(
         req_err,
-        ClaimVerifierError::value_refusal(ClaimVerifierMemberErrorConstructorParams {
+        ClaimVerifierError::value_refusal(ClaimVerifierMemberValueRefusalConstructorParams {
             member_id: ClaimVerifierIdentifier::Attestor,
             unconsumed: ClaimVerifierUnconsumedInput::VoucherRequest(Some(build_proof_material(
                 vec![0x44_u8; 32]
             ))),
+            category: ClaimVerifierMemberRefusalCategory::RequestRefused,
             source: Box::new(expected_source.clone()),
         })
     );
@@ -273,8 +277,12 @@ fn invoke_refuses_malformed_tls_profile_on_request_and_query() -> Result<(), Box
         ClaimVerifierDisposition::ValueRefusal
     );
     assert_eq!(
+        req_err.member_refusal_category(),
+        Some(ClaimVerifierMemberRefusalCategory::RequestRefused)
+    );
+    assert_eq!(
         req_err.recovery_action(),
-        ClaimVerifierRecoveryAction::SupplyNewProof
+        ClaimVerifierRecoveryAction::CorrectRequest
     );
     assert_eq!(
         req_err
@@ -289,15 +297,20 @@ fn invoke_refuses_malformed_tls_profile_on_request_and_query() -> Result<(), Box
     assert_eq!(recovered, build_proof_material(vec![0x44_u8; 32]));
     assert_eq!(
         query_err,
-        ClaimVerifierError::value_refusal(ClaimVerifierMemberErrorConstructorParams {
+        ClaimVerifierError::value_refusal(ClaimVerifierMemberValueRefusalConstructorParams {
             member_id: ClaimVerifierIdentifier::Attestor,
             unconsumed: ClaimVerifierUnconsumedInput::KeyQuery,
+            category: ClaimVerifierMemberRefusalCategory::RequestRefused,
             source: Box::new(expected_source.clone()),
         })
     );
     assert_eq!(
         query_err.disposition(),
         ClaimVerifierDisposition::ValueRefusal
+    );
+    assert_eq!(
+        query_err.member_refusal_category(),
+        Some(ClaimVerifierMemberRefusalCategory::RequestRefused)
     );
     assert_eq!(
         query_err.recovery_action(),
@@ -312,11 +325,11 @@ fn invoke_refuses_malformed_tls_profile_on_request_and_query() -> Result<(), Box
     Ok(())
 } // invoke_refuses_malformed_tls_profile_on_request_and_query
 
-/// Covers: PC-07, XA-11, BRANCH-INVOKE-QUERY-KEYS-EMPTY, BRANCH-INVOKE-QUERY-KEYS-RETURNED
-/// Contract: QueryKeys refuses empty matches with NoMatchingVerifierKeys and returns Active, Rotated, and BoundSchemeAlternate keys in ascending verifier_key_id order capped by max_keys_returned.
+/// Covers: PC-07, XA-11@v2, BRANCH-INVOKE-QUERY-KEYS-EMPTY@v2, BRANCH-INVOKE-QUERY-KEYS-RETURNED
+/// Contract: QueryKeys refuses empty matches under RequestRefused with NoMatchingVerifierKeys and returns Active, Rotated, and BoundSchemeAlternate keys in ascending verifier_key_id order capped by max_keys_returned.
 /// Arrange: a substitute with a rotated PQ key and active replacement alongside the default BoundSchemeAlternate key.
 /// Act: query with an absent filter ID, query MlDsa87Primary keys (both Active and Rotated), and query BoundSchemeAlternate keys.
-/// Assert: absent filter returns whole ValueRefusal/NoMatchingVerifierKeys error, MlDsa87Primary returns both Active and Rotated records in strictly ascending ID order, and BoundSchemeAlternate discovers MlDsa65.
+/// Assert: absent filter returns whole ValueRefusal/RequestRefused/NoMatchingVerifierKeys error, MlDsa87Primary returns both Active and Rotated records in strictly ascending ID order, and BoundSchemeAlternate discovers MlDsa65.
 #[test]
 fn invoke_query_keys_handles_empty_and_discovers_statuses_and_alternate_schemes()
 -> Result<(), Box<dyn Error>> {
@@ -395,15 +408,20 @@ fn invoke_query_keys_handles_empty_and_discovers_statuses_and_alternate_schemes(
     // Assert
     assert_eq!(
         err_empty,
-        ClaimVerifierError::value_refusal(ClaimVerifierMemberErrorConstructorParams {
+        ClaimVerifierError::value_refusal(ClaimVerifierMemberValueRefusalConstructorParams {
             member_id: ClaimVerifierIdentifier::Attestor,
             unconsumed: ClaimVerifierUnconsumedInput::KeyQuery,
+            category: ClaimVerifierMemberRefusalCategory::RequestRefused,
             source: Box::new(ClaimVerifierSubstituteError::NoMatchingVerifierKeys),
         })
     );
     assert_eq!(
         err_empty.disposition(),
         ClaimVerifierDisposition::ValueRefusal
+    );
+    assert_eq!(
+        err_empty.member_refusal_category(),
+        Some(ClaimVerifierMemberRefusalCategory::RequestRefused)
     );
     assert_eq!(
         err_empty.recovery_action(),

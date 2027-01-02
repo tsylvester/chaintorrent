@@ -208,7 +208,7 @@ fn try_new_refuses_invalid_registered_keys() {
     );
 } // try_new_refuses_invalid_registered_keys
 
-/// Covers: PC-04, PC-06, BRANCH-SUBSTITUTE-NEW-INVALID-CATALOG
+/// Covers: PC-04@v2, PC-06@v2, BRANCH-SUBSTITUTE-NEW-INVALID-CATALOG
 /// Contract: ClaimVerifierPortSubstitute::try_new refuses catalog entries with covered_record_count outside MIN..=MAX or empty admitted_proof_classes.
 /// Arrange: catalog entries with covered_record_count == 0, MAX + 1, and empty admitted_proof_classes.
 /// Act: call ClaimVerifierPortSubstitute::try_new for each catalog variation.
@@ -280,7 +280,7 @@ fn try_new_refuses_invalid_upstream_catalog_entries() {
     );
 } // try_new_refuses_invalid_upstream_catalog_entries
 
-/// Covers: PC-06, BRANCH-SUBSTITUTE-COMPUTE-PROOF-DIGEST
+/// Covers: PC-06@v2, BRANCH-SUBSTITUTE-COMPUTE-PROOF-DIGEST
 /// Contract: compute_proof_digest computes deterministic domain-separated KMAC256 KeyedDigests that vary with proof bytes, proof class, and upstream target without consuming or copying raw proof bytes.
 /// Arrange: two distinct SingleUseWrapper proof payloads and an upstream target descriptor.
 /// Act: compute proof digests twice for identical inputs, once for a different proof class, and once for different proof bytes.

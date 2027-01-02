@@ -26,7 +26,8 @@ use crate::declaration::{
     VoucherDeduplicationIdentityConstructorParams,
 };
 use crate::error::{
-    ClaimVerifierError, ClaimVerifierMemberErrorConstructorParams, ClaimVerifierUnconsumedInput,
+    ClaimVerifierError, ClaimVerifierMemberRefusalCategory,
+    ClaimVerifierMemberValueRefusalConstructorParams, ClaimVerifierUnconsumedInput,
 };
 use crate::port::{ClaimVerifierPortParams, ClaimVerifierPortReturn};
 
@@ -40,11 +41,13 @@ use super::substitute_state::{compute_deterministic_signature, scope_for_registe
 fn request_value_refusal(
     member_id: ClaimVerifierIdentifier,
     raw_proof_material: Option<SingleUseWrapper>,
+    category: ClaimVerifierMemberRefusalCategory,
     source: ClaimVerifierSubstituteError,
 ) -> ClaimVerifierError {
-    ClaimVerifierError::value_refusal(ClaimVerifierMemberErrorConstructorParams {
+    ClaimVerifierError::value_refusal(ClaimVerifierMemberValueRefusalConstructorParams {
         member_id,
         unconsumed: ClaimVerifierUnconsumedInput::VoucherRequest(raw_proof_material),
+        category,
         source: Box::new(source),
     })
 }
@@ -93,6 +96,7 @@ pub(super) fn handle_request_voucher(
         return Err(request_value_refusal(
             member_id,
             Some(parts.raw_proof_material),
+            ClaimVerifierMemberRefusalCategory::RequestRefused,
             ClaimVerifierSubstituteError::TlsProfileDecode(err),
         ));
     }
@@ -106,6 +110,7 @@ pub(super) fn handle_request_voucher(
         return Err(request_value_refusal(
             member_id,
             Some(parts.raw_proof_material),
+            ClaimVerifierMemberRefusalCategory::RequestRefused,
             ClaimVerifierSubstituteError::UpstreamTargetIneligible,
         ));
     };
@@ -117,6 +122,7 @@ pub(super) fn handle_request_voucher(
         return Err(request_value_refusal(
             member_id,
             Some(parts.raw_proof_material),
+            ClaimVerifierMemberRefusalCategory::RequestRefused,
             ClaimVerifierSubstituteError::CoveredRecordLimitExceeded {
                 available_records: claim_set.covered_record_count,
                 max_records: effective_max,
@@ -135,6 +141,7 @@ pub(super) fn handle_request_voucher(
         return Err(request_value_refusal(
             member_id,
             Some(parts.raw_proof_material),
+            ClaimVerifierMemberRefusalCategory::ProofRefused,
             ClaimVerifierSubstituteError::ProofVerificationRejected,
         ));
     }
@@ -150,6 +157,7 @@ pub(super) fn handle_request_voucher(
                     return Err(request_value_refusal(
                         member_id,
                         Some(parts.raw_proof_material),
+                        ClaimVerifierMemberRefusalCategory::ProofRefused,
                         map_proof_digest_config_error(err),
                     ));
                 }
@@ -158,6 +166,7 @@ pub(super) fn handle_request_voucher(
             return Err(request_value_refusal(
                 member_id,
                 Some(parts.raw_proof_material),
+                ClaimVerifierMemberRefusalCategory::ProofRefused,
                 ClaimVerifierSubstituteError::ProofVerificationRejected,
             ));
         }
@@ -182,6 +191,7 @@ pub(super) fn handle_request_voucher(
         return Err(request_value_refusal(
             member_id,
             Some(parts.raw_proof_material),
+            ClaimVerifierMemberRefusalCategory::VerifierIssuanceUnavailable,
             ClaimVerifierSubstituteError::NoActiveSigningKey {
                 key_role: ClaimVerifierKeyRole::PrimaryMlDsa87,
             },
@@ -211,6 +221,7 @@ pub(super) fn handle_request_voucher(
                 return Err(request_value_refusal(
                     member_id,
                     Some(parts.raw_proof_material),
+                    ClaimVerifierMemberRefusalCategory::VerifierIssuanceUnavailable,
                     ClaimVerifierSubstituteError::NoActiveSigningKey {
                         key_role: ClaimVerifierKeyRole::DualClassical,
                     },
@@ -230,6 +241,7 @@ pub(super) fn handle_request_voucher(
         return Err(request_value_refusal(
             member_id,
             Some(parts.raw_proof_material),
+            ClaimVerifierMemberRefusalCategory::VerifierIssuanceUnavailable,
             ClaimVerifierSubstituteError::VoucherNonceExhausted,
         ));
     };
@@ -244,6 +256,7 @@ pub(super) fn handle_request_voucher(
             return Err(request_value_refusal(
                 member_id,
                 Some(parts.raw_proof_material),
+                ClaimVerifierMemberRefusalCategory::RequestRefused,
                 ClaimVerifierSubstituteError::DeploymentIdentity(err),
             ));
         }
@@ -258,6 +271,7 @@ pub(super) fn handle_request_voucher(
             return Err(request_value_refusal(
                 member_id,
                 Some(parts.raw_proof_material),
+                ClaimVerifierMemberRefusalCategory::RequestRefused,
                 ClaimVerifierSubstituteError::DeploymentIdentity(err),
             ));
         }
@@ -273,6 +287,7 @@ pub(super) fn handle_request_voucher(
                 return Err(request_value_refusal(
                     member_id,
                     Some(parts.raw_proof_material),
+                    ClaimVerifierMemberRefusalCategory::RequestRefused,
                     ClaimVerifierSubstituteError::DeploymentIdentity(err),
                 ));
             }
@@ -286,6 +301,7 @@ pub(super) fn handle_request_voucher(
             return Err(request_value_refusal(
                 member_id,
                 Some(parts.raw_proof_material),
+                ClaimVerifierMemberRefusalCategory::VerifierIssuanceUnavailable,
                 ClaimVerifierSubstituteError::VoucherProduct(err),
             ));
         }
@@ -389,6 +405,7 @@ pub(super) fn handle_request_voucher(
             return Err(request_value_refusal(
                 member_id,
                 Some(parts.raw_proof_material),
+                ClaimVerifierMemberRefusalCategory::VerifierIssuanceUnavailable,
                 ClaimVerifierSubstituteError::NoActiveSigningKey {
                     key_role: ClaimVerifierKeyRole::DualClassical,
                 },
@@ -402,6 +419,7 @@ pub(super) fn handle_request_voucher(
             return Err(request_value_refusal(
                 member_id,
                 Some(parts.raw_proof_material),
+                ClaimVerifierMemberRefusalCategory::VerifierIssuanceUnavailable,
                 ClaimVerifierSubstituteError::VoucherProduct(err),
             ));
         }
@@ -418,6 +436,7 @@ pub(super) fn handle_request_voucher(
             return Err(request_value_refusal(
                 member_id,
                 Some(parts.raw_proof_material),
+                ClaimVerifierMemberRefusalCategory::VerifierIssuanceUnavailable,
                 ClaimVerifierSubstituteError::SecretWrapper(err),
             ));
         }
@@ -436,6 +455,7 @@ pub(super) fn handle_request_voucher(
                     return Err(request_value_refusal(
                         member_id,
                         Some(parts.raw_proof_material),
+                        ClaimVerifierMemberRefusalCategory::VerifierIssuanceUnavailable,
                         ClaimVerifierSubstituteError::SecretWrapper(err),
                     ));
                 }
@@ -451,6 +471,7 @@ pub(super) fn handle_request_voucher(
             return Err(request_value_refusal(
                 member_id,
                 Some(parts.raw_proof_material),
+                ClaimVerifierMemberRefusalCategory::VerifierIssuanceUnavailable,
                 ClaimVerifierSubstituteError::NoActiveSigningKey {
                     key_role: ClaimVerifierKeyRole::DualClassical,
                 },
@@ -467,6 +488,7 @@ pub(super) fn handle_request_voucher(
             return Err(request_value_refusal(
                 member_id,
                 Some(parts.raw_proof_material),
+                ClaimVerifierMemberRefusalCategory::VerifierIssuanceUnavailable,
                 ClaimVerifierSubstituteError::VoucherProduct(err),
             ));
         }
@@ -483,6 +505,7 @@ pub(super) fn handle_request_voucher(
                 return Err(request_value_refusal(
                     member_id,
                     Some(parts.raw_proof_material),
+                    ClaimVerifierMemberRefusalCategory::VerifierIssuanceUnavailable,
                     ClaimVerifierSubstituteError::DeclarationEnvelope(err),
                 ));
             }
@@ -497,6 +520,7 @@ pub(super) fn handle_request_voucher(
             return Err(request_value_refusal(
                 member_id,
                 Some(commit_err.into_unconsumed()),
+                ClaimVerifierMemberRefusalCategory::ProofRefused,
                 ClaimVerifierSubstituteError::SingleUseWrapper(reason),
             ));
         }
@@ -529,6 +553,7 @@ pub(super) fn handle_request_voucher(
                 return Err(request_value_refusal(
                     member_id,
                     None,
+                    ClaimVerifierMemberRefusalCategory::VerifierIssuanceUnavailable,
                     ClaimVerifierSubstituteError::DeclarationEnvelope(err.reason().clone()),
                 ));
             }

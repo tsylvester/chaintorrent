@@ -17,18 +17,37 @@ use crate::declaration::{
 };
 
 use super::interface::{
-    ClaimVerifierError, ClaimVerifierRecoveryAction, ClaimVerifierRefusalDetail,
-    ClaimVerifierUnconsumedInput,
+    ClaimVerifierError, ClaimVerifierMemberRefusalCategory, ClaimVerifierRecoveryAction,
+    ClaimVerifierRefusalDetail, ClaimVerifierUnconsumedInput,
 };
 use super::mock::{
     ClaimVerifierErrorOverrides, ClaimVerifierMemberErrorConstructorParamsOverrides,
-    build_claim_verifier_error, build_claim_verifier_member_error_constructor_params,
+    ClaimVerifierMemberValueRefusalConstructorParamsOverrides, build_claim_verifier_error,
+    build_claim_verifier_member_error_constructor_params,
+    build_claim_verifier_member_value_refusal_constructor_params,
 };
 use super::test::StubMemberError;
 
-/// Covers: PC-03, PC-04, PC-06, PC-07, XA-04, XA-11, X33, BRANCH-RECOVERY-SELECT-MEMBER, BRANCH-RECOVERY-CORRECT-REQUEST, BRANCH-RECOVERY-REQUEST-NEW-VOUCHER, BRANCH-RECOVERY-SUPPLY-NEW-PROOF, BRANCH-RECOVERY-RESTORE-AND-RESUBMIT
-/// Contract: recovery_action maps every closed cause, slot relation, and unconsumed input combination to its declared safe ClaimVerifierRecoveryAction.
-/// Arrange: 22 cases spanning all five recovery-action branches across UnselectedIdentifier, ReceiptFormRefusal, Declaration, all six SlotRelationRefusal variants, VoucherForms, and member ValueRefusal/PreEffectFailure across every unconsumed variant.
+fn make_val_refusal(
+    category: ClaimVerifierMemberRefusalCategory,
+    unconsumed: ClaimVerifierUnconsumedInput,
+    detail: &'static str,
+) -> ClaimVerifierError {
+    ClaimVerifierError::value_refusal(
+        build_claim_verifier_member_value_refusal_constructor_params(
+            Box::new(StubMemberError { code: 422, detail }),
+            ClaimVerifierMemberValueRefusalConstructorParamsOverrides {
+                unconsumed: Some(unconsumed),
+                category: Some(category),
+                ..Default::default()
+            },
+        ),
+    )
+}
+
+/// Covers: PC-03, PC-04@v2, PC-06@v2, PC-07, XA-04@v2, XA-11@v2, X33, BRANCH-RECOVERY-SELECT-MEMBER, BRANCH-RECOVERY-CORRECT-REQUEST@v2, BRANCH-RECOVERY-REQUEST-NEW-VOUCHER@v2, BRANCH-RECOVERY-SUPPLY-NEW-PROOF@v2, BRANCH-RECOVERY-RESTORE-AND-RESUBMIT@v2
+/// Contract: recovery_action maps every closed cause, ClaimVerifierMemberRefusalCategory, slot relation, and unconsumed input combination to its declared safe ClaimVerifierRecoveryAction.
+/// Arrange: 37 cases spanning all five recovery-action branches across UnselectedIdentifier, ReceiptFormRefusal, Declaration, all six SlotRelationRefusal variants, VoucherForms, all 20 MemberValueRefusal (4 categories x 5 unconsumed shapes) combinations, and all 5 MemberPreEffectFailure shapes.
 /// Act: evaluate recovery_action on each case.
 /// Assert: every case returns its exact expected ClaimVerifierRecoveryAction.
 #[test]
@@ -69,7 +88,7 @@ fn recovery_action_maps_every_cause_and_unconsumed_combination() {
         ),
         (
             "receipt_form_tls_profile",
-            "BRANCH-RECOVERY-CORRECT-REQUEST",
+            "BRANCH-RECOVERY-CORRECT-REQUEST@v2",
             build_claim_verifier_error(ClaimVerifierErrorOverrides {
                 detail: Some(ClaimVerifierRefusalDetail::ReceiptFormRefusal {
                     slot: ClaimVerifierDeclarationSetSlot::TlsProfileForm,
@@ -80,7 +99,7 @@ fn recovery_action_maps_every_cause_and_unconsumed_combination() {
         ),
         (
             "declaration_error",
-            "BRANCH-RECOVERY-CORRECT-REQUEST",
+            "BRANCH-RECOVERY-CORRECT-REQUEST@v2",
             build_claim_verifier_error(ClaimVerifierErrorOverrides {
                 detail: Some(ClaimVerifierRefusalDetail::Declaration(
                     ClaimVerifierDeclarationError::ZeroCallTimestamp,
@@ -91,7 +110,7 @@ fn recovery_action_maps_every_cause_and_unconsumed_combination() {
         ),
         (
             "slot_relation_namespace",
-            "BRANCH-RECOVERY-CORRECT-REQUEST",
+            "BRANCH-RECOVERY-CORRECT-REQUEST@v2",
             build_claim_verifier_error(ClaimVerifierErrorOverrides {
                 detail: Some(ClaimVerifierRefusalDetail::SlotRelationRefusal {
                     relation: ClaimVerifierSlotRelation::NamespaceMatchesVoucherAndPrincipal,
@@ -102,7 +121,7 @@ fn recovery_action_maps_every_cause_and_unconsumed_combination() {
         ),
         (
             "slot_relation_claimant_distinct",
-            "BRANCH-RECOVERY-CORRECT-REQUEST",
+            "BRANCH-RECOVERY-CORRECT-REQUEST@v2",
             build_claim_verifier_error(ClaimVerifierErrorOverrides {
                 detail: Some(ClaimVerifierRefusalDetail::SlotRelationRefusal {
                     relation: ClaimVerifierSlotRelation::ClaimantDistinctFromRegistry,
@@ -112,22 +131,116 @@ fn recovery_action_maps_every_cause_and_unconsumed_combination() {
             ClaimVerifierRecoveryAction::CorrectRequest,
         ),
         (
-            "member_value_refusal_key_query",
-            "BRANCH-RECOVERY-CORRECT-REQUEST",
-            ClaimVerifierError::value_refusal(
-                build_claim_verifier_member_error_constructor_params(
-                    Box::new(StubMemberError {
-                        code: 400,
-                        detail: "invalid key query filter",
-                    }),
-                    Default::default(),
-                ),
+            "val_request_refused_key_query",
+            "BRANCH-RECOVERY-CORRECT-REQUEST@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::RequestRefused,
+                ClaimVerifierUnconsumedInput::KeyQuery,
+                "empty key query",
             ),
             ClaimVerifierRecoveryAction::CorrectRequest,
         ),
         (
+            "val_request_refused_request_some",
+            "BRANCH-RECOVERY-CORRECT-REQUEST@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::RequestRefused,
+                ClaimVerifierUnconsumedInput::VoucherRequest(Some(build_single_use_wrapper(
+                    Default::default(),
+                ))),
+                "upstream target ineligible",
+            ),
+            ClaimVerifierRecoveryAction::CorrectRequest,
+        ),
+        (
+            "val_request_refused_verify_some",
+            "BRANCH-RECOVERY-CORRECT-REQUEST@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::RequestRefused,
+                ClaimVerifierUnconsumedInput::VoucherVerification(Some(Box::new(
+                    build_claim_voucher_product(Default::default()),
+                ))),
+                "verify request refused",
+            ),
+            ClaimVerifierRecoveryAction::CorrectRequest,
+        ),
+        (
+            "val_request_refused_request_none",
+            "BRANCH-RECOVERY-SUPPLY-NEW-PROOF@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::RequestRefused,
+                ClaimVerifierUnconsumedInput::VoucherRequest(None),
+                "request refused after proof consumed",
+            ),
+            ClaimVerifierRecoveryAction::SupplyNewProof,
+        ),
+        (
+            "val_request_refused_verify_none",
+            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::RequestRefused,
+                ClaimVerifierUnconsumedInput::VoucherVerification(None),
+                "request refused after voucher consumed",
+            ),
+            ClaimVerifierRecoveryAction::RequestNewVoucher,
+        ),
+        (
+            "val_proof_refused_key_query",
+            "BRANCH-RECOVERY-SUPPLY-NEW-PROOF@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::ProofRefused,
+                ClaimVerifierUnconsumedInput::KeyQuery,
+                "proof refused key query",
+            ),
+            ClaimVerifierRecoveryAction::SupplyNewProof,
+        ),
+        (
+            "val_proof_refused_request_some",
+            "BRANCH-RECOVERY-SUPPLY-NEW-PROOF@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::ProofRefused,
+                ClaimVerifierUnconsumedInput::VoucherRequest(Some(build_single_use_wrapper(
+                    Default::default(),
+                ))),
+                "proof verification rejected",
+            ),
+            ClaimVerifierRecoveryAction::SupplyNewProof,
+        ),
+        (
+            "val_proof_refused_request_none",
+            "BRANCH-RECOVERY-SUPPLY-NEW-PROOF@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::ProofRefused,
+                ClaimVerifierUnconsumedInput::VoucherRequest(None),
+                "proof rejected and consumed",
+            ),
+            ClaimVerifierRecoveryAction::SupplyNewProof,
+        ),
+        (
+            "val_proof_refused_verify_some",
+            "BRANCH-RECOVERY-SUPPLY-NEW-PROOF@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::ProofRefused,
+                ClaimVerifierUnconsumedInput::VoucherVerification(Some(Box::new(
+                    build_claim_voucher_product(Default::default()),
+                ))),
+                "proof refused verify some",
+            ),
+            ClaimVerifierRecoveryAction::SupplyNewProof,
+        ),
+        (
+            "val_proof_refused_verify_none",
+            "BRANCH-RECOVERY-SUPPLY-NEW-PROOF@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::ProofRefused,
+                ClaimVerifierUnconsumedInput::VoucherVerification(None),
+                "proof refused verify none",
+            ),
+            ClaimVerifierRecoveryAction::SupplyNewProof,
+        ),
+        (
             "voucher_forms_error",
-            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER",
+            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER@v2",
             build_claim_verifier_error(ClaimVerifierErrorOverrides {
                 detail: Some(ClaimVerifierRefusalDetail::VoucherForms(
                     IntentAndVoucherFormsError::NonCanonicalReencoding,
@@ -138,7 +251,7 @@ fn recovery_action_maps_every_cause_and_unconsumed_combination() {
         ),
         (
             "slot_relation_voucher_window",
-            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER",
+            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER@v2",
             build_claim_verifier_error(ClaimVerifierErrorOverrides {
                 detail: Some(ClaimVerifierRefusalDetail::SlotRelationRefusal {
                     relation: ClaimVerifierSlotRelation::VoucherWindowWithinKeyValidity,
@@ -149,7 +262,7 @@ fn recovery_action_maps_every_cause_and_unconsumed_combination() {
         ),
         (
             "slot_relation_key_status",
-            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER",
+            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER@v2",
             build_claim_verifier_error(ClaimVerifierErrorOverrides {
                 detail: Some(ClaimVerifierRefusalDetail::SlotRelationRefusal {
                     relation: ClaimVerifierSlotRelation::KeyStatusAdmitsOperation,
@@ -160,7 +273,7 @@ fn recovery_action_maps_every_cause_and_unconsumed_combination() {
         ),
         (
             "slot_relation_dual_attestor_keys",
-            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER",
+            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER@v2",
             build_claim_verifier_error(ClaimVerifierErrorOverrides {
                 detail: Some(ClaimVerifierRefusalDetail::SlotRelationRefusal {
                     relation: ClaimVerifierSlotRelation::DualVoucherDistinctAttestorKeys,
@@ -171,7 +284,7 @@ fn recovery_action_maps_every_cause_and_unconsumed_combination() {
         ),
         (
             "slot_relation_explicit_nonce",
-            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER",
+            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER@v2",
             build_claim_verifier_error(ClaimVerifierErrorOverrides {
                 detail: Some(ClaimVerifierRefusalDetail::SlotRelationRefusal {
                     relation: ClaimVerifierSlotRelation::ExplicitNonceDeduplication,
@@ -181,44 +294,116 @@ fn recovery_action_maps_every_cause_and_unconsumed_combination() {
             ClaimVerifierRecoveryAction::RequestNewVoucher,
         ),
         (
-            "member_value_refusal_verify_some",
-            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER",
-            ClaimVerifierError::value_refusal(
-                build_claim_verifier_member_error_constructor_params(
-                    Box::new(StubMemberError {
-                        code: 403,
-                        detail: "revoked key",
-                    }),
-                    ClaimVerifierMemberErrorConstructorParamsOverrides {
-                        unconsumed: Some(ClaimVerifierUnconsumedInput::VoucherVerification(Some(
-                            Box::new(build_claim_voucher_product(Default::default())),
-                        ))),
-                        ..Default::default()
-                    },
-                ),
+            "val_voucher_refused_key_query",
+            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::VoucherRefused,
+                ClaimVerifierUnconsumedInput::KeyQuery,
+                "voucher refused key query",
             ),
             ClaimVerifierRecoveryAction::RequestNewVoucher,
         ),
         (
-            "member_value_refusal_verify_none",
-            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER",
-            ClaimVerifierError::value_refusal(
-                build_claim_verifier_member_error_constructor_params(
-                    Box::new(StubMemberError {
-                        code: 409,
-                        detail: "spent nonce",
-                    }),
-                    ClaimVerifierMemberErrorConstructorParamsOverrides {
-                        unconsumed: Some(ClaimVerifierUnconsumedInput::VoucherVerification(None)),
-                        ..Default::default()
-                    },
-                ),
+            "val_voucher_refused_request_some",
+            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::VoucherRefused,
+                ClaimVerifierUnconsumedInput::VoucherRequest(Some(build_single_use_wrapper(
+                    Default::default(),
+                ))),
+                "voucher refused request some",
+            ),
+            ClaimVerifierRecoveryAction::RequestNewVoucher,
+        ),
+        (
+            "val_voucher_refused_request_none",
+            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::VoucherRefused,
+                ClaimVerifierUnconsumedInput::VoucherRequest(None),
+                "voucher refused request none",
+            ),
+            ClaimVerifierRecoveryAction::RequestNewVoucher,
+        ),
+        (
+            "val_voucher_refused_verify_some",
+            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::VoucherRefused,
+                ClaimVerifierUnconsumedInput::VoucherVerification(Some(Box::new(
+                    build_claim_voucher_product(Default::default()),
+                ))),
+                "revoked key",
+            ),
+            ClaimVerifierRecoveryAction::RequestNewVoucher,
+        ),
+        (
+            "val_voucher_refused_verify_none",
+            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::VoucherRefused,
+                ClaimVerifierUnconsumedInput::VoucherVerification(None),
+                "spent nonce",
+            ),
+            ClaimVerifierRecoveryAction::RequestNewVoucher,
+        ),
+        (
+            "val_issuance_unavailable_key_query",
+            "BRANCH-RECOVERY-RESTORE-AND-RESUBMIT@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::VerifierIssuanceUnavailable,
+                ClaimVerifierUnconsumedInput::KeyQuery,
+                "verifier unavailable key query",
+            ),
+            ClaimVerifierRecoveryAction::RestoreVerifierAndResubmit,
+        ),
+        (
+            "val_issuance_unavailable_request_some",
+            "BRANCH-RECOVERY-RESTORE-AND-RESUBMIT@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::VerifierIssuanceUnavailable,
+                ClaimVerifierUnconsumedInput::VoucherRequest(Some(build_single_use_wrapper(
+                    Default::default(),
+                ))),
+                "no active signing key",
+            ),
+            ClaimVerifierRecoveryAction::RestoreVerifierAndResubmit,
+        ),
+        (
+            "val_issuance_unavailable_verify_some",
+            "BRANCH-RECOVERY-RESTORE-AND-RESUBMIT@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::VerifierIssuanceUnavailable,
+                ClaimVerifierUnconsumedInput::VoucherVerification(Some(Box::new(
+                    build_claim_voucher_product(Default::default()),
+                ))),
+                "verifier unavailable verify some",
+            ),
+            ClaimVerifierRecoveryAction::RestoreVerifierAndResubmit,
+        ),
+        (
+            "val_issuance_unavailable_request_none",
+            "BRANCH-RECOVERY-SUPPLY-NEW-PROOF@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::VerifierIssuanceUnavailable,
+                ClaimVerifierUnconsumedInput::VoucherRequest(None),
+                "post-commit envelope failure",
+            ),
+            ClaimVerifierRecoveryAction::SupplyNewProof,
+        ),
+        (
+            "val_issuance_unavailable_verify_none",
+            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER@v2",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::VerifierIssuanceUnavailable,
+                ClaimVerifierUnconsumedInput::VoucherVerification(None),
+                "verifier unavailable after voucher consumed",
             ),
             ClaimVerifierRecoveryAction::RequestNewVoucher,
         ),
         (
             "member_pre_effect_verify_none",
-            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER",
+            "BRANCH-RECOVERY-REQUEST-NEW-VOUCHER@v2",
             ClaimVerifierError::pre_effect_failure(
                 build_claim_verifier_member_error_constructor_params(
                     Box::new(StubMemberError {
@@ -234,44 +419,8 @@ fn recovery_action_maps_every_cause_and_unconsumed_combination() {
             ClaimVerifierRecoveryAction::RequestNewVoucher,
         ),
         (
-            "member_value_refusal_request_some",
-            "BRANCH-RECOVERY-SUPPLY-NEW-PROOF",
-            ClaimVerifierError::value_refusal(
-                build_claim_verifier_member_error_constructor_params(
-                    Box::new(StubMemberError {
-                        code: 422,
-                        detail: "proof rejected",
-                    }),
-                    ClaimVerifierMemberErrorConstructorParamsOverrides {
-                        unconsumed: Some(ClaimVerifierUnconsumedInput::VoucherRequest(Some(
-                            build_single_use_wrapper(Default::default()),
-                        ))),
-                        ..Default::default()
-                    },
-                ),
-            ),
-            ClaimVerifierRecoveryAction::SupplyNewProof,
-        ),
-        (
-            "member_value_refusal_request_none",
-            "BRANCH-RECOVERY-SUPPLY-NEW-PROOF",
-            ClaimVerifierError::value_refusal(
-                build_claim_verifier_member_error_constructor_params(
-                    Box::new(StubMemberError {
-                        code: 422,
-                        detail: "proof rejected and dropped",
-                    }),
-                    ClaimVerifierMemberErrorConstructorParamsOverrides {
-                        unconsumed: Some(ClaimVerifierUnconsumedInput::VoucherRequest(None)),
-                        ..Default::default()
-                    },
-                ),
-            ),
-            ClaimVerifierRecoveryAction::SupplyNewProof,
-        ),
-        (
             "member_pre_effect_request_none",
-            "BRANCH-RECOVERY-SUPPLY-NEW-PROOF",
+            "BRANCH-RECOVERY-SUPPLY-NEW-PROOF@v2",
             ClaimVerifierError::pre_effect_failure(
                 build_claim_verifier_member_error_constructor_params(
                     Box::new(StubMemberError {
@@ -288,7 +437,7 @@ fn recovery_action_maps_every_cause_and_unconsumed_combination() {
         ),
         (
             "member_pre_effect_key_query",
-            "BRANCH-RECOVERY-RESTORE-AND-RESUBMIT",
+            "BRANCH-RECOVERY-RESTORE-AND-RESUBMIT@v2",
             ClaimVerifierError::pre_effect_failure(
                 build_claim_verifier_member_error_constructor_params(
                     Box::new(StubMemberError {
@@ -302,7 +451,7 @@ fn recovery_action_maps_every_cause_and_unconsumed_combination() {
         ),
         (
             "member_pre_effect_request_some",
-            "BRANCH-RECOVERY-RESTORE-AND-RESUBMIT",
+            "BRANCH-RECOVERY-RESTORE-AND-RESUBMIT@v2",
             ClaimVerifierError::pre_effect_failure(
                 build_claim_verifier_member_error_constructor_params(
                     Box::new(StubMemberError {
@@ -321,7 +470,7 @@ fn recovery_action_maps_every_cause_and_unconsumed_combination() {
         ),
         (
             "member_pre_effect_verify_some",
-            "BRANCH-RECOVERY-RESTORE-AND-RESUBMIT",
+            "BRANCH-RECOVERY-RESTORE-AND-RESUBMIT@v2",
             ClaimVerifierError::pre_effect_failure(
                 build_claim_verifier_member_error_constructor_params(
                     Box::new(StubMemberError {
@@ -360,9 +509,9 @@ fn recovery_action_maps_every_cause_and_unconsumed_combination() {
     }
 } // recovery_action_maps_every_cause_and_unconsumed_combination
 
-/// Covers: PC-06, XA-04, XA-11, BRANCH-ERROR-DISPLAY
-/// Contract: Display renders closed spellings for member, operation, disposition, cause (including slot/relation spelling), and recovery action without interpolating member source text or carried Declaration/VoucherForms error text.
-/// Arrange: errors spanning member value refusal, member pre-effect failure, and all five ClaimVerifierRefusalDetail variants with canary strings in member and carried errors.
+/// Covers: PC-04@v2, PC-06@v2, XA-04@v2, XA-11@v2, BRANCH-ERROR-DISPLAY@v2
+/// Contract: Display renders closed spellings for member, operation, disposition, cause (including category spelling on MemberValueRefusal and slot/relation spelling on FamilyRefusal), and recovery action without interpolating member source text or carried Declaration/VoucherForms error text.
+/// Arrange: errors spanning all four ClaimVerifierMemberRefusalCategory variants on member value refusal, member pre-effect failure, and all five ClaimVerifierRefusalDetail variants with canary strings in member and carried errors.
 /// Act: format each error via Display.
 /// Assert: each rendered string equals its exact closed-spelling format across member, operation, disposition, cause, and recovery action and contains none of the sentinel source or carried-error texts.
 #[test]
@@ -373,22 +522,51 @@ fn display_renders_closed_spellings_and_never_interpolates_source_or_carried_tex
     let voucher_canary = "VOUCHER_CANARY_SENTINEL_993";
     let cases = [
         (
-            "member_value_refusal",
-            ClaimVerifierError::value_refusal(
-                build_claim_verifier_member_error_constructor_params(
-                    Box::new(StubMemberError {
-                        code: 422,
-                        detail: member_canary,
-                    }),
-                    ClaimVerifierMemberErrorConstructorParamsOverrides {
-                        unconsumed: Some(ClaimVerifierUnconsumedInput::VoucherRequest(Some(
-                            build_single_use_wrapper(Default::default()),
-                        ))),
-                        ..Default::default()
-                    },
-                ),
+            "member_value_refusal_request_refused",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::RequestRefused,
+                ClaimVerifierUnconsumedInput::VoucherRequest(Some(build_single_use_wrapper(
+                    Default::default(),
+                ))),
+                member_canary,
             ),
-            "claim_verifier member=attestor operation=request_voucher disposition=value_refusal cause=member_value_refusal recovery_action=supply_new_proof",
+            "claim_verifier member=attestor operation=request_voucher disposition=value_refusal cause=member_value_refusal(category=request_refused) recovery_action=correct_request",
+            Some(member_canary),
+        ),
+        (
+            "member_value_refusal_proof_refused",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::ProofRefused,
+                ClaimVerifierUnconsumedInput::VoucherRequest(Some(build_single_use_wrapper(
+                    Default::default(),
+                ))),
+                member_canary,
+            ),
+            "claim_verifier member=attestor operation=request_voucher disposition=value_refusal cause=member_value_refusal(category=proof_refused) recovery_action=supply_new_proof",
+            Some(member_canary),
+        ),
+        (
+            "member_value_refusal_voucher_refused",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::VoucherRefused,
+                ClaimVerifierUnconsumedInput::VoucherVerification(Some(Box::new(
+                    build_claim_voucher_product(Default::default()),
+                ))),
+                member_canary,
+            ),
+            "claim_verifier member=attestor operation=verify_voucher disposition=value_refusal cause=member_value_refusal(category=voucher_refused) recovery_action=request_new_voucher",
+            Some(member_canary),
+        ),
+        (
+            "member_value_refusal_issuance_unavailable",
+            make_val_refusal(
+                ClaimVerifierMemberRefusalCategory::VerifierIssuanceUnavailable,
+                ClaimVerifierUnconsumedInput::VoucherRequest(Some(build_single_use_wrapper(
+                    Default::default(),
+                ))),
+                member_canary,
+            ),
+            "claim_verifier member=attestor operation=request_voucher disposition=value_refusal cause=member_value_refusal(category=verifier_issuance_unavailable) recovery_action=restore_verifier_and_resubmit",
             Some(member_canary),
         ),
         (
@@ -483,7 +661,7 @@ fn display_renders_closed_spellings_and_never_interpolates_source_or_carried_tex
     }
 } // display_renders_closed_spellings_and_never_interpolates_source_or_carried_text
 
-/// Covers: PC-06, BRANCH-ERROR-DEBUG
+/// Covers: PC-06@v2, BRANCH-ERROR-DEBUG
 /// Contract: Debug on ClaimVerifierError renders member_id, unconsumed form descriptors, and cause without leaking raw secret bytes.
 /// Arrange: an error holding a SingleUseWrapper filled with a distinctive 0xDE byte pattern and an error holding a ClaimVoucherProduct.
 /// Act: format both errors via std::fmt::Debug.

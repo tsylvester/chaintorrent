@@ -24,9 +24,9 @@ use crate::declaration::{
     VoucherDeduplicationIdentityConstructorParams,
 };
 use crate::error::{
-    ClaimVerifierError, ClaimVerifierMemberErrorConstructorParams,
-    ClaimVerifierRefusalConstructorParams, ClaimVerifierRefusalDetail,
-    ClaimVerifierUnconsumedInput,
+    ClaimVerifierError, ClaimVerifierMemberRefusalCategory,
+    ClaimVerifierMemberValueRefusalConstructorParams, ClaimVerifierRefusalConstructorParams,
+    ClaimVerifierRefusalDetail, ClaimVerifierUnconsumedInput,
 };
 use crate::port::{ClaimVerifierPortParams, ClaimVerifierPortReturn};
 
@@ -73,9 +73,10 @@ fn verify_boxed_value_refusal(
     voucher: ClaimVoucherProduct,
     source: Box<ClaimVerifierSubstituteError>,
 ) -> ClaimVerifierError {
-    ClaimVerifierError::value_refusal(ClaimVerifierMemberErrorConstructorParams {
+    ClaimVerifierError::value_refusal(ClaimVerifierMemberValueRefusalConstructorParams {
         member_id,
         unconsumed: ClaimVerifierUnconsumedInput::VoucherVerification(Some(Box::new(voucher))),
+        category: ClaimVerifierMemberRefusalCategory::VoucherRefused,
         source,
     })
 }

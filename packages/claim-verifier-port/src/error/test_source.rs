@@ -12,10 +12,11 @@ use super::interface::{ClaimVerifierError, ClaimVerifierRefusalDetail};
 use super::mock::{
     ClaimVerifierErrorOverrides, build_claim_verifier_error,
     build_claim_verifier_member_error_constructor_params,
+    build_claim_verifier_member_value_refusal_constructor_params,
 };
 use super::test::StubMemberError;
 
-/// Covers: PC-06, XA-04, BRANCH-ERROR-SOURCE-MEMBER
+/// Covers: PC-06@v2, XA-04@v2, BRANCH-ERROR-SOURCE-MEMBER
 /// Contract: std::error::Error::source surfaces the opaque member source unchanged for both value_refusal and pre_effect_failure.
 /// Arrange: one value_refusal and one pre_effect_failure each wrapping a distinct StubMemberError.
 /// Act: inspect Error::source and downcast to StubMemberError.
@@ -31,11 +32,12 @@ fn error_source_surfaces_member_source_unchanged() {
         code: 502,
         detail: "bad gateway",
     };
-    let val_error =
-        ClaimVerifierError::value_refusal(build_claim_verifier_member_error_constructor_params(
+    let val_error = ClaimVerifierError::value_refusal(
+        build_claim_verifier_member_value_refusal_constructor_params(
             Box::new(val_member.clone()),
             Default::default(),
-        ));
+        ),
+    );
     let pre_error = ClaimVerifierError::pre_effect_failure(
         build_claim_verifier_member_error_constructor_params(
             Box::new(pre_member.clone()),
@@ -90,7 +92,7 @@ fn error_source_surfaces_carried_declaration_and_voucher_forms_errors() {
     assert_eq!(voucher_downcast, Some(&voucher_inner));
 } // error_source_surfaces_carried_declaration_and_voucher_forms_errors
 
-/// Covers: XA-04, BRANCH-ERROR-SOURCE-NONE
+/// Covers: XA-04@v2, BRANCH-ERROR-SOURCE-NONE
 /// Contract: std::error::Error::source returns None for family-level UnselectedIdentifier, ReceiptFormRefusal, and SlotRelationRefusal.
 /// Arrange: three family_refusal errors for UnselectedIdentifier, ReceiptFormRefusal, and SlotRelationRefusal.
 /// Act: call Error::source on each error.

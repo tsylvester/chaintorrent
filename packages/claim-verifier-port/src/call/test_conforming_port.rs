@@ -43,9 +43,9 @@ use crate::declaration::{
     build_voucher_deduplication_identity,
 };
 use crate::error::{
-    ClaimVerifierError, ClaimVerifierMemberErrorConstructorParams,
-    ClaimVerifierRefusalConstructorParams, ClaimVerifierRefusalDetail,
-    ClaimVerifierUnconsumedInput,
+    ClaimVerifierError, ClaimVerifierMemberRefusalCategory,
+    ClaimVerifierMemberValueRefusalConstructorParams, ClaimVerifierRefusalConstructorParams,
+    ClaimVerifierRefusalDetail, ClaimVerifierUnconsumedInput,
 };
 use crate::port::{
     ClaimVerifierCallFuture, ClaimVerifierPortParams, ClaimVerifierPortReturn, IClaimVerifierPort,
@@ -97,11 +97,12 @@ impl ConformingTestPort {
                 })
         else {
             return Err(ClaimVerifierError::value_refusal(
-                ClaimVerifierMemberErrorConstructorParams {
+                ClaimVerifierMemberValueRefusalConstructorParams {
                     member_id,
                     unconsumed: ClaimVerifierUnconsumedInput::VoucherRequest(Some(
                         parts.raw_proof_material,
                     )),
+                    category: ClaimVerifierMemberRefusalCategory::RequestRefused,
                     source: Box::new(OpaqueTestMemberError {
                         code: 400,
                         private_detail: String::from("param set decode failed"),
@@ -116,11 +117,12 @@ impl ConformingTestPort {
             })
         else {
             return Err(ClaimVerifierError::value_refusal(
-                ClaimVerifierMemberErrorConstructorParams {
+                ClaimVerifierMemberValueRefusalConstructorParams {
                     member_id,
                     unconsumed: ClaimVerifierUnconsumedInput::VoucherRequest(Some(
                         parts.raw_proof_material,
                     )),
+                    category: ClaimVerifierMemberRefusalCategory::RequestRefused,
                     source: Box::new(OpaqueTestMemberError {
                         code: 400,
                         private_detail: String::from("registry decode failed"),
@@ -135,11 +137,12 @@ impl ConformingTestPort {
             })
         else {
             return Err(ClaimVerifierError::value_refusal(
-                ClaimVerifierMemberErrorConstructorParams {
+                ClaimVerifierMemberValueRefusalConstructorParams {
                     member_id,
                     unconsumed: ClaimVerifierUnconsumedInput::VoucherRequest(Some(
                         parts.raw_proof_material,
                     )),
+                    category: ClaimVerifierMemberRefusalCategory::RequestRefused,
                     source: Box::new(OpaqueTestMemberError {
                         code: 400,
                         private_detail: String::from("claimant decode failed"),
@@ -218,11 +221,12 @@ impl ConformingTestPort {
                     PrincipalIdView::EvmBytes20(_),
                 ) => {
                     return Err(ClaimVerifierError::value_refusal(
-                        ClaimVerifierMemberErrorConstructorParams {
+                        ClaimVerifierMemberValueRefusalConstructorParams {
                             member_id,
                             unconsumed: ClaimVerifierUnconsumedInput::VoucherRequest(Some(
                                 parts.raw_proof_material,
                             )),
+                            category: ClaimVerifierMemberRefusalCategory::RequestRefused,
                             source: Box::new(OpaqueTestMemberError {
                                 code: 400,
                                 private_detail: String::from("principal form mismatch"),
@@ -249,11 +253,12 @@ impl ConformingTestPort {
             Ok(receipt) => receipt,
             Err(commit_err) => {
                 return Err(ClaimVerifierError::value_refusal(
-                    ClaimVerifierMemberErrorConstructorParams {
+                    ClaimVerifierMemberValueRefusalConstructorParams {
                         member_id,
                         unconsumed: ClaimVerifierUnconsumedInput::VoucherRequest(Some(
                             commit_err.into_unconsumed(),
                         )),
+                        category: ClaimVerifierMemberRefusalCategory::ProofRefused,
                         source: Box::new(OpaqueTestMemberError {
                             code: 400,
                             private_detail: String::from("proof commit failed"),
@@ -546,9 +551,10 @@ impl IClaimVerifierPort for ConformingTestPort {
             let member_id = params.plan_params.member_id();
             let unconsumed = extract_unconsumed(payload.body);
             return Box::pin(ready(Err(ClaimVerifierError::value_refusal(
-                ClaimVerifierMemberErrorConstructorParams {
+                ClaimVerifierMemberValueRefusalConstructorParams {
                     member_id,
                     unconsumed,
+                    category: ClaimVerifierMemberRefusalCategory::RequestRefused,
                     source: Box::new(OpaqueTestMemberError {
                         code: 400,
                         private_detail: String::from("receipt acceptance refused"),

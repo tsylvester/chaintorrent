@@ -19,6 +19,7 @@ use crate::declaration::{
 };
 use crate::error::{
     ClaimVerifierError, ClaimVerifierMemberErrorConstructorParams,
+    ClaimVerifierMemberRefusalCategory, ClaimVerifierMemberValueRefusalConstructorParams,
     ClaimVerifierRefusalConstructorParams, ClaimVerifierRefusalDetail,
     ClaimVerifierUnconsumedInput,
 };
@@ -198,9 +199,10 @@ fn handle_query_keys(
         })
     {
         return Err(ClaimVerifierError::value_refusal(
-            ClaimVerifierMemberErrorConstructorParams {
+            ClaimVerifierMemberValueRefusalConstructorParams {
                 member_id,
                 unconsumed: ClaimVerifierUnconsumedInput::KeyQuery,
+                category: ClaimVerifierMemberRefusalCategory::RequestRefused,
                 source: Box::new(ClaimVerifierSubstituteError::TlsProfileDecode(err)),
             },
         ));
@@ -227,18 +229,20 @@ fn handle_query_keys(
 
     if matched.is_empty() {
         return Err(ClaimVerifierError::value_refusal(
-            ClaimVerifierMemberErrorConstructorParams {
+            ClaimVerifierMemberValueRefusalConstructorParams {
                 member_id,
                 unconsumed: ClaimVerifierUnconsumedInput::KeyQuery,
+                category: ClaimVerifierMemberRefusalCategory::RequestRefused,
                 source: Box::new(ClaimVerifierSubstituteError::NoMatchingVerifierKeys),
             },
         ));
     }
     let keys = VerifierKeySet::try_new(VerifierKeySetConstructorParams { records: matched })
         .map_err(|err| {
-            ClaimVerifierError::value_refusal(ClaimVerifierMemberErrorConstructorParams {
+            ClaimVerifierError::value_refusal(ClaimVerifierMemberValueRefusalConstructorParams {
                 member_id,
                 unconsumed: ClaimVerifierUnconsumedInput::KeyQuery,
+                category: ClaimVerifierMemberRefusalCategory::RequestRefused,
                 source: Box::new(ClaimVerifierSubstituteError::DeclarationEnvelope(err)),
             })
         })?;
@@ -253,9 +257,10 @@ fn handle_query_keys(
         keys,
     })
     .map_err(|err| {
-        ClaimVerifierError::value_refusal(ClaimVerifierMemberErrorConstructorParams {
+        ClaimVerifierError::value_refusal(ClaimVerifierMemberValueRefusalConstructorParams {
             member_id,
             unconsumed: ClaimVerifierUnconsumedInput::KeyQuery,
+            category: ClaimVerifierMemberRefusalCategory::RequestRefused,
             source: Box::new(ClaimVerifierSubstituteError::DeclarationEnvelope(err)),
         })
     })?;

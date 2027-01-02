@@ -29,7 +29,7 @@ use super::interface::{
     ClaimVerifierSubstituteError,
 };
 
-/// Covers: PC-06, BRANCH-PORT-SUBSTITUTE-ERRORS-DISPLAY-AND-SOURCE
+/// Covers: PC-06@v2, BRANCH-PORT-SUBSTITUTE-ERRORS-DISPLAY-AND-SOURCE
 /// Contract: every variant of ClaimVerifierSubstituteConfigError, ClaimVerifierSubstituteError, and ClaimVerifierPortContractError formats non-empty secret-free Display text and returns Some from Error::source solely on wrapped error variants.
 /// Arrange: exhaustive arrays enumerating every variant of all three error enums with expected has_source flags.
 /// Act: format Display and inspect Error::source on every variant across all three enums.

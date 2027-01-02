@@ -1,4 +1,4 @@
-//! Public concrete-independent disposition, recovery-action, unconsumed-input, refusal-detail, constructor-parameter, and thread-safe [`ClaimVerifierError`] types for [`super`].
+//! Public concrete-independent disposition, member-refusal category, recovery-action, unconsumed-input, refusal-detail, constructor-parameter, and thread-safe [`ClaimVerifierError`] types for [`super`].
 
 use std::error::Error;
 
@@ -20,7 +20,7 @@ use crate::declaration::{
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING
+/// // Covers: XA-04@v2, BRANCH-CLOSED-SET-ORDER@v2, BRANCH-IDENTIFIER-SPELLING@v2
 /// // Contract: ClaimVerifierDisposition::ALL is strictly ascending under Ord and name() returns distinct lowercase snake-case spellings.
 /// // Arrange: ClaimVerifierDisposition::ALL and a BTreeSet collected from reversed order.
 /// // Act: collect BTreeSet iteration order and map every variant through name().
@@ -63,6 +63,58 @@ pub enum ClaimVerifierDisposition {
     AmbiguousInFlightFailure,
 }
 
+/// Closed concrete-independent protocol-domain refusal category paired with the opaque member error source on [`ClaimVerifierError::value_refusal`] (`PC-04`, `PC-06`, `XA-04`, `XA-11`).
+///
+/// Distinguishes request-envelope or `XA-11` TLS-profile refusals, rejected raw proof material,
+/// rejected or replayed claim vouchers, and verifier-side issuance unavailability without naming
+/// concrete or vendor error types.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: PC-04@v2, PC-06@v2, XA-04@v2, XA-11@v2, BRANCH-CLOSED-SET-ORDER@v2, BRANCH-IDENTIFIER-SPELLING@v2
+/// // Contract: ClaimVerifierMemberRefusalCategory::ALL is strictly ascending under Ord and name() returns each variant's distinct lowercase snake-case spelling.
+/// // Arrange: ClaimVerifierMemberRefusalCategory::ALL and a BTreeSet collected from reversed order.
+/// // Act: collect BTreeSet iteration order and map every variant through name().
+/// // Assert: BTreeSet iteration matches ALL and spellings match all four declared strings.
+/// use std::collections::BTreeSet;
+/// use claim_verifier_port::error::ClaimVerifierMemberRefusalCategory;
+///
+/// // Arrange
+/// let ordered: BTreeSet<ClaimVerifierMemberRefusalCategory> =
+///     ClaimVerifierMemberRefusalCategory::ALL.into_iter().rev().collect();
+///
+/// // Act
+/// let collected: Vec<ClaimVerifierMemberRefusalCategory> = ordered.into_iter().collect();
+/// let names: Vec<&'static str> = ClaimVerifierMemberRefusalCategory::ALL
+///     .into_iter()
+///     .map(ClaimVerifierMemberRefusalCategory::name)
+///     .collect();
+///
+/// // Assert
+/// assert_eq!(collected.as_slice(), &ClaimVerifierMemberRefusalCategory::ALL);
+/// assert_eq!(
+///     names,
+///     vec![
+///         "request_refused",
+///         "proof_refused",
+///         "voucher_refused",
+///         "verifier_issuance_unavailable",
+///     ]
+/// );
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ClaimVerifierMemberRefusalCategory {
+    /// Request-envelope, `XA-11` TLS-profile receipt-decode, or empty-query refusal (`"request_refused"`).
+    RequestRefused,
+    /// Rejected or wrapper-refused raw proof material (`"proof_refused"`).
+    ProofRefused,
+    /// Rejected, out-of-window, revoked-key, rotated-key, commitment-mismatched, or nonce-replayed claim voucher (`"voucher_refused"`).
+    VoucherRefused,
+    /// Verifier-side issuance unavailability such as missing active signing keys or exhausted `VoucherNonce` capacity (`"verifier_issuance_unavailable"`).
+    VerifierIssuanceUnavailable,
+}
+
 /// Closed safe recovery actions for `claim-verifier-port` failures (`XA-04`, `PC-04`, `PC-07`, `XA-11`).
 ///
 /// Every action states what the caller does next without weakening `XA-11` TLS requirements,
@@ -71,7 +123,7 @@ pub enum ClaimVerifierDisposition {
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-04, PC-07, XA-04, XA-11, BRANCH-CLOSED-SET-ORDER, BRANCH-IDENTIFIER-SPELLING
+/// // Covers: PC-04@v2, PC-07, XA-04@v2, XA-11@v2, BRANCH-CLOSED-SET-ORDER@v2, BRANCH-IDENTIFIER-SPELLING@v2
 /// // Contract: ClaimVerifierRecoveryAction::ALL is strictly ascending under Ord and name() returns each variant's declared spelling.
 /// // Arrange: ClaimVerifierRecoveryAction::ALL and a BTreeSet built from reversed order.
 /// // Act: collect BTreeSet iteration order and map every variant through name().
@@ -153,7 +205,20 @@ pub enum ClaimVerifierRefusalDetail {
     VoucherForms(IntentAndVoucherFormsError),
 }
 
-/// Move-only constructor parameters for member-sourced [`ClaimVerifierError`] values (`PC-06`).
+/// Move-only constructor parameters for [`ClaimVerifierError::value_refusal`] (`PC-04`, `PC-06`, `XA-04`, `XA-11`).
+#[derive(Debug)]
+pub struct ClaimVerifierMemberValueRefusalConstructorParams {
+    /// Closed family member identifier that observed the refusal.
+    pub member_id: ClaimVerifierIdentifier,
+    /// Move-only per-operation recovery payload carrying any unconsumed single-use input.
+    pub unconsumed: ClaimVerifierUnconsumedInput,
+    /// Concrete-independent protocol-domain refusal category paired with `source`.
+    pub category: ClaimVerifierMemberRefusalCategory,
+    /// Uniquely owned opaque thread-safe member error source carried unchanged.
+    pub source: Box<dyn Error + Send + Sync + 'static>,
+}
+
+/// Move-only constructor parameters strictly for [`ClaimVerifierError::pre_effect_failure`] (`PC-06`, `XA-11`).
 #[derive(Debug)]
 pub struct ClaimVerifierMemberErrorConstructorParams {
     /// Closed family member identifier that failed.
@@ -179,8 +244,13 @@ pub struct ClaimVerifierRefusalConstructorParams {
 /// Closed internal failure cause stored inside [`ClaimVerifierErrorInner`].
 #[derive(Debug)]
 pub(super) enum ClaimVerifierErrorCause {
-    /// Member-observed value refusal carrying the member's opaque error source.
-    MemberValueRefusal(Box<dyn Error + Send + Sync + 'static>),
+    /// Member-observed value refusal carrying the concrete-independent refusal category and opaque member error source.
+    MemberValueRefusal {
+        /// Closed protocol-domain refusal category classifying the member refusal.
+        category: ClaimVerifierMemberRefusalCategory,
+        /// Uniquely owned opaque thread-safe member error source.
+        source: Box<dyn Error + Send + Sync + 'static>,
+    },
     /// Member-observed pre-effect failure carrying the member's opaque error source.
     MemberPreEffectFailure(Box<dyn Error + Send + Sync + 'static>),
     /// Family-level refusal detail with no live member error.
@@ -207,11 +277,11 @@ pub(super) struct ClaimVerifierErrorInner {
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03, PC-06, PC-07, XA-04, X33, BRANCH-FAMILY-REFUSAL, BRANCH-DISPOSITION-PROJECTION, BRANCH-OPERATION-PROJECTION, BRANCH-RECOVERY-REQUEST-NEW-VOUCHER, BRANCH-INTO-UNCONSUMED, BRANCH-ERROR-DISPLAY, BRANCH-ERROR-SOURCE-NONE
-/// // Contract: family_refusal on SlotRelationRefusal(ExplicitNonceDeduplication) yields ValueRefusal, RequestNewVoucher, secret-free Display, None source, and recovers the unconsumed voucher by move.
+/// // Covers: PC-03, PC-06@v2, PC-07, XA-04@v2, X33, BRANCH-FAMILY-REFUSAL, BRANCH-DISPOSITION-PROJECTION, BRANCH-OPERATION-PROJECTION, BRANCH-MEMBER-REFUSAL-CATEGORY, BRANCH-RECOVERY-REQUEST-NEW-VOUCHER@v2, BRANCH-INTO-UNCONSUMED, BRANCH-ERROR-DISPLAY@v2, BRANCH-ERROR-SOURCE-NONE
+/// // Contract: family_refusal on SlotRelationRefusal(ExplicitNonceDeduplication) yields ValueRefusal, None member_refusal_category, RequestNewVoucher, secret-free Display, None source, and recovers the unconsumed voucher by move.
 /// // Arrange: a ClaimVoucherProduct wrapped in VoucherVerification(Some) and SlotRelationRefusal(ExplicitNonceDeduplication).
 /// // Act: construct ClaimVerifierError::family_refusal, inspect accessors and Display, then consume via into_unconsumed.
-/// // Assert: disposition is ValueRefusal, operation is VerifyVoucher, recovery_action is RequestNewVoucher, source is None, Display names the relation and recovery action, and into_unconsumed returns Some(voucher).
+/// // Assert: disposition is ValueRefusal, operation is VerifyVoucher, member_refusal_category is None, recovery_action is RequestNewVoucher, source is None, Display names the relation and recovery action, and into_unconsumed returns Some(voucher).
 /// use std::error::Error;
 /// use claim_verifier_port::declaration::{
 ///     ClaimVerifierIdentifier, ClaimVerifierOperationKind, ClaimVerifierSlotRelation,
@@ -241,6 +311,7 @@ pub(super) struct ClaimVerifierErrorInner {
 /// let rendered = error.to_string();
 /// let disposition = error.disposition();
 /// let operation = error.operation_kind();
+/// let category = error.member_refusal_category();
 /// let recovery = error.recovery_action();
 /// let has_source = error.source().is_some();
 /// let unconsumed = error.into_unconsumed();
@@ -248,6 +319,7 @@ pub(super) struct ClaimVerifierErrorInner {
 /// // Assert
 /// assert_eq!(disposition, ClaimVerifierDisposition::ValueRefusal);
 /// assert_eq!(operation, ClaimVerifierOperationKind::VerifyVoucher);
+/// assert_eq!(category, None);
 /// assert_eq!(recovery, ClaimVerifierRecoveryAction::RequestNewVoucher);
 /// assert!(!has_source);
 /// assert!(rendered.contains("explicit_nonce_deduplication"));
@@ -260,11 +332,81 @@ pub(super) struct ClaimVerifierErrorInner {
 /// ```
 ///
 /// ```
-/// // Covers: PC-04, PC-06, XA-04, XA-11, BRANCH-MEMBER-PRE-EFFECT-FAILURE, BRANCH-CAUSE-MEMBER, BRANCH-RECOVERY-RESTORE-AND-RESUBMIT, BRANCH-INTO-UNCONSUMED, BRANCH-ERROR-SOURCE-MEMBER
-/// // Contract: pre_effect_failure carrying an unconsumed SingleUseWrapper yields PreEffectFailure, RequestVoucher, RestoreVerifierAndResubmit, None refusal_detail, downcastable member_source and Error::source, and by-value proof recovery.
+/// // Covers: PC-04@v2, PC-06@v2, XA-04@v2, XA-11@v2, BRANCH-MEMBER-VALUE-REFUSAL@v2, BRANCH-MEMBER-REFUSAL-CATEGORY, BRANCH-CAUSE-MEMBER, BRANCH-RECOVERY-CORRECT-REQUEST@v2, BRANCH-INTO-UNCONSUMED, BRANCH-ERROR-DISPLAY@v2, BRANCH-ERROR-SOURCE-MEMBER
+/// // Contract: value_refusal carrying RequestRefused and an unconsumed SingleUseWrapper yields ValueRefusal, Some(RequestRefused), CorrectRequest, secret-free Display naming the category without member text, downcastable member_source and Error::source, and by-value proof recovery.
+/// // Arrange: a SingleUseWrapper proof payload, ClaimVerifierMemberRefusalCategory::RequestRefused, and a typed Send + Sync member error.
+/// // Act: construct ClaimVerifierError::value_refusal, inspect accessors and Display, downcast member_source and Error::source, and extract into_unconsumed.
+/// // Assert: disposition is ValueRefusal, operation is RequestVoucher, member_refusal_category is Some(RequestRefused), recovery_action is CorrectRequest, refusal_detail is None, Display contains cause=member_value_refusal(category=request_refused) and omits member error text, member_source and Error::source downcast to the typed error, and into_unconsumed returns Some(proof).
+/// use std::error::Error;
+/// use std::fmt;
+/// use boundary_wrappers::single_use_wrapper::{
+///     SingleUseWrapperConstructorParamsOverrides, build_single_use_wrapper,
+/// };
+/// use claim_verifier_port::declaration::{ClaimVerifierIdentifier, ClaimVerifierOperationKind};
+/// use claim_verifier_port::error::{
+///     ClaimVerifierDisposition, ClaimVerifierError, ClaimVerifierMemberRefusalCategory,
+///     ClaimVerifierMemberValueRefusalConstructorParams, ClaimVerifierRecoveryAction,
+///     ClaimVerifierUnconsumedInput,
+/// };
+///
+/// #[derive(Debug, PartialEq, Eq)]
+/// struct ExampleRefusalError(u16);
+/// impl fmt::Display for ExampleRefusalError {
+///     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+///         write!(f, "private member refusal {}", self.0)
+///     }
+/// }
+/// impl std::error::Error for ExampleRefusalError {}
+///
+/// // Arrange
+/// let proof = build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides::default());
+/// let expected_form = proof.form_descriptor();
+/// let params = ClaimVerifierMemberValueRefusalConstructorParams {
+///     member_id: ClaimVerifierIdentifier::Attestor,
+///     unconsumed: ClaimVerifierUnconsumedInput::VoucherRequest(Some(proof)),
+///     category: ClaimVerifierMemberRefusalCategory::RequestRefused,
+///     source: Box::new(ExampleRefusalError(422)),
+/// };
+///
+/// // Act
+/// let error = ClaimVerifierError::value_refusal(params);
+/// let rendered = error.to_string();
+/// let member_downcast = error
+///     .member_source()
+///     .and_then(|src| src.downcast_ref::<ExampleRefusalError>());
+/// let source_downcast = error
+///     .source()
+///     .and_then(|src| src.downcast_ref::<ExampleRefusalError>());
+/// let has_detail = error.refusal_detail().is_some();
+/// let disposition = error.disposition();
+/// let operation = error.operation_kind();
+/// let category = error.member_refusal_category();
+/// let recovery = error.recovery_action();
+///
+/// // Assert
+/// assert_eq!(disposition, ClaimVerifierDisposition::ValueRefusal);
+/// assert_eq!(operation, ClaimVerifierOperationKind::RequestVoucher);
+/// assert_eq!(category, Some(ClaimVerifierMemberRefusalCategory::RequestRefused));
+/// assert_eq!(recovery, ClaimVerifierRecoveryAction::CorrectRequest);
+/// assert!(!has_detail);
+/// assert!(rendered.contains("cause=member_value_refusal(category=request_refused)"));
+/// assert!(rendered.contains("recovery_action=correct_request"));
+/// assert!(!rendered.contains("private member refusal"));
+/// assert_eq!(member_downcast, Some(&ExampleRefusalError(422)));
+/// assert_eq!(source_downcast, Some(&ExampleRefusalError(422)));
+/// assert!(matches!(
+///     error.into_unconsumed(),
+///     ClaimVerifierUnconsumedInput::VoucherRequest(Some(recovered))
+///         if recovered.form_descriptor() == expected_form
+/// ));
+/// ```
+///
+/// ```
+/// // Covers: PC-04@v2, PC-06@v2, XA-04@v2, XA-11@v2, BRANCH-MEMBER-PRE-EFFECT-FAILURE, BRANCH-MEMBER-REFUSAL-CATEGORY, BRANCH-CAUSE-MEMBER, BRANCH-RECOVERY-RESTORE-AND-RESUBMIT@v2, BRANCH-INTO-UNCONSUMED, BRANCH-ERROR-SOURCE-MEMBER
+/// // Contract: pre_effect_failure carrying an unconsumed SingleUseWrapper yields PreEffectFailure, RequestVoucher, None member_refusal_category, RestoreVerifierAndResubmit, None refusal_detail, downcastable member_source and Error::source, and by-value proof recovery.
 /// // Arrange: a SingleUseWrapper proof payload and a typed Send + Sync member error.
 /// // Act: construct ClaimVerifierError::pre_effect_failure, inspect accessors, downcast member_source and Error::source, and extract into_unconsumed.
-/// // Assert: disposition is PreEffectFailure, operation is RequestVoucher, recovery is RestoreVerifierAndResubmit, refusal_detail is None, member_source and Error::source downcast to the typed error, and into_unconsumed returns Some(proof).
+/// // Assert: disposition is PreEffectFailure, operation is RequestVoucher, member_refusal_category is None, recovery is RestoreVerifierAndResubmit, refusal_detail is None, member_source and Error::source downcast to the typed error, and into_unconsumed returns Some(proof).
 /// use std::error::Error;
 /// use std::fmt;
 /// use boundary_wrappers::single_use_wrapper::{
@@ -305,11 +447,13 @@ pub(super) struct ClaimVerifierErrorInner {
 /// let has_detail = error.refusal_detail().is_some();
 /// let disposition = error.disposition();
 /// let operation = error.operation_kind();
+/// let category = error.member_refusal_category();
 /// let recovery = error.recovery_action();
 ///
 /// // Assert
 /// assert_eq!(disposition, ClaimVerifierDisposition::PreEffectFailure);
 /// assert_eq!(operation, ClaimVerifierOperationKind::RequestVoucher);
+/// assert_eq!(category, None);
 /// assert_eq!(recovery, ClaimVerifierRecoveryAction::RestoreVerifierAndResubmit);
 /// assert!(!has_detail);
 /// assert_eq!(member_downcast, Some(&ExampleMemberError(503)));

@@ -29,6 +29,7 @@ use crate::declaration::{
 };
 use crate::error::{
     ClaimVerifierError, ClaimVerifierErrorOverrides, ClaimVerifierMemberErrorConstructorParams,
+    ClaimVerifierMemberRefusalCategory, ClaimVerifierMemberValueRefusalConstructorParams,
     ClaimVerifierUnconsumedInput, build_claim_verifier_error,
 };
 use crate::port::IClaimVerifierPort;
@@ -95,16 +96,23 @@ fn port_contract_reports_key_query_failure_and_output_mismatch() -> Result<(), B
     // Assert
     let expected_kq_err = ClaimVerifierPortContractError::KeyQueryFailed {
         case_index: 0,
-        error: ClaimVerifierError::value_refusal(ClaimVerifierMemberErrorConstructorParams {
-            member_id: ClaimVerifierIdentifier::Attestor,
-            unconsumed: ClaimVerifierUnconsumedInput::KeyQuery,
-            source: Box::new(ClaimVerifierSubstituteError::NoMatchingVerifierKeys),
-        }),
+        error: ClaimVerifierError::value_refusal(
+            ClaimVerifierMemberValueRefusalConstructorParams {
+                member_id: ClaimVerifierIdentifier::Attestor,
+                unconsumed: ClaimVerifierUnconsumedInput::KeyQuery,
+                category: ClaimVerifierMemberRefusalCategory::RequestRefused,
+                source: Box::new(ClaimVerifierSubstituteError::NoMatchingVerifierKeys),
+            },
+        ),
     };
     assert_eq!(r_fail, Err(expected_kq_err));
     let Err(ClaimVerifierPortContractError::KeyQueryFailed { error: kq_err, .. }) = r_fail else {
         return Err("expected KeyQueryFailed".into());
     };
+    assert_eq!(
+        kq_err.member_refusal_category(),
+        Some(ClaimVerifierMemberRefusalCategory::RequestRefused)
+    );
     assert_eq!(
         kq_err
             .member_source()
@@ -118,7 +126,7 @@ fn port_contract_reports_key_query_failure_and_output_mismatch() -> Result<(), B
     Ok(())
 } // port_contract_reports_key_query_failure_and_output_mismatch
 
-/// Covers: PC-03, PC-06, PC-07, X33, BRANCH-PORT-CONTRACT-ROUND-TRIP-ISSUE-OR-VERIFY-FAILED, BRANCH-PORT-CONTRACT-ROUND-TRIP-REPLAY-FAILED
+/// Covers: PC-03, PC-06@v2, PC-07, X33, BRANCH-PORT-CONTRACT-ROUND-TRIP-ISSUE-OR-VERIFY-FAILED, BRANCH-PORT-CONTRACT-ROUND-TRIP-REPLAY-FAILED
 /// Contract: run_claim_verifier_port_contract reports round-trip issuance/verification failures and exact/malleated replay unexpected success or unconsumed-input recovery failures.
 /// Arrange: passing suite modified to trigger RoundTripVerifyFailed, plus a scripted port that permits exact replay (RoundTripReplayUnexpectedSuccess { malleated: false }) and one that drops the unconsumed voucher on replay (UnconsumedInputNotRecovered { section: RoundTrip }).
 /// Act: invoke run_claim_verifier_port_contract across all three failure scenarios.
@@ -206,9 +214,10 @@ fn port_contract_reports_round_trip_verify_and_replay_failures() -> Result<(), B
             let count = drop_verify_calls_clone.fetch_add(1, Ordering::Relaxed);
             if count == 2 {
                 return Err(ClaimVerifierError::value_refusal(
-                    ClaimVerifierMemberErrorConstructorParams {
+                    ClaimVerifierMemberValueRefusalConstructorParams {
                         member_id: params.plan_params.member_id(),
                         unconsumed: ClaimVerifierUnconsumedInput::VoucherVerification(None),
+                        category: ClaimVerifierMemberRefusalCategory::VoucherRefused,
                         source: Box::new(ClaimVerifierSubstituteError::ProofVerificationRejected),
                     },
                 ));
@@ -306,13 +315,16 @@ fn port_contract_reports_round_trip_verify_and_replay_failures() -> Result<(), B
     };
     let expected_verify_fail = ClaimVerifierPortContractError::RoundTripVerifyFailed {
         case_index: 0,
-        error: ClaimVerifierError::value_refusal(ClaimVerifierMemberErrorConstructorParams {
-            member_id: ClaimVerifierIdentifier::Attestor,
-            unconsumed: ClaimVerifierUnconsumedInput::VoucherVerification(Some(Box::new(
-                clone_voucher_with_mutation(&expected_verify_voucher, |_| {})?,
-            ))),
-            source: Box::new(expected_verify_source.clone()),
-        }),
+        error: ClaimVerifierError::value_refusal(
+            ClaimVerifierMemberValueRefusalConstructorParams {
+                member_id: ClaimVerifierIdentifier::Attestor,
+                unconsumed: ClaimVerifierUnconsumedInput::VoucherVerification(Some(Box::new(
+                    clone_voucher_with_mutation(&expected_verify_voucher, |_| {})?,
+                ))),
+                category: ClaimVerifierMemberRefusalCategory::VoucherRefused,
+                source: Box::new(expected_verify_source.clone()),
+            },
+        ),
     };
     assert_eq!(r_verify_fail, Err(expected_verify_fail));
     let Err(ClaimVerifierPortContractError::RoundTripVerifyFailed {
@@ -322,6 +334,10 @@ fn port_contract_reports_round_trip_verify_and_replay_failures() -> Result<(), B
     else {
         return Err("expected RoundTripVerifyFailed { case_index: 0 }".into());
     };
+    assert_eq!(
+        verify_err.member_refusal_category(),
+        Some(ClaimVerifierMemberRefusalCategory::VoucherRefused)
+    );
     assert_eq!(
         verify_err
             .member_source()
@@ -356,7 +372,7 @@ fn port_contract_reports_round_trip_verify_and_replay_failures() -> Result<(), B
     Ok(())
 } // port_contract_reports_round_trip_verify_and_replay_failures
 
-/// Covers: PC-06, PC-07, XA-11, BRANCH-PORT-CONTRACT-KEY-LIFECYCLE-FAILED, BRANCH-PORT-CONTRACT-OUTER-EDGE-REFUSAL-FAILED
+/// Covers: PC-06@v2, PC-07, XA-11@v2, BRANCH-PORT-CONTRACT-KEY-LIFECYCLE-FAILED, BRANCH-PORT-CONTRACT-OUTER-EDGE-REFUSAL-FAILED
 /// Contract: run_claim_verifier_port_contract reports KeyLifecycleUnexpectedSuccess/Error and OuterEdgeUnexpectedSuccess/Error/UnconsumedInputNotRecovered when lifecycle or outer-edge collaborators violate the port contract.
 /// Arrange: passing suite variants expecting RefusedValue on an admitted lifecycle case, expecting Admitted on a refused lifecycle case, wiring Healthy as TransportTimeout outer-edge dep, wiring ValueRefusal as RateLimited dep, and wiring a PreEffectFailure collaborator returning tampered proof bytes.
 /// Act: invoke run_claim_verifier_port_contract across all five variations.
@@ -483,13 +499,16 @@ fn port_contract_reports_key_lifecycle_and_outer_edge_refusal_failures()
     };
     let expected_kl_err = ClaimVerifierPortContractError::KeyLifecycleUnexpectedError {
         case_index: 0,
-        error: ClaimVerifierError::value_refusal(ClaimVerifierMemberErrorConstructorParams {
-            member_id: ClaimVerifierIdentifier::Attestor,
-            unconsumed: ClaimVerifierUnconsumedInput::VoucherVerification(Some(Box::new(
-                clone_voucher_with_mutation(&expected_kl_voucher, |_| {})?,
-            ))),
-            source: Box::new(expected_kl_source.clone()),
-        }),
+        error: ClaimVerifierError::value_refusal(
+            ClaimVerifierMemberValueRefusalConstructorParams {
+                member_id: ClaimVerifierIdentifier::Attestor,
+                unconsumed: ClaimVerifierUnconsumedInput::VoucherVerification(Some(Box::new(
+                    clone_voucher_with_mutation(&expected_kl_voucher, |_| {})?,
+                ))),
+                category: ClaimVerifierMemberRefusalCategory::VoucherRefused,
+                source: Box::new(expected_kl_source.clone()),
+            },
+        ),
     };
     assert_eq!(r_kl_err, Err(expected_kl_err));
     let Err(ClaimVerifierPortContractError::KeyLifecycleUnexpectedError {
@@ -499,6 +518,10 @@ fn port_contract_reports_key_lifecycle_and_outer_edge_refusal_failures()
     else {
         return Err("expected KeyLifecycleUnexpectedError { case_index: 0 }".into());
     };
+    assert_eq!(
+        kl_err.member_refusal_category(),
+        Some(ClaimVerifierMemberRefusalCategory::VoucherRefused)
+    );
     assert_eq!(
         kl_err
             .member_source()

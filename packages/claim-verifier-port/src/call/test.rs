@@ -26,6 +26,7 @@ use crate::declaration::{
 };
 use crate::error::{
     ClaimVerifierDisposition, ClaimVerifierError, ClaimVerifierMemberErrorConstructorParams,
+    ClaimVerifierMemberRefusalCategory, ClaimVerifierMemberValueRefusalConstructorParams,
     ClaimVerifierRecoveryAction, ClaimVerifierRefusalConstructorParams, ClaimVerifierRefusalDetail,
     ClaimVerifierUnconsumedInput,
 };
@@ -52,7 +53,7 @@ const DIGEST_CUSTOMIZATION: &[u8] = b"claim-verifier-call-unit-test.v1";
 fn assert_send_sync<T: Send + Sync>() {}
 fn assert_send_future<T: Send>(_future: &T) {}
 
-/// Covers: PC-06@v2, BRANCH-CALL-DEPS-DEBUG-KEYS-ONLY
+/// Covers: PC-06@v3, BRANCH-CALL-DEPS-DEBUG-KEYS-ONLY
 /// Contract: ClaimVerifierCallDeps::fmt renders strictly the sorted ClaimVerifierIdentifier keys without formatting collaborator internals or requiring IClaimVerifierPort: Debug.
 /// Arrange: an empty ClaimVerifierCallDeps and a ClaimVerifierCallDeps holding an Attestor port.
 /// Act: format both ClaimVerifierCallDeps instances via std::fmt::Debug.
@@ -84,7 +85,7 @@ fn call_deps_debug_renders_keys_only() {
     );
 } // call_deps_debug_renders_keys_only
 
-/// Covers: PC-03, PC-06@v2, X33, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
+/// Covers: PC-03, PC-06@v3, X33, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
 /// Contract: when deps.members omits params.plan_params.member_id(), call_claim_verifier refuses without invoking any port and recovers every single-use input intact across VoucherRequest, KeyQuery, and VoucherVerification.
 /// Arrange: an empty ClaimVerifierCallDeps and three payloads (VoucherRequest carrying a sentinel secret, KeyQuery, and VoucherVerification carrying a BaseDualSigned voucher).
 /// Act: invoke call_claim_verifier for each payload and inspect the returned error and recovered input KMAC256 digest.
@@ -262,7 +263,7 @@ fn call_claim_verifier_refuses_unselected_identifier_and_recovers_all_operations
     Ok(())
 } // call_claim_verifier_refuses_unselected_identifier_and_recovers_all_operations
 
-/// Covers: PC-03, PC-04, PC-06@v2, PC-07, XA-11, X33, BRANCH-CALL-MEMBER-DISPATCH-SUCCESS@v2
+/// Covers: PC-03, PC-04, PC-06@v3, PC-07, XA-11, X33, BRANCH-CALL-MEMBER-DISPATCH-SUCCESS@v2
 /// Contract: call_claim_verifier forwards ClaimVerifierPortParams and payload unchanged to the registered IClaimVerifierPort, returns ClaimVerifierOutput directly, and is cancel-safe when dropped while pending.
 /// Arrange: a ConformingTestPort registered under Attestor with a RequestVoucher carrying a sentinel secret, and a DropTrackingPendingPort registered under Attestor for cancel-safety verification.
 /// Act: dispatch a RequestVoucher call through call_claim_verifier, and drop a pending call future without polling to completion.
@@ -349,11 +350,11 @@ fn call_claim_verifier_dispatches_success_and_is_cancel_safe() -> Result<(), Box
     Ok(())
 } // call_claim_verifier_dispatches_success_and_is_cancel_safe
 
-/// Covers: PC-06@v2, PC-07, XA-11, X33, BRANCH-CALL-MEMBER-DISPATCH-ERROR@v2
-/// Contract: when a registered member returns Err(err), call_claim_verifier preserves err unchanged (disposition, opaque member source downcast, recovery action, and moved unconsumed input).
-/// Arrange: a ScriptedPort returning PreEffectFailure with an OpaqueTestMemberError holding a sentinel private_detail string and returning the unconsumed ClaimVoucherProduct by move.
-/// Act: invoke call_claim_verifier, downcast member_source() and Error::source(), and inspect into_unconsumed().
-/// Assert: outer error equals the expected PreEffectFailure ClaimVerifierError, disposition is PreEffectFailure, recovery_action is RestoreVerifierAndResubmit, member_source and Error::source downcast to OpaqueTestMemberError, and voucher recovers intact by KMAC256 digest.
+/// Covers: PC-06@v3, PC-07, XA-11, X33, BRANCH-CALL-MEMBER-DISPATCH-ERROR@v3
+/// Contract: when a registered member returns Err(err), call_claim_verifier preserves err unchanged (disposition, member_refusal_category, opaque member source downcast, recovery action, and moved unconsumed input).
+/// Arrange: ScriptedPort collaborators returning PreEffectFailure and ValueRefusal (with VoucherRefused) wrapping OpaqueTestMemberError with a sentinel private_detail string and returning the unconsumed ClaimVoucherProduct by move.
+/// Act: invoke call_claim_verifier on both scripted error ports, downcast member_source() and Error::source(), inspect member_refusal_category(), and inspect into_unconsumed().
+/// Assert: PreEffectFailure error preserves None member_refusal_category and RestoreVerifierAndResubmit, ValueRefusal error preserves Some(VoucherRefused) and RequestNewVoucher, both match expected whole ClaimVerifierError, downcast to OpaqueTestMemberError, and recover the exact voucher KMAC256 digest.
 #[test]
 fn call_claim_verifier_preserves_member_error_and_recovers_unconsumed_input()
 -> Result<(), Box<dyn Error>> {
@@ -395,8 +396,54 @@ fn call_claim_verifier_preserves_member_error_and_recovers_unconsumed_input()
         plan_params: verify_plan,
     };
 
+    let val_source = OpaqueTestMemberError {
+        code: 409,
+        private_detail: String::from(private_sentinel),
+    };
+    let val_source_for_port = val_source.clone();
+    let val_port = ScriptedPort::shared(move |port_params, payload| {
+        Err(ClaimVerifierError::value_refusal(
+            ClaimVerifierMemberValueRefusalConstructorParams {
+                member_id: port_params.plan_params.member_id(),
+                unconsumed: extract_unconsumed(payload.body),
+                category: ClaimVerifierMemberRefusalCategory::VoucherRefused,
+                source: Box::new(val_source_for_port.clone()),
+            },
+        ))
+    });
+    let val_deps = build_claim_verifier_call_deps(ClaimVerifierCallDepsOverrides {
+        members: Some(BTreeMap::from([(
+            ClaimVerifierIdentifier::Attestor,
+            val_port,
+        )])),
+    });
+    let val_voucher = build_matching_base_dual_voucher(78);
+    let expected_val_err =
+        ClaimVerifierError::value_refusal(ClaimVerifierMemberValueRefusalConstructorParams {
+            member_id: ClaimVerifierIdentifier::Attestor,
+            unconsumed: ClaimVerifierUnconsumedInput::VoucherVerification(Some(Box::new(
+                build_matching_base_dual_voucher(78),
+            ))),
+            category: ClaimVerifierMemberRefusalCategory::VoucherRefused,
+            source: Box::new(val_source.clone()),
+        });
+    let expected_val_digest = val_voucher.keyed_digest(IntentVoucherKeyedDigestParams {
+        digest_key: DIGEST_KEY,
+        context: b"member-val-err-verify",
+    })?;
+    let (val_verify_plan, val_verify_payload) =
+        build_verify_base_plan_and_payload(val_voucher, VerifierKeyStatus::Active);
+    let val_params = ClaimVerifierCallParams {
+        plan_params: val_verify_plan,
+    };
+
     // Act
     let result = poll_ready(call_claim_verifier(&deps, params, verify_payload))?;
+    let val_result = poll_ready(call_claim_verifier(
+        &val_deps,
+        val_params,
+        val_verify_payload,
+    ))?;
 
     // Assert
     let Err(err) = result else {
@@ -407,6 +454,7 @@ fn call_claim_verifier_preserves_member_error_and_recovers_unconsumed_input()
         err.disposition(),
         ClaimVerifierDisposition::PreEffectFailure
     );
+    assert_eq!(err.member_refusal_category(), None);
     assert_eq!(
         err.recovery_action(),
         ClaimVerifierRecoveryAction::RestoreVerifierAndResubmit
@@ -435,10 +483,53 @@ fn call_claim_verifier_preserves_member_error_and_recovers_unconsumed_input()
             return Err("expected VoucherVerification(Some)".into());
         }
     }
+
+    let Err(val_err) = val_result else {
+        return Err("scripted value-refusal member must fail".into());
+    };
+    assert_eq!(val_err, expected_val_err);
+    assert_eq!(
+        val_err.disposition(),
+        ClaimVerifierDisposition::ValueRefusal
+    );
+    assert_eq!(
+        val_err.member_refusal_category(),
+        Some(ClaimVerifierMemberRefusalCategory::VoucherRefused)
+    );
+    assert_eq!(
+        val_err.recovery_action(),
+        ClaimVerifierRecoveryAction::RequestNewVoucher
+    );
+    assert_eq!(
+        val_err
+            .member_source()
+            .and_then(|src| src.downcast_ref::<OpaqueTestMemberError>()),
+        Some(&val_source)
+    );
+    assert_eq!(
+        val_err
+            .source()
+            .and_then(|src| src.downcast_ref::<OpaqueTestMemberError>()),
+        Some(&val_source)
+    );
+    match val_err.into_unconsumed() {
+        ClaimVerifierUnconsumedInput::VoucherVerification(Some(recovered)) => {
+            let actual_digest = recovered.keyed_digest(IntentVoucherKeyedDigestParams {
+                digest_key: DIGEST_KEY,
+                context: b"member-val-err-verify",
+            })?;
+            assert_eq!(actual_digest, expected_val_digest);
+        }
+        ClaimVerifierUnconsumedInput::VoucherVerification(None)
+        | ClaimVerifierUnconsumedInput::VoucherRequest(_)
+        | ClaimVerifierUnconsumedInput::KeyQuery => {
+            return Err("expected VoucherVerification(Some)".into());
+        }
+    }
     Ok(())
 } // call_claim_verifier_preserves_member_error_and_recovers_unconsumed_input
 
-/// Covers: PC-03, PC-04, PC-06@v2, PC-07, XA-11, X33
+/// Covers: PC-03, PC-04, PC-06@v3, PC-07, XA-11, X33
 /// Contract: mock_call_claim_verifier matches ClaimVerifierCallFn and returns a ready default IssuedVoucher output, and ClaimVerifierCallParams builds with plan_params defaults.
 /// Arrange: default built ClaimVerifierCallDeps, ClaimVerifierCallParams, and VoucherVerification payload.
 /// Act: coerce mock_call_claim_verifier to ClaimVerifierCallFn and poll its returned future.

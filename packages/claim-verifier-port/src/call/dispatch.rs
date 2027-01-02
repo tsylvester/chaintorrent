@@ -31,11 +31,11 @@ impl Debug for ClaimVerifierCallDeps {
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03, PC-04, PC-06@v2, PC-07, XA-11, X33, BRANCH-CALL-DEPS-DEBUG-KEYS-ONLY, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2, BRANCH-CALL-MEMBER-DISPATCH-SUCCESS@v2, BRANCH-CALL-MEMBER-DISPATCH-ERROR@v2
-/// // Contract: ClaimVerifierCallDeps::fmt renders sorted keys only, unselected identifiers return ValueRefusal/UnselectedIdentifier with single-use move recovery, registered members dispatch directly returning ClaimVerifierOutput, and member errors propagate unchanged.
+/// // Covers: PC-03, PC-04, PC-06@v3, PC-07, XA-11, X33, BRANCH-CALL-DEPS-DEBUG-KEYS-ONLY, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2, BRANCH-CALL-MEMBER-DISPATCH-SUCCESS@v2, BRANCH-CALL-MEMBER-DISPATCH-ERROR@v3
+/// // Contract: ClaimVerifierCallDeps::fmt renders sorted keys only, unselected identifiers return ValueRefusal/UnselectedIdentifier with single-use move recovery, registered members dispatch directly returning ClaimVerifierOutput, and member errors propagate unchanged with disposition and member_refusal_category intact.
 /// // Arrange: an empty ClaimVerifierCallDeps alongside a populated ClaimVerifierCallDeps holding an in-memory IClaimVerifierPort returning Ok(QueriedKeys) for QueryKeys and Err(PreEffectFailure) with move recovery for RequestVoucher.
 /// // Act: inspect Debug on populated deps, invoke call_claim_verifier on empty deps for RequestVoucher, and invoke call_claim_verifier on populated deps for both QueryKeys and RequestVoucher.
-/// // Assert: Debug lists [Attestor], empty deps returns UnselectedIdentifier on Attestor recovering VoucherRequest(Some), QueryKeys returns Ok(QueriedKeys), and RequestVoucher error preserves PreEffectFailure, downcastable ExamplePortError source, and VoucherRequest(Some).
+/// // Assert: Debug lists [Attestor], empty deps returns UnselectedIdentifier on Attestor recovering VoucherRequest(Some), QueryKeys returns Ok(QueriedKeys), and RequestVoucher error preserves PreEffectFailure, None member_refusal_category, downcastable ExamplePortError source, and VoucherRequest(Some).
 /// use std::collections::{BTreeMap, BTreeSet};
 /// use std::future::{Future, ready};
 /// use std::sync::Arc;
@@ -360,6 +360,7 @@ impl Debug for ClaimVerifierCallDeps {
 /// assert_eq!(member_err.member_id(), ClaimVerifierIdentifier::Attestor);
 /// assert_eq!(member_err.operation_kind(), ClaimVerifierOperationKind::RequestVoucher);
 /// assert_eq!(member_err.disposition(), ClaimVerifierDisposition::PreEffectFailure);
+/// assert_eq!(member_err.member_refusal_category(), None);
 /// assert_eq!(
 ///     member_err
 ///         .member_source()

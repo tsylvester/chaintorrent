@@ -117,11 +117,11 @@ pub struct ClaimVerifierPortParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03, PC-04, PC-06, PC-07, XA-11, X33
+/// // Covers: PC-03, PC-04, PC-06@v2, PC-07, XA-11, X33
 /// // Contract: IClaimVerifierPort is dyn-compatible behind Arc<dyn IClaimVerifierPort>, returns a Send ClaimVerifierCallFuture yielding ClaimVerifierPortReturn directly, and returns unconsumed single-use inputs by move on refusal.
 /// // Arrange: an Arc<dyn IClaimVerifierPort> implementer refusing a RequestVoucher payload carrying a VerificationSecret SingleUseWrapper and First-Finder-independent upstream target over PinnedMlDsa87Channel.
 /// // Act: invoke through Arc<dyn IClaimVerifierPort>, verify the returned future is Send, poll once with Waker::noop(), and consume the refusal via into_unconsumed.
-/// // Assert: poll returns Ready(Err(err)) with ValueRefusal, RequestVoucher, ExplicitNonceDeduplication refusal detail, and recovered SingleUseWrapper matching the original form descriptor.
+/// // Assert: poll returns Ready(Err(err)) with ValueRefusal, RequestVoucher, None member_refusal_category, ExplicitNonceDeduplication refusal detail, and recovered SingleUseWrapper matching the original form descriptor.
 /// use std::collections::BTreeSet;
 /// use std::future::{Future, ready};
 /// use std::sync::Arc;
@@ -302,6 +302,7 @@ pub struct ClaimVerifierPortParams {
 ///     Poll::Ready(Err(err)) => {
 ///         assert_eq!(err.disposition(), ClaimVerifierDisposition::ValueRefusal);
 ///         assert_eq!(err.operation_kind(), ClaimVerifierOperationKind::RequestVoucher);
+///         assert_eq!(err.member_refusal_category(), None);
 ///         assert_eq!(
 ///             err.refusal_detail(),
 ///             Some(&ClaimVerifierRefusalDetail::SlotRelationRefusal {
