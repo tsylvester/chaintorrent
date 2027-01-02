@@ -79,6 +79,7 @@ members = [
     "packages/ct-boundary-wrappers",
     "packages/ct-canonical-codec-evm",
     "packages/ct-canonical-frame",
+    "packages/ct-crypto-merkle",
     "packages/ct-test-support",
     "packages/custody-port",
     "packages/delivery-stage-port",

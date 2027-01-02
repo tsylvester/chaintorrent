@@ -123,12 +123,12 @@ function buildMetadataPayload(spec: SyntheticMetadataSpec): Record<string, unkno
 
 // --- Live repository workspace check -------------------------------------------
 
-test("live ChainTorrent workspace passes with 122 crates, 20 upward and 31 plan-orchestrator ratcheted edges", () => {
+test("live ChainTorrent workspace passes with 123 crates, 20 upward and 31 plan-orchestrator ratcheted edges", () => {
   const graph = loadWorkspaceFromDisk(REPO_ROOT);
   const report = validateLayerGraph(graph);
 
   assert.equal(report.ok, true, JSON.stringify(report.violations, null, 2));
-  assert.equal(report.crateCount, 122);
+  assert.equal(report.crateCount, 123);
   assert.equal(report.inputCount, 1);
   assert.equal(report.ratchetEnabled, true);
   assert.equal(report.ratchetedUpwardEdgeCount, 20);

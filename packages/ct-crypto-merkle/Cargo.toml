@@ -1,0 +1,31 @@
+[package]
+name = "ct-crypto-merkle"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = [
+    "ct-boundary-wrappers/test-support",
+    "ct-canonical-frame/test-support",
+    "dep:proptest",
+]
+
+[dependencies]
+ct-boundary-wrappers = { path = "../ct-boundary-wrappers" }
+ct-canonical-frame = { path = "../ct-canonical-frame" }
+proptest = { workspace = true, optional = true }
+sha2.workspace = true
+subtle.workspace = true
+tiny-keccak = { workspace = true, features = ["cshake", "kmac", "shake"] }
+zeroize = { workspace = true, features = ["derive"] }
+
+[dev-dependencies]
+ct-boundary-wrappers = { path = "../ct-boundary-wrappers", features = ["test-support"] }
+ct-canonical-frame = { path = "../ct-canonical-frame", features = ["test-support"] }
+proptest.workspace = true
