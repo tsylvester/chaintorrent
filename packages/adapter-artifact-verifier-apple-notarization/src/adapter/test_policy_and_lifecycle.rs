@@ -13,6 +13,7 @@ use artifact_verifier_port::declaration::{
 use artifact_verifier_port::port::{
     ArtifactVerifierPortParams, ArtifactVerifierPortPayload, IArtifactVerifierPort,
 };
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use protocol_products::deployment_identity::{
     BYTES64_IDENTIFIER_BYTES, CompatibilitySuiteId, CompatibilitySuiteIdConstructorParams,
     CompatibilitySuiteIdFormDescriptor, CompatibilitySuiteIdView,
@@ -22,7 +23,6 @@ use protocol_products::key_commitment::{
     PqKeyCommitmentConstructorParams, PqKeyCommitmentFormDescriptor, PqKeyCommitmentView,
     RotationGuardedPqKeyCommitmentView, SignatureSchemeId,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::{
     AppleNotarizationMemberDeclarationOverrides, build_apple_notarization_member_declaration,

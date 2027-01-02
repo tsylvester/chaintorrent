@@ -10,7 +10,7 @@ use artifact_verifier_port::port::{
     ArtifactVerifierPortParams, ArtifactVerifierPortPayload, IArtifactVerifierPort,
 };
 use boundary_wrappers::idempotency_primitives::IdempotencyScopeKind;
-use telemetry_capture::capture::{ArmCaptureParams, arm};
+use ct_test_support::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::{
     AuthenticodeVerifierDeclarationOverrides, build_authenticode_verifier_declaration,
@@ -34,7 +34,7 @@ use super::test::{
 
 /// Covers: IC-02, XA-04, XA-08@v2, S30@v2, RO-04, RO-05@v2, BRANCH-VERIFY-TRANSIENT-RETRY-BOUNDED, BRANCH-VERIFY-OUTER-EDGE-PRE-EFFECT-OR-DEADLINE-FAILURE
 /// Contract: Transient TrustProviderUnavailable recovers within max_retry_attempts, while HostPlatformNotWindows, permanent RevocationCheckUnavailable, and VerificationDeadlineExceeded return PreEffectFailure preserving SingleUseWrapper and emitting governing-setting telemetry events.
-/// Arrange: settings with max_retry_attempts == 2, transient trust-provider adapter (fails once), non-Windows adapter, permanent revocation-unavailable adapter, deadline-exceeded adapter, and armed telemetry-capture guard.
+/// Arrange: settings with max_retry_attempts == 2, transient trust-provider adapter (fails once), non-Windows adapter, permanent revocation-unavailable adapter, deadline-exceeded adapter, and armed ct_test_support::capture guard.
 /// Act: invoke verify_artifact against all four adapters under paused Tokio time and finish telemetry capture.
 /// Assert: transient adapter succeeds after bounded retry; non-Windows, revocation-unavailable, and deadline-exceeded adapters return exact PreEffectFailure variants with ticket preserved; captured telemetry records governing-setting events without raw ticket bytes or duration fields.
 #[test]

@@ -8,6 +8,7 @@ version = "0.1.0"
 dependencies = [
  "artifact-verifier-port",
  "boundary-wrappers",
+ "ct-test-support",
  "fips204",
  "p256",
  "proptest",
@@ -15,7 +16,6 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "subtle",
- "telemetry-capture",
  "tokio",
  "tracing",
  "zeroize",
@@ -27,6 +27,7 @@ version = "0.1.0"
 dependencies = [
  "artifact-verifier-port",
  "boundary-wrappers",
+ "ct-test-support",
  "fips204",
  "p256",
  "proptest",
@@ -34,7 +35,6 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "subtle",
- "telemetry-capture",
  "tokio",
  "tracing",
  "zeroize",
@@ -46,6 +46,7 @@ version = "0.1.0"
 dependencies = [
  "artifact-verifier-port",
  "boundary-wrappers",
+ "ct-test-support",
  "fips204",
  "p256",
  "proptest",
@@ -53,7 +54,6 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "subtle",
- "telemetry-capture",
  "tokio",
  "tracing",
  "zeroize",

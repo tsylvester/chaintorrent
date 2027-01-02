@@ -1,4 +1,4 @@
-//! Unit tests covering real `p256`/`fips204`/`sha2` cryptographic verification, stapled notarization checks, transient retries, deadline exhaustion, non-transient `Security.framework` failures, single-use ticket commit/recovery, and `telemetry_capture::capture` assertions for [`super`].
+//! Unit tests covering real `p256`/`fips204`/`sha2` cryptographic verification, stapled notarization checks, transient retries, deadline exhaustion, non-transient `Security.framework` failures, single-use ticket commit/recovery, and `ct_test_support::capture` assertions for [`super`].
 
 use std::collections::BTreeMap;
 
@@ -16,8 +16,8 @@ use artifact_verifier_port::port::{
     ArtifactVerifierPortParams, ArtifactVerifierPortPayload, IArtifactVerifierPort,
 };
 use boundary_wrappers::single_use_wrapper::SingleUseCommitMode;
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use protocol_products::key_commitment::{HandshakeKeyCommitmentFormDescriptor, SignatureSchemeId};
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::{
     APPLE_NOTARIZATION_PROVENANCE_FORM, APPLE_NOTARIZATION_SIGNED_BUNDLE_FORM,
@@ -47,7 +47,7 @@ fn verify_emits_attestation_and_commits_ticket_for_p256_and_mldsa87() -> TestRes
     // Covers: SI-04@v2, IC-02, XA-04, XA-08@v2, S30@v2, RO-04, RO-05@v2, BRANCH-VERIFY-EMIT-ATTESTATION-AND-COMMIT-TICKET
     // Contract: authentic EcdsaP256 and MlDsa87 macOS fixtures verify cryptographically, commit SingleUseWrapper under OutputEmission, emit deterministic verified_at_unix_millis, and record secret-free spans/events with zero duration fields.
     // Arrange: one EcdsaP256 StandaloneExecutable fixture with VerificationSecret ticket "RAW_P256_SECRET!" and one MlDsa87 AtomicUpdatePackage fixture.
-    // Act: invoke verify_artifact on both fixtures while capturing telemetry via telemetry_capture::capture.
+    // Act: invoke verify_artifact on both fixtures while capturing telemetry via ct_test_support::capture.
     // Assert: P256 emits FreshInstallActivation with OutputEmission commit receipt and omits secret from telemetry; ML-DSA-87 emits AtomicUpgradeCutover; telemetry carries zero duration fields.
     // Arrange
     let adapter = build_apple_notarization_verifier_adapter_instance(

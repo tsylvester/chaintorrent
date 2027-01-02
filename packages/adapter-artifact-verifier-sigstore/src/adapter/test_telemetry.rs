@@ -1,4 +1,4 @@
-//! Telemetry instrumentation tests proving secret-free spans, structured outcome/ceiling/deadline events, and zero measured durations through `telemetry_capture::capture` (`RO-04`, `RO-05@v2`).
+//! Telemetry instrumentation tests proving secret-free spans, structured outcome/ceiling/deadline events, and zero measured durations through `ct_test_support::capture` (`RO-04`, `RO-05@v2`).
 
 use std::pin::Pin;
 use std::task::{Context, Waker};
@@ -14,7 +14,7 @@ use boundary_wrappers::secret_wrapper::{
 use boundary_wrappers::single_use_wrapper::{
     SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper, SingleUseWrapperConstructorParams,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
+use ct_test_support::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::{
     SIGSTORE_VERIFIER_IDENTIFIER, SigstoreVerifierDeclaration, ValidatedSigstoreDeclarationParams,
@@ -58,7 +58,7 @@ fn telemetry_captures_verified_span_and_event_without_secrets_or_durations()
 -> Result<(), Box<dyn std::error::Error>> {
     // Covers: RO-04, RO-05@v2, BRANCH-VERIFY-ATTESTATION-VERIFIED-AND-EMITTED
     // Contract: verified invocation emits a secret-free sigstore_verify_artifact span and verified event on SIGSTORE_VERIFIER_TELEMETRY_TARGET with zero duration fields.
-    // Arrange: armed telemetry_capture targeting SIGSTORE_VERIFIER_TELEMETRY_TARGET, Sigstore adapter, and valid fixture with marked VerificationSecret ticket.
+    // Arrange: armed ct_test_support::capture targeting SIGSTORE_VERIFIER_TELEMETRY_TARGET, Sigstore adapter, and valid fixture with marked VerificationSecret ticket.
     // Act: run verify_artifact to completion and finish the capture guard.
     // Assert: one span and one verified event linked to parent_span_id are recorded, SECRET_MARKER is absent, and no duration/elapsed field is emitted.
 
@@ -120,7 +120,7 @@ fn telemetry_captures_deadline_setting_event_without_durations()
 -> Result<(), Box<dyn std::error::Error>> {
     // Covers: RO-04, RO-05@v2, BRANCH-VERIFY-REFUSE-DEADLINE-EXCEEDED
     // Contract: deadline expiration emits a structured event naming call_deadline_millis with zero duration fields and zero secret bytes.
-    // Arrange: armed telemetry_capture, Sigstore adapter with call_deadline_millis = 100, and valid fixture with marked ticket under paused virtual time.
+    // Arrange: armed ct_test_support::capture, Sigstore adapter with call_deadline_millis = 100, and valid fixture with marked ticket under paused virtual time.
     // Act: poll future once, advance paused clock by 101 ms, await error, and finish capture guard.
     // Assert: captured event links to span, names setting = "call_deadline_millis", omits SECRET_MARKER, and carries zero duration fields.
 

@@ -1,4 +1,4 @@
-//! Unit tests verifying construction, secret-free `Debug`, verified attestation emission, `telemetry-capture` observability, receipt-form/stage-policy refusals, declaration policy, and pre-parse ceilings for [`super`].
+//! Unit tests verifying construction, secret-free `Debug`, verified attestation emission, `ct-test-support` observability, receipt-form/stage-policy refusals, declaration policy, and pre-parse ceilings for [`super`].
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::error::Error;
@@ -31,8 +31,8 @@ use boundary_wrappers::single_use_wrapper::{
     SingleUseCommitMode, SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper,
     SingleUseWrapperConstructorParams,
 };
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use protocol_products::deployment_identity::BYTES64_IDENTIFIER_BYTES;
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::{
     AuthenticodeDeclarationPolicyViolation, AuthenticodeVerifierDeclarationOverrides,
@@ -174,7 +174,7 @@ fn adapter_new_accessors_and_secret_free_debug() {
 
 /// Covers: SI-04@v2, IC-02, XA-04, XA-08@v2, S30@v2, RO-04, RO-05@v2, BRANCH-VERIFY-VERIFIED-ATTESTATION-AND-TICKET-COMMIT
 /// Contract: Valid ECDSA P-256 and ML-DSA-87 Authenticode bundles emit verified attestations, commit SingleUseWrapper under OutputEmission, and emit secret-free tracing spans and events with zero measured durations.
-/// Arrange: operational adapter, ML-DSA-87 active signer, minted AtomicUpdatePackage fixture, VerificationSecret ticket containing ASCII marker, and armed telemetry-capture guard.
+/// Arrange: operational adapter, ML-DSA-87 active signer, minted AtomicUpdatePackage fixture, VerificationSecret ticket containing ASCII marker, and armed ct_test_support::capture guard.
 /// Act: invoke verify_artifact through IArtifactVerifierPort and finish telemetry capture.
 /// Assert: output decodes AtomicUpgradeCutover attestation with Active lifecycle, commit receipt has OutputEmission, and captured telemetry contains the span and outcome event omitting raw secret bytes and duration fields.
 #[test]

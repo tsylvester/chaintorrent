@@ -33,9 +33,9 @@ use boundary_wrappers::secret_wrapper::{
 use boundary_wrappers::single_use_wrapper::{
     SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper, SingleUseWrapperConstructorParams,
 };
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use protocol_products::deployment_identity::BYTES64_IDENTIFIER_BYTES;
 use protocol_products::key_commitment::{HandshakeKeyCommitmentFormDescriptor, SignatureSchemeId};
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::{APPLE_NOTARIZATION_TARGET_OS, APPLE_NOTARIZATION_VERIFIER_IDENTIFIER};
 use crate::error::{AppleNotarizationFailureDetail, AppleNotarizationVerifierError};
@@ -243,7 +243,7 @@ fn verify_refuses_unaccepted_slot_form_and_preserves_ticket() -> TestResult {
     // Covers: SI-04@v2, IC-02, XA-04, XA-08@v2, S30@v2, RO-04, RO-05@v2, BRANCH-VERIFY-REFUSE-UNACCEPTED-SLOT-FORM
     // Contract: unaccepted SignedBundle form descriptor (SigstoreCosignBundle) is refused pre-decode with ReceiptFormRefusal, emits secret-free telemetry, and returns SingleUseWrapper unconsumed.
     // Arrange: operational adapter, macOS plan requiring VerificationSecret, and input carrying SigstoreCosignBundle + secret ticket containing "RAW_SLOT_SECRET!".
-    // Act: arm telemetry_capture, invoke verify_artifact, finish capture, and inspect returned error and ticket.
+    // Act: arm ct_test_support::capture, invoke verify_artifact, finish capture, and inspect returned error and ticket.
     // Assert: returns ValueRefusal ReceiptFormRefusal on SignedBundle, recovers unconsumed ticket, and telemetry omits "RAW_SLOT_SECRET!".
     // Arrange
     let adapter = build_apple_notarization_verifier_adapter_instance(
@@ -386,7 +386,7 @@ fn verify_refuses_receipt_decode_and_preserves_ticket() -> TestResult {
     // Covers: SI-04@v2, XA-04, XA-08@v2, S30@v2, RO-04, RO-05@v2, BRANCH-VERIFY-REFUSE-RECEIPT-DECODE
     // Contract: receipt decode failures on SignedArtifactBundle or ArtifactProvenanceBundle map to DeclarationBoundary, emit a secret-free outcome event, and preserve any SingleUseWrapper ticket unconsumed via lift_local_error.
     // Arrange: valid fixture with a VerificationSecret ticket replaced by a TransparencyLogAttestation provenance wrapper and a second fixture replaced by a SigstoreCosignBundle signed bundle.
-    // Act: invoke decode_all_receipts and lift_local_error while capturing telemetry via telemetry_capture::capture.
+    // Act: invoke decode_all_receipts and lift_local_error while capturing telemetry via ct_test_support::capture.
     // Assert: both return DeclarationBoundary ValueRefusal with unconsumed ticket preserved and secret-free telemetry.
     // Arrange
     let mut fx_bundle = build_apple_notarization_test_fixture(default_fixture_params()?)?;
