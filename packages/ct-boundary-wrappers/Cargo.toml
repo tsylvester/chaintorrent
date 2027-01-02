@@ -1,0 +1,21 @@
+[package]
+name = "ct-boundary-wrappers"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = ["dep:subtle"]
+
+[dependencies]
+subtle = { workspace = true, optional = true }
+tiny-keccak = { workspace = true, features = ["kmac"] }
+zeroize.workspace = true
+
+[dev-dependencies]
+subtle.workspace = true

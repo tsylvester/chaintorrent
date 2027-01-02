@@ -1,0 +1,23 @@
+[package]
+name = "ct-canonical-codec-evm"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-support = ["ct-canonical-frame/test-support", "dep:proptest"]
+
+[dependencies]
+alloy-primitives.workspace = true
+alloy-sol-types.workspace = true
+ct-canonical-frame = { path = "../ct-canonical-frame" }
+proptest = { workspace = true, optional = true }
+
+[dev-dependencies]
+ct-canonical-frame = { path = "../ct-canonical-frame", features = ["test-support"] }
+proptest.workspace = true
