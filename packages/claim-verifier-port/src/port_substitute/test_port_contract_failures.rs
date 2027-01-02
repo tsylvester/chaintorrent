@@ -58,7 +58,7 @@ use super::test_harness::{
 };
 use super::test_port_contract::{build_full_passing_suite, sample_malformed_voucher};
 
-/// Covers: PC-07, BRANCH-PORT-CONTRACT-KEY-QUERY-FAILED
+/// Covers: PC-07@v2, BRANCH-PORT-CONTRACT-KEY-QUERY-FAILED
 /// Contract: run_claim_verifier_port_contract returns KeyQueryFailed on dispatch error and KeyQueryOutputMismatch when expected statuses or schemes are absent.
 /// Arrange: passing suite modified once with an unmatched key filter (KeyQueryFailed) and once expecting Revoked status when only Active is queried (KeyQueryOutputMismatch).
 /// Act: invoke run_claim_verifier_port_contract on both variations.
@@ -126,7 +126,7 @@ fn port_contract_reports_key_query_failure_and_output_mismatch() -> Result<(), B
     Ok(())
 } // port_contract_reports_key_query_failure_and_output_mismatch
 
-/// Covers: PC-03, PC-06@v2, PC-07, X33, BRANCH-PORT-CONTRACT-ROUND-TRIP-ISSUE-OR-VERIFY-FAILED, BRANCH-PORT-CONTRACT-ROUND-TRIP-REPLAY-FAILED
+/// Covers: PC-03, PC-06@v2, PC-07@v2, X33, BRANCH-PORT-CONTRACT-ROUND-TRIP-ISSUE-OR-VERIFY-FAILED, BRANCH-PORT-CONTRACT-ROUND-TRIP-REPLAY-FAILED
 /// Contract: run_claim_verifier_port_contract reports round-trip issuance/verification failures and exact/malleated replay unexpected success or unconsumed-input recovery failures.
 /// Arrange: passing suite modified to trigger RoundTripVerifyFailed, plus a scripted port that permits exact replay (RoundTripReplayUnexpectedSuccess { malleated: false }) and one that drops the unconsumed voucher on replay (UnconsumedInputNotRecovered { section: RoundTrip }).
 /// Act: invoke run_claim_verifier_port_contract across all three failure scenarios.
@@ -372,7 +372,7 @@ fn port_contract_reports_round_trip_verify_and_replay_failures() -> Result<(), B
     Ok(())
 } // port_contract_reports_round_trip_verify_and_replay_failures
 
-/// Covers: PC-06@v2, PC-07, XA-11@v2, BRANCH-PORT-CONTRACT-KEY-LIFECYCLE-FAILED, BRANCH-PORT-CONTRACT-OUTER-EDGE-REFUSAL-FAILED
+/// Covers: PC-06@v2, PC-07@v2, XA-11@v2, BRANCH-PORT-CONTRACT-KEY-LIFECYCLE-FAILED, BRANCH-PORT-CONTRACT-OUTER-EDGE-REFUSAL-FAILED
 /// Contract: run_claim_verifier_port_contract reports KeyLifecycleUnexpectedSuccess/Error and OuterEdgeUnexpectedSuccess/Error/UnconsumedInputNotRecovered when lifecycle or outer-edge collaborators violate the port contract.
 /// Arrange: passing suite variants expecting RefusedValue on an admitted lifecycle case, expecting Admitted on a refused lifecycle case, wiring Healthy as TransportTimeout outer-edge dep, wiring ValueRefusal as RateLimited dep, and wiring a PreEffectFailure collaborator returning tampered proof bytes.
 /// Act: invoke run_claim_verifier_port_contract across all five variations.

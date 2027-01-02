@@ -222,7 +222,6 @@ fn handle_query_keys(
                     && entry.record.key_form() == input_form.verifier_key_form
                     && filter_id.is_none_or(|id| id == *entry.record.verifier_key_id())
             })
-            .take(max_keys)
             .map(|(_, entry)| entry.record)
             .collect()
     };
@@ -234,6 +233,21 @@ fn handle_query_keys(
                 unconsumed: ClaimVerifierUnconsumedInput::KeyQuery,
                 category: ClaimVerifierMemberRefusalCategory::RequestRefused,
                 source: Box::new(ClaimVerifierSubstituteError::NoMatchingVerifierKeys),
+            },
+        ));
+    }
+    if matched.len() > max_keys {
+        return Err(ClaimVerifierError::value_refusal(
+            ClaimVerifierMemberValueRefusalConstructorParams {
+                member_id,
+                unconsumed: ClaimVerifierUnconsumedInput::KeyQuery,
+                category: ClaimVerifierMemberRefusalCategory::RequestRefused,
+                source: Box::new(
+                    ClaimVerifierSubstituteError::MatchedVerifierKeysLimitExceeded {
+                        available_keys: matched.len(),
+                        max_keys,
+                    },
+                ),
             },
         ));
     }

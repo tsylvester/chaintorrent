@@ -158,6 +158,13 @@ impl Display for ClaimVerifierSubstituteError {
             Self::NoMatchingVerifierKeys => {
                 f.write_str("claim-verifier substitute matched zero verifier keys for query")
             }
+            Self::MatchedVerifierKeysLimitExceeded {
+                available_keys,
+                max_keys,
+            } => write!(
+                f,
+                "claim-verifier substitute matched {available_keys} verifier keys exceeding query limit {max_keys}"
+            ),
             Self::VoucherChainIdMismatch {
                 expected_chain_id,
                 actual_chain_id,
@@ -256,6 +263,7 @@ impl Error for ClaimVerifierSubstituteError {
             | Self::NoActiveSigningKey { .. }
             | Self::VoucherNonceExhausted
             | Self::NoMatchingVerifierKeys
+            | Self::MatchedVerifierKeysLimitExceeded { .. }
             | Self::VoucherChainIdMismatch { .. }
             | Self::UnadmittedVoucherProofClass { .. }
             | Self::UnregisteredVerifierKey { .. }

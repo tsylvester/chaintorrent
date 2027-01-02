@@ -249,7 +249,7 @@ fn invoke_request_refuses_ineligible_upstream_and_invalid_proofs() -> Result<(),
     Ok(())
 } // invoke_request_refuses_ineligible_upstream_and_invalid_proofs
 
-/// Covers: PC-03, PC-06@v2, PC-07, X33, BRANCH-INVOKE-REQUEST-SIGNING-KEY-OR-NONCE-REFUSED@v2
+/// Covers: PC-03, PC-06@v2, PC-07@v2, X33, BRANCH-INVOKE-REQUEST-SIGNING-KEY-OR-NONCE-REFUSED@v2
 /// Contract: RequestVoucher refuses under VerifierIssuanceUnavailable (RestoreVerifierAndResubmit) when no active PQ or classical signing key admits issuance or when VoucherNonce overflows u64::MAX, preserving raw_proof_material intact.
 /// Arrange: substitutes with revoked classical key, revoked PQ key, and initial_next_voucher_nonce == u64::MAX.
 /// Act: invoke RequestVoucher on each substitute.
@@ -370,7 +370,7 @@ fn invoke_request_refuses_missing_active_signing_key_or_nonce_exhaustion()
     Ok(())
 } // invoke_request_refuses_missing_active_signing_key_or_nonce_exhaustion
 
-/// Covers: PC-03, PC-04@v2, PC-06@v2, PC-07, XA-11@v2, X33, BRANCH-INVOKE-REQUEST-VOUCHER-ISSUED
+/// Covers: PC-03, PC-04@v2, PC-06@v2, PC-07@v2, XA-11@v2, X33, BRANCH-INVOKE-REQUEST-VOUCHER-ISSUED
 /// Contract: RequestVoucher issues BaseDualSigned (Eip155) and PqPureMlDsa87 (ChainPq) vouchers with monotonic nonces, OutputEmission commit receipts, exposes_raw_proof_material == false, and incremented issued_voucher_count.
 /// Arrange: a Healthy substitute registered with default Eip155 keys plus a ChainPq key.
 /// Act: issue two consecutive BaseDualSigned vouchers and one PqPureMlDsa87 voucher.

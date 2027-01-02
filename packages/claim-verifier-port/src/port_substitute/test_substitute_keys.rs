@@ -25,7 +25,7 @@ use super::mock::{
 };
 use super::test_harness::{chain_pq_id, chain_pq_registered_key, chain_pq_registry};
 
-/// Covers: PC-07, BRANCH-SUBSTITUTE-REGISTER-KEY-REFUSED, BRANCH-SUBSTITUTE-REGISTER-KEY-ADMITTED
+/// Covers: PC-07@v2, BRANCH-SUBSTITUTE-REGISTER-KEY-REFUSED, BRANCH-SUBSTITUTE-REGISTER-KEY-ADMITTED
 /// Contract: register_verifier_key refuses duplicate or invalid key registrations without mutating state and admits valid new keys including BoundSchemeAlternate and ChainPq registrations.
 /// Arrange: a default Healthy substitute plus a duplicate key, an invalid-secret key, and valid replacement and ChainPq keys.
 /// Act: attempt both refused registrations, then register both valid keys.
@@ -103,7 +103,7 @@ fn register_verifier_key_refuses_invalid_and_admits_valid_keys() -> Result<(), B
     Ok(())
 } // register_verifier_key_refuses_invalid_and_admits_valid_keys
 
-/// Covers: PC-07, BRANCH-SUBSTITUTE-ROTATE-KEY-REFUSED, BRANCH-SUBSTITUTE-ROTATE-KEY-ADMITTED, BRANCH-SUBSTITUTE-REVOKE-KEY-REFUSED, BRANCH-SUBSTITUTE-REVOKE-KEY-ADMITTED
+/// Covers: PC-07@v2, BRANCH-SUBSTITUTE-ROTATE-KEY-REFUSED, BRANCH-SUBSTITUTE-ROTATE-KEY-ADMITTED, BRANCH-SUBSTITUTE-REVOKE-KEY-REFUSED, BRANCH-SUBSTITUTE-REVOKE-KEY-ADMITTED
 /// Contract: rotate_verifier_key refuses missing/non-active predecessors, scope/status/form/duplicate replacement violations atomically and transitions Active predecessor to Rotated while inserting Active replacement; revoke_verifier_key refuses unknown targets and transitions Active, Rotated, and Revoked keys to Revoked.
 /// Arrange: a default Healthy substitute and rotation/revocation parameter variations covering every error arm and valid transitions.
 /// Act: execute refused rotations/revocations, rotate the default PQ key, verify rotating it again is refused as Rotated, and revoke both the rotated predecessor and an active key.

@@ -330,8 +330,15 @@ pub enum ClaimVerifierSubstituteError {
     },
     /// Advancing the monotonic per-key `VoucherNonce` counter would overflow `u64::MAX` (`X33`).
     VoucherNonceExhausted,
-    /// Zero registered verifier keys matched the query's scope, key form, and optional ID filter (`PC-07`).
+    /// Zero registered verifier keys matched the query's scope, key form, and optional ID filter (`PC-07@v2`).
     NoMatchingVerifierKeys,
+    /// More registered verifier keys matched the query than `input_form.max_keys_returned` admits (`PC-07@v2`).
+    MatchedVerifierKeysLimitExceeded {
+        /// Total count of registered verifier keys matching the query's scope, key form, and optional ID filter.
+        available_keys: usize,
+        /// Maximum key count admitted by `input_form.max_keys_returned`.
+        max_keys: usize,
+    },
     /// Decoded voucher `chain_id` disagreed with `plan_params.caip2_chain_id()` (`PC-03`).
     VoucherChainIdMismatch {
         /// Stage plan `CAIP-2` chain identifier.
@@ -432,7 +439,7 @@ pub(super) struct SubstituteState {
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03, PC-04@v2, PC-06@v2, PC-07, XA-11@v2, X33, BRANCH-SUBSTITUTE-NEW-VALID, BRANCH-INVOKE-REQUEST-VOUCHER-ISSUED
+/// // Covers: PC-03, PC-04@v2, PC-06@v2, PC-07@v2, XA-11@v2, X33, BRANCH-SUBSTITUTE-NEW-VALID, BRANCH-INVOKE-REQUEST-VOUCHER-ISSUED
 /// // Contract: ClaimVerifierPortSubstitute issues CT-CLAIM-VOUCHER-V1 vouchers through IClaimVerifierPort::invoke with monotonic nonces and zero raw proof retention.
 /// // Arrange: a default Healthy ClaimVerifierPortSubstitute, RequestVoucher plan, and VoucherRequest payload.
 /// // Act: invoke IClaimVerifierPort::invoke and poll the immediately ready Send future once.

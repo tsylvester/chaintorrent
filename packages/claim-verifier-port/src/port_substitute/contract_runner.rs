@@ -444,7 +444,7 @@ async fn run_port_contract_inner(
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03, PC-07, XA-11@v2, X33, BRANCH-PORT-CONTRACT-EMPTY-OR-INCOMPLETE-COVERAGE
+/// // Covers: PC-03, PC-07@v2, XA-11@v2, X33, BRANCH-PORT-CONTRACT-EMPTY-OR-INCOMPLETE-COVERAGE
 /// // Contract: run_claim_verifier_port_contract refuses empty sections in ClaimVerifierPortContractSection::ALL order.
 /// // Arrange: default port-contract deps/params and a payload whose key_query_cases is empty.
 /// // Act: invoke run_claim_verifier_port_contract and poll the returned Send future once.

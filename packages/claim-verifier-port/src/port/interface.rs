@@ -18,7 +18,7 @@ pub type ClaimVerifierCallFuture<'a> =
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03, PC-07, XA-11
+/// // Covers: PC-03, PC-07@v2, XA-11
 /// // Contract: ClaimVerifierPortParams carries validated ClaimVerifierPlanParams with Clone, Eq, Ord, and Hash and zero collaborators.
 /// // Arrange: two validated ClaimVerifierPlanParams for Attestor on eip155:8453 requiring CtClaimVoucherV1, PinnedMlDsa87Channel, MlDsa87Primary, and BaseDualClassical.
 /// // Act: wrap both in ClaimVerifierPortParams, clone the first, insert into a BTreeSet and a HashSet, and read plan_params accessors.
@@ -117,7 +117,7 @@ pub struct ClaimVerifierPortParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03, PC-04, PC-06@v2, PC-07, XA-11, X33
+/// // Covers: PC-03, PC-04, PC-06@v2, PC-07@v2, XA-11, X33
 /// // Contract: IClaimVerifierPort is dyn-compatible behind Arc<dyn IClaimVerifierPort>, returns a Send ClaimVerifierCallFuture yielding ClaimVerifierPortReturn directly, and returns unconsumed single-use inputs by move on refusal.
 /// // Arrange: an Arc<dyn IClaimVerifierPort> implementer refusing a RequestVoucher payload carrying a VerificationSecret SingleUseWrapper and First-Finder-independent upstream target over PinnedMlDsa87Channel.
 /// // Act: invoke through Arc<dyn IClaimVerifierPort>, verify the returned future is Send, poll once with Waker::noop(), and consume the refusal via into_unconsumed.

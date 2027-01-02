@@ -173,7 +173,7 @@ impl IClaimVerifierPort for BorrowedPendingPort {
     }
 }
 
-/// Covers: PC-03, PC-04, PC-06@v2, PC-07, XA-11, X33
+/// Covers: PC-03, PC-04, PC-06@v2, PC-07@v2, XA-11, X33
 /// Contract: IClaimVerifierPort is dyn-compatible across &, Box, and Arc trait objects, satisfies Send + Sync bounds alongside ClaimVerifierPortParams and ClaimVerifierPortReturn, and dispatches all three operations directly to ClaimVerifierOutput.
 /// Arrange: EchoOperationPort behind &dyn, Box<dyn>, and Arc<dyn IClaimVerifierPort> plus VoucherRequest, KeyQuery, and VoucherVerification payloads.
 /// Act: check static Send/Sync bounds and invoke each trait-object form for one operation kind, asserting the returned future is Send and polling it once.
@@ -269,7 +269,7 @@ fn port_types_satisfy_send_sync_and_dyn_compatibility_across_trait_objects() {
     ));
 } // port_types_satisfy_send_sync_and_dyn_compatibility_across_trait_objects
 
-/// Covers: PC-03, PC-07, XA-11
+/// Covers: PC-03, PC-07@v2, XA-11
 /// Contract: build_claim_verifier_port_params delegates omitted plan_params to build_claim_verifier_plan_params(Default::default()), applies explicit overrides verbatim, and preserves Clone, Debug, PartialEq, Eq, Ord, and Hash.
 /// Arrange: default ClaimVerifierPortParamsOverrides and an explicit override replacing operation_kind, caip2_chain_id, and required_tls_profile_form.
 /// Act: construct default and overridden ClaimVerifierPortParams, clone, format via Debug, and insert both into BTreeSet and HashSet.
@@ -322,7 +322,7 @@ fn port_params_builder_delegates_defaults_and_applies_overrides() {
     assert!(debug_text.contains("ClaimVerifierPortParams"));
 } // port_params_builder_delegates_defaults_and_applies_overrides
 
-/// Covers: PC-03, PC-04, PC-06@v2, PC-07, XA-11, X33
+/// Covers: PC-03, PC-04, PC-06@v2, PC-07@v2, XA-11, X33
 /// Contract: IClaimVerifierPort::invoke surfaces ClaimVerifierError directly on PreEffectFailure and ValueRefusal with whole-error equality, member_refusal_category projection, unchanged downcastable member error sources, and by-value single-use recovery.
 /// Arrange: Arc<dyn IClaimVerifierPort> instances returning PreEffectFailure(TlsHandshakeRefused) on RequestVoucher and ValueRefusal(VoucherRefused, VoucherNonceReplayed) on VerifyVoucher alongside matching expected ClaimVerifierError values.
 /// Act: invoke both trait objects, poll once, downcast member_source() and Error::source(), compare whole ClaimVerifierError values, and consume both via into_unconsumed().

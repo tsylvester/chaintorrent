@@ -31,7 +31,7 @@ use super::mock::{
 };
 use super::test_harness::{build_proof_material, chain_pq_registry};
 
-/// Covers: PC-07, BRANCH-SUBSTITUTE-NEW-SCHEME-MISMATCH
+/// Covers: PC-07@v2, BRANCH-SUBSTITUTE-NEW-SCHEME-MISMATCH
 /// Contract: ClaimVerifierPortSubstitute::try_new refuses mismatched bound_signature_schemes with exact missing_schemes and unexpected_schemes sets.
 /// Arrange: constructor params replacing Ed25519 with MlDsa65 against the default declaration requiring {MlDsa87, Ed25519}.
 /// Act: call ClaimVerifierPortSubstitute::try_new.
@@ -87,7 +87,7 @@ fn try_new_refuses_zero_initial_voucher_nonce() {
     );
 } // try_new_refuses_zero_initial_voucher_nonce
 
-/// Covers: PC-07, BRANCH-SUBSTITUTE-NEW-INVALID-KEY
+/// Covers: PC-07@v2, BRANCH-SUBSTITUTE-NEW-INVALID-KEY
 /// Contract: ClaimVerifierPortSubstitute::try_new refuses namespace-principal mismatch, duplicate keys, calldata ID/scheme mismatches, and invalid signing_secret forms.
 /// Arrange: five constructor-parameter variations isolating each registered-key invariant violation.
 /// Act: invoke ClaimVerifierPortSubstitute::try_new on each variation.

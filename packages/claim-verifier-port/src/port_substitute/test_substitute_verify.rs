@@ -239,7 +239,7 @@ fn invoke_verify_refuses_malformed_chain_mismatch_and_unadmitted_proof_class()
     Ok(())
 } // invoke_verify_refuses_malformed_chain_mismatch_and_unadmitted_proof_class
 
-/// Covers: PC-06@v2, PC-07, BRANCH-INVOKE-VERIFY-KEY-LOOKUP-OR-COMMITMENT-REFUSED@v2
+/// Covers: PC-06@v2, PC-07@v2, BRANCH-INVOKE-VERIFY-KEY-LOOKUP-OR-COMMITMENT-REFUSED@v2
 /// Contract: VerifyVoucher refuses missing registered keys with UnregisteredVerifierKey and calldata preimage or key-commitment mismatches with CalldataKeyCommitmentMismatch under VoucherRefused while recovering ClaimVoucherProduct intact.
 /// Arrange: a Healthy substitute, an issued BaseDualSigned voucher verified with an absent classical key in registered_keys, and a copy verified with mutated PQ calldata public key bytes.
 /// Act: invoke VerifyVoucher on both refusal cases.
@@ -311,7 +311,7 @@ fn invoke_verify_refuses_unregistered_or_mismatched_calldata_keys() -> Result<()
     Ok(())
 } // invoke_verify_refuses_unregistered_or_mismatched_calldata_keys
 
-/// Covers: PC-03, PC-06@v2, PC-07, BRANCH-INVOKE-VERIFY-KEY-STATUS-OR-WINDOW-REFUSED@v2
+/// Covers: PC-03, PC-06@v2, PC-07@v2, BRANCH-INVOKE-VERIFY-KEY-STATUS-OR-WINDOW-REFUSED@v2
 /// Contract: VerifyVoucher refuses Revoked keys unconditionally, Rotated keys when allow_rotated_keys_for_verification == false, vouchers outside key validity windows, and calls outside voucher windows under VoucherRefused while recovering ClaimVoucherProduct intact.
 /// Arrange: an issued BaseDualSigned voucher verified past voucher expiry, with an extended voucher expiry outside the key validity window, after rotating the PQ key (allow_rotated=false), and after revoking the PQ key (allow_rotated=true).
 /// Act: invoke VerifyVoucher across all four lifecycle/window refusal cases.
@@ -415,7 +415,7 @@ fn invoke_verify_refuses_revoked_disallowed_rotated_and_window_violations()
     Ok(())
 } // invoke_verify_refuses_revoked_disallowed_rotated_and_window_violations
 
-/// Covers: PC-03, PC-06@v2, PC-07, X33, BRANCH-INVOKE-VERIFY-SIGNATURE-FAILED@v2, BRANCH-INVOKE-VERIFY-VOUCHER-VERIFIED, BRANCH-INVOKE-VERIFY-NONCE-REPLAYED@v2
+/// Covers: PC-03, PC-06@v2, PC-07@v2, X33, BRANCH-INVOKE-VERIFY-SIGNATURE-FAILED@v2, BRANCH-INVOKE-VERIFY-VOUCHER-VERIFIED, BRANCH-INVOKE-VERIFY-NONCE-REPLAYED@v2
 /// Contract: VerifyVoucher refuses forged PQ/classical signatures under VoucherRefused without spending the nonce, verifies valid BaseDualSigned (including Rotated with allow_rotated=true) and PqPureMlDsa87 vouchers while recording deduplication_identity, and refuses exact and signature-malleated replays under VoucherRefused with VoucherNonceReplayed ahead of signature verification.
 /// Arrange: a Healthy substitute with default Eip155 keys and a ChainPq key, issuing one BaseDualSigned voucher and one PqPureMlDsa87 voucher.
 /// Act: test forged PQ and classical signatures (confirming unspent), rotate PQ key and verify with allow_rotated=true, replay exact and signature-malleated copies, and verify the PqPureMlDsa87 voucher.

@@ -1,4 +1,4 @@
-//! Unit tests covering `IClaimVerifierPort::invoke` on [`ClaimVerifierPortSubstitute`] for receipt acceptance, outer-edge `PreEffectFailure`, `XA-11` TLS profile decode, `RequestVoucher` issuance/refusals, and `QueryKeys` discovery/empty refusals in [`super`].
+//! Unit tests covering `IClaimVerifierPort::invoke` on [`ClaimVerifierPortSubstitute`] for receipt acceptance, outer-edge `PreEffectFailure`, `XA-11` TLS profile decode, `RequestVoucher` issuance/refusals, and `QueryKeys` discovery, empty, and over-limit refusals in [`super`].
 
 use std::collections::BTreeSet;
 use std::error::Error;
@@ -40,7 +40,7 @@ use super::mock::{
 };
 use super::test_harness::{TEST_TIMESTAMP, build_proof_material, poll_ready, test_call_context};
 
-/// Covers: PC-06@v2, PC-07, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-REFUSED
+/// Covers: PC-06@v2, PC-07@v2, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-REFUSED
 /// Contract: invoke runs admit_claim_verifier_composition ahead of decode or state access and returns ValueRefusal with None member_refusal_category, mapped ClaimVerifierRefusalDetail, and intact moved single-use input.
 /// Arrange: a Healthy substitute and a VoucherRequest payload paired with QueryKeys plan_params.
 /// Act: invoke IClaimVerifierPort::invoke on the substitute.
@@ -325,8 +325,8 @@ fn invoke_refuses_malformed_tls_profile_on_request_and_query() -> Result<(), Box
     Ok(())
 } // invoke_refuses_malformed_tls_profile_on_request_and_query
 
-/// Covers: PC-07, XA-11@v2, BRANCH-INVOKE-QUERY-KEYS-EMPTY@v2, BRANCH-INVOKE-QUERY-KEYS-RETURNED
-/// Contract: QueryKeys refuses empty matches under RequestRefused with NoMatchingVerifierKeys and returns Active, Rotated, and BoundSchemeAlternate keys in ascending verifier_key_id order capped by max_keys_returned.
+/// Covers: PC-07@v2, XA-11@v2, BRANCH-INVOKE-QUERY-KEYS-EMPTY@v2, BRANCH-INVOKE-QUERY-KEYS-RETURNED@v2
+/// Contract: QueryKeys refuses empty matches under RequestRefused with NoMatchingVerifierKeys and returns all matching Active, Rotated, and BoundSchemeAlternate keys within max_keys_returned in ascending verifier_key_id order without truncation.
 /// Arrange: a substitute with a rotated PQ key and active replacement alongside the default BoundSchemeAlternate key.
 /// Act: query with an absent filter ID, query MlDsa87Primary keys (both Active and Rotated), and query BoundSchemeAlternate keys.
 /// Assert: absent filter returns whole ValueRefusal/RequestRefused/NoMatchingVerifierKeys error, MlDsa87Primary returns both Active and Rotated records in strictly ascending ID order, and BoundSchemeAlternate discovers MlDsa65.
@@ -460,3 +460,86 @@ fn invoke_query_keys_handles_empty_and_discovers_statuses_and_alternate_schemes(
     assert_eq!(alt_record.scheme_id(), SignatureSchemeId::MlDsa65);
     Ok(())
 } // invoke_query_keys_handles_empty_and_discovers_statuses_and_alternate_schemes
+
+/// Covers: PC-07@v2, BRANCH-INVOKE-QUERY-KEYS-LIMIT-EXCEEDED
+/// Contract: QueryKeys fails closed without silent truncation when matching VerifierKeyRecord entries exceed input_form.max_keys_returned, returning ValueRefusal under RequestRefused with MatchedVerifierKeysLimitExceeded.
+/// Arrange: a Healthy substitute rotated so two MlDsa87Primary keys match (Rotated predecessor and Active replacement), paired with a KeyQuery input declaring max_keys_returned == 1.
+/// Act: invoke IClaimVerifierPort::invoke on the over-limit KeyQuery payload.
+/// Assert: returns Err(ClaimVerifierError) equal to the expected whole value_refusal error, with ValueRefusal disposition, Some(RequestRefused) member_refusal_category, CorrectRequest recovery_action, member_source() and Error::source() downcasting to MatchedVerifierKeysLimitExceeded { available_keys: 2, max_keys: 1 }, and ClaimVerifierUnconsumedInput::KeyQuery from into_unconsumed().
+#[test]
+fn invoke_query_keys_refuses_when_matches_exceed_max_keys_returned() -> Result<(), Box<dyn Error>> {
+    // Arrange
+    let sub = build_claim_verifier_port_substitute(Default::default());
+    sub.rotate_verifier_key(build_substitute_rotate_key_params(
+        SubstituteRotateKeyParamsOverrides::default(),
+    ))?;
+    let query_plan =
+        build_claim_verifier_plan_params(ClaimVerifierPlanParamsConstructorParamsOverrides {
+            operation_kind: Some(ClaimVerifierOperationKind::QueryKeys),
+            admitted_verifier_key_forms: Some(VerifierKeyFormDescriptor::ALL.into_iter().collect()),
+            ..Default::default()
+        });
+    let over_limit_query = ClaimVerifierPayload {
+        context: test_call_context(TEST_TIMESTAMP),
+        body: ClaimVerifierPayloadBody::KeyQuery(build_verifier_key_query_input(
+            VerifierKeyQueryInputConstructorParamsOverrides {
+                input_form: Some(build_verifier_key_query_input_form(
+                    VerifierKeyQueryInputFormOverrides {
+                        verifier_key_form: Some(VerifierKeyFormDescriptor::MlDsa87Primary),
+                        max_keys_returned: Some(1),
+                        ..Default::default()
+                    },
+                )),
+                ..Default::default()
+            },
+        )),
+    };
+    let expected_source = ClaimVerifierSubstituteError::MatchedVerifierKeysLimitExceeded {
+        available_keys: 2,
+        max_keys: 1,
+    };
+
+    // Act
+    let err = poll_ready(sub.invoke(
+        ClaimVerifierPortParams {
+            plan_params: query_plan,
+        },
+        over_limit_query,
+    ))?
+    .expect_err("over-limit QueryKeys must fail closed instead of silently truncating");
+
+    // Assert
+    assert_eq!(
+        err,
+        ClaimVerifierError::value_refusal(ClaimVerifierMemberValueRefusalConstructorParams {
+            member_id: ClaimVerifierIdentifier::Attestor,
+            unconsumed: ClaimVerifierUnconsumedInput::KeyQuery,
+            category: ClaimVerifierMemberRefusalCategory::RequestRefused,
+            source: Box::new(expected_source.clone()),
+        })
+    );
+    assert_eq!(err.disposition(), ClaimVerifierDisposition::ValueRefusal);
+    assert_eq!(
+        err.member_refusal_category(),
+        Some(ClaimVerifierMemberRefusalCategory::RequestRefused)
+    );
+    assert_eq!(
+        err.recovery_action(),
+        ClaimVerifierRecoveryAction::CorrectRequest
+    );
+    assert_eq!(
+        err.member_source()
+            .and_then(|s| s.downcast_ref::<ClaimVerifierSubstituteError>()),
+        Some(&expected_source)
+    );
+    assert_eq!(
+        err.source()
+            .and_then(|s| s.downcast_ref::<ClaimVerifierSubstituteError>()),
+        Some(&expected_source)
+    );
+    assert_eq!(
+        err.into_unconsumed(),
+        ClaimVerifierUnconsumedInput::KeyQuery
+    );
+    Ok(())
+} // invoke_query_keys_refuses_when_matches_exceed_max_keys_returned

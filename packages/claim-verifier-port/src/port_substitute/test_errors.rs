@@ -29,7 +29,7 @@ use super::interface::{
     ClaimVerifierSubstituteError,
 };
 
-/// Covers: PC-06@v2, BRANCH-PORT-SUBSTITUTE-ERRORS-DISPLAY-AND-SOURCE
+/// Covers: PC-06@v2, PC-07@v2, BRANCH-PORT-SUBSTITUTE-ERRORS-DISPLAY-AND-SOURCE@v2
 /// Contract: every variant of ClaimVerifierSubstituteConfigError, ClaimVerifierSubstituteError, and ClaimVerifierPortContractError formats non-empty secret-free Display text and returns Some from Error::source solely on wrapped error variants.
 /// Arrange: exhaustive arrays enumerating every variant of all three error enums with expected has_source flags.
 /// Act: format Display and inspect Error::source on every variant across all three enums.
@@ -176,6 +176,13 @@ fn all_substitute_and_contract_errors_format_display_and_delegate_source() {
         ),
         (ClaimVerifierSubstituteError::VoucherNonceExhausted, false),
         (ClaimVerifierSubstituteError::NoMatchingVerifierKeys, false),
+        (
+            ClaimVerifierSubstituteError::MatchedVerifierKeysLimitExceeded {
+                available_keys: 4,
+                max_keys: 2,
+            },
+            false,
+        ),
         (
             ClaimVerifierSubstituteError::VoucherChainIdMismatch {
                 expected_chain_id: chain_id.clone(),
