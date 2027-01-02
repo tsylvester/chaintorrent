@@ -341,7 +341,6 @@ impl IClaimVerifierPort for ClaimVerifierPortSubstitute {
         params: ClaimVerifierPortParams,
         payload: ClaimVerifierPayload,
     ) -> ClaimVerifierCallFuture<'a> {
-        let result = execute_invoke_sync(self, params, payload);
-        Box::pin(async move { result })
+        Box::pin(async move { execute_invoke_sync(self, params, payload) })
     }
 }

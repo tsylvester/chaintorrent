@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 use std::error::Error;
+use std::sync::PoisonError;
 
 use proptest::strategy::{Strategy, ValueTree};
 use proptest::test_runner::TestRunner;
@@ -127,7 +128,7 @@ fn assert_verify_member_refusal(
     Ok(())
 }
 
-/// Covers: PC-03, PC-06@v2, BRANCH-INVOKE-VERIFY-DECODE-OR-METADATA-REFUSED@v2
+/// Covers: PC-03, PC-06@v3, BRANCH-INVOKE-VERIFY-DECODE-OR-METADATA-REFUSED@v2
 /// Contract: VerifyVoucher refuses malformed encodings with family_refusal(VoucherForms, None member_refusal_category), wrong chain_id with VoucherChainIdMismatch (VoucherRefused), and unadmitted proof_class with UnadmittedVoucherProofClass (VoucherRefused) while recovering ClaimVoucherProduct intact.
 /// Arrange: a Healthy substitute, a malformed voucher sample, and an issued BaseDualSigned voucher verified against mismatched chain_id and restricted proof_class plan.
 /// Act: invoke VerifyVoucher on all three refusal cases.
@@ -239,7 +240,7 @@ fn invoke_verify_refuses_malformed_chain_mismatch_and_unadmitted_proof_class()
     Ok(())
 } // invoke_verify_refuses_malformed_chain_mismatch_and_unadmitted_proof_class
 
-/// Covers: PC-06@v2, PC-07@v2, BRANCH-INVOKE-VERIFY-KEY-LOOKUP-OR-COMMITMENT-REFUSED@v2
+/// Covers: PC-06@v3, PC-07@v2, BRANCH-INVOKE-VERIFY-KEY-LOOKUP-OR-COMMITMENT-REFUSED@v2
 /// Contract: VerifyVoucher refuses missing registered keys with UnregisteredVerifierKey and calldata preimage or key-commitment mismatches with CalldataKeyCommitmentMismatch under VoucherRefused while recovering ClaimVoucherProduct intact.
 /// Arrange: a Healthy substitute, an issued BaseDualSigned voucher verified with an absent classical key in registered_keys, and a copy verified with mutated PQ calldata public key bytes.
 /// Act: invoke VerifyVoucher on both refusal cases.
@@ -311,7 +312,7 @@ fn invoke_verify_refuses_unregistered_or_mismatched_calldata_keys() -> Result<()
     Ok(())
 } // invoke_verify_refuses_unregistered_or_mismatched_calldata_keys
 
-/// Covers: PC-03, PC-06@v2, PC-07@v2, BRANCH-INVOKE-VERIFY-KEY-STATUS-OR-WINDOW-REFUSED@v2
+/// Covers: PC-03, PC-06@v3, PC-07@v2, BRANCH-INVOKE-VERIFY-KEY-STATUS-OR-WINDOW-REFUSED@v2
 /// Contract: VerifyVoucher refuses Revoked keys unconditionally, Rotated keys when allow_rotated_keys_for_verification == false, vouchers outside key validity windows, and calls outside voucher windows under VoucherRefused while recovering ClaimVoucherProduct intact.
 /// Arrange: an issued BaseDualSigned voucher verified past voucher expiry, with an extended voucher expiry outside the key validity window, after rotating the PQ key (allow_rotated=false), and after revoking the PQ key (allow_rotated=true).
 /// Act: invoke VerifyVoucher across all four lifecycle/window refusal cases.
@@ -415,7 +416,7 @@ fn invoke_verify_refuses_revoked_disallowed_rotated_and_window_violations()
     Ok(())
 } // invoke_verify_refuses_revoked_disallowed_rotated_and_window_violations
 
-/// Covers: PC-03, PC-06@v2, PC-07@v2, X33, BRANCH-INVOKE-VERIFY-SIGNATURE-FAILED@v2, BRANCH-INVOKE-VERIFY-VOUCHER-VERIFIED, BRANCH-INVOKE-VERIFY-NONCE-REPLAYED@v2
+/// Covers: PC-03, PC-06@v3, PC-07@v2, X33@v2, BRANCH-INVOKE-VERIFY-SIGNATURE-FAILED@v2, BRANCH-INVOKE-VERIFY-VOUCHER-VERIFIED, BRANCH-INVOKE-VERIFY-NONCE-REPLAYED@v2
 /// Contract: VerifyVoucher refuses forged PQ/classical signatures under VoucherRefused without spending the nonce, verifies valid BaseDualSigned (including Rotated with allow_rotated=true) and PqPureMlDsa87 vouchers while recording deduplication_identity, and refuses exact and signature-malleated replays under VoucherRefused with VoucherNonceReplayed ahead of signature verification.
 /// Arrange: a Healthy substitute with default Eip155 keys and a ChainPq key, issuing one BaseDualSigned voucher and one PqPureMlDsa87 voucher.
 /// Act: test forged PQ and classical signatures (confirming unspent), rotate PQ key and verify with allow_rotated=true, replay exact and signature-malleated copies, and verify the PqPureMlDsa87 voucher.
@@ -587,3 +588,57 @@ fn invoke_verify_enforces_signatures_replay_independence_and_success() -> Result
     assert!(pq_verified.verified_classical_key().is_none());
     Ok(())
 } // invoke_verify_enforces_signatures_replay_independence_and_success
+
+/// Covers: PC-06@v3, X33@v2, BRANCH-INVOKE-DROP-BEFORE-POLL-CANCEL-SAFE
+/// Contract: dropping an unpolled VerifyVoucher future performs zero Mutex acquisition and leaves spent_vouchers unchanged so a subsequent VerifyVoucher call succeeds cleanly and marks the deduplication identity spent only upon polling.
+/// Arrange: a Healthy substitute that has issued one valid BaseDualSigned voucher, cloned into two identical copies.
+/// Act: hold sub.state.lock() while invoking and dropping an unpolled VerifyVoucher future on the first copy, release the lock, check is_voucher_spent, then invoke and poll VerifyVoucher on the second copy.
+/// Assert: dropping the unpolled future while holding sub.state.lock() succeeds without blocking, is_voucher_spent remains false after drop, the subsequent VerifyVoucher call returns VerifiedVoucher with matching deduplication_identity, and is_voucher_spent becomes true only after that poll.
+#[test]
+fn invoke_verify_drop_before_poll_leaves_spent_ledger_unchanged() -> Result<(), Box<dyn Error>> {
+    // Arrange
+    let sub = build_claim_verifier_port_substitute(Default::default());
+    let req_plan = build_claim_verifier_plan_params(Default::default());
+    let issued_out = poll_ready(sub.invoke(
+        ClaimVerifierPortParams {
+            plan_params: req_plan,
+        },
+        crate::declaration::build_claim_verifier_payload(Default::default()),
+    ))??;
+    let ClaimVerifierOutputBody::IssuedVoucher(issued) = issued_out.body else {
+        return Err("expected IssuedVoucher".into());
+    };
+    let expected_dedup = issued.deduplication_identity().clone();
+    let voucher_dropped = issued.into_parts().voucher;
+    let voucher_verified = clone_voucher_with_mutation(&voucher_dropped, |_| {})?;
+
+    // Act
+    {
+        let guard = sub.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let unpolled_verify = sub.invoke(
+            ClaimVerifierPortParams {
+                plan_params: base_verify_plan(true),
+            },
+            base_verify_payload(voucher_dropped, TEST_TIMESTAMP),
+        );
+        drop(unpolled_verify);
+        drop(guard);
+    }
+    let spent_after_drop = sub.is_voucher_spent(&expected_dedup);
+    let verified_out = poll_ready(sub.invoke(
+        ClaimVerifierPortParams {
+            plan_params: base_verify_plan(true),
+        },
+        base_verify_payload(voucher_verified, TEST_TIMESTAMP),
+    ))??;
+    let spent_after_poll = sub.is_voucher_spent(&expected_dedup);
+
+    // Assert
+    assert!(!spent_after_drop);
+    let ClaimVerifierOutputBody::VerifiedVoucher(verified) = verified_out.body else {
+        return Err("expected VerifiedVoucher".into());
+    };
+    assert_eq!(verified.deduplication_identity(), &expected_dedup);
+    assert!(spent_after_poll);
+    Ok(())
+} // invoke_verify_drop_before_poll_leaves_spent_ledger_unchanged

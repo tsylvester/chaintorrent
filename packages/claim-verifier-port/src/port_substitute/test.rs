@@ -136,7 +136,7 @@ fn service_mode_projects_outer_edge_refusal_bijectively() {
     );
 } // service_mode_projects_outer_edge_refusal_bijectively
 
-/// Covers: PC-06@v2, PC-07@v2, XA-11@v2, X33, BRANCH-SUBSTITUTE-STATE-ACCESSORS-AND-DEBUG
+/// Covers: PC-06@v3, PC-07@v2, XA-11@v2, X33@v2, BRANCH-SUBSTITUTE-STATE-ACCESSORS-AND-DEBUG
 /// Contract: substitute state accessors read and mutate service_mode, spent_vouchers, and issued_voucher_count synchronously, and Debug on ClaimVerifierPortSubstitute and ClaimVerifierPortContractDeps renders metadata only without secret bytes.
 /// Arrange: a substitute carrying a sentinel 32-byte signing_secret marker and default ClaimVerifierPortContractDeps.
 /// Act: inspect declaration, initial service_mode, mutate service_mode, mark a deduplication identity spent, inspect issued_voucher_count, and format Debug on both structs.
@@ -204,7 +204,7 @@ fn substitute_accessors_and_debug_render_metadata_without_secrets() {
     assert!(deps_debug.contains("TlsHandshakeRefused"));
 } // substitute_accessors_and_debug_render_metadata_without_secrets
 
-/// Covers: PC-03, PC-06@v2, PC-07@v2, XA-11@v2, X33, BRANCH-SUBSTITUTE-NEW-VALID
+/// Covers: PC-03, PC-06@v3, PC-07@v2, XA-11@v2, X33@v2, BRANCH-SUBSTITUTE-NEW-VALID
 /// Contract: ClaimVerifierPortSubstitute is Send + Sync and ClaimVerifierSubstituteConfigError, ClaimVerifierSubstituteError, and ClaimVerifierPortContractError are Send + Sync + 'static.
 /// Arrange: compile-time trait-bound assertions over substitute and error types.
 /// Act: instantiate generic Send + Sync helper assertions.

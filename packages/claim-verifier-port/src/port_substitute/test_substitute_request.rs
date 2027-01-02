@@ -40,7 +40,7 @@ use super::test_harness::{
     chain_pq_request_plan_and_payload, poll_ready, test_call_context,
 };
 
-/// Covers: PC-04@v2, PC-06@v2, BRANCH-INVOKE-REQUEST-UPSTREAM-OR-PROOF-REFUSED@v2
+/// Covers: PC-04@v2, PC-06@v3, BRANCH-INVOKE-REQUEST-UPSTREAM-OR-PROOF-REFUSED@v2
 /// Contract: RequestVoucher refuses ineligible upstream targets and exceeded covered record limits under RequestRefused (CorrectRequest) and unadmitted proof classes, all-zero raw proof bytes, and mismatched KMAC256 proof digests under ProofRefused (SupplyNewProof) without consuming raw_proof_material or advancing nonce.
 /// Arrange: substitutes and request payloads triggering each of the five upstream/proof refusal conditions.
 /// Act: invoke IClaimVerifierPort::invoke on each failing request.
@@ -249,7 +249,7 @@ fn invoke_request_refuses_ineligible_upstream_and_invalid_proofs() -> Result<(),
     Ok(())
 } // invoke_request_refuses_ineligible_upstream_and_invalid_proofs
 
-/// Covers: PC-03, PC-06@v2, PC-07@v2, X33, BRANCH-INVOKE-REQUEST-SIGNING-KEY-OR-NONCE-REFUSED@v2
+/// Covers: PC-03, PC-06@v3, PC-07@v2, X33@v2, BRANCH-INVOKE-REQUEST-SIGNING-KEY-OR-NONCE-REFUSED@v2
 /// Contract: RequestVoucher refuses under VerifierIssuanceUnavailable (RestoreVerifierAndResubmit) when no active PQ or classical signing key admits issuance or when VoucherNonce overflows u64::MAX, preserving raw_proof_material intact.
 /// Arrange: substitutes with revoked classical key, revoked PQ key, and initial_next_voucher_nonce == u64::MAX.
 /// Act: invoke RequestVoucher on each substitute.
@@ -370,7 +370,7 @@ fn invoke_request_refuses_missing_active_signing_key_or_nonce_exhaustion()
     Ok(())
 } // invoke_request_refuses_missing_active_signing_key_or_nonce_exhaustion
 
-/// Covers: PC-03, PC-04@v2, PC-06@v2, PC-07@v2, XA-11@v2, X33, BRANCH-INVOKE-REQUEST-VOUCHER-ISSUED
+/// Covers: PC-03, PC-04@v2, PC-06@v3, PC-07@v2, XA-11@v2, X33@v2, BRANCH-INVOKE-REQUEST-VOUCHER-ISSUED
 /// Contract: RequestVoucher issues BaseDualSigned (Eip155) and PqPureMlDsa87 (ChainPq) vouchers with monotonic nonces, OutputEmission commit receipts, exposes_raw_proof_material == false, and incremented issued_voucher_count.
 /// Arrange: a Healthy substitute registered with default Eip155 keys plus a ChainPq key.
 /// Act: issue two consecutive BaseDualSigned vouchers and one PqPureMlDsa87 voucher.

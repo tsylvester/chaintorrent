@@ -1,7 +1,8 @@
-//! Unit tests covering `IClaimVerifierPort::invoke` on [`ClaimVerifierPortSubstitute`] for receipt acceptance, outer-edge `PreEffectFailure`, `XA-11` TLS profile decode, `RequestVoucher` issuance/refusals, and `QueryKeys` discovery, empty, and over-limit refusals in [`super`].
+//! Unit tests covering `IClaimVerifierPort::invoke` on [`ClaimVerifierPortSubstitute`] for cancel-safe drop-before-poll deferral, receipt acceptance, outer-edge `PreEffectFailure`, `XA-11` TLS profile decode, `RequestVoucher` issuance/refusals, and `QueryKeys` discovery, empty, and over-limit refusals in [`super`].
 
 use std::collections::BTreeSet;
 use std::error::Error;
+use std::sync::PoisonError;
 
 use proptest::strategy::{Strategy, ValueTree};
 use proptest::test_runner::TestRunner;
@@ -40,7 +41,7 @@ use super::mock::{
 };
 use super::test_harness::{TEST_TIMESTAMP, build_proof_material, poll_ready, test_call_context};
 
-/// Covers: PC-06@v2, PC-07@v2, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-REFUSED
+/// Covers: PC-06@v3, PC-07@v2, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-REFUSED
 /// Contract: invoke runs admit_claim_verifier_composition ahead of decode or state access and returns ValueRefusal with None member_refusal_category, mapped ClaimVerifierRefusalDetail, and intact moved single-use input.
 /// Arrange: a Healthy substitute and a VoucherRequest payload paired with QueryKeys plan_params.
 /// Act: invoke IClaimVerifierPort::invoke on the substitute.
@@ -109,7 +110,7 @@ fn invoke_refuses_receipt_acceptance_failure_with_move_recovery() -> Result<(), 
     Ok(())
 } // invoke_refuses_receipt_acceptance_failure_with_move_recovery
 
-/// Covers: PC-06@v2, XA-11@v2, BRANCH-INVOKE-OUTER-EDGE-PRE-EFFECT-FAILURE
+/// Covers: PC-06@v3, XA-11@v2, BRANCH-INVOKE-OUTER-EDGE-PRE-EFFECT-FAILURE
 /// Contract: every non-Healthy service_mode returns PreEffectFailure with None member_refusal_category, RestoreVerifierAndResubmit, downcastable ClaimVerifierSubstituteError source, intact moved SingleUseWrapper, and zero state mutation.
 /// Arrange: all four ClaimVerifierOuterEdgeRefusalKind modes mapped to their expected ClaimVerifierSubstituteError variants.
 /// Act: invoke IClaimVerifierPort::invoke for each mode.
@@ -195,7 +196,7 @@ fn invoke_returns_pre_effect_failure_across_all_outer_edge_modes() -> Result<(),
     Ok(())
 } // invoke_returns_pre_effect_failure_across_all_outer_edge_modes
 
-/// Covers: PC-06@v2, XA-11@v2, BRANCH-INVOKE-TLS-PROFILE-DECODE-FAILED@v2
+/// Covers: PC-06@v3, XA-11@v2, BRANCH-INVOKE-TLS-PROFILE-DECODE-FAILED@v2
 /// Contract: invoke fails closed with ValueRefusal, RequestRefused category, CorrectRequest recovery, and ClaimVerifierSubstituteError::TlsProfileDecode when TlsProfileDescriptor::decode_receipt refuses a malformed XA-11 profile on RequestVoucher or QueryKeys, preserving unconsumed raw_proof_material.
 /// Arrange: a Healthy substitute and both a RequestVoucher and a QueryKeys payload carrying a malformed PinnedMlDsa87Channel TLS profile.
 /// Act: invoke IClaimVerifierPort::invoke on both payloads.
@@ -543,3 +544,149 @@ fn invoke_query_keys_refuses_when_matches_exceed_max_keys_returned() -> Result<(
     );
     Ok(())
 } // invoke_query_keys_refuses_when_matches_exceed_max_keys_returned
+
+/// Covers: PC-06@v3, X33@v2, BRANCH-INVOKE-DROP-BEFORE-POLL-CANCEL-SAFE
+/// Contract: dropping an unpolled ClaimVerifierCallFuture from IClaimVerifierPort::invoke performs zero Mutex acquisition and zero state mutation, leaving monotonic VoucherNonce and issued_voucher_count unchanged while deferring execution until first poll.
+/// Arrange: a Healthy substitute, RequestVoucher and QueryKeys payloads for dropped unpolled futures, follow-up payloads for polled calls, and a deferred RequestVoucher future created before switching service_mode to RateLimited.
+/// Act: hold sub.state.lock() while invoking and dropping unpolled RequestVoucher and QueryKeys futures, release the lock, poll subsequent RequestVoucher and QueryKeys calls, then construct a RequestVoucher future, switch service_mode to RateLimited before polling, and poll it.
+/// Assert: dropping unpolled futures while holding sub.state.lock() succeeds without blocking, issued_voucher_count stays 0 before any poll, the subsequent polled RequestVoucher issues VoucherNonce 1 with issued_voucher_count == 1, QueryKeys returns QueriedKeys, and the deferred future observes RateLimited PreEffectFailure with RestoreVerifierAndResubmit, downcastable RateLimited source, intact recovered SingleUseWrapper, and issued_voucher_count still 1.
+#[test]
+fn invoke_defers_execution_and_drop_before_poll_is_cancel_safe() -> Result<(), Box<dyn Error>> {
+    // Arrange
+    let sub = build_claim_verifier_port_substitute(ClaimVerifierPortSubstituteOverrides::default());
+    let req_plan = build_claim_verifier_plan_params(Default::default());
+    let query_plan =
+        build_claim_verifier_plan_params(ClaimVerifierPlanParamsConstructorParamsOverrides {
+            operation_kind: Some(ClaimVerifierOperationKind::QueryKeys),
+            ..Default::default()
+        });
+    let dropped_req_payload = ClaimVerifierPayload {
+        context: test_call_context(TEST_TIMESTAMP),
+        body: ClaimVerifierPayloadBody::VoucherRequest(build_claim_voucher_request_input(
+            ClaimVoucherRequestInputConstructorParamsOverrides {
+                raw_proof_material: Some(build_proof_material(vec![0x61_u8; 32])),
+                ..Default::default()
+            },
+        )),
+    };
+    let dropped_query_payload = ClaimVerifierPayload {
+        context: test_call_context(TEST_TIMESTAMP),
+        body: ClaimVerifierPayloadBody::KeyQuery(
+            build_verifier_key_query_input(Default::default()),
+        ),
+    };
+    let polled_req_payload = ClaimVerifierPayload {
+        context: test_call_context(TEST_TIMESTAMP),
+        body: ClaimVerifierPayloadBody::VoucherRequest(build_claim_voucher_request_input(
+            ClaimVoucherRequestInputConstructorParamsOverrides {
+                raw_proof_material: Some(build_proof_material(vec![0x62_u8; 32])),
+                ..Default::default()
+            },
+        )),
+    };
+    let polled_query_payload = ClaimVerifierPayload {
+        context: test_call_context(TEST_TIMESTAMP),
+        body: ClaimVerifierPayloadBody::KeyQuery(
+            build_verifier_key_query_input(Default::default()),
+        ),
+    };
+    let deferred_req_payload = ClaimVerifierPayload {
+        context: test_call_context(TEST_TIMESTAMP),
+        body: ClaimVerifierPayloadBody::VoucherRequest(build_claim_voucher_request_input(
+            ClaimVoucherRequestInputConstructorParamsOverrides {
+                raw_proof_material: Some(build_proof_material(vec![0x63_u8; 32])),
+                ..Default::default()
+            },
+        )),
+    };
+
+    // Act
+    {
+        let guard = sub.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let unpolled_req = sub.invoke(
+            ClaimVerifierPortParams {
+                plan_params: req_plan.clone(),
+            },
+            dropped_req_payload,
+        );
+        let unpolled_query = sub.invoke(
+            ClaimVerifierPortParams {
+                plan_params: query_plan.clone(),
+            },
+            dropped_query_payload,
+        );
+        drop(unpolled_req);
+        drop(unpolled_query);
+        drop(guard);
+    }
+    let count_after_drop = sub.issued_voucher_count();
+    let issued_out = poll_ready(sub.invoke(
+        ClaimVerifierPortParams {
+            plan_params: req_plan.clone(),
+        },
+        polled_req_payload,
+    ))??;
+    let count_after_issue = sub.issued_voucher_count();
+    let query_out = poll_ready(sub.invoke(
+        ClaimVerifierPortParams {
+            plan_params: query_plan,
+        },
+        polled_query_payload,
+    ))??;
+    let deferred_fut = sub.invoke(
+        ClaimVerifierPortParams {
+            plan_params: req_plan,
+        },
+        deferred_req_payload,
+    );
+    sub.set_service_mode(ClaimVerifierSubstituteServiceMode::RateLimited);
+    let deferred_err = match poll_ready(deferred_fut)? {
+        Ok(_) => {
+            return Err("deferred future must observe RateLimited set before first poll".into());
+        }
+        Err(err) => err,
+    };
+
+    // Assert
+    assert_eq!(count_after_drop, 0);
+    let ClaimVerifierOutputBody::IssuedVoucher(issued) = issued_out.body else {
+        return Err("expected IssuedVoucher".into());
+    };
+    assert_eq!(issued.deduplication_identity().voucher_nonce().nonce(), 1);
+    assert_eq!(count_after_issue, 1);
+    assert!(matches!(
+        query_out.body,
+        ClaimVerifierOutputBody::QueriedKeys(_)
+    ));
+    let expected_deferred_err =
+        ClaimVerifierError::pre_effect_failure(ClaimVerifierMemberErrorConstructorParams {
+            member_id: ClaimVerifierIdentifier::Attestor,
+            unconsumed: ClaimVerifierUnconsumedInput::VoucherRequest(Some(build_proof_material(
+                vec![0x63_u8; 32],
+            ))),
+            source: Box::new(ClaimVerifierSubstituteError::RateLimited),
+        });
+    assert_eq!(deferred_err, expected_deferred_err);
+    assert_eq!(
+        deferred_err.disposition(),
+        ClaimVerifierDisposition::PreEffectFailure
+    );
+    assert_eq!(
+        deferred_err.recovery_action(),
+        ClaimVerifierRecoveryAction::RestoreVerifierAndResubmit
+    );
+    assert_eq!(
+        deferred_err
+            .member_source()
+            .and_then(|s| s.downcast_ref::<ClaimVerifierSubstituteError>()),
+        Some(&ClaimVerifierSubstituteError::RateLimited)
+    );
+    let ClaimVerifierUnconsumedInput::VoucherRequest(Some(recovered)) =
+        deferred_err.into_unconsumed()
+    else {
+        return Err("expected recovered SingleUseWrapper from deferred future".into());
+    };
+    assert_eq!(recovered, build_proof_material(vec![0x63_u8; 32]));
+    assert_eq!(sub.issued_voucher_count(), 1);
+    Ok(())
+} // invoke_defers_execution_and_drop_before_poll_is_cancel_safe

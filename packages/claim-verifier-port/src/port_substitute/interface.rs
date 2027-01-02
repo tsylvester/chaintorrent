@@ -439,10 +439,10 @@ pub(super) struct SubstituteState {
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03, PC-04@v2, PC-06@v2, PC-07@v2, XA-11@v2, X33, BRANCH-SUBSTITUTE-NEW-VALID, BRANCH-INVOKE-REQUEST-VOUCHER-ISSUED
+/// // Covers: PC-03, PC-04@v2, PC-06@v3, PC-07@v2, XA-11@v2, X33@v2, BRANCH-SUBSTITUTE-NEW-VALID, BRANCH-INVOKE-REQUEST-VOUCHER-ISSUED
 /// // Contract: ClaimVerifierPortSubstitute issues CT-CLAIM-VOUCHER-V1 vouchers through IClaimVerifierPort::invoke with monotonic nonces and zero raw proof retention.
 /// // Arrange: a default Healthy ClaimVerifierPortSubstitute, RequestVoucher plan, and VoucherRequest payload.
-/// // Act: invoke IClaimVerifierPort::invoke and poll the immediately ready Send future once.
+/// // Act: invoke IClaimVerifierPort::invoke and poll the returned Send future once.
 /// // Assert: returns Ok(IssuedVoucher) with nonce 1, exposes_raw_proof_material == false, and issued_voucher_count == 1.
 /// use std::future::Future;
 /// use std::task::{Context, Poll, Waker};
@@ -469,7 +469,7 @@ pub(super) struct SubstituteState {
 /// let output = match Future::poll(fut.as_mut(), &mut cx) {
 ///     Poll::Ready(Ok(out)) => out,
 ///     Poll::Ready(Err(err)) => panic!("unexpected refusal: {err}"),
-///     Poll::Pending => panic!("ready substitute future unexpectedly pending"),
+///     Poll::Pending => panic!("substitute future unexpectedly pending"),
 /// };
 ///
 /// // Assert
