@@ -1,4 +1,4 @@
-//! Direct `tracing` instrumentation and deterministic deadline/ceiling/lapsed-lease telemetry tests verified exclusively via `telemetry-capture/capture` for [`super`] (`RO-04`, `RO-05`).
+//! Direct `tracing` instrumentation and deterministic deadline/ceiling/lapsed-lease telemetry tests verified exclusively via `ct-test-support/capture` for [`super`] (`RO-04`, `RO-05`).
 
 use std::sync::Arc;
 
@@ -10,6 +10,7 @@ use boundary_wrappers::idempotency_primitives::{
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
 };
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use custody_port::declaration::{
     CustodyBlobVersion, CustodyKdfProfile, CustodyStagePlanParams,
     CustodyStagePlanParamsInfallibleParams, CustodyUserPresenceMode, DeviceRole,
@@ -22,7 +23,6 @@ use custody_port::port::{
     ReadCustodiedMaterialRequest, build_provision_root_authority_request,
 };
 use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::error::{KeyringBackupExportPresenceReason, KeyringCustodyCause, KeyringCustodyError};
 use crate::settings::{

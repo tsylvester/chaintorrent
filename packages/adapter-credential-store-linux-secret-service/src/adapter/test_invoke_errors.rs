@@ -15,6 +15,7 @@ use credential_store_port::port::{
     CredentialStoreLeaseAuthority, CredentialStorePortParams, CredentialStorePortPayload,
     ICredentialStorePort,
 };
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use idempotency_store_port::call::{IdempotencyStoreCallDeps, IdempotencyStoreRegisteredMember};
 use idempotency_store_port::declaration::{
     IdempotencyStoreOperationKind, build_idempotency_store_declaration,
@@ -28,7 +29,6 @@ use idempotency_store_port::port::{
     IdempotencyStorePortParams,
 };
 use idempotency_store_port::port_substitute::IdempotencyStorePortSubstitute;
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::MEMBER_IDENTIFIER;
 use crate::error::{

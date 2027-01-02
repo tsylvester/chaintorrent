@@ -1,5 +1,5 @@
 //! Shared deterministic loopback-UDP KRPC responders, `ClockPortSubstitute` wiring helpers,
-//! and `telemetry_capture::capture` verification utilities for [`super`] unit and contract tests.
+//! and `ct_test_support::capture` verification utilities for [`super`] unit and contract tests.
 
 #![allow(clippy::expect_used)]
 
@@ -20,6 +20,7 @@ use clock_port::port_substitute::{
     ClockPortSubstitute, ClockPortSubstituteConstructorParamsOverrides,
     ClockSubstituteServiceState, build_clock_port_substitute,
 };
+use ct_test_support::capture::{ArmCaptureParams, CaptureGuard, CapturedTelemetry, arm};
 use discovery_port::declaration::{
     DiscoveryAdmittedPeerPolicy, DiscoveryIdentifier, DiscoveryInvocationEnvelope,
     DiscoveryInvocationPayload, DiscoveryLocatorQuery, DiscoveryLocatorQueryConstructorParams,
@@ -36,7 +37,6 @@ use protocol_products::swarm_locators::{
     SwarmLocatorProduct, SwarmLocatorProductConstructorParams, SwarmLocatorTargetView,
     SwarmLocatorView,
 };
-use telemetry_capture::capture::{ArmCaptureParams, CaptureGuard, CapturedTelemetry, arm};
 use tokio::net::UdpSocket;
 
 use crate::declaration::{

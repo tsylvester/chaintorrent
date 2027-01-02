@@ -33,9 +33,9 @@ tracing.workspace = true
 [dev-dependencies]
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
 clock-port = { path = "../clock-port", features = ["test-support"] }
+ct-test-support = { path = "../ct-test-support", features = ["test-support"] }
 idempotency-store-port = { path = "../idempotency-store-port", features = ["test-support"] }
 operator-escalation-port = { path = "../operator-escalation-port", features = ["test-support"] }
 proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
-telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
 tokio = { workspace = true, features = ["io-util", "net", "rt", "time", "test-util"] }

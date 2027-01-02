@@ -39,11 +39,11 @@ tracing.workspace = true
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
 cas-port = { path = "../cas-port", features = ["test-support"] }
 concrete-hashing-ct-merkle = { path = "../concrete-hashing-ct-merkle" }
+ct-test-support = { path = "../ct-test-support", features = ["test-support"] }
 filesystem-port = { path = "../filesystem-port", features = ["test-support"] }
 hashing-port = { path = "../hashing-port", features = ["test-support"] }
 idempotency-store-port = { path = "../idempotency-store-port", features = ["test-support"] }
 proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
 storage-port = { path = "../storage-port", features = ["test-support"] }
-telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
 tokio = { workspace = true, features = ["rt", "sync", "time", "test-util"] }

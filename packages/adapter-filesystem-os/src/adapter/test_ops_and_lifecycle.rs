@@ -4,6 +4,7 @@
 #![allow(clippy::unwrap_used)]
 
 use boundary_wrappers::idempotency_primitives::{FencingToken, IdempotencyScopeKind};
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use filesystem_port::declaration::{
     FilesystemEffectDeclaration, FilesystemHolderScope, FilesystemInputSlotForms,
     FilesystemInputSlotFormsParams, FilesystemOperationKind, FilesystemPathFormDescriptor,
@@ -18,7 +19,6 @@ use filesystem_port::port::{
     FilesystemReadContent, FilesystemReadOutcome, FilesystemTargetPath, FilesystemTargetPathParams,
     FilesystemTargetPathSpec, IFilesystemPort,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::error::OsFilesystemFailureDetail;
 
@@ -56,7 +56,7 @@ fn make_cfg_read_plan(
 /// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-ENSURE-SCOPED-DIRECTORY@v2, BRANCH-INVOKE-READ-COMMITTED-ENTRY-ABSENT-OR-DIRECTORY@v2
 /// Contract: EnsureScopedDirectory creates root + staging directories idempotently; ReadCommittedEntry reports Absent, refuses missing targets under RefuseWhenMissing, and returns DirectoryMetadataOnly for directories.
 /// Arrange: ConfigurationStore OsFilesystemAdapter, RootDirectory(includes_same_volume_staging_dir=true) and NamedRelativeEntry paths.
-/// Act: ensure root+staging twice, probe absent file with ReportAbsent and RefuseWhenMissing, ensure nested directory, read nested directory metadata, and capture telemetry via telemetry_capture::capture::arm.
+/// Act: ensure root+staging twice, probe absent file with ReportAbsent and RefuseWhenMissing, ensure nested directory, read nested directory metadata, and capture telemetry via ct_test_support::capture::arm.
 /// Assert: first ensure sets created_directory=true/staging_directory_ensured=true, second sets created_directory=false, absent probe returns Absent, RefuseWhenMissing returns MissingTargetEntry, directory read returns DirectoryMetadataOnly, and os_filesystem_invoke span + ok outcome events are captured.
 #[test]
 fn ensure_scoped_directory_and_absent_or_directory_reads() {

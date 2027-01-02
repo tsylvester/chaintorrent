@@ -3,7 +3,7 @@
 //! This adapter folder implements `IDiscoveryPort` from [`discovery_port::port`] for `DiscoveryIdentifier::Local` over non-blocking `tokio::net::UdpSocket` LAN broadcast/mDNS datagrams and split `clock-port/call` operations, exchanging strictly `SwarmLocatorProduct` and `CandidatePeerProduct` data products from [`protocol_products::swarm_locators`] with zero `adapter-transport-rqbit` dependency, zero shared torrent engine handle, and zero `std::io::Error`, `tokio`, or OS socket handles leaked onto the public surface (`SW-02@v3`, `XA-04@v4`).
 //! Pre-decode receipt acceptance runs through `accept_discovery` from [`discovery_port::acceptance`] ahead of `SwarmLocatorProduct::decode_receipt` and any socket or clock I/O, while emitted `DiscoveryMemberCandidateBatch` products carry `CandidatePeerPolicy::ObservedUnfiltered` so `discovery-port` (`discovery_port::admit_peers` and `discovery_port::call`) enforces stage-level bogon and reachability admission centrally without weakening peer filtering.
 //! Operational call-deadline enforcement reads monotonic ticks synchronously with no deadline via `read_clock` (`ClockRequestForm::MonotonicSample`) and executes bounded `XA-10@v3` exponential retry-backoff waits through the separate cancel-safe future `wait_clock_retry` (`ClockRequestForm::RetryBackoffWait`) from [`clock_port::call`], holding zero lock guards or borrowed cells across `.await` points and zero `tokio::time` or `std::time::Instant` timers.
-//! Every `IDiscoveryPort::invoke` operation runs inside a secret-free direct `tracing` span emitting structured outcome, retry-backoff, elapsed-deadline, and candidate-bound events with zero measured durations (`RO-04`, `RO-05@v2`), verified in `#[cfg(test)]` against `discovery_port::call` producer/consumer runners, `discovery_port::port_substitute` port-contract runners, `clock_port::port_substitute`, and `telemetry_capture::capture`.
+//! Every `IDiscoveryPort::invoke` operation runs inside a secret-free direct `tracing` span emitting structured outcome, retry-backoff, elapsed-deadline, and candidate-bound events with zero measured durations (`RO-04`, `RO-05@v2`), verified in `#[cfg(test)]` against `discovery_port::call` producer/consumer runners, `discovery_port::port_substitute` port-contract runners, `clock_port::port_substitute`, and `ct_test_support::capture`.
 //!
 //! Requirements:
 //! - `SW-02@v3`
@@ -14,7 +14,7 @@
 //!
 //! Architectural surface and owned types (zero `Arc`/`Rc` inside the adapter, zero `unsafe`, zero production `Default` implementations, zero `std::time::Instant`/`.elapsed()`/duration fields, and zero leaked socket or `tokio` types):
 //! - Tracing and bounded local-UDP wire-framing constants:
-//!   - `LOCAL_DISCOVERY_TRACING_TARGET` (`"adapter_discovery_local::adapter"`), the fixed `tracing` target used by all adapter spans and structured events so composition-root collectors and `#[cfg(test)]` `telemetry_capture::capture` filters address this adapter without raw string drift.
+//!   - `LOCAL_DISCOVERY_TRACING_TARGET` (`"adapter_discovery_local::adapter"`), the fixed `tracing` target used by all adapter spans and structured events so composition-root collectors and `#[cfg(test)]` `ct_test_support::capture` filters address this adapter without raw string drift.
 //!   - `LOCAL_DISCOVERY_DEFAULT_MDNS_PORT` (`5353_u16`), `LOCAL_DISCOVERY_UDP_PROTOCOL_MAGIC` (`*b"CTLD"`), and `LOCAL_DISCOVERY_UDP_PROTOCOL_VERSION` (`1_u8`), framing private local LAN query and peer-announcement UDP datagrams with explicit version gating so unrecognized versions fail closed.
 //!   - `MAX_LOCAL_DISCOVERY_DATAGRAM_BYTES` (`1_472_usize`), bounding every outside-fed UDP datagram buffer to one standard Ethernet MTU payload to prevent fragmentation and unbounded allocation.
 //! - Validated local-socket address binding value object `LocalDiscoverySocketBinding` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`):
@@ -34,7 +34,7 @@
 //!   - Every scheduled retry backoff wait emits a structured event naming `retry_initial_backoff_millis`, `retry_backoff_ceiling_millis`, and `max_retry_attempts` (`LocalDiscoverySettingField::name()` from [`crate::settings`]); every expired operational call deadline emits a structured event naming `call_deadline_millis`; and every truncation at `effective_limit` emits a structured event naming `max_candidates_per_query`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Standard `<Type>Overrides` (`Default`, `Debug`) and `build_<type>` builders for `LocalDiscoverySocketBindingParams`, `LocalDiscoverySocketBinding`, `LocalDiscoveryAdapterConstructorParams` (taking handed `clock_deps: CallClockDeps` ahead of `overrides`), and `LocalDiscoveryAdapter` (taking handed `clock_deps: CallClockDeps` ahead of `overrides`).
-//!   - In `#[cfg(test)]`, deterministic loopback-UDP contract verification runs `run_discovery_producer_contract`, `run_discovery_consumer_contract` ([`discovery_port::call`]), and `run_discovery_port_contract` (`discovery_port::port_substitute`) alongside `clock_port::port_substitute` and asserts all required spans, outcome events, setting-named operational events, and zero-duration invariants exclusively through `telemetry_capture::capture`.
+//!   - In `#[cfg(test)]`, deterministic loopback-UDP contract verification runs `run_discovery_producer_contract`, `run_discovery_consumer_contract` ([`discovery_port::call`]), and `run_discovery_port_contract` (`discovery_port::port_substitute`) alongside `clock_port::port_substitute` and asserts all required spans, outcome events, setting-named operational events, and zero-duration invariants exclusively through `ct_test_support::capture`.
 //!
 //! Branches (`LocalDiscoverySocketBinding::try_new` and `LocalDiscoverySocketBinding::for_interface_scope`):
 //! - `BRANCH-SOCKET-BINDING-INVALID-FAMILY-OR-PORT`: Condition: `params.bind_addr.is_ipv4() != params.target_addr.is_ipv4()` or `params.target_addr.port() == 0`.
@@ -108,7 +108,7 @@
 #![cfg_attr(
     test,
     doc = "",
-    doc = "Also cross-references [`telemetry_capture::capture`] for `#[cfg(test)]` telemetry assertions via `telemetry-capture` (`[dev-dependencies]`, `features = [\"test-support\"]`)."
+    doc = "Also cross-references [`ct_test_support::capture`] for `#[cfg(test)]` telemetry assertions via `ct-test-support` (`[dev-dependencies]`, `features = [\"test-support\"]`)."
 )]
 
 mod interface;

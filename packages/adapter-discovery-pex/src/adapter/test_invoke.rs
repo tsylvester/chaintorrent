@@ -23,6 +23,7 @@ use clock_port::port_substitute::{
     ClockPortSubstituteConstructorParamsOverrides, ClockSubstituteError, ClockSubstituteFault,
     ClockSubstituteServiceState, build_clock_port_substitute,
 };
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use discovery_port::declaration::{
     DiscoveryAdmittedPeerPolicy, DiscoveryEffectPosture, DiscoveryIdentifier, DiscoveryInputSlot,
     DiscoveryInvocationEnvelope, DiscoveryInvocationPayload, DiscoveryLocatorQuery,
@@ -43,7 +44,6 @@ use protocol_products::swarm_locators::{
     SwarmLocatorKind, SwarmLocatorPayloadView, SwarmLocatorProduct,
     SwarmLocatorProductConstructorParams, SwarmLocatorTargetView, SwarmLocatorView,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::error::{
     PexCallDeadlineExceededErrorParams, PexDiscoveryError, PexInnerClockErrorParams,
@@ -218,7 +218,7 @@ fn build_zero_retry_operational_adapter(
     )
 }
 
-pub(super) fn arm_pex_capture() -> telemetry_capture::capture::CaptureGuard {
+pub(super) fn arm_pex_capture() -> ct_test_support::capture::CaptureGuard {
     arm(ArmCaptureParams {
         targets: vec![PEX_TELEMETRY_TARGET.to_owned()],
         max_records: 64,

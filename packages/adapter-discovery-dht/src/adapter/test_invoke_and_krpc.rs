@@ -1,6 +1,6 @@
 //! Unit tests covering `IDiscoveryPort::invoke` pre-I/O refusals (`ResumeByKey`, acceptance,
 //! locator decode / root mismatch), split `clock-port` read/wait failure propagation, and local
-//! UDP bind failure confinement alongside `telemetry_capture::capture` invariants.
+//! UDP bind failure confinement alongside `ct_test_support::capture` invariants.
 
 #![allow(clippy::expect_used)]
 
@@ -97,7 +97,7 @@ pub(super) fn build_loopback_adapter(
 /// Covers: SW-02@v3, RO-04, RO-05@v2, BRANCH-INVOKE-RESUME-BY-KEY-REFUSED, BRANCH-INVOKE-ACCEPTANCE-OR-RECEIPT-REFUSED
 /// Contract: IDiscoveryPort::invoke refuses ResumeByKey and pre-decode accept_discovery failures ahead of socket or clock I/O, emitting span and err outcome telemetry with zero measured durations.
 /// Arrange: 0-retry loopback DhtDiscoveryAdapter, a BitTorrentV1 query, DHT plan params, a non-DHT Local plan, and a SagaRun idempotency key.
-/// Act: invoke with ResumeByKey, unselected Local plan, and SagaRun idempotency scope under armed telemetry_capture::capture.
+/// Act: invoke with ResumeByKey, unselected Local plan, and SagaRun idempotency scope under armed ct_test_support::capture.
 /// Assert: zero clock invocations occur, all three errors equal their expected whole DiscoveryError values, telemetry records 3 spans and 3 error events, and zero measured durations appear.
 #[test]
 fn invoke_refuses_resume_by_key_and_acceptance_failures_before_io() {
@@ -215,7 +215,7 @@ fn invoke_refuses_resume_by_key_and_acceptance_failures_before_io() {
 /// Covers: SW-02@v3, RO-04, RO-05@v2, BRANCH-INVOKE-LOCATOR-DECODE-OR-ROOT-MISMATCH
 /// Contract: IDiscoveryPort::invoke decodes all multi-homed locators and refuses divergent MerkleRoots with QueryObjectRootMismatch ahead of socket or clock I/O.
 /// Arrange: 0-retry loopback DhtDiscoveryAdapter and a multi-homed BitTorrentV1 query whose two locators commit to distinct MerkleRoots (root_a vs root_b).
-/// Act: invoke with the divergent multi-homed query under armed telemetry_capture::capture.
+/// Act: invoke with the divergent multi-homed query under armed ct_test_support::capture.
 /// Assert: zero clock invocations occur, error equals the whole DiscoveryError(ValueRefusal, Dht, QueryObjectRootMismatch), telemetry emits refusal_kind query_object_root_mismatch, and zero measured durations appear.
 #[test]
 fn invoke_refuses_divergent_multi_homed_object_root_ahead_of_network_io() {
@@ -306,7 +306,7 @@ fn invoke_refuses_divergent_multi_homed_object_root_ahead_of_network_io() {
 /// Covers: XA-04@v4, XA-10@v3, RO-04, RO-05@v2, BRANCH-INVOKE-CLOCK-READ-OR-WAIT-FAILURE
 /// Contract: IDiscoveryPort::invoke wraps read_clock and wait_clock_retry errors unchanged in DhtDiscoveryError::from_clock_error with full downcast fidelity.
 /// Arrange: one adapter wired to a FaultLatch(SourceUnavailable) ClockPortSubstitute and one 1-retry adapter wired to a silent LoopbackKrpcServer and a ClockPortSubstitute initialized near MAX_REPRESENTABLE_CLOCK_MILLIS.
-/// Act: invoke both adapters under armed telemetry_capture::capture.
+/// Act: invoke both adapters under armed ct_test_support::capture.
 /// Assert: read_err and wait_err equal their expected whole outer DiscoveryError and downcast DhtDiscoveryError values, their nested ClockError opaque member sources downcast to the expected ClockSubstituteError values, and zero measured durations appear.
 #[test]
 fn invoke_propagates_clock_read_and_wait_failures_unchanged() {
@@ -453,7 +453,7 @@ fn invoke_propagates_clock_read_and_wait_failures_unchanged() {
 /// Covers: SW-02@v3, XA-04@v4, RO-04, RO-05@v2, BRANCH-INVOKE-SOCKET-SETUP-OR-IO-FAILURE
 /// Contract: IDiscoveryPort::invoke confines local UDP bind errors into DhtDiscoveryError::from_udp_socket_io (Bind / AddressInUse) without leaking std::io::Error.
 /// Arrange: occupy an ephemeral loopback UDP port and construct a LoopbackOnly DhtDiscoveryAdapter bound to that occupied address.
-/// Act: invoke the adapter under armed telemetry_capture::capture.
+/// Act: invoke the adapter under armed ct_test_support::capture.
 /// Assert: outer error equals the expected DiscoveryError, downcast DhtDiscoveryError equals DhtDiscoveryError::from_udp_socket_io(Bind, AddressInUse, raw_os_code), telemetry emits failure_kind udp_socket_io, and zero measured durations appear.
 #[test]
 fn invoke_confines_udp_bind_failure_in_dht_discovery_error() {

@@ -1,6 +1,6 @@
 //! Unit tests covering [`LocalDiscoverySocketBinding`], post-fold [`LocalDiscoveryAdapter::try_new`]
 //! (both single-shot `MonotonicReadOnly` and retrying `MonotonicReadAndWait`), and pre-I/O
-//! `IDiscoveryPort::invoke` refusals with `telemetry_capture::capture` verification.
+//! `IDiscoveryPort::invoke` refusals with `ct_test_support::capture` verification.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV4, SocketAddrV6};
@@ -19,6 +19,7 @@ use clock_port::port_substitute::{
     DEFAULT_SUBSTITUTE_AUTO_STEP_MILLIS, DEFAULT_SUBSTITUTE_INITIAL_MONOTONIC_MILLIS,
     DEFAULT_SUBSTITUTE_INITIAL_WALL_UNIX_MILLIS,
 };
+use ct_test_support::capture::{ArmCaptureParams, CapturedTelemetry, arm};
 use discovery_port::declaration::{
     DiscoveryAdmittedPeerPolicy, DiscoveryEffectPosture, DiscoveryIdentifier,
     DiscoveryInvocationEnvelope, DiscoveryInvocationPayload, DiscoveryLocatorQuery,
@@ -37,7 +38,6 @@ use protocol_products::swarm_locators::{
     SwarmLocatorProductConstructorParams, SwarmLocatorTargetView, SwarmLocatorView,
     arb_malformed_swarm_locator_product_for_form,
 };
-use telemetry_capture::capture::{ArmCaptureParams, CapturedTelemetry, arm};
 
 use crate::declaration::{
     DeclareLocalDiscoveryDeps, DeclareLocalDiscoveryParams, DeclareLocalDiscoveryPayload,

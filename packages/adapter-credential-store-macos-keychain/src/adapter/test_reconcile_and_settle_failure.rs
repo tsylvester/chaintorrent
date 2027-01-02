@@ -18,6 +18,7 @@ use credential_store_port::reconcile::{
     CredentialStoreReconcilePayload, CredentialStoreReconcileResolution,
     reconcile_credential_store,
 };
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use idempotency_store_port::call::{IdempotencyStoreCallDeps, IdempotencyStoreRegisteredMember};
 use idempotency_store_port::declaration::{
     IdempotencyStoreDeclarationConstructorParamsOverrides, IdempotencyStoreIdentifier,
@@ -33,7 +34,6 @@ use idempotency_store_port::port::{
 use idempotency_store_port::port_substitute::{
     AdvanceSubstituteClockParams, AdvanceSubstituteClockPayload,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::{
     MacosKeychainDeclarationBuilderOverrides, build_macos_keychain_declaration,

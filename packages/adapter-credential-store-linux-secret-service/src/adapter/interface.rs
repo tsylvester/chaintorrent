@@ -14,7 +14,7 @@ use crate::settings::LinuxSecretServiceSettings;
 
 use super::backend::LinuxSecretServiceBackendHandle;
 
-/// Tracing target used by every adapter `tracing` span and structured event so tests filter via `telemetry_capture::capture` without local subscribers (`RO-04`, `RO-05@v2`).
+/// Tracing target used by every adapter `tracing` span and structured event so tests filter via `ct_test_support::capture` without local subscribers (`RO-04`, `RO-05@v2`).
 pub const ADAPTER_TRACING_TARGET: &str = "adapter_credential_store_linux_secret_service::adapter";
 
 /// Domain-separated `NIST SP 800-185` `KMAC256` customization tag isolating adapter stage `InputFingerprintRecord` digests (`XA-03@v2`, `CR-07`).

@@ -45,11 +45,11 @@ tracing.workspace = true
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
 concrete-hashing-ct-merkle = { path = "../concrete-hashing-ct-merkle" }
 concrete-signature-p256 = { path = "../concrete-signature-p256" }
+ct-test-support = { path = "../ct-test-support", features = ["test-support"] }
 hashing-port = { path = "../hashing-port", features = ["test-support"] }
 ingest-port = { path = "../ingest-port", features = ["test-support"] }
 package-host-port = { path = "../package-host-port", features = ["test-support"] }
 proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
 signature-port = { path = "../signature-port", features = ["test-support"] }
-telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
 tokio = { workspace = true, features = ["io-util", "net", "rt", "sync", "time", "test-util"] }

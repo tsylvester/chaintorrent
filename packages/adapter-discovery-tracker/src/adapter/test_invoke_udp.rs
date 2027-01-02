@@ -37,7 +37,7 @@ use super::{TrackerDiscoveryAdapterOverrides, build_tracker_discovery_adapter};
 /// Boundary: IDiscoveryPort::invoke over loopback UDP BEP-15 tracker responder.
 /// Mocked: LoopbackUdpTrackerServer and ClockPortSubstitute.
 /// Arrange: loopback UDP tracker returning 2 IPv4 peers and a 0-retry TrackerDiscoveryAdapter.
-/// Act: invoke IDiscoveryPort::invoke under armed telemetry_capture::capture.
+/// Act: invoke IDiscoveryPort::invoke under armed ct_test_support::capture.
 /// Assert: batch contains 2 ObservedUnfiltered peers attributed to DiscoverySourceId::Tracker and expected_object_root, and telemetry records outcome = "ok" with zero measured durations.
 #[test]
 fn invoke_udp_bep15_succeeds_and_decodes_compact_peers() {

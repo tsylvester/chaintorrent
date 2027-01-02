@@ -29,7 +29,7 @@ use super::test_invoke_and_krpc::build_loopback_adapter;
 /// Covers: SW-02@v3, XA-04@v4, XA-10@v3, RO-04, RO-05@v2, BRANCH-INVOKE-BOOTSTRAP-UNREACHABLE, BRANCH-INVOKE-CALL-DEADLINE-EXPIRED, BRANCH-INVOKE-RETRY-BUDGET-EXHAUSTED
 /// Contract: invoke caps bootstrap fan-out with bound_reached(query_fan_out), returns BootstrapUnreachable on remote KRPC errors, returns CallDeadlineExpired with deadline_elapsed(call_deadline_millis), and returns RetryBudgetExhausted with retry_backoff events.
 /// Arrange: remote-error and silent LoopbackKrpcServer responders paired with LoopbackOnly adapters configured for fan-out capping, auto-stepping deadline expiry, 0-retry exhaustion, and 2-retry backoff exhaustion.
-/// Act: invoke each adapter under armed telemetry_capture::capture.
+/// Act: invoke each adapter under armed ct_test_support::capture.
 /// Assert: each error equals its expected whole outer DiscoveryError and downcast DhtDiscoveryError, fan-out limits queries sent to 1 server, 0-retry awaits 0 ms while 2-retry awaits 150 ms, required setting-named telemetry events fire, and zero measured durations appear.
 #[test]
 fn invoke_handles_bootstrap_unreachable_fan_out_cap_deadline_and_retry_exhaustion() {
@@ -211,7 +211,7 @@ fn invoke_handles_bootstrap_unreachable_fan_out_cap_deadline_and_retry_exhaustio
 /// Covers: SW-02@v3, XA-04@v4, RO-04, RO-05@v2, BRANCH-INVOKE-KRPC-PROTOCOL-REFUSAL
 /// Contract: IDiscoveryPort::invoke classifies OversizedDatagram, MalformedBencode, UnexpectedTransactionId, and InvalidCompactPeerPayload as ValueRefusal KrpcProtocolRefusal without retaining raw bytes.
 /// Arrange: four LoopbackKrpcServer responders scripted for oversized (600-byte vs 512-byte limit), malformed bencode, wrong transaction ID, and invalid compact-peer payload replies.
-/// Act: invoke a LoopbackOnly adapter against each responder under armed telemetry_capture::capture.
+/// Act: invoke a LoopbackOnly adapter against each responder under armed ct_test_support::capture.
 /// Assert: each error equals its expected whole outer DiscoveryError and downcast DhtDiscoveryError(KrpcProtocolRefusal), omits raw malformed payload text from Display, and emits zero measured durations.
 #[test]
 fn invoke_rejects_all_four_krpc_protocol_refusal_reasons() {
@@ -284,7 +284,7 @@ fn invoke_rejects_all_four_krpc_protocol_refusal_reasons() {
 /// Covers: SW-02@v3, RO-04, RO-05@v2, BRANCH-INVOKE-SUCCESS-CANDIDATE-BATCH
 /// Contract: IDiscoveryPort::invoke emits ObservedUnfiltered CandidatePeerProduct batches for empty swarms, IPv4/IPv6 compact peers, and MerkleStreamNative locators, truncating at effective_limit with bound_reached(max_candidates_per_query).
 /// Arrange: a LoopbackKrpcServer initially returning two IPv4 peers and one IPv6 peer, paired with a LoopbackOnly DhtDiscoveryAdapter, MerkleStreamNative + EvmAbi query, and BitTorrentV1 queries.
-/// Act: invoke with effective_limit = 2 over MerkleStreamNative, then with empty-swarm replies, then with an IPv6-only reply under armed telemetry_capture::capture.
+/// Act: invoke with effective_limit = 2 over MerkleStreamNative, then with empty-swarm replies, then with an IPv6-only reply under armed ct_test_support::capture.
 /// Assert: truncated batch emits ObservedUnfiltered EvmAbi candidates attributed to Dht with bound_reached(max_candidates_per_query) and outcome = ok, empty swarm returns 0 candidates, IPv6 peer decodes verbatim, and zero measured durations appear.
 #[test]
 fn invoke_returns_observed_unfiltered_candidates_across_v4_v6_merkle_native_and_truncates_at_limit()
@@ -400,7 +400,7 @@ fn invoke_returns_observed_unfiltered_candidates_across_v4_v6_merkle_native_and_
 /// Covers: SW-02@v3, RO-04, RO-05@v2, BRANCH-INVOKE-SUCCESS-CANDIDATE-BATCH
 /// Contract: IDiscoveryPort::invoke with 0 retries waits past 16 non-blocking WouldBlock polls when a loopback KRPC responder yields 64 times before replying, reproducing and preventing the macOS XNU netisr delivery race.
 /// Arrange: a LoopbackKrpcServer scripted with DelayedPeers { yield_count: 64, endpoints: [1.1.1.1:6881] } paired with a 0-retry LoopbackOnly DhtDiscoveryAdapter and a BitTorrentV1 FieldFrame query.
-/// Act: invoke the adapter once under armed telemetry_capture::capture.
+/// Act: invoke the adapter once under armed ct_test_support::capture.
 /// Assert: invoke succeeds on attempt 1, decodes the exact expected IPv4 candidate attributed to Dht for the query root, emits outcome = ok, and records zero measured durations.
 #[test]
 fn invoke_zero_retry_succeeds_against_delayed_loopback_krpc_reply_past_old_poll_cap() {

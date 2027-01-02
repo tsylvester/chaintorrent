@@ -1,4 +1,4 @@
-//! Producer, consumer, and port contract runner tests plus `telemetry-capture` secret-free and zero-duration verification for [`super`].
+//! Producer, consumer, and port contract runner tests plus `ct-test-support` secret-free and zero-duration verification for [`super`].
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -34,6 +34,7 @@ use credential_store_port::port_substitute::{
     PrepareCredentialStoreContractSubjectReturn, PreparedCredentialStoreContractSubject,
     run_credential_store_port_contract,
 };
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use idempotency_store_port::call::{IdempotencyStoreCallDeps, IdempotencyStoreRegisteredMember};
 use idempotency_store_port::declaration::{
     IdempotencyStoreDeclarationConstructorParamsOverrides, IdempotencyStoreIdentifier,
@@ -45,7 +46,6 @@ use idempotency_store_port::port_substitute::{
     build_idempotency_store_port_substitute,
 };
 use protocol_products::deployment_identity::PrincipalId;
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::{
     MacosKeychainDeclarationBuilderOverrides, build_macos_keychain_declaration,
@@ -289,7 +289,7 @@ fn adapter_passes_full_port_contract_runner() -> AdapterUnitTestReturn {
 
 /// Covers: CR-07, RO-04, RO-05@v2, BRANCH-INVOKE-IRREVERSIBLE-SUCCESS, BRANCH-INVOKE-LOAD-SUCCESS, BRANCH-INSPECT-SLOT-OBSERVED
 /// Contract: invoke and inspect_slot emit secret-free spans and outcome events under MACOS_KEYCHAIN_TELEMETRY_TARGET with zero measured duration fields.
-/// Arrange: armed telemetry_capture::capture targeting MACOS_KEYCHAIN_TELEMETRY_TARGET and a distinct ASCII secret wrapping key.
+/// Arrange: armed ct_test_support::capture targeting MACOS_KEYCHAIN_TELEMETRY_TARGET and a distinct ASCII secret wrapping key.
 /// Act: run StoreWrappingKey, FinalizeWrappingKey, LoadWrappingKey, and inspect_slot on the arming thread.
 /// Assert: invoke and inspect_slot spans and outcome events are captured, parent_span_id links hold, zero fields contain secret bytes, and zero fields measure durations.
 #[test]

@@ -55,6 +55,7 @@ concrete-signature-ml-dsa-87 = { path = "../concrete-signature-ml-dsa-87" }
 concrete-signature-p256 = { path = "../concrete-signature-p256" }
 concrete-signature-secp256k1 = { path = "../concrete-signature-secp256k1" }
 credential-store-port = { path = "../credential-store-port", features = ["test-support"] }
+ct-test-support = { path = "../ct-test-support", features = ["test-support"] }
 custody-port = { path = "../custody-port", features = ["test-support"] }
 entropy-port = { path = "../entropy-port", features = ["test-support"] }
 filesystem-port = { path = "../filesystem-port", features = ["test-support"] }
@@ -63,5 +64,4 @@ kdf-port = { path = "../kdf-port", features = ["test-support"] }
 proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
 signature-port = { path = "../signature-port", features = ["test-support"] }
-telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
 tokio = { workspace = true, features = ["rt", "time", "test-util"] }

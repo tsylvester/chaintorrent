@@ -17,7 +17,7 @@ use credential_store_port::port::{
     CredentialStoreLeaseAuthority, CredentialStorePortParams, CredentialStorePortPayload,
     ICredentialStorePort,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
+use ct_test_support::capture::{ArmCaptureParams, arm};
 
 use crate::error::{
     MacosKeychainCauseKind, MacosKeychainError, MacosKeychainOsFailureKind,

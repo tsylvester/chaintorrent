@@ -1,4 +1,4 @@
-//! Reusable producer, consumer, and port contract runner tests plus `telemetry_capture::capture` instrumentation proofs for [`super`].
+//! Reusable producer, consumer, and port contract runner tests plus `ct_test_support::capture` instrumentation proofs for [`super`].
 
 use std::collections::BTreeMap;
 use std::future::Future;
@@ -35,7 +35,7 @@ use credential_store_port::port_substitute::{
     CredentialStorePortContractRunnerParams, CredentialStorePortContractRunnerPayload,
     run_credential_store_port_contract,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
+use ct_test_support::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::WINDOWS_DPAPI_IDENTIFIER;
 
@@ -179,7 +179,7 @@ fn windows_dpapi_subject_factory_passes_full_port_contract_runner() -> ContractA
 
 /// Covers: RO-04, RO-05@v2, CR-07, BRANCH-INVOKE-IRREVERSIBLE-STORE-AND-ROTATE-PROVISIONAL, BRANCH-INSPECT-SLOT-ABSENT-OR-OCCUPIED, BRANCH-INSPECT-SLOT-BACKEND-FAILURE
 /// Contract: WindowsDpapiCredentialStoreAdapter emits WINDOWS_DPAPI_SPAN_INVOKE and WINDOWS_DPAPI_SPAN_INSPECT_SLOT spans on WINDOWS_DPAPI_ADAPTER_TRACING_TARGET with secret-free fields, outcome events, retry/deadline setting names, and zero measured durations.
-/// Arrange: an armed telemetry_capture::capture guard targeting WINDOWS_DPAPI_ADAPTER_TRACING_TARGET, an adapter with a distinctive secret marker, a transient retry fault followed by success, and a deadline fault.
+/// Arrange: an armed ct_test_support::capture guard targeting WINDOWS_DPAPI_ADAPTER_TRACING_TARGET, an adapter with a distinctive secret marker, a transient retry fault followed by success, and a deadline fault.
 /// Act: execute StoreWrappingKey (with 1 transient retry before succeeding), inspect_slot (success), and inspect_slot (HangPastDeadline), then finish the capture guard.
 /// Assert: captured spans include invoke and inspect_slot with member_identifier == "windows_dpapi", retry and deadline events name max_retry_attempts and call_deadline_millis, and no field contains duration_* or the secret marker.
 #[test]

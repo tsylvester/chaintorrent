@@ -1,4 +1,4 @@
-//! Lifecycle, settings-bound refusal, `observe_settlement`, and `telemetry_capture::capture` verification tests for [`super`].
+//! Lifecycle, settings-bound refusal, `observe_settlement`, and `ct_test_support::capture` verification tests for [`super`].
 
 use std::error::Error;
 
@@ -7,6 +7,7 @@ use boundary_wrappers::idempotency_primitives::{
     InputFingerprintConstructorParams,
 };
 use boundary_wrappers::secret_wrapper::{KEYED_DIGEST_BYTE_LENGTH, KeyedDigest};
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use redirect_port::declaration::{
     RedirectConsentInput, RedirectExecutionPayload, RedirectInput, RedirectInvocationEnvelope,
     RedirectLoopbackPort, RedirectLoopbackPortConstructorParams, RedirectOperationKind,
@@ -17,7 +18,6 @@ use redirect_port::port::{
     IRedirectPort, RedirectObserveParams, RedirectObservePayload, RedirectPortParams,
     RedirectSettlementObservationKind,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::error::{NpmRedirectError, NpmRedirectFailureCategory};
 use crate::settings::{

@@ -33,8 +33,8 @@ zeroize.workspace = true
 [dev-dependencies]
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
 credential-store-port = { path = "../credential-store-port", features = ["test-support"] }
+ct-test-support = { path = "../ct-test-support", features = ["test-support"] }
 idempotency-store-port = { path = "../idempotency-store-port", features = ["test-support"] }
 proptest.workspace = true
 protocol-products = { path = "../protocol-products", features = ["test-support"] }
-telemetry-capture = { path = "../telemetry-capture", features = ["test-support"] }
 tokio = { workspace = true, features = ["rt", "time", "test-util"] }

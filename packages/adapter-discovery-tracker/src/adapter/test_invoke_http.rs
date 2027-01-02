@@ -55,7 +55,7 @@ use super::{TrackerDiscoveryAdapterOverrides, build_tracker_discovery_adapter};
 /// Boundary: IDiscoveryPort::invoke pre-decode acceptance and locator validation boundary.
 /// Mocked: ClockPortSubstitute (verified zero invocations).
 /// Arrange: 0-retry TrackerDiscoveryAdapter, ResumeByKey payload, unselected-source params, MerkleStreamNative query, and divergent two-locator BitTorrentV1 query.
-/// Act: invoke IDiscoveryPort::invoke on all four invalid inputs under armed telemetry_capture::capture.
+/// Act: invoke IDiscoveryPort::invoke on all four invalid inputs under armed ct_test_support::capture.
 /// Assert: each fails with exact whole-error DiscoveryError equality, clock substitute records 0 invocations, and telemetry captures 4 spans and 4 error events with zero measured durations.
 #[test]
 fn invoke_refuses_resume_acceptance_native_and_root_mismatch_before_io() {
@@ -222,7 +222,7 @@ fn invoke_refuses_resume_acceptance_native_and_root_mismatch_before_io() {
 /// Boundary: IDiscoveryPort::invoke over loopback TCP BEP-3 HTTP tracker responder.
 /// Mocked: LoopbackHttpTrackerServer and ClockPortSubstitute.
 /// Arrange: loopback HTTP tracker returning 3 compact peers (2 IPv4 + 1 IPv6), settings with 2 URLs and announce_fan_out = 1, and stage plan with max_candidates_per_source = 2.
-/// Act: invoke IDiscoveryPort::invoke under armed telemetry_capture::capture, then test dictionary peers format.
+/// Act: invoke IDiscoveryPort::invoke under armed ct_test_support::capture, then test dictionary peers format.
 /// Assert: batch carries 2 ObservedUnfiltered CandidatePeerProducts matching the first 2 peers, telemetry records bound_reached for both announce_fan_out and max_candidates_per_query plus outcome = "ok", and dictionary peers decode cleanly.
 #[test]
 fn invoke_http_succeeds_with_compact_and_dict_peers_and_bound_events() {

@@ -1,4 +1,4 @@
-//! Producer-contract, consumer-contract, port-contract, and `admit_peers` + `telemetry-capture`
+//! Producer-contract, consumer-contract, port-contract, and `admit_peers` + `ct-test-support`
 //! integration tests for [`super::PexDiscoveryAdapter`].
 
 #![allow(clippy::expect_used)]
@@ -18,6 +18,7 @@ use clock_port::declaration::{
 use clock_port::port_substitute::{
     ClockPortSubstituteConstructorParamsOverrides, build_clock_port_substitute,
 };
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use discovery_port::admit_peers::{
     AdmitPeersDeps, AdmitPeersParams, AdmitPeersPayload, admit_peers,
 };
@@ -47,7 +48,6 @@ use protocol_products::swarm_locators::{
     SwarmLocatorProduct, SwarmLocatorProductConstructorParams, SwarmLocatorTargetView,
     SwarmLocatorView,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::settings::{PexDiscoverySettingsOverrides, build_pex_discovery_settings};
 

@@ -1,6 +1,6 @@
 //! Deterministic loopback-UDP `discovery-port` producer, consumer, and port-contract runner
 //! verification over real [`LocalDiscoveryAdapter`] instances paired with [`ClockPortSubstitute`]
-//! and [`telemetry_capture::capture`].
+//! and [`ct_test_support::capture`].
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
@@ -17,6 +17,7 @@ use clock_port::port_substitute::{
     DEFAULT_SUBSTITUTE_AUTO_STEP_MILLIS, DEFAULT_SUBSTITUTE_INITIAL_MONOTONIC_MILLIS,
     DEFAULT_SUBSTITUTE_INITIAL_WALL_UNIX_MILLIS,
 };
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use discovery_port::call::{
     DiscoveryConsumerContractDeps, DiscoveryConsumerContractParams,
     DiscoveryConsumerContractPayload, DiscoveryProducerContractDeps,
@@ -34,7 +35,6 @@ use discovery_port::port_substitute::{
 };
 use protocol_products::merkle_commitment::MerkleRoot;
 use protocol_products::swarm_locators::{CandidatePeerEndpoint, Ipv4PeerEndpoint};
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::{
     DeclareLocalDiscoveryDeps, DeclareLocalDiscoveryParams, DeclareLocalDiscoveryPayload,

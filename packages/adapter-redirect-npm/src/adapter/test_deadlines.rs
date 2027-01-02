@@ -8,6 +8,7 @@ use boundary_wrappers::idempotency_primitives::{
     InputFingerprintConstructorParams,
 };
 use boundary_wrappers::secret_wrapper::{KEYED_DIGEST_BYTE_LENGTH, KeyedDigest};
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use filesystem_port::error::FilesystemError;
 use filesystem_port::port::{
     FilesystemPortCallFuture, FilesystemPortCallParams, FilesystemPortCallPayload, IFilesystemPort,
@@ -24,7 +25,6 @@ use redirect_port::error::RedirectDisposition;
 use redirect_port::port::{
     IRedirectPort, RedirectObserveParams, RedirectObservePayload, RedirectPortParams,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::settings::{
     NpmRedirectCallDeadlinesParams, NpmRedirectSettings, NpmRedirectSettingsParamsOverrides,

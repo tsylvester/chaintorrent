@@ -16,6 +16,7 @@ use cas_port::port::{
     CasInvocationEnvelope, CasOperationInput, CasPinProjectInput, CasPortParams, CasProjectPinSlot,
     CasServeHitInput, ICasPort,
 };
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use filesystem_port::port::{
     FilesystemPortCallFuture, FilesystemPortCallParams, FilesystemPortCallPayload, IFilesystemPort,
 };
@@ -29,7 +30,6 @@ use storage_port::error::StoragePreCustodyDisposition;
 use storage_port::port_substitute::{
     StorageOuterEdgePreCustodyFault, StorageSubstituteServiceState,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::error::{
     FilesystemCasBoundaryFailureKind, FilesystemCasError, FilesystemCasErrorCauseKind,

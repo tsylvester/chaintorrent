@@ -28,7 +28,7 @@
     any(test, feature = "test-support"),
     doc = "- [`ingest_port::port_substitute`]"
 )]
-#![cfg_attr(test, doc = "- [`telemetry_capture::capture`]")]
+#![cfg_attr(test, doc = "- [`ct_test_support::capture`]")]
 //!
 //! This process-boundary adapter folder sits at the top of `adapter-ingest-npm` (`settings` -> `declaration` -> `error` -> `adapter`) and is imported in production code exclusively by composition roots, with zero production edges to sibling concretes or adapters.
 //! It owns `NpmIngestAdapter` implementing dynamically dispatchable `IIngestPort` from [`ingest_port::port`] for `IngestIdentifier::Npm` (`PackageNamespaceIdentifier::Npm` from [`package_host_port::declaration`]), wiring pre-fold validated `NpmIngestSettings` from [`crate::settings`], the static `IngestMemberDeclaration` and `NpmIngestInnerSelectionBindings` from [`crate::declaration`], uniquely owned thread-safe `NpmIngestError` from [`crate::error`], inner `call_hashing` from [`hashing_port::call`] (`HashingIdentifier::CtMerkle` over universal Option C1 `CommitmentSchemeId::CtMerkle512_4kV1`), inner `call_signature` from [`signature_port::call`] (`SignatureIdentifier::{P256, P384}` on `SignatureLayerRole::UpstreamIngestAttestation` for `LC08`/`S30` release attestations), and a private `0-RTT`-rejecting WebPKI TLS 1.3 `rustls` + `hyper` HTTP client (`XA-11`, `FF-01`, `PC-02`, `XA-04`, `LC08`, `S30`).
@@ -79,7 +79,7 @@
 //! - Coverage-guided fuzz target `fuzz/fuzz_targets/adapter.rs` in `packages/adapter-ingest-npm/fuzz` exercising `admit_upstream_wire_payload` across untrusted upstream HTTP tarball responses and attestation JSON payloads through the public and `test-support` surface alone, seeded from `arb_malformed_upstream_*_wire_payload`, with reduced failing inputs persisted as `NpmUpstreamWireRegressionCase` fixtures replayed by unit tests (`FF-01`, `XA-04`, `LC08`, `S30`).
 //! - In `#[cfg(test)]`:
 //!   - Executes `run_ingest_producer_contract` and `run_ingest_consumer_contract` from [`ingest_port::call`] and `run_ingest_port_contract` from `ingest_port::port_substitute` against `NpmIngestAdapter` wired with in-process `concrete-hashing-ct-merkle` and `concrete-signature-p256` and deterministic loopback TLS 1.3 fixture endpoints.
-//!   - Asserts all required spans, structured outcome events, deadline/retry/bound setting events, secret redaction, and zero duration fields exclusively through `telemetry_capture::capture` (`arm`, `ArmCaptureParams`, `CaptureGuard::finish`, zero local `tracing::Subscriber` or global-default calls).
+//!   - Asserts all required spans, structured outcome events, deadline/retry/bound setting events, secret redaction, and zero duration fields exclusively through `ct_test_support::capture` (`arm`, `ArmCaptureParams`, `CaptureGuard::finish`, zero local `tracing::Subscriber` or global-default calls).
 //!
 //! Branches (`NpmIngestAdapter::try_new`, read-only accessors, and secret-free `std::fmt::Debug`):
 //! - `BRANCH-ADAPTER-TRY-NEW-DECLARATION-OR-INNER-MEMBER-REFUSAL`:

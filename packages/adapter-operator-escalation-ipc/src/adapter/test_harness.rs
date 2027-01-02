@@ -1,4 +1,4 @@
-//! Shared test fixtures, deterministic current-thread runtime helpers, and `telemetry_capture::capture::arm` helpers for [`super`] unit tests (`XA-03`, `XA-04`, `RO-05`).
+//! Shared test fixtures, deterministic current-thread runtime helpers, and `ct_test_support::capture::arm` helpers for [`super`] unit tests (`XA-03`, `XA-04`, `RO-05`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
@@ -23,6 +23,7 @@ use clock_port::port_substitute::{
     ClockPortSubstitute, ClockPortSubstituteConstructorParamsOverrides,
     DEFAULT_SUBSTITUTE_INITIAL_WALL_UNIX_MILLIS, build_clock_port_substitute,
 };
+use ct_test_support::capture::{ArmCaptureParams, CaptureGuard, arm};
 use idempotency_store_port::call::{
     IdempotencyStoreCallDepsOverrides, IdempotencyStoreRegisteredMemberOverrides,
     build_idempotency_store_call_deps, build_idempotency_store_registered_member,
@@ -52,7 +53,6 @@ use operator_escalation_port::reconcile::{
     build_escalation_digest_key_material,
 };
 use protocol_products::deployment_identity::ProductKeyedDigestParams;
-use telemetry_capture::capture::{ArmCaptureParams, CaptureGuard, arm};
 
 use crate::declaration::{
     IpcOperatorEscalationDeclaration, IpcOperatorEscalationDeclarationOverrides,

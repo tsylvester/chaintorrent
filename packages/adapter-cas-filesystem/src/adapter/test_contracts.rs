@@ -1,4 +1,4 @@
-//! Port-contract runner tests verifying [`super::FilesystemCasAdapter`] via [`super::FilesystemCasPortContractSubjectFactory`], `run_cas_port_contract`, `concrete-hashing-ct-merkle`, and `telemetry_capture::capture::arm`.
+//! Port-contract runner tests verifying [`super::FilesystemCasAdapter`] via [`super::FilesystemCasPortContractSubjectFactory`], `run_cas_port_contract`, `concrete-hashing-ct-merkle`, and `ct_test_support::capture::arm`.
 
 use std::sync::Arc;
 
@@ -20,8 +20,8 @@ use concrete_hashing_ct_merkle::declaration::{
     CtMerkleDeclaration, CtMerkleDeclarationConstructorParams,
 };
 use concrete_hashing_ct_merkle::settings::{CtMerkleSettings, CtMerkleSettingsConstructorParams};
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use protocol_products::merkle_commitment::MerkleCodecKind;
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use super::test::make_ct_merkle_hashing_deps;
 use super::test_operations::build_verified_ct_merkle_fixture;

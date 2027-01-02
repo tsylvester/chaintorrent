@@ -1,4 +1,4 @@
-//! Unit tests for the private `127.0.0.1` loopback TCP listener, `package-host-port` producer/consumer/port contract runners, and `telemetry_capture::capture::arm` instrumentation assertions in [`super`].
+//! Unit tests for the private `127.0.0.1` loopback TCP listener, `package-host-port` producer/consumer/port contract runners, and `ct_test_support::capture::arm` instrumentation assertions in [`super`].
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::TcpListener as StdTcpListener;
@@ -16,6 +16,7 @@ use boundary_wrappers::single_use_wrapper::{
 };
 use cas_port::declaration::CasIdentifier;
 use cas_port::port_substitute::CasSubstituteState;
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use hashing_port::declaration::HashingIdentifier;
 use package_host_port::call::{
     PackageHostConsumerContractPayload, PackageHostContractRunnerDeps,
@@ -41,7 +42,6 @@ use storage_port::call::{
     StorageCallDeps, StorageCallDepsConstructorParams, StorageRegisteredMember,
 };
 use storage_port::declaration::StorageIdentifier;
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::TcpStream;
 
@@ -275,7 +275,7 @@ fn adapter_passes_package_host_producer_consumer_and_port_contracts() {
 
 /// Covers: RO-04, RO-05@v2, XA-04@v2, BRANCH-INSTRUMENTATION-SPANS-OUTCOMES-BOUNDS-ZERO-DURATIONS
 /// Contract: NpmPackageHostAdapter emits package_host.invoke and package_host.inner_call spans, structured outcome events, bound/deadline setting events, secret-free fields, and zero duration/timing fields.
-/// Arrange: telemetry_capture::capture::arm targeting NPM_PACKAGE_HOST_TRACE_TARGET, a healthy adapter, and a delayed single-permit adapter.
+/// Arrange: ct_test_support::capture::arm targeting NPM_PACKAGE_HOST_TRACE_TARGET, a healthy adapter, and a delayed single-permit adapter.
 /// Act: drive pre-parse ceiling refusal, verified tarball invoke, misrouted secret SingleUseWrapper refusal, concurrency-limit refusal, and paused-clock call deadline expiry directly on the arming thread.
 /// Assert: all required spans, outcome events, and all three bound_setting values are captured with zero secret markers and zero duration/timing field keys.
 #[test]

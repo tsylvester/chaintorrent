@@ -33,7 +33,7 @@ use crate::error::{
 };
 use crate::settings::MacosKeychainSettings;
 
-/// Canonical `tracing` span and event target for [`super`], asserted by `telemetry_capture::capture` in `#[cfg(test)]`.
+/// Canonical `tracing` span and event target for [`super`], asserted by `ct_test_support::capture` in `#[cfg(test)]`.
 pub const MACOS_KEYCHAIN_TELEMETRY_TARGET: &str =
     "adapter_credential_store_macos_keychain::adapter";
 

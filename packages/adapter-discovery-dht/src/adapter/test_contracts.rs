@@ -121,7 +121,7 @@ impl IDiscoveryPortContractHarness for LoopbackDhtContractHarness {
 /// Boundary: IDiscoveryPort process boundary between discovery-port runners and DhtDiscoveryAdapter over loopback UDP KRPC and clock-port.
 /// Mocked: deterministic LoopbackKrpcServer UDP responder, ClockPortSubstitute, and NoopDiscoveryContractFixture.
 /// Arrange: spawn LoopbackKrpcServer with one public IPv4 peer, build a 0-retry LoopbackOnly DhtDiscoveryAdapter wired to ClockPortSubstitute, and wrap it with LoopbackDhtContractHarness.
-/// Act: execute run_discovery_producer_contract, run_discovery_consumer_contract, and run_discovery_port_contract under armed telemetry_capture::capture.
+/// Act: execute run_discovery_producer_contract, run_discovery_consumer_contract, and run_discovery_port_contract under armed ct_test_support::capture.
 /// Assert: all three runners succeed with positive verified case counts, captured telemetry contains spans and events, and no span or event carries a measured duration field.
 #[test]
 fn adapter_passes_discovery_port_producer_consumer_and_port_contract_runners() {

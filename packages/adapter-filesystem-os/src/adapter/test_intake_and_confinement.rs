@@ -1,4 +1,4 @@
-//! Unit tests covering `IFilesystemPort::invoke` read-only resume, execution context, slot/stage acceptance, declaration/settings ceilings, and `telemetry_capture::capture::arm` instrumentation for [`super`].
+//! Unit tests covering `IFilesystemPort::invoke` read-only resume, execution context, slot/stage acceptance, declaration/settings ceilings, and `ct_test_support::capture::arm` instrumentation for [`super`].
 
 #![allow(clippy::expect_used)]
 #![allow(clippy::unwrap_used)]
@@ -8,6 +8,7 @@ use boundary_wrappers::single_use_wrapper::{
     PublicSingleUseMaterialKind, SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper,
     SingleUseWrapperConstructorParams,
 };
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use filesystem_port::acceptance::FilesystemCompositionRefusal;
 use filesystem_port::call::FilesystemCallValidationError;
 use filesystem_port::declaration::{
@@ -24,7 +25,6 @@ use filesystem_port::port::{
     FilesystemResumeInputParams, FilesystemResumeOperationDirective, FilesystemSingleUseToken,
     IFilesystemPort,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::error::OsFilesystemFailureDetail;
 
@@ -38,7 +38,7 @@ use super::test::{
     make_adapter_in, make_named_path, make_resumable_finality, make_stage_key, run_current_thread,
 };
 
-fn arm_adapter_telemetry() -> telemetry_capture::capture::CaptureGuard {
+fn arm_adapter_telemetry() -> ct_test_support::capture::CaptureGuard {
     arm(ArmCaptureParams {
         targets: vec![String::from("adapter_filesystem_os")],
         max_records: 128,
@@ -59,7 +59,7 @@ fn make_single_use_wrapper(fill: u8) -> SingleUseWrapper {
 /// Covers: SI-05@v2, BRANCH-INVOKE-READ-ONLY-RESUME-OR-EXECUTION-CONTEXT-REFUSED@v2
 /// Contract: invoke synchronously refuses ResumeByKey on ReadOnly stages with FilesystemCallValidationError::ReadOnlyStageDisallowsKeyResume and refuses execution-context violations with OsFilesystemError(Port), preserving unconsumed wrappers and emitting os_filesystem_invoke telemetry.
 /// Arrange: a ConfigurationStore OsFilesystemAdapter, a ReadCommittedEntry ReadOnly plan with ResumeByKey, and a mutating EnsureScopedDirectory Fresh payload missing its fencing token while carrying a SingleUseWrapper.
-/// Act: invoke both under armed telemetry_capture::capture::arm on a current-thread Tokio runtime.
+/// Act: invoke both under armed ct_test_support::capture::arm on a current-thread Tokio runtime.
 /// Assert: both fail with ValueRefusal, downcast to ReadOnlyStageDisallowsKeyResume and OsFilesystemError(Port(MissingFencingToken)), recover the SingleUseWrapper intact, and emit the os_filesystem_invoke span and err outcome events.
 #[test]
 fn invoke_refuses_read_only_resume_and_execution_context_with_telemetry() {
@@ -247,7 +247,7 @@ fn invoke_refuses_read_only_resume_and_execution_context_with_telemetry() {
 /// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-SLOT-OR-STAGE-ACCEPTANCE-REFUSED@v2
 /// Contract: invoke maps slot refusals onto ReceiptFormRefusal, maps HolderScopeMismatch onto OsFilesystemError, preserves stage-wide FilesystemCompositionRefusal, and enforces declaration/settings byte and deadline ceilings with setting-named telemetry.
 /// Arrange: an adapter with tight settings/declaration ceilings (max_io = 1024, deadline = 2000), a mismatched permission slot, a foreign-scope plan, and an over-ceiling plan.
-/// Act: invoke all three under armed telemetry_capture::capture::arm.
+/// Act: invoke all three under armed ct_test_support::capture::arm.
 /// Assert: slot mismatch yields ReceiptFormRefusal(PrincipalPermission), foreign scope yields OsFilesystemError(HolderScopeMismatch), over-ceiling plan preserves IoBytesExceedMemberCeiling and emits "declaration.max_supported_io_bytes".
 #[test]
 fn invoke_maps_slot_acceptance_scope_and_ceiling_refusals() {

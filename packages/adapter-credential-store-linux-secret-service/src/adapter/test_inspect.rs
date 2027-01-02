@@ -11,7 +11,7 @@ use credential_store_port::port::{
     CredentialStoreSlotInspectParams, CredentialStoreSlotInspectPayload,
     CredentialStoreSlotObservation, CredentialStoreSlotPresence, ICredentialStorePort,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
+use ct_test_support::capture::{ArmCaptureParams, arm};
 
 use crate::declaration::MEMBER_IDENTIFIER;
 use crate::error::{

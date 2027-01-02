@@ -14,6 +14,7 @@ use boundary_wrappers::secret_wrapper::{
 use boundary_wrappers::single_use_wrapper::{
     SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper, SingleUseWrapperConstructorParams,
 };
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use filesystem_port::declaration::{
     AtomicTargetReplacementPolicy, AtomicWriteFormDescriptor, AtomicWriteFormDescriptorParams,
     FilesystemEffectDeclaration, FilesystemHolderScope, FilesystemInputSlotForms,
@@ -32,7 +33,6 @@ use filesystem_port::port_substitute::{
     CorruptContractTargetParams, CorruptContractTargetPayload, FilesystemContractCorruptionKind,
     IFilesystemPortContractFixtureController,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::error::{OsFilesystemFailureDetail, OsFilesystemPhase, OsPermissionViolationKind};
 
@@ -418,7 +418,7 @@ fn invoke_refuses_widened_permissions_and_missing_immutable_write_seal() {
 /// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-DEADLINE-OR-BLOCKING-TASK-FAILURE@v2
 /// Contract: when tokio::time::timeout elapses ahead of entering disk mutation, invoke emits "plan_params.call_deadline_millis", transitions the atomic gate Pending->Cancelled so spawn_blocking aborts with zero disk mutation, and returns PreEffectFailure recovering all unconsumed wrappers.
 /// Arrange: CustodyKeyringStore OsFilesystemAdapter with call_deadline_millis == 10, holding adapter.coordination_lock on the test thread while invoking a Fresh AtomicTempThenRenameWrite carrying a CustodyProtectedSecret and SingleUseWrapper.
-/// Act: drive invoke under armed telemetry_capture::capture::arm on a current-thread Tokio runtime, then drop the held coordination lock.
+/// Act: drive invoke under armed ct_test_support::capture::arm on a current-thread Tokio runtime, then drop the held coordination lock.
 /// Assert: invoke fails with PreEffectFailure CallDeadlineExceeded, recovers both the SingleUseWrapper and custody SecretWrapper intact, emits "plan_params.call_deadline_millis", and creates zero files on disk.
 #[test]
 fn invoke_pre_mutation_deadline_recovers_wrappers_and_aborts_disk_mutation() {

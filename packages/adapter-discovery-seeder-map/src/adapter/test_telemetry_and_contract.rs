@@ -1,4 +1,4 @@
-//! `#[cfg(test)]` telemetry verification through `telemetry-capture/capture` (`RO-04`, `RO-05@v2`)
+//! `#[cfg(test)]` telemetry verification through `ct-test-support/capture` (`RO-04`, `RO-05@v2`)
 //! and full `discovery-port` producer, consumer, port-contract, and `admit_peers` conformance tests.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -21,6 +21,7 @@ use chain_port::port_substitute::{
     build_upsert_ledger_records_payload,
 };
 use clock_port::declaration::ClockOperationKind;
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use discovery_port::admit_peers::{
     AdmitPeersDeps, AdmitPeersParams, AdmitPeersPayload, admit_peers,
 };
@@ -61,7 +62,6 @@ use protocol_products::swarm_locators::{
     SwarmLocatorProductConstructorParamsOverrides, SwarmLocatorTargetView, SwarmLocatorView,
     build_swarm_locator_product,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::error::{CallDeadlineExpiredParams, SeederMapDiscoveryError};
 use crate::settings::{
@@ -88,7 +88,7 @@ fn poll_ready<T>(mut future: Pin<Box<dyn Future<Output = T> + Send + '_>>) -> T 
 // Covers: RO-04, RO-05@v2, XA-10@v3, BRANCH-SEEDER-MAP-INVOKE-SUCCESS, BRANCH-SEEDER-MAP-INVOKE-RETRY-BACKOFF-WAIT-AND-ERROR, BRANCH-SEEDER-MAP-INVOKE-CALL-DEADLINE-EXPIRED
 // Contract: SeederMapDiscoveryAdapter emits secret-free tracing spans and structured outcome/retry/bound/deadline events on SEEDER_MAP_TELEMETRY_TARGET with zero measured durations and balanced enter/exit counts.
 // Arrange: a retry-enabled bundle with max_deployment_locators_per_query == 1, max_candidates_per_query == 1, 2 chain locators, 2 overlay endpoints, and 1 transient overlay error ahead of success.
-// Act: arm telemetry-capture on SEEDER_MAP_TELEMETRY_TARGET, invoke the adapter, then disarm and inspect spans and events.
+// Act: arm ct-test-support on SEEDER_MAP_TELEMETRY_TARGET, invoke the adapter, then disarm and inspect spans and events.
 // Assert: span name is discovery_seeder_map_invoke with required identifiers, zero duration_* fields, balanced enter/exit counts, setting-named retry and bound events, and outcome == "ok".
 #[test]
 fn telemetry_capture_verifies_span_retry_bounds_outcome_and_zero_durations() {

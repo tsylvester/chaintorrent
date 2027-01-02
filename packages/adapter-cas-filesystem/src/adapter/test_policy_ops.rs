@@ -14,6 +14,7 @@ use cas_port::port::{
     CasInput, CasInspectCachePolicyInput, CasInvocationEnvelope, CasOperationInput, CasOutput,
     CasPortParams, CasProjectPinSlot, ICasPort,
 };
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use filesystem_port::port_substitute::FilesystemSubstituteState;
 use protocol_products::deployment_identity::{
     BYTES64_IDENTIFIER_BYTES, DeploymentId, DeploymentIdConstructorParams,
@@ -21,7 +22,6 @@ use protocol_products::deployment_identity::{
 };
 use protocol_products::merkle_commitment::MerkleCodecKind;
 use storage_port::port_substitute::StorageSubstituteServiceState;
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::settings::{
     FilesystemCasCallDeadline, FilesystemCasConcurrencyLimit, FilesystemCasPinCardinalityLimit,

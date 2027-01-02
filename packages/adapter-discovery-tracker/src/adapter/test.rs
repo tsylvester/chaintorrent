@@ -25,6 +25,7 @@ use clock_port::port_substitute::{
     ClockPortSubstitute, ClockPortSubstituteConstructorParamsOverrides,
     ClockSubstituteServiceState, build_clock_port_substitute,
 };
+use ct_test_support::capture::{ArmCaptureParams, CaptureGuard, CapturedTelemetry, arm};
 use discovery_port::declaration::{
     DiscoveryAdmittedPeerPolicy, DiscoveryIdentifier, DiscoveryInvocationEnvelope,
     DiscoveryInvocationPayload, DiscoveryLocatorQuery, DiscoveryLocatorQueryConstructorParams,
@@ -40,7 +41,6 @@ use protocol_products::swarm_locators::{
     SwarmLocatorKind, SwarmLocatorPayloadView, SwarmLocatorProduct,
     SwarmLocatorProductConstructorParams, SwarmLocatorTargetView, SwarmLocatorView,
 };
-use telemetry_capture::capture::{ArmCaptureParams, CaptureGuard, CapturedTelemetry, arm};
 
 use crate::error::{TrackerDiscoveryError, TrackerInnerClockErrorParams};
 use crate::settings::{

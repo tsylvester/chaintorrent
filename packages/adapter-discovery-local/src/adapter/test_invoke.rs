@@ -9,6 +9,7 @@ use clock_port::error::ClockDisposition;
 use clock_port::port_substitute::{
     ClockSubstituteFault, ClockSubstituteServiceState, EnqueueSubstituteFaultParams,
 };
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use discovery_port::declaration::{
     DiscoveryIdentifier, DiscoveryInvocationEnvelope, DiscoveryInvocationPayload,
     DiscoveryMemberOutputForm, DiscoveryPerSourceCandidateLimit,
@@ -21,7 +22,6 @@ use protocol_products::swarm_locators::{
     CandidatePeerEndpoint, CandidatePeerForm, CandidatePeerView, DecodeCandidatePeerParams,
     DiscoverySourceId, Ipv4PeerEndpoint, SwarmCodecKind,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::error::{
     LocalDiscoveryError, LocalDiscoveryFailureKind, LocalDiscoveryRecoveryAction,

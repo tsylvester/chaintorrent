@@ -15,6 +15,7 @@ use cas_port::port::{
     CasInvocationEnvelope, CasOperationInput, CasOutput, CasPinProjectInput, CasPortParams,
     CasProjectPinSlot, CasServeHitInput, CasUnpinProjectInput, ICasPort,
 };
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use filesystem_port::port_substitute::FilesystemSubstituteState;
 use hashing_port::call::{HashingCallDeps, HashingCallParams, call_hashing};
 use hashing_port::declaration::{
@@ -30,7 +31,6 @@ use protocol_products::merkle_commitment::{
     MerkleRootView,
 };
 use storage_port::port_substitute::StorageSubstituteServiceState;
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::settings::{
     FilesystemCasCallDeadline, FilesystemCasConcurrencyLimit, FilesystemCasConcurrencyLimitParams,

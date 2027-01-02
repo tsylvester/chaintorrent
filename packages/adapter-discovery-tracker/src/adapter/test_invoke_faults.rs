@@ -38,7 +38,7 @@ use super::{TrackerDiscoveryAdapterOverrides, build_tracker_discovery_adapter};
 /// Boundary: IDiscoveryPort::invoke clock-port and TCP socket fault boundaries.
 /// Mocked: closed local TCP port, ClockPortSubstitute with auto_step and SourceUnavailable fault.
 /// Arrange: closed ephemeral TCP port for 2-retry adapter, fast-advancing clock for deadline expiry, and fault-injected clock for clock failure.
-/// Act: invoke IDiscoveryPort::invoke across all three failure scenarios under armed telemetry_capture::capture.
+/// Act: invoke IDiscoveryPort::invoke across all three failure scenarios under armed ct_test_support::capture.
 /// Assert: retry exhaustion emits 2 retry_backoff events and downcasts to SocketTransport; deadline expiry emits deadline_elapsed and downcasts to CallDeadlineExceeded; clock failure downcasts to InnerClockFailure preserving ClockError::source.
 #[test]
 fn invoke_handles_retry_exhaustion_deadline_expiry_and_clock_failure() {

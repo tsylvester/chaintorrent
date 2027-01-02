@@ -6,6 +6,7 @@
 use boundary_wrappers::idempotency_primitives::{
     FencingToken, IdempotencyScopeKind, OutputSlotCustodyMode,
 };
+use ct_test_support::capture::{ArmCaptureParams, arm};
 use filesystem_port::call::FilesystemCallValidationError;
 use filesystem_port::declaration::{
     AtomicTargetReplacementPolicy, AtomicWriteFormDescriptor, AtomicWriteFormDescriptorParams,
@@ -38,7 +39,6 @@ use protocol_products::merkle_commitment::{
     MerkleRootConstructorParams, MerkleRootForm, MerkleRootProduct,
     MerkleRootProductConstructorParams, MerkleRootView,
 };
-use telemetry_capture::capture::{ArmCaptureParams, arm};
 
 use crate::error::OsFilesystemFailureDetail;
 
@@ -55,7 +55,7 @@ use super::test::{
 /// Covers: SI-05@v2, PR-04@v2, BRANCH-INVOKE-RECEIPT-DECODE-BOUND-OR-CROSS-SLOT-REFUSED@v2
 /// Contract: invoke refuses malformed product receipts, exceeded write payload bounds, and cross-slot Merkle/SingleUseDeploymentId disagreements synchronously while recovering unconsumed wrappers and emitting setting-named events.
 /// Arrange: PlaintextCasStore adapter with mismatched MerkleRootProduct vs target path, JobAndIdempotencyStore adapter with disagreeing SingleUseDeploymentId vs IdentityPartitioned DeploymentId and malformed PrincipalId, and ConfigurationStore adapter with write payload exceeding write_form.max_payload_bytes.
-/// Act: invoke each case under armed telemetry_capture::capture::arm on a current-thread Tokio runtime.
+/// Act: invoke each case under armed ct_test_support::capture::arm on a current-thread Tokio runtime.
 /// Assert: each returns ValueRefusal with the expected downcast error, recovers any unconsumed single-use wrapper, and emits "write_form.max_payload_bytes".
 #[test]
 fn invoke_refuses_receipt_decode_bounds_and_cross_slot_disagreements() {

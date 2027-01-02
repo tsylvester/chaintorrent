@@ -122,7 +122,7 @@ impl IDiscoveryPortContractHarness for LoopbackHttpTrackerContractHarness {
 /// Boundary: IDiscoveryPort process boundary between discovery-port contract runners and TrackerDiscoveryAdapter over loopback TCP HTTP.
 /// Mocked: LoopbackHttpTrackerServer, ClockPortSubstitute, and NoopDiscoveryContractFixture.
 /// Arrange: spawn LoopbackHttpTrackerServer with one public IPv4 peer, build a 0-retry TrackerDiscoveryAdapter wired to ClockPortSubstitute, and wrap it with LoopbackHttpTrackerContractHarness.
-/// Act: execute run_discovery_producer_contract, run_discovery_consumer_contract, and run_discovery_port_contract under armed telemetry_capture::capture.
+/// Act: execute run_discovery_producer_contract, run_discovery_consumer_contract, and run_discovery_port_contract under armed ct_test_support::capture.
 /// Assert: all three runners succeed with positive verified case counts, captured telemetry contains spans and events, and zero measured duration fields appear.
 #[test]
 fn http_tracker_adapter_passes_discovery_port_contract_runners() {
@@ -239,7 +239,7 @@ fn http_tracker_adapter_passes_discovery_port_contract_runners() {
 /// Boundary: IDiscoveryPort process boundary between discovery-port producer/consumer contract runners and TrackerDiscoveryAdapter over loopback UDP BEP-15.
 /// Mocked: LoopbackUdpTrackerServer, ClockPortSubstitute, and NoopDiscoveryContractFixture.
 /// Arrange: spawn LoopbackUdpTrackerServer with one public IPv4 peer and build a 0-retry TrackerDiscoveryAdapter wired to ClockPortSubstitute.
-/// Act: execute run_discovery_producer_contract and run_discovery_consumer_contract under armed telemetry_capture::capture.
+/// Act: execute run_discovery_producer_contract and run_discovery_consumer_contract under armed ct_test_support::capture.
 /// Assert: both runners succeed with positive verified case counts, captured telemetry contains spans and events, and zero measured duration fields appear.
 #[test]
 fn udp_tracker_adapter_passes_discovery_port_producer_and_consumer_contracts() {
