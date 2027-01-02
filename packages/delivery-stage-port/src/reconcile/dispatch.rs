@@ -311,7 +311,7 @@ async fn execute_reconcile(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v3, BRANCH-RECONCILE-UNSELECTED-DELIVERY-MEMBER@v3, BRANCH-RECONCILE-ERROR-PROJECTIONS-DISPLAY-AND-SOURCE
+/// // Covers: XA-03@v4, BRANCH-RECONCILE-UNSELECTED-DELIVERY-MEMBER@v3, BRANCH-RECONCILE-ERROR-PROJECTIONS-DISPLAY-AND-SOURCE
 /// // Contract: reconcile_delivery_stage fails closed ahead of any store or port invocation when delivery_members lacks params.admitted_output_forms.member_id.
 /// // Arrange: empty DeliveryStageReconcileDeps paired with valid Mint DeliveryStageReconcileParams and DeliveryStageReconcilePayload constructed from production APIs.
 /// // Act: invoke reconcile_delivery_stage and poll the boxed Send future to completion.

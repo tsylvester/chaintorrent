@@ -29,7 +29,7 @@ use super::mock::{
 };
 use super::test_harness::{DummyDeliveryMemberError, DummyStoreMemberError, poll_ready};
 
-// Covers: XA-03@v3, BRANCH-RECONCILE-ERROR-PROJECTIONS-DISPLAY-AND-SOURCE
+// Covers: XA-03@v4, BRANCH-RECONCILE-ERROR-PROJECTIONS-DISPLAY-AND-SOURCE
 // Contract: Every DeliveryStageReconcileError arm maps to its exact DeliveryStageReconcileErrorKind, delegates source() and downcast_*_member_source solely on callee error arms, preserves moved inner errors through into_*_error, and renders secret-free Display and Debug omitting opaque concrete member error text; DeliveryStageReconcileIdentifierError formats Display and returns source() == None.
 // Arrange: all eleven DeliveryStageReconcileError variants (with sentinel opaque member errors on store, inspection, and rerun arms) plus both DeliveryStageReconcileIdentifierError variants.
 // Act: inspect kind, accessors, downcasts, Error::source, Display, Debug, and consuming into_*_error extractors.
@@ -271,13 +271,14 @@ fn reconcile_error_and_identifier_error_projections_downcast_and_secret_free_for
 
     let id_err_code = DeliveryStageReconcileIdentifierError::InvalidWireCode {
         domain: DeliveryStageReconcileDomain::EscalationReason,
-        wire_code: 0_u8,
+        wire_code: 5_u8,
     };
     assert!(id_err_code.source().is_none());
     assert!(format!("{id_err_code}").contains("escalation_reason"));
+    assert!(format!("{id_err_code}").contains('5'));
 } // reconcile_error_and_identifier_error_projections_downcast_and_secret_free_formatting
 
-// Covers: XA-03@v3
+// Covers: XA-03@v4
 // Contract: mock_reconcile_delivery_stage implements DeliveryStageReconcileFn and resolves directly to Ok(RecordAbsentInStore(build_reconciled_absent_record(Default::default()))).
 // Arrange: function pointer bound to DeliveryStageReconcileFn plus default built deps, params, and payload.
 // Act: invoke mock_reconcile_delivery_stage and poll the boxed ready Send future.

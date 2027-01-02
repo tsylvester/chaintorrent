@@ -54,7 +54,7 @@ pub type DeliveryStageReconcileFn = for<'a> fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v3, BRANCH-RECONCILE-DEPS-DEBUG-KEYS-ONLY
+/// // Covers: XA-03@v4, BRANCH-RECONCILE-DEPS-DEBUG-KEYS-ONLY
 /// // Contract: DeliveryStageReconcileDeps formats solely sorted DeliveryStageIdentifier::name keys alongside IdempotencyStoreCallDeps metadata without exposing concrete port internals.
 /// // Arrange: a non-Debug IDeliveryStagePort implementer holding a private sentinel string inserted under SettlementDelivery inside DeliveryStageReconcileDeps.
 /// // Act: format DeliveryStageReconcileDeps via std::fmt::Debug.

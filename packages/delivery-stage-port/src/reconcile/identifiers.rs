@@ -220,10 +220,11 @@ impl TryFrom<u8> for DeliveryStageReconcileOutcomeKind {
 
 impl DeliveryStageEscalationReason {
     /// Complete closed member set in strictly ascending `Ord` and `wire_code` order.
-    pub const ALL: [Self; 3] = [
+    pub const ALL: [Self; 4] = [
         Self::MissingDeduplicationIdentity,
         Self::SingleUseOutputCustodyUnavailable,
         Self::AmbiguousRerunOutcome,
+        Self::SettledPostEffectRerunFailure,
     ];
 
     /// Returns the total canonical lowercase snake-case spelling for this escalation reason.
@@ -233,6 +234,7 @@ impl DeliveryStageEscalationReason {
             Self::MissingDeduplicationIdentity => "missing_deduplication_identity",
             Self::SingleUseOutputCustodyUnavailable => "single_use_output_custody_unavailable",
             Self::AmbiguousRerunOutcome => "ambiguous_rerun_outcome",
+            Self::SettledPostEffectRerunFailure => "settled_post_effect_rerun_failure",
         }
     }
 
@@ -249,23 +251,25 @@ impl DeliveryStageEscalationReason {
         })
     }
 
-    /// Returns the distinct nonzero `u8` wire code (`1_u8..=3_u8`) for this escalation reason.
+    /// Returns the distinct nonzero `u8` wire code (`1_u8..=4_u8`) for this escalation reason.
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
             Self::MissingDeduplicationIdentity => 1_u8,
             Self::SingleUseOutputCustodyUnavailable => 2_u8,
             Self::AmbiguousRerunOutcome => 3_u8,
+            Self::SettledPostEffectRerunFailure => 4_u8,
         }
     }
 
-    /// Admits a distinct nonzero `u8` wire code (`1_u8..=3_u8`) into [`DeliveryStageEscalationReason`].
+    /// Admits a distinct nonzero `u8` wire code (`1_u8..=4_u8`) into [`DeliveryStageEscalationReason`].
     pub const fn try_from_wire_code(wire_code: u8) -> DeliveryStageEscalationReasonAdmissionReturn {
         match wire_code {
             1_u8 => Ok(Self::MissingDeduplicationIdentity),
             2_u8 => Ok(Self::SingleUseOutputCustodyUnavailable),
             3_u8 => Ok(Self::AmbiguousRerunOutcome),
-            0_u8 | 4_u8..=u8::MAX => Err(DeliveryStageReconcileIdentifierError::InvalidWireCode {
+            4_u8 => Ok(Self::SettledPostEffectRerunFailure),
+            0_u8 | 5_u8..=u8::MAX => Err(DeliveryStageReconcileIdentifierError::InvalidWireCode {
                 domain: DeliveryStageReconcileDomain::EscalationReason,
                 wire_code,
             }),

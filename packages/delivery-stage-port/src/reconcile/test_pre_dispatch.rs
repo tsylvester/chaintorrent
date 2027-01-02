@@ -35,7 +35,7 @@ use super::mock::{
 };
 use super::test_harness::{ScriptedDeliveryPort, StoreFixture, poll_ready};
 
-// Covers: XA-03@v3, BRANCH-RECONCILE-UNSELECTED-DELIVERY-MEMBER@v3
+// Covers: XA-03@v4, BRANCH-RECONCILE-UNSELECTED-DELIVERY-MEMBER@v3
 // Contract: Missing delivery member refuses ahead of store or port calls with UnselectedDeliveryMember.
 // Arrange: empty DeliveryStageReconcileDeps::delivery_members and valid params/payload.
 // Act: invoke reconcile_delivery_stage.
@@ -59,7 +59,7 @@ fn pre_dispatch_refuses_unselected_delivery_member() {
     );
 } // pre_dispatch_refuses_unselected_delivery_member
 
-// Covers: XA-03@v3, BRANCH-RECONCILE-ZERO-START-TIMESTAMP@v3
+// Covers: XA-03@v4, BRANCH-RECONCILE-ZERO-START-TIMESTAMP@v3
 // Contract: Zero call_started_at_unix_millis fails closed ahead of any store or delivery port call.
 // Arrange: registered delivery member, valid params, and payload with call_started_at_unix_millis == 0.
 // Act: invoke reconcile_delivery_stage.
@@ -100,7 +100,7 @@ fn pre_dispatch_refuses_zero_start_timestamp() {
     assert!(guard.invoke_calls.is_empty());
 } // pre_dispatch_refuses_zero_start_timestamp
 
-// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-INCONSISTENT-ADMITTED-FORMS@v3
+// Covers: XA-03@v4, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-INCONSISTENT-ADMITTED-FORMS@v3
 // Contract: Every internal inconsistency on admitted_output_forms (operation_kind mismatch, verifier_form mismatch, statement/release incompatibility, Evm paired with PostQuantumOnly, or Handover missing HandedOverIssuanceSecret slot) refuses with AdmittedOutputFormsInconsistent.
 // Arrange: five mutated DeliveryStageOutputForms covering each consistency check.
 // Act: invoke reconcile_delivery_stage for each mutated forms value.
@@ -196,7 +196,7 @@ fn pre_dispatch_refuses_all_inconsistent_admitted_output_forms() {
     }
 } // pre_dispatch_refuses_all_inconsistent_admitted_output_forms
 
-// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-OWNERSHIP-GUARD-MISSING@v3
+// Covers: XA-03@v4, CD-01@v3, CD-02@v3, CD-03@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-OWNERSHIP-GUARD-MISSING@v3
 // Contract: Ownership-mutating forms with enforces_delivery_only_ownership_guard == false refuse with DeliveryOnlyOwnershipGuardMissing.
 // Arrange: consistent Mint forms with enforces_delivery_only_ownership_guard = false.
 // Act: invoke reconcile_delivery_stage.
@@ -233,7 +233,7 @@ fn pre_dispatch_refuses_missing_delivery_only_ownership_guard() {
     );
 } // pre_dispatch_refuses_missing_delivery_only_ownership_guard
 
-// Covers: XA-03@v3, BRANCH-RECONCILE-EXECUTION-SCOPE-DISALLOWED@v3
+// Covers: XA-03@v4, BRANCH-RECONCILE-EXECUTION-SCOPE-DISALLOWED@v3
 // Contract: Disallowed primary or child-hook execution scopes (e.g., SagaFinalizer on Terminal, or InnerFamilyCall when StageExecution is declared) fail closed with ExecutionScopeDisallowed.
 // Arrange: Terminal Mint declaration paired with SagaFinalizer key, and Compensable Mint declaration paired with InnerFamilyCall key.
 // Act: invoke reconcile_delivery_stage on both mismatched scopes.

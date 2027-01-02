@@ -51,7 +51,7 @@ use super::test_harness::{
     ScriptedDeliveryPort, StoreFixture, nonzero_ts, poll_ready,
 };
 
-// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-INSPECTION-ERROR@v3
+// Covers: XA-03@v4, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-INSPECTION-ERROR@v3
 // Contract: Inspection failure after lapsed-lease reclamation preserves DeliveryStageError verbatim (with downcastable opaque member source) without settling store custody.
 // Arrange: lapsed lease in store and scripted delivery port whose inspect_settlement returns a PreEffectFailure member error with sentinel.
 // Act: invoke reconcile_delivery_stage.
@@ -124,7 +124,7 @@ fn inspection_error_preserves_delivery_error() {
     assert!(!format!("{err:?}").contains(sentinel));
 } // inspection_error_preserves_delivery_error
 
-// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-SNAPSHOT-OPERATION-OR-TIMESTAMP-DEFECT@v3
+// Covers: XA-03@v4, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-SNAPSHOT-OPERATION-OR-TIMESTAMP-DEFECT@v3
 // Contract: Snapshot operation mismatch or observation timestamp strictly preceding idempotency_key.issued_at_unix_millis fails closed with NonConformantPortOutput ahead of renewal or settlement.
 // Arrange: lapsed lease in store plus two scripted snapshots: (1) ResaleTransfer operation on Mint reconciliation; (2) Pending snapshot with observed_at_unix_millis < issued_at_unix_millis.
 // Act: invoke reconcile_delivery_stage for each defective snapshot.
@@ -220,7 +220,7 @@ fn snapshot_operation_mismatch_and_pre_issue_timestamp_fail_closed() {
     );
 } // snapshot_operation_mismatch_and_pre_issue_timestamp_fail_closed
 
-// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-04@v3, CD-05@v3, BRANCH-RECONCILE-SETTLED-BELOW-MINIMUM-TIER-RENEWED@v3
+// Covers: XA-03@v4, CD-01@v3, CD-02@v3, CD-04@v3, CD-05@v3, BRANCH-RECONCILE-SETTLED-BELOW-MINIMUM-TIER-RENEWED@v3
 // Contract: Settled snapshot whose observed_tier falls below minimum_settlement_tier (e.g. Soft < Hard on priced Mint) renews the reclaimed fencing lease and returns StillPending.
 // Arrange: lapsed priced Mint lease (minimum_settlement_tier = Hard) and Settled snapshot reporting observed_tier = Soft.
 // Act: invoke reconcile_delivery_stage.
@@ -295,7 +295,7 @@ fn settled_snapshot_below_minimum_tier_renews_lease_and_returns_still_pending() 
     );
 } // settled_snapshot_below_minimum_tier_renews_lease_and_returns_still_pending
 
-// Covers: XA-03@v3, CD-06@v3, BRANCH-RECONCILE-SETTLED-SINGLE-USE-CUSTODY-UNAVAILABLE@v3
+// Covers: XA-03@v4, CD-06@v3, BRANCH-RECONCILE-SETTLED-SINGLE-USE-CUSTODY-UNAVAILABLE@v3
 // Contract: Read-only Settled snapshot on primary-scope ClaimLineage(IssuanceSecretHandover) refuses to fabricate a live move-only single-use output and returns EscalationRequired(SingleUseOutputCustodyUnavailable).
 // Arrange: lapsed ClaimLineage(IssuanceSecretHandover) lease with single-use claim-once expected_outcome_form and a Settled OutputProducts snapshot.
 // Act: invoke reconcile_delivery_stage.
@@ -419,7 +419,7 @@ fn settled_snapshot_on_handover_escalates_single_use_custody_unavailable() {
     assert_eq!(esc.observed_tier, Some(SettlementTierIdentifier::Hard));
 } // settled_snapshot_on_handover_escalates_single_use_custody_unavailable
 
-// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-SETTLED-SNAPSHOT-NON-CONFORMANT@v3
+// Covers: XA-03@v4, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-SETTLED-SNAPSHOT-NON-CONFORMANT@v3
 // Contract: Settled snapshot carrying an ObservedSettlement envelope fails with SettledSnapshotCarriesObservedRefusal, and a Settled OutputProducts envelope disagreeing with expected_outcome_form fails with OutcomeEnvelopeDisagreesWithForm.
 // Arrange: lapsed lease plus two defective Settled snapshots: (1) ObservedSettlement envelope; (2) 2-slot OutputProducts envelope against 1-slot expected_outcome_form.
 // Act: invoke reconcile_delivery_stage for each defective snapshot.

@@ -24,7 +24,7 @@ pub type DeliveryStageReconcileDomainAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v3, BRANCH-CLOSED-SET-ORDER, BRANCH-RECONCILE-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-RECONCILE-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-RECONCILE-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE, BRANCH-RECONCILE-OUTCOME-KIND-PROJECTIONS
+/// // Covers: XA-03@v4, BRANCH-CLOSED-SET-ORDER@v2, BRANCH-RECONCILE-IDENTIFIER-SPELLING-AND-WIRE-CODE@v2, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-RECONCILE-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2, BRANCH-RECONCILE-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE@v2, BRANCH-RECONCILE-OUTCOME-KIND-PROJECTIONS
 /// // Contract: DeliveryStageReconcileOutcomeKind orders canonically in ALL, round-trips spellings and nonzero wire codes, refuses unknown names and 0_u8, and projects terminal/escalation booleans.
 /// // Arrange: DeliveryStageReconcileOutcomeKind::ALL plus an unknown spelling and reserved wire code 0_u8.
 /// // Act: verify ascending Ord, round-trip every spelling and wire code, probe invalid inputs, and query is_terminal_for_key and requires_operator_escalation.
@@ -105,14 +105,81 @@ pub type DeliveryStageReconcileOutcomeKindAdmissionReturn =
     Result<DeliveryStageReconcileOutcomeKind, DeliveryStageReconcileIdentifierError>;
 
 /// Closed escalation reason classifying unresolvable lapsed-lease delivery records handed to `plan-orchestrator/completer` (`XA-03`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-03@v4, BRANCH-CLOSED-SET-ORDER@v2, BRANCH-RECONCILE-IDENTIFIER-SPELLING-AND-WIRE-CODE@v2, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-RECONCILE-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-RECONCILE-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2, BRANCH-RECONCILE-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE@v2
+/// // Contract: DeliveryStageEscalationReason orders canonically across all four variants in ALL, round-trips spellings and nonzero wire codes 1_u8..=4_u8, and refuses unknown names, 0_u8, and 5_u8.
+/// // Arrange: DeliveryStageEscalationReason::ALL plus an unknown spelling and invalid wire codes 0_u8 and 5_u8.
+/// // Act: verify ascending Ord, round-trip every spelling and wire code including SettledPostEffectRerunFailure ("settled_post_effect_rerun_failure", 4_u8), and probe invalid inputs.
+/// // Assert: ALL has 4 strictly ascending variants, valid names/codes round-trip, SettledPostEffectRerunFailure maps to "settled_post_effect_rerun_failure" and 4_u8, and unknown name, 0_u8, and 5_u8 fail closed.
+/// use delivery_stage_port::reconcile::{
+///     DeliveryStageEscalationReason, DeliveryStageReconcileDomain,
+///     DeliveryStageReconcileIdentifierError,
+/// };
+///
+/// // Arrange
+/// let all = DeliveryStageEscalationReason::ALL;
+///
+/// // Act
+/// let ascending = all.windows(2).all(|pair| pair[0] < pair[1]);
+/// let names_round_trip = all
+///     .iter()
+///     .all(|&reason| DeliveryStageEscalationReason::try_from_name(reason.name()) == Ok(reason));
+/// let codes_round_trip = all.iter().all(|&reason| {
+///     DeliveryStageEscalationReason::try_from_wire_code(reason.wire_code()) == Ok(reason)
+/// });
+/// let settled_post_effect_code = DeliveryStageEscalationReason::try_from_wire_code(4_u8);
+/// let unknown_name = DeliveryStageEscalationReason::try_from_name("unknown_reason");
+/// let zero_code = DeliveryStageEscalationReason::try_from_wire_code(0_u8);
+/// let five_code = DeliveryStageEscalationReason::try_from_wire_code(5_u8);
+///
+/// // Assert
+/// assert_eq!(all.len(), 4);
+/// assert!(ascending);
+/// assert!(names_round_trip);
+/// assert!(codes_round_trip);
+/// assert_eq!(
+///     DeliveryStageEscalationReason::SettledPostEffectRerunFailure.name(),
+///     "settled_post_effect_rerun_failure"
+/// );
+/// assert_eq!(
+///     settled_post_effect_code,
+///     Ok(DeliveryStageEscalationReason::SettledPostEffectRerunFailure)
+/// );
+/// assert_eq!(
+///     unknown_name,
+///     Err(DeliveryStageReconcileIdentifierError::UnrecognizedName {
+///         domain: DeliveryStageReconcileDomain::EscalationReason,
+///         unrecognized_name: String::from("unknown_reason"),
+///     })
+/// );
+/// assert_eq!(
+///     zero_code,
+///     Err(DeliveryStageReconcileIdentifierError::InvalidWireCode {
+///         domain: DeliveryStageReconcileDomain::EscalationReason,
+///         wire_code: 0_u8,
+///     })
+/// );
+/// assert_eq!(
+///     five_code,
+///     Err(DeliveryStageReconcileIdentifierError::InvalidWireCode {
+///         domain: DeliveryStageReconcileDomain::EscalationReason,
+///         wire_code: 5_u8,
+///     })
+/// );
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DeliveryStageEscalationReason {
     /// Deduplication-dependent `ReconcileLapsedLease` stage lacks a persisted `ServiceDeduplicationIdentity` (`"missing_deduplication_identity"`, wire code `1_u8`).
     MissingDeduplicationIdentity,
     /// Read-only settled snapshot cannot fabricate a live move-only single-use claim-once output (`"single_use_output_custody_unavailable"`, wire code `2_u8`).
     SingleUseOutputCustodyUnavailable,
-    /// Key-only rerun resolved to an ambiguous in-flight or post-effect failure without a data-only outcome (`"ambiguous_rerun_outcome"`, wire code `3_u8`).
+    /// Key-only rerun resolved to an unsettled ambiguous in-flight failure without a data-only outcome (`"ambiguous_rerun_outcome"`, wire code `3_u8`).
     AmbiguousRerunOutcome,
+    /// Key-only rerun resolved to a settled post-effect failure without a data-only outcome (`"settled_post_effect_rerun_failure"`, wire code `4_u8`).
+    SettledPostEffectRerunFailure,
 }
 
 /// Two-arm boundary admission return alias for [`DeliveryStageEscalationReason`].

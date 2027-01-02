@@ -71,7 +71,7 @@ impl IIdempotencyStorePort for FailingMemberStorePort {
     }
 }
 
-// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-ALREADY-SETTLED-OUTPUTS@v3
+// Covers: XA-03@v4, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-ALREADY-SETTLED-OUTPUTS@v3
 // Contract: Already settled OutputProducts record short-circuits without calling IDeliveryStagePort.
 // Arrange: store fixture holding a settled OutputProducts stage record under stage_key.
 // Act: invoke reconcile_delivery_stage.
@@ -138,7 +138,7 @@ fn resume_short_circuits_on_already_settled_outputs() {
     );
 } // resume_short_circuits_on_already_settled_outputs
 
-// Covers: XA-03@v3, BRANCH-RECONCILE-ALREADY-SETTLED-OBSERVED-REFUSAL@v3
+// Covers: XA-03@v4, BRANCH-RECONCILE-ALREADY-SETTLED-OBSERVED-REFUSAL@v3
 // Contract: Already settled ObservedServiceSettlement record returns AlreadySettledObservedRefusal carrying strictly data-only ObservedSettlementOutcomeRecord without calling IDeliveryStagePort.
 // Arrange: store fixture holding a settled DeadlineElapsedUnfulfilled observed refusal record.
 // Act: invoke reconcile_delivery_stage.
@@ -207,7 +207,7 @@ fn resume_short_circuits_on_already_settled_observed_refusal() {
     );
 } // resume_short_circuits_on_already_settled_observed_refusal
 
-// Covers: XA-03@v3, BRANCH-RECONCILE-LIVE-LEASE-HELD@v3
+// Covers: XA-03@v4, BRANCH-RECONCILE-LIVE-LEASE-HELD@v3
 // Contract: LiveLeaseConflict from ResumeStageByKey leaves the active holder's lease undisturbed and returns LiveLeaseHeld without invoking IDeliveryStagePort.
 // Arrange: store fixture holding an active unexpired lease for stage_key.
 // Act: invoke reconcile_delivery_stage before lease expiry.
@@ -264,7 +264,7 @@ fn resume_short_circuits_on_live_lease_held() {
     );
 } // resume_short_circuits_on_live_lease_held
 
-// Covers: XA-03@v3, BRANCH-RECONCILE-RECORD-ABSENT-IN-STORE@v3
+// Covers: XA-03@v4, BRANCH-RECONCILE-RECORD-ABSENT-IN-STORE@v3
 // Contract: RecordNotFound from ResumeStageByKey returns RecordAbsentInStore without calling IDeliveryStagePort.
 // Arrange: clean store fixture with zero persisted stage records.
 // Act: invoke reconcile_delivery_stage for an unrecorded stage_key.
@@ -309,7 +309,7 @@ fn resume_short_circuits_on_record_absent_in_store() {
     );
 } // resume_short_circuits_on_record_absent_in_store
 
-// Covers: XA-03@v3, BRANCH-RECONCILE-STORE-RESUME-ERROR@v3
+// Covers: XA-03@v4, BRANCH-RECONCILE-STORE-RESUME-ERROR@v3
 // Contract: Non-absorbed IdempotencyStoreError from ResumeStageByKey propagates unchanged inside DeliveryStageReconcileError::IdempotencyStore preserving disposition, refusal detail, and downcastable opaque member source without leaking member text into Display/Debug.
 // Arrange: (1) custom store port failing with DummyStoreMemberError sentinel; (2) substitute store transitioned to PreCustodyUnavailable.
 // Act: invoke reconcile_delivery_stage against both failing stores.
@@ -416,7 +416,7 @@ fn resume_propagates_store_errors_preserving_opaque_member_source() {
     );
 } // resume_propagates_store_errors_preserving_opaque_member_source
 
-// Covers: XA-03@v3
+// Covers: XA-03@v4
 // Contract: Polling DeliveryStageReconcileFuture holds zero lock guards across .await, so dropping a pending future cancels cleanly.
 // Arrange: lapsed lease in store and scripted delivery port whose inspect_settlement future stays Poll::Pending.
 // Act: poll reconcile_delivery_stage once (observing Poll::Pending), then drop the future.

@@ -34,7 +34,8 @@ use crate::port::{
 use crate::reconcile::reconcile_delivery_stage;
 
 use super::interface::{
-    DeliveryStageEscalationReason, DeliveryStageReconcileError, DeliveryStageReconcileOutcome,
+    DeliveryStageEscalationReason, DeliveryStageReconcileError, DeliveryStageReconcileEscalation,
+    DeliveryStageReconcileOutcome,
 };
 use super::mock::{
     DeliveryStageReconcileDepsOverrides, DeliveryStageReconcileParamsOverrides,
@@ -42,11 +43,11 @@ use super::mock::{
     build_delivery_stage_reconcile_params, build_delivery_stage_reconcile_payload,
 };
 use super::test_harness::{
-    DummyDeliveryMemberError, LAPSE_ADVANCE_MILLIS, ScriptedDeliveryPort, StoreFixture, nonzero_ts,
-    poll_ready,
+    DummyDeliveryMemberError, LAPSE_ADVANCE_MILLIS, LEASE_DURATION_MILLIS, ScriptedDeliveryPort,
+    StoreFixture, nonzero_ts, poll_ready,
 };
 
-// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-RERUN-TRANSIENT-OR-CONFLICT-ERROR@v3
+// Covers: XA-03@v4, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-RERUN-TRANSIENT-OR-CONFLICT-ERROR@v3
 // Contract: Admitted key-only rerun emitting PreEffectFailure (including LiveLeaseConflict) preserves DeliveryStageError unchanged inside DeliveryStageRerun.
 // Arrange: lapsed ReconcileLapsedLease Mint lease with recorded deduplication identity, Absent snapshot, and scripted invoke returning LiveLeaseConflict.
 // Act: invoke reconcile_delivery_stage.
@@ -130,7 +131,7 @@ fn rerun_pre_effect_or_conflict_error_propagates() {
     assert_eq!(result.expect_err("rerun conflict"), expected_err);
 } // rerun_pre_effect_or_conflict_error_propagates
 
-// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-RERUN-DEFINITIVE-VALUE-OR-REPLAYED-REFUSAL-SETTLED@v3
+// Covers: XA-03@v4, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-RERUN-DEFINITIVE-VALUE-OR-REPLAYED-REFUSAL-SETTLED@v3
 // Contract: Key-only rerun returning ReplayedFailure (with observed_at >= issued_at) or non-ReplayedFailure ValueRefusal settles strictly data-only ObservedServiceSettlement under the reclaimed fencing token.
 // Arrange: two lapsed leases: (1) rerun returns ReplayedFailure(CounterpartyStateOccupied); (2) rerun returns ValueRefusal member error.
 // Act: invoke reconcile_delivery_stage on both.
@@ -293,13 +294,13 @@ fn rerun_replayed_failure_and_value_refusal_settle_observed_refusal() {
     assert_eq!(settled.observation.observed_at_unix_millis(), now2);
 } // rerun_replayed_failure_and_value_refusal_settle_observed_refusal
 
-// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-RERUN-AMBIGUOUS-OR-POST-EFFECT-ESCALATED@v3
-// Contract: Non-ReplayedFailure AmbiguousInFlightFailure or SettledPostEffectFailure from key-only rerun escalates as AmbiguousRerunOutcome.
-// Arrange: two lapsed leases where rerun returns AmbiguousInFlightFailure and SettledPostEffectFailure respectively.
-// Act: invoke reconcile_delivery_stage on both.
-// Assert: both resolve to EscalationRequired(AmbiguousRerunOutcome) with observed_tier = None.
+// Covers: XA-03@v4, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-RERUN-AMBIGUOUS-ESCALATED@v4
+// Contract: Non-ReplayedFailure AmbiguousInFlightFailure from key-only rerun leaves the reclaimed lease fenced and escalates as DeliveryStageEscalationReason::AmbiguousRerunOutcome.
+// Arrange: lapsed IdempotentUnderStageKey Mint lease with recorded deduplication identity, Absent snapshot, and scripted invoke returning AmbiguousInFlightFailure.
+// Act: invoke reconcile_delivery_stage.
+// Assert: resolves to exact Ok(EscalationRequired) carrying reclaimed FencingToken(2), recorded input fingerprint, reason AmbiguousRerunOutcome, and observed_tier None.
 #[test]
-fn rerun_ambiguous_or_post_effect_errors_escalate() {
+fn rerun_ambiguous_in_flight_error_escalates_ambiguous_rerun_outcome() {
     // Arrange
     let stage_key = build_execution_stage_idempotency_key(Default::default());
     let expected_form = build_idempotency_outcome_record_form(Default::default());
@@ -318,10 +319,28 @@ fn rerun_ambiguous_or_post_effect_errors_escalate() {
         )),
         ..Default::default()
     });
-
-    let err_cases = [
-        (
-            "BRANCH-RECONCILE-RERUN-AMBIGUOUS-OR-POST-EFFECT-ESCALATED: ambiguous_in_flight",
+    let store = StoreFixture::new();
+    let (_, fp, _) = store.acquire_lease(stage_key, expected_form, Vec::new(), true);
+    let now = store.advance_clock(LAPSE_ADVANCE_MILLIS);
+    let (port, port_state) = ScriptedDeliveryPort::new();
+    let mut delivery_members: BTreeMap<DeliveryStageIdentifier, Box<dyn IDeliveryStagePort>> =
+        BTreeMap::new();
+    delivery_members.insert(DeliveryStageIdentifier::SettlementDelivery, Box::new(port));
+    let deps = build_delivery_stage_reconcile_deps(DeliveryStageReconcileDepsOverrides {
+        delivery_members: Some(delivery_members),
+        idempotency_store: Some(store.store_deps.clone()),
+    });
+    {
+        let mut guard = port_state.lock().expect("port state");
+        guard
+            .inspect_responses
+            .push_back(Ok(DeliveryStageSettlementSnapshot::Absent(
+                build_delivery_stage_absent_status(DeliveryStageAbsentStatusOverrides {
+                    operation_kind: Some(DeliveryStageOperationKind::Mint),
+                    observed_at_unix_millis: Some(nonzero_ts(now)),
+                }),
+            )));
+        guard.invoke_responses.push_back(Err(
             DeliveryStageError::from_ambiguous_in_flight_member_source(
                 build_ambiguous_in_flight_member_error_params(
                     Box::new(DummyDeliveryMemberError { sentinel: "AMBIG" }),
@@ -331,9 +350,93 @@ fn rerun_ambiguous_or_post_effect_errors_escalate() {
                     },
                 ),
             ),
-        ),
-        (
-            "BRANCH-RECONCILE-RERUN-AMBIGUOUS-OR-POST-EFFECT-ESCALATED: settled_post_effect",
+        ));
+    }
+    let params = build_delivery_stage_reconcile_params(DeliveryStageReconcileParamsOverrides {
+        admitted_output_forms: Some(forms),
+        admit_crash_repetition_rerun: Some(true),
+        ..Default::default()
+    });
+    let payload = build_delivery_stage_reconcile_payload(DeliveryStageReconcilePayloadOverrides {
+        execution_context: Some(build_idempotency_call_execution_context(
+            IdempotencyCallExecutionContextOverrides {
+                call_started_at_unix_millis: Some(now),
+                ..Default::default()
+            },
+        )),
+        idempotency_key: Some(stage_key),
+        ..Default::default()
+    });
+    let token2 = FencingToken::initial().advance().expect("token 2");
+
+    // Act
+    let result = poll_ready(reconcile_delivery_stage(&deps, params, payload));
+
+    // Assert
+    assert_eq!(
+        result,
+        Ok(DeliveryStageReconcileOutcome::EscalationRequired(Box::new(
+            DeliveryStageReconcileEscalation {
+                stage_key,
+                operation_kind: DeliveryStageOperationKind::Mint,
+                active_fencing_token: token2,
+                previous_lapsed_token: FencingToken::initial(),
+                lease_expires_at_unix_millis: now + LEASE_DURATION_MILLIS,
+                input_fingerprint: fp.composite_fingerprint(),
+                reason: DeliveryStageEscalationReason::AmbiguousRerunOutcome,
+                observed_tier: None,
+            }
+        )))
+    );
+} // rerun_ambiguous_in_flight_error_escalates_ambiguous_rerun_outcome
+
+// Covers: XA-03@v4, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-RERUN-SETTLED-POST-EFFECT-ESCALATED@v4
+// Contract: Non-ReplayedFailure SettledPostEffectFailure from key-only rerun leaves the reclaimed lease fenced and escalates distinctly as DeliveryStageEscalationReason::SettledPostEffectRerunFailure.
+// Arrange: lapsed IdempotentUnderStageKey Mint lease with recorded deduplication identity, Absent snapshot, and scripted invoke returning SettledPostEffectFailure.
+// Act: invoke reconcile_delivery_stage.
+// Assert: resolves to exact Ok(EscalationRequired) carrying reclaimed FencingToken(2), recorded input fingerprint, reason SettledPostEffectRerunFailure, and observed_tier None.
+#[test]
+fn rerun_settled_post_effect_error_escalates_settled_post_effect_rerun_failure() {
+    // Arrange
+    let stage_key = build_execution_stage_idempotency_key(Default::default());
+    let expected_form = build_idempotency_outcome_record_form(Default::default());
+    let forms = build_delivery_stage_output_forms(DeliveryStageOutputFormsOverrides {
+        finality: Some(build_delivery_stage_finality_declaration(
+            DeliveryStageFinalityDeclarationOverrides {
+                finality_mode: Some(DeliveryStageFinalityMode::Compensable),
+                crash_repetition: Some(
+                    DeliveryStageCrashRepetitionBehavior::IdempotentUnderStageKey,
+                ),
+                refusal_capability: Some(DeliveryStageRefusalCapability::MayFollowOwnEffect),
+                declares_idempotent_finalizer: Some(true),
+                declares_idempotent_compensation: Some(true),
+                ..Default::default()
+            },
+        )),
+        ..Default::default()
+    });
+    let store = StoreFixture::new();
+    let (_, fp, _) = store.acquire_lease(stage_key, expected_form, Vec::new(), true);
+    let now = store.advance_clock(LAPSE_ADVANCE_MILLIS);
+    let (port, port_state) = ScriptedDeliveryPort::new();
+    let mut delivery_members: BTreeMap<DeliveryStageIdentifier, Box<dyn IDeliveryStagePort>> =
+        BTreeMap::new();
+    delivery_members.insert(DeliveryStageIdentifier::SettlementDelivery, Box::new(port));
+    let deps = build_delivery_stage_reconcile_deps(DeliveryStageReconcileDepsOverrides {
+        delivery_members: Some(delivery_members),
+        idempotency_store: Some(store.store_deps.clone()),
+    });
+    {
+        let mut guard = port_state.lock().expect("port state");
+        guard
+            .inspect_responses
+            .push_back(Ok(DeliveryStageSettlementSnapshot::Absent(
+                build_delivery_stage_absent_status(DeliveryStageAbsentStatusOverrides {
+                    operation_kind: Some(DeliveryStageOperationKind::Mint),
+                    observed_at_unix_millis: Some(nonzero_ts(now)),
+                }),
+            )));
+        guard.invoke_responses.push_back(Err(
             DeliveryStageError::from_settled_post_effect_member_source(
                 build_settled_post_effect_member_error_params(
                     Box::new(DummyDeliveryMemberError {
@@ -345,62 +448,42 @@ fn rerun_ambiguous_or_post_effect_errors_escalate() {
                     },
                 ),
             ),
-        ),
-    ];
-
-    // Act & Assert
-    for (case_name, delivery_err) in err_cases {
-        let store = StoreFixture::new();
-        let _ = store.acquire_lease(stage_key, expected_form.clone(), Vec::new(), true);
-        let now = store.advance_clock(LAPSE_ADVANCE_MILLIS);
-        let (port, port_state) = ScriptedDeliveryPort::new();
-        let mut delivery_members: BTreeMap<DeliveryStageIdentifier, Box<dyn IDeliveryStagePort>> =
-            BTreeMap::new();
-        delivery_members.insert(DeliveryStageIdentifier::SettlementDelivery, Box::new(port));
-        let deps = build_delivery_stage_reconcile_deps(DeliveryStageReconcileDepsOverrides {
-            delivery_members: Some(delivery_members),
-            idempotency_store: Some(store.store_deps.clone()),
-        });
-        {
-            let mut guard = port_state.lock().expect("port state");
-            guard
-                .inspect_responses
-                .push_back(Ok(DeliveryStageSettlementSnapshot::Absent(
-                    build_delivery_stage_absent_status(DeliveryStageAbsentStatusOverrides {
-                        operation_kind: Some(DeliveryStageOperationKind::Mint),
-                        observed_at_unix_millis: Some(nonzero_ts(now)),
-                    }),
-                )));
-            guard.invoke_responses.push_back(Err(delivery_err));
-        }
-        let params = build_delivery_stage_reconcile_params(DeliveryStageReconcileParamsOverrides {
-            admitted_output_forms: Some(forms.clone()),
-            admit_crash_repetition_rerun: Some(true),
-            ..Default::default()
-        });
-        let payload =
-            build_delivery_stage_reconcile_payload(DeliveryStageReconcilePayloadOverrides {
-                execution_context: Some(build_idempotency_call_execution_context(
-                    IdempotencyCallExecutionContextOverrides {
-                        call_started_at_unix_millis: Some(now),
-                        ..Default::default()
-                    },
-                )),
-                idempotency_key: Some(stage_key),
-                ..Default::default()
-            });
-        let DeliveryStageReconcileOutcome::EscalationRequired(esc) =
-            poll_ready(reconcile_delivery_stage(&deps, params, payload)).unwrap_or_else(|err| {
-                panic!("{case_name}: expected EscalationRequired, got {err:?}")
-            })
-        else {
-            panic!("{case_name}: expected EscalationRequired");
-        };
-        assert_eq!(
-            esc.reason,
-            DeliveryStageEscalationReason::AmbiguousRerunOutcome,
-            "{case_name}: reason"
-        );
-        assert_eq!(esc.observed_tier, None, "{case_name}: observed_tier");
+        ));
     }
-} // rerun_ambiguous_or_post_effect_errors_escalate
+    let params = build_delivery_stage_reconcile_params(DeliveryStageReconcileParamsOverrides {
+        admitted_output_forms: Some(forms),
+        admit_crash_repetition_rerun: Some(true),
+        ..Default::default()
+    });
+    let payload = build_delivery_stage_reconcile_payload(DeliveryStageReconcilePayloadOverrides {
+        execution_context: Some(build_idempotency_call_execution_context(
+            IdempotencyCallExecutionContextOverrides {
+                call_started_at_unix_millis: Some(now),
+                ..Default::default()
+            },
+        )),
+        idempotency_key: Some(stage_key),
+        ..Default::default()
+    });
+    let token2 = FencingToken::initial().advance().expect("token 2");
+
+    // Act
+    let result = poll_ready(reconcile_delivery_stage(&deps, params, payload));
+
+    // Assert
+    assert_eq!(
+        result,
+        Ok(DeliveryStageReconcileOutcome::EscalationRequired(Box::new(
+            DeliveryStageReconcileEscalation {
+                stage_key,
+                operation_kind: DeliveryStageOperationKind::Mint,
+                active_fencing_token: token2,
+                previous_lapsed_token: FencingToken::initial(),
+                lease_expires_at_unix_millis: now + LEASE_DURATION_MILLIS,
+                input_fingerprint: fp.composite_fingerprint(),
+                reason: DeliveryStageEscalationReason::SettledPostEffectRerunFailure,
+                observed_tier: None,
+            }
+        )))
+    );
+} // rerun_settled_post_effect_error_escalates_settled_post_effect_rerun_failure

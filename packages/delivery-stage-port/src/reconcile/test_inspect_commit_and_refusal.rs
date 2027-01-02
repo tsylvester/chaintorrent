@@ -38,7 +38,7 @@ use super::test_harness::{
     poll_ready,
 };
 
-// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-SETTLED-FROM-EXTERNAL-OBSERVATION@v3
+// Covers: XA-03@v4, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-SETTLED-FROM-EXTERNAL-OBSERVATION@v3
 // Contract: Conformant Settled snapshot satisfying minimum_settlement_tier and expected_outcome_form commits SettleStageOutcome under the reclaimed fencing token and returns SettledFromExternalObservation.
 // Arrange: lapsed Mint lease and conformant Settled-tier Settled snapshot.
 // Act: invoke reconcile_delivery_stage, then re-invoke reconcile_delivery_stage to verify durable replay.
@@ -128,7 +128,7 @@ fn settled_from_external_observation_commits_durably_and_replays_settled() {
     );
 } // settled_from_external_observation_commits_durably_and_replays_settled
 
-// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-PENDING-LEASE-RENEWED@v3
+// Covers: XA-03@v4, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-PENDING-LEASE-RENEWED@v3
 // Contract: Pending snapshot renews the reclaimed fencing lease and returns StillPending without re-running or escalating.
 // Arrange: lapsed Mint lease and Pending snapshot with observed_tier = None.
 // Act: invoke reconcile_delivery_stage.
@@ -202,7 +202,7 @@ fn pending_snapshot_renews_lease_and_returns_still_pending() {
     );
 } // pending_snapshot_renews_lease_and_returns_still_pending
 
-// Covers: XA-03@v3, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-OBSERVED-REFUSAL-SETTLED@v3
+// Covers: XA-03@v4, CD-01@v3, CD-02@v3, CD-03@v3, CD-04@v3, CD-05@v3, CD-06@v3, BRANCH-RECONCILE-OBSERVED-REFUSAL-SETTLED@v3
 // Contract: ObservedRefusal snapshot settles strictly data-only ObservedServiceSettlement under the reclaimed fencing token, releasing unconsumed single-use custody by move on NoEffectObserved.
 // Arrange: lapsed Mint lease holding a custodied SignedIntentProduct slot, and ObservedRefusal(NoEffectObserved) snapshot.
 // Act: invoke reconcile_delivery_stage.

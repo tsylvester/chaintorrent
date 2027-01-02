@@ -214,16 +214,20 @@ pub(super) async fn handle_absent_snapshot(
                     )
                     .await
                 }
-                DeliveryStageDisposition::AmbiguousInFlightFailure
-                | DeliveryStageDisposition::SettledPostEffectFailure => {
-                    Ok(build_escalation_outcome(
-                        payload,
-                        &pre,
-                        &reclaimed,
-                        DeliveryStageEscalationReason::AmbiguousRerunOutcome,
-                        None,
-                    ))
-                }
+                DeliveryStageDisposition::AmbiguousInFlightFailure => Ok(build_escalation_outcome(
+                    payload,
+                    &pre,
+                    &reclaimed,
+                    DeliveryStageEscalationReason::AmbiguousRerunOutcome,
+                    None,
+                )),
+                DeliveryStageDisposition::SettledPostEffectFailure => Ok(build_escalation_outcome(
+                    payload,
+                    &pre,
+                    &reclaimed,
+                    DeliveryStageEscalationReason::SettledPostEffectRerunFailure,
+                    None,
+                )),
             };
         }
     };
