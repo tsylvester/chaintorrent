@@ -116,51 +116,97 @@ fn key_payload_mismatch_translates_to_value_refusal() {
     assert!(guard.invoke_calls.is_empty());
 } // key_payload_mismatch_translates_to_value_refusal
 
-/// Covers: XA-03@v3, BRANCH-RECONCILE-STORE-REPLAYED-FAILURE@v3
-/// Contract: reconcile_publish_stage narrows a stored ObservedServiceSettlement ReplayedFailure onto PublishStageRefusalDetail::ReplayedFailure under SettledPostEffectFailure without reconstructing any error code.
+/// Covers: XA-03@v3, BRANCH-RECONCILE-STORE-REPLAYED-FAILURE@v4
+/// Contract: reconcile_publish_stage narrows a stored ObservedServiceSettlement ReplayedFailure onto PublishStageRefusalDetail::ReplayedFailure without reconstructing any error code, mapping NoEffectObserved to ValueRefusal/AlignPlanDeclarationAndRetry and CounterpartyStateOccupied, DeadlineElapsedUnfulfilled, and RevertedOnServiceState to SettledPostEffectFailure/InspectMemberDiagnosticsAndEscalate.
 /// Boundary: reconcile_publish_stage -> call_idempotency_store(ResumeStageByKey).
-/// Mocked: IdempotencyStorePortSubstitute settled with a data-only ObservedServiceSettlement record.
-/// Arrange: acquire a lease and settle it directly with RevertedOnServiceState in IdempotencyStorePortSubstitute.
-/// Act: invoke reconcile_publish_stage for the settled key.
-/// Assert: returns exact whole-error ReplayedFailure carrying the exact ObservedSettlementOutcome with zero port calls.
+/// Mocked: IdempotencyStorePortSubstitute settled with data-only ObservedServiceSettlement records across all four ObservedSettlementFactKind variants and ScriptedPublishPort asserting zero port calls.
+/// Arrange: four settled stage records spanning ObservedSettlementFactKind::ALL (NoEffectObserved, CounterpartyStateOccupied, DeadlineElapsedUnfulfilled, RevertedOnServiceState) paired with their expected narrowed disposition and recovery action.
+/// Act: invoke reconcile_publish_stage for each settled stage key.
+/// Assert: case table covers ObservedSettlementFactKind::ALL in order, and each case returns exact whole-error ReplayedFailure carrying its ObservedSettlementOutcome, mapped disposition, and mapped recovery action with zero port calls.
 #[test]
 fn replayed_failure_narrows_observed_settlement_outcome() {
     // Arrange
-    let store = StoreHarness::new();
-    let payload = build_payload_at_initial_clock(Default::default());
-    let (token, fingerprint) = store.seed_lease(SeedLeaseParams {
-        stage_key: payload.idempotency_key,
-        custody_mode: OutputSlotCustodyMode::PublicMultiUse,
-        custody_inputs: Vec::new(),
-        deduplication_identity: None,
-        composite_fingerprint: None,
-        lapse_lease: false,
-    });
-    let observed = store.settle_observed_refusal_directly(
-        payload.idempotency_key,
-        token,
-        fingerprint,
-        ObservedSettlementFactKind::RevertedOnServiceState,
-    );
-    let (port, port_state) = ScriptedPublishPort::new(None, None);
-    let deps = store.build_deps_with_port(port, None);
-    let params = store.build_params(Default::default());
-    let expected_err = PublishStageError::from_settled_refusal(SettledRefusalErrorParams {
-        disposition: PublishStageSettledOrValueDisposition::SettledPostEffect,
-        operation: PublishStageOperationKind::PublishDeployment,
-        failed_capability: PublishStageFailedCapability::IdempotencyCustody,
-        recovery_action: PublishStageRecoveryAction::InspectMemberDiagnosticsAndEscalate,
-        detail: PublishStageSettledRefusalDetail::ReplayedFailure { outcome: observed },
-    });
+    let specs = [
+        (
+            "no_effect_observed",
+            0x21_u8,
+            ObservedSettlementFactKind::NoEffectObserved,
+            PublishStageSettledOrValueDisposition::ValueRefusal,
+            PublishStageRecoveryAction::AlignPlanDeclarationAndRetry,
+        ),
+        (
+            "counterparty_state_occupied",
+            0x22_u8,
+            ObservedSettlementFactKind::CounterpartyStateOccupied,
+            PublishStageSettledOrValueDisposition::SettledPostEffect,
+            PublishStageRecoveryAction::InspectMemberDiagnosticsAndEscalate,
+        ),
+        (
+            "deadline_elapsed_unfulfilled",
+            0x23_u8,
+            ObservedSettlementFactKind::DeadlineElapsedUnfulfilled,
+            PublishStageSettledOrValueDisposition::SettledPostEffect,
+            PublishStageRecoveryAction::InspectMemberDiagnosticsAndEscalate,
+        ),
+        (
+            "reverted_on_service_state",
+            0x24_u8,
+            ObservedSettlementFactKind::RevertedOnServiceState,
+            PublishStageSettledOrValueDisposition::SettledPostEffect,
+            PublishStageRecoveryAction::InspectMemberDiagnosticsAndEscalate,
+        ),
+    ];
+    let covered_facts = specs.map(|(_, _, fact_kind, _, _)| fact_kind);
+    let mut prepared = Vec::with_capacity(specs.len());
+    for (case_name, corr_byte, fact_kind, disposition, recovery_action) in specs {
+        let store = StoreHarness::new();
+        let key = build_execution_stage_idempotency_key(
+            ExecutionStageIdempotencyKeyConstructorParamsOverrides {
+                correlation_id: Some([corr_byte; CORRELATION_ID_BYTE_LENGTH]),
+                ..Default::default()
+            },
+        );
+        let payload = build_payload_at_initial_clock(PublishStageReconcilePayloadOverrides {
+            idempotency_key: Some(key),
+            ..Default::default()
+        });
+        let (token, fingerprint) = store.seed_lease(SeedLeaseParams {
+            stage_key: key,
+            custody_mode: OutputSlotCustodyMode::PublicMultiUse,
+            custody_inputs: Vec::new(),
+            deduplication_identity: None,
+            composite_fingerprint: None,
+            lapse_lease: false,
+        });
+        let observed = store.settle_observed_refusal_directly(key, token, fingerprint, fact_kind);
+        let (port, port_state) = ScriptedPublishPort::new(None, None);
+        let deps = store.build_deps_with_port(port, None);
+        let params = store.build_params(Default::default());
+        let expected_err = PublishStageError::from_settled_refusal(SettledRefusalErrorParams {
+            disposition,
+            operation: PublishStageOperationKind::PublishDeployment,
+            failed_capability: PublishStageFailedCapability::IdempotencyCustody,
+            recovery_action,
+            detail: PublishStageSettledRefusalDetail::ReplayedFailure { outcome: observed },
+        });
+        prepared.push((case_name, deps, params, payload, expected_err, port_state));
+    }
 
     // Act
-    let result = block_on_future(reconcile_publish_stage(&deps, params, payload));
+    let mut outcomes = Vec::with_capacity(prepared.len());
+    for (case_name, deps, params, payload, expected_err, port_state) in prepared {
+        let result = block_on_future(reconcile_publish_stage(&deps, params, payload));
+        outcomes.push((case_name, result, expected_err, port_state));
+    }
 
     // Assert
-    assert_eq!(result, Err(expected_err));
-    let guard = port_state.lock().unwrap();
-    assert!(guard.observe_calls.is_empty());
-    assert!(guard.invoke_calls.is_empty());
+    assert_eq!(covered_facts, ObservedSettlementFactKind::ALL);
+    for (case_name, result, expected_err, port_state) in outcomes {
+        assert_eq!(result, Err(expected_err), "case: {case_name}");
+        let guard = port_state.lock().unwrap();
+        assert!(guard.observe_calls.is_empty(), "case: {case_name}");
+        assert!(guard.invoke_calls.is_empty(), "case: {case_name}");
+    }
 } // replayed_failure_narrows_observed_settlement_outcome
 
 /// Covers: PC-01@v3, PC-02@v3, PC-03@v3, FF-09@v3, XA-03@v3, BRANCH-RECONCILE-ALREADY-SETTLED-REPLAY@v3

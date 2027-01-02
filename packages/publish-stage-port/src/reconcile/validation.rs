@@ -1,8 +1,8 @@
 //! Exhaustive refusal-slot mapping, output-form construction, store error/variant translation, settlement envelope validation, and single-use custody extraction for [`super::dispatch`].
 
 use boundary_wrappers::idempotency_primitives::{
-    FencingToken, InputFingerprint, OutputSlotCustodyMode, SettlementOutcomeEnvelope,
-    SettlementOutcomeNarrowing, StageIdempotencyKey,
+    FencingToken, InputFingerprint, ObservedSettlementFactKind, OutputSlotCustodyMode,
+    SettlementOutcomeEnvelope, SettlementOutcomeNarrowing, StageIdempotencyKey,
 };
 use idempotency_store_port::declaration::{
     CustodyEligibleProtocolProduct, IdempotencyNamespace, IdempotencyOutcomeRecord,
@@ -272,12 +272,23 @@ pub(super) fn map_resume_store_error(
         Some(IdempotencyStoreRefusalDetail::ReplayedFailure(observed_record)) => {
             match observed_record.record().envelope().clone().into_narrowing() {
                 SettlementOutcomeNarrowing::ObservedSettlement(outcome) => {
+                    let (disposition, recovery_action) = match outcome.observation().fact_kind() {
+                        ObservedSettlementFactKind::NoEffectObserved => (
+                            PublishStageSettledOrValueDisposition::ValueRefusal,
+                            PublishStageRecoveryAction::AlignPlanDeclarationAndRetry,
+                        ),
+                        ObservedSettlementFactKind::CounterpartyStateOccupied
+                        | ObservedSettlementFactKind::DeadlineElapsedUnfulfilled
+                        | ObservedSettlementFactKind::RevertedOnServiceState => (
+                            PublishStageSettledOrValueDisposition::SettledPostEffect,
+                            PublishStageRecoveryAction::InspectMemberDiagnosticsAndEscalate,
+                        ),
+                    };
                     PublishStageError::from_settled_refusal(SettledRefusalErrorParams {
-                        disposition: PublishStageSettledOrValueDisposition::SettledPostEffect,
+                        disposition,
                         operation,
                         failed_capability: PublishStageFailedCapability::IdempotencyCustody,
-                        recovery_action:
-                            PublishStageRecoveryAction::InspectMemberDiagnosticsAndEscalate,
+                        recovery_action,
                         detail: PublishStageSettledRefusalDetail::ReplayedFailure { outcome },
                     })
                 }
