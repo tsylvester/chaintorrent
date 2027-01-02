@@ -2,7 +2,8 @@
 
 Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./README.md](./README.md)
 
-**Role & granularity.** Five-phase DAG fold and saga orchestration (`plan-orchestrator`, refactoring via `planning-correction` in Step 2d into generic `L1-CT` `plan-engine` with zero `L2`/`L3` dependencies via an open `FamilyCatalog` trait) and unified settings catalogue (`settings-catalogue`, refactoring via `planning-correction` in Step 2e into `L2` `host-settings` shedding all `L3` product settings) mapped at build-view-owned flat `<package>/<folder>` **source-unit** resolution (kept untouched per [authoring.md](../../agents/standards/planning/planning-documents/authoring.md), "Move and link").
+**Role & granularity.** Five-phase `#![forbid(unsafe_code)]` generic `L1-CT` `torrent-core` DAG fold and saga engine (`plan-engine`, replacing `Retired 2027-01-01` 46-family `plan-orchestrator` over `C: FamilyCatalog` + `CombinedCatalog<A, B>`, shedding `43` edges: `12` upward [`7` `L2` + `5` `L3`] + `31` non-`plan-engine` `L1-CT` domain-port edges, and keeping only `L0` `ct-boundary-wrappers`, `L1-CT` `{clock,idempotency-store,at-rest-cipher,operator-escalation}-port`, and `serde_json`).
+Also covers the decoupled `L2` `host-platform` settings framework (`host-settings`, replacing `Retired 2027-01-01` 70-variant `settings-catalogue` with `~62` universal host/core settings, shedding `4` `L3` edges `{package-host,ingest,redirect,publisher-proof}-port` with zero lower-layer extension-schema registry, paired with closed `L3` product settings in `chaintorrent-pkg`) mapped at build-view-owned flat `<package>/<folder>` **source-unit** resolution.
 Followed by unrefined `L2` `host-platform` Surface 2 `host-ipc-sdk`, Surface 3 `#![forbid(unsafe_code)]` `wasm-host` extension host + non-exportable Key Custody Oracle (`PC-2`), and product-neutral `apps/installer` and `apps/daemon` (`chaintorrentd`) **composition-root clusters** (held until Phase 3c `CRQ-COMPOSITION-ROOT-HOLDS`, wiring `HostBaseCatalog` concretes/adapters via `wiring` edges with zero compiled-in `L3` product/npm edges `Retired 2027-01-01`, flushing instrumentation last `NF-R13`, and running named plan tests).
 
 ---
@@ -11,119 +12,119 @@ Followed by unrefined `L2` `host-platform` Surface 2 `host-ipc-sdk`, Surface 3 `
 
 ### Import: boundary-wrappers
 - **Upstream source:** [foundation-and-core-primitives.md — Export: boundary-wrappers](./foundation-and-core-primitives.md#export-boundary-wrappers)
-- **Consumed by:** `plan-orchestrator/{error,plan_intake,declaration_graph,fold,saga_runner,completer}`, `settings-catalogue/{declaration,error,admission,document_codec,catalogue}`, `host-ipc-sdk`, `wasm-host`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `plan-engine/{error,plan_intake,declaration_graph,fold,saga_runner,completer}` (`L0` `ct-boundary-wrappers`; replaces `Retired 2027-01-01` `plan-orchestrator/*`), `host-settings/{declaration,error,admission,document_codec,catalogue}` (replaces `Retired 2027-01-01` `settings-catalogue/*`), `host-ipc-sdk`, `wasm-host`, `apps/installer`, `apps/daemon`
 
 ### Import: protocol-products
 - **Upstream source:** [foundation-and-core-primitives.md — Export: protocol-products](./foundation-and-core-primitives.md#export-protocol-products)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `settings-catalogue/{declaration,admission,document_codec,catalogue}`, `host-ipc-sdk`, `wasm-host`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `host-settings/{declaration,admission,document_codec,catalogue}` (`L0` `ct-core-types` + `L1-CT` `chaintorrent-products`; shed from `L1-CT` `plan-engine`), `host-ipc-sdk`, `wasm-host`, `apps/installer`, `apps/daemon`
 
 ### Import: entropy-port
 - **Upstream source:** [process-and-custody-ports.md — Export: entropy-port](./process-and-custody-ports.md#export-entropy-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `apps/installer`, `apps/daemon` (shed from `L1-CT` `plan-engine`)
 
 ### Import: clock-port
 - **Upstream source:** [process-and-custody-ports.md — Export: clock-port](./process-and-custody-ports.md#export-clock-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `settings-catalogue/catalogue`, `host-ipc-sdk`, `wasm-host`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `plan-engine/{saga_runner,completer}` (replaces `Retired 2027-01-01` `plan-orchestrator/*`), `host-settings/catalogue`, `host-ipc-sdk`, `wasm-host`, `apps/installer`, `apps/daemon`
 
 ### Import: filesystem-port
 - **Upstream source:** [process-and-custody-ports.md — Export: filesystem-port](./process-and-custody-ports.md#export-filesystem-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `apps/installer`, `apps/daemon` (shed from `L1-CT` `plan-engine`)
 
 ### Import: idempotency-store-port
 - **Upstream source:** [process-and-custody-ports.md — Export: idempotency-store-port](./process-and-custody-ports.md#export-idempotency-store-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `plan-engine/{saga_runner,completer}` (replaces `Retired 2027-01-01` `plan-orchestrator/*`), `apps/installer`, `apps/daemon`
 
 ### Import: at-rest-cipher-port
 - **Upstream source:** [process-and-custody-ports.md — Export: at-rest-cipher-port](./process-and-custody-ports.md#export-at-rest-cipher-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `plan-engine/saga_runner` (replaces `Retired 2027-01-01` `plan-orchestrator/*`), `apps/installer`, `apps/daemon`
 
 ### Import: operator-escalation-port
 - **Upstream source:** [process-and-custody-ports.md — Export: operator-escalation-port](./process-and-custody-ports.md#export-operator-escalation-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `plan-engine/completer` (replaces `Retired 2027-01-01` `plan-orchestrator/*`), `apps/installer`, `apps/daemon`
 
 ### Import: hashing-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: hashing-port](./cryptographic-delivery-families.md#export-hashing-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `apps/installer`, `apps/daemon` (shed from `L1-CT` `plan-engine`)
 
 ### Import: kdf-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: kdf-port](./cryptographic-delivery-families.md#export-kdf-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `apps/installer`, `apps/daemon` (shed from `L1-CT` `plan-engine`)
 
 ### Import: signature-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: signature-port](./cryptographic-delivery-families.md#export-signature-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `apps/installer`, `apps/daemon` (shed from `L1-CT` `plan-engine`)
 
 ### Import: chain-forms-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: chain-forms-port](./cryptographic-delivery-families.md#export-chain-forms-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `apps/installer`, `apps/daemon` (shed from `L1-CT` `plan-engine`)
 
 ### Import: kem-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: kem-port](./cryptographic-delivery-families.md#export-kem-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `apps/daemon`
+- **Consumed by:** `apps/daemon` (shed from `L1-CT` `plan-engine`)
 
 ### Import: envelope-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: envelope-port](./cryptographic-delivery-families.md#export-envelope-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `apps/installer`, `apps/daemon` (shed from `L1-CT` `plan-engine`)
 
 ### Import: proof-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: proof-port](./cryptographic-delivery-families.md#export-proof-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `apps/daemon`
+- **Consumed by:** `apps/daemon` (shed from `L1-CT` `plan-engine`)
 
 ### Import: chain-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: chain-port](./ledger-and-swarm-ports.md#export-chain-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `settings-catalogue/{declaration,admission}`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `host-settings/{declaration,admission}`, `apps/installer`, `apps/daemon` (shed from `L1-CT` `plan-engine`)
 
 ### Import: storage-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: storage-port](./ledger-and-swarm-ports.md#export-storage-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `settings-catalogue/{error,catalogue}`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `host-settings/{error,catalogue}`, `apps/installer`, `apps/daemon` (shed from `L1-CT` `plan-engine`)
 
 ### Import: transport-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: transport-port](./ledger-and-swarm-ports.md#export-transport-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `settings-catalogue/{declaration,admission}`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `host-settings/{declaration,admission}`, `apps/installer`, `apps/daemon` (shed from `L1-CT` `plan-engine`)
 
 ### Import: discovery-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: discovery-port](./ledger-and-swarm-ports.md#export-discovery-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `settings-catalogue/{declaration,admission}`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `host-settings/{declaration,admission}`, `apps/installer`, `apps/daemon` (shed from `L1-CT` `plan-engine`)
 
 ### Import: seed-host-port
 - **Upstream source:** [ledger-and-swarm-ports.md — Export: seed-host-port](./ledger-and-swarm-ports.md#export-seed-host-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `settings-catalogue/{declaration,admission}`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `host-settings/{declaration,admission}`, `apps/installer`, `apps/daemon` (shed from `L1-CT` `plan-engine`)
 
 ### Import: cipher-port
 - **Upstream source:** [host-and-stage-ports.md — Export: cipher-port](./host-and-stage-ports.md#export-cipher-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `apps/daemon`
+- **Consumed by:** `apps/daemon` (shed from `L1-CT` `plan-engine`)
 
 ### Import: sidecar-stage-port
 - **Upstream source:** [host-and-stage-ports.md — Export: sidecar-stage-port](./host-and-stage-ports.md#export-sidecar-stage-port)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `apps/daemon`
+- **Consumed by:** `apps/daemon` (shed from `L1-CT` `plan-engine`)
 
 ### Import: platform-boundary-ports
 - **Upstream source:** [host-and-stage-ports.md — Export: platform-boundary-ports](./host-and-stage-ports.md#export-platform-boundary-ports)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner}`, `settings-catalogue/{declaration,admission,catalogue}`, `host-ipc-sdk`, `wasm-host`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `host-settings/{declaration,admission,catalogue}`, `host-ipc-sdk`, `wasm-host`, `apps/installer`, `apps/daemon` (shed from `L1-CT` `plan-engine`)
 
 ### Import: host-service-and-redirect-ports
 - **Upstream source:** [host-service-and-redirect-ports.md — Export: host-service-and-redirect-ports](./host-service-and-redirect-ports.md#export-host-service-and-redirect-ports)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `settings-catalogue/{declaration,admission,catalogue}`, `apps/installer`, `apps/daemon` (`L2` `lifecycle`, `credential-store`, `firewall` only; `L3` `redirect-port` shed from `L2` roots `Retired 2027-01-01`)
+- **Consumed by:** `host-settings/{declaration,admission,catalogue}` (`L2` `firewall-port` only; `L3` `redirect-port` shed), `apps/installer`, `apps/daemon` (`L2` `lifecycle`, `credential-store`, `firewall` only; `L3` `redirect-port` shed from `L1-CT` `plan-engine` & `L2` roots `Retired 2027-01-01`)
 
 ### Import: cas-package-and-ingest-ports
 - **Upstream source:** [cas-package-and-ingest-ports.md — Export: cas-package-and-ingest-ports](./cas-package-and-ingest-ports.md#export-cas-package-and-ingest-ports)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `settings-catalogue/{declaration,admission}`, `apps/installer`, `apps/daemon` (`L1-CT` `cas-port` only; `L3` `package-host-port` & `ingest-port` shed from `L2` roots `Retired 2027-01-01`)
+- **Consumed by:** `host-settings/{declaration,admission}` (`L1-CT` `cas-port` only; `L3` `package-host-port` & `ingest-port` shed), `apps/installer`, `apps/daemon` (`L1-CT` `cas-port` only; `L3` `package-host-port` & `ingest-port` shed from `L1-CT` `plan-engine` & `L2` roots `Retired 2027-01-01`)
 
 ### Import: custody-and-identity-ports
 - **Upstream source:** [custody-and-identity-ports.md — Export: custody-and-identity-ports](./custody-and-identity-ports.md#export-custody-and-identity-ports)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `settings-catalogue/{declaration,admission}`, `wasm-host` (`PC-2` Key Custody Oracle boundary), `apps/installer`, `apps/daemon`
+- **Consumed by:** `host-settings/{declaration,admission}` (`custody-port`, `pairing-stage-port`, `wallet-port`), `wasm-host` (`PC-2` Key Custody Oracle boundary), `apps/installer`, `apps/daemon` (shed from `L1-CT` `plan-engine`)
 
 ### Import: settlement-and-claim-ports
 - **Upstream source:** [settlement-and-claim-ports.md — Export: settlement-and-claim-ports](./settlement-and-claim-ports.md#export-settlement-and-claim-ports)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `settings-catalogue/{declaration,admission}`, `apps/installer`, `apps/daemon` (`L1-CT` `payment`, `submission`, `claim-verifier` only; `L3` `publisher-proof-port` shed to `L3` `services/package-claim-verifier`)
+- **Consumed by:** `host-settings/{declaration,admission}` (`L1-CT` `payment-port` & `claim-verifier-port` only; `L3` `publisher-proof-port` shed), `apps/installer`, `apps/daemon` (`L1-CT` `payment`, `submission`, `claim-verifier` only; `L3` `publisher-proof-port` shed to `L3` `services/package-claim-verifier`; shed from `L1-CT` `plan-engine`)
 
 ### Import: consumption-and-delivery-stage-ports
 - **Upstream source:** [consumption-and-delivery-stage-ports.md — Export: consumption-and-delivery-stage-ports](./consumption-and-delivery-stage-ports.md#export-consumption-and-delivery-stage-ports)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `apps/installer`, `apps/daemon`
+- **Consumed by:** `apps/installer`, `apps/daemon` (shed from `L1-CT` `plan-engine`)
 
 ### Import: resolution-install-and-publish-stage-ports
 - **Upstream source:** [resolution-install-and-publish-stage-ports.md — Export: resolution-install-and-publish-stage-ports](./resolution-install-and-publish-stage-ports.md#export-resolution-install-and-publish-stage-ports)
-- **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `apps/installer`, `apps/daemon` (`L2` `install-stage-port` and `L1-CT` `publish-stage-port`, `claim-stage-port` only; `L3` `resolution-stage-port` shed to `L3` `ext-pkg-host`)
+- **Consumed by:** `apps/installer`, `apps/daemon` (`L2` `install-stage-port` and `L1-CT` `publish-stage-port`, `claim-stage-port` only; `L3` `resolution-stage-port` shed to `L3` `ext-pkg-host`; shed from `L1-CT` `plan-engine`)
 
 ### Import: primary-entropy-adapter
 - **Upstream source:** [cryptographic-and-process-concretes.md — Export: primary-entropy-adapter](./cryptographic-and-process-concretes.md#export-primary-entropy-adapter)
@@ -195,47 +196,48 @@ Followed by unrefined `L2` `host-platform` Surface 2 `host-ipc-sdk`, Surface 3 `
 
 | Source unit / Composition-root cluster | Package role & owns | Depends on | Proves |
 | --- | --- | --- | --- |
-| `plan-orchestrator/error` | Orchestrator: distinct `ConfigurationRefusal`, `ServiceDeclarationRefusal`, `CompositionRefusal`, and opaque `OrchestratorError` (carrying stage identity, compensation errors, typed reference downcasting without per-family wrappers, and consuming single-use input extractor across failed and unexecuted DAG stages; zero wrappers on `ReplayedFailure`) | [boundary-wrappers](#import-boundary-wrappers) | IC-05, SI-10, XA-04 distinct pre-run refusals and post-admission single-use input recovery |
-| `plan-orchestrator/plan_intake` | Orchestrator: Phase (1) pre-parse JSON document size ceilings, additive schema-version admission (`serde_json::Value` narrowed on entry), total identifier spelling mapping across all 46 upstream family ports (`ConfigurationRefusal`), and `fuzz/fuzz_targets/plan_intake.rs` | `plan-orchestrator/error`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), and all upstream family-port imports in this subgroup (zero `canonical-codec`, capability, concrete, or adapter deps) | XA-01, IC-05, IC-09 fail-closed configuration intake, size/version bounds, and total spelling mapping |
-| `plan-orchestrator/declaration_graph` | Orchestrator: static and pre-fold `chain-port` service-read declaration collection envelope and Phase (1) declaration-graph inner-selection cycle check invoked by composition roots (`CompositionRefusal`) ahead of the fold | `plan-orchestrator/error`, `plan-orchestrator/plan_intake`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), and all upstream family-port imports in this subgroup | IC-05, SI-10 Phase (1) declaration-graph cycle refusal |
-| `plan-orchestrator/fold` | See [plan-orchestrator/fold ownership](#plan-orchestratorfold-ownership) below | `plan-orchestrator/error`, `plan-orchestrator/plan_intake`, `plan-orchestrator/declaration_graph`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), and all upstream family-port imports in this subgroup | IC-05, IC-09, SI-10 pre-construction DAG fold and finality topological ordering |
-| `plan-orchestrator/saga_runner` | Orchestrator: flat topological DAG stage execution across admitted stages (zero nested callbacks), run-level `IdempotencyScopeKind::SagaRun` saga progress persistence via `idempotency-store-port/call`, `at-rest-cipher-port/call`, and `clock-port/call` (direct read with no deadline / future wait with deadline), reverse-topological compensation on refusal, finalizer execution, unconsumed `SingleUseWrapper` move recovery across failed and unexecuted stages, and drain-to-deadline lease abandonment without renewal | `plan-orchestrator/error`, `plan-orchestrator/plan_intake`, `plan-orchestrator/fold`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), and all upstream family-port imports in this subgroup | XA-03@v2, XA-04@v4, SI-10, XA-10@v3, NF-R13 flat DAG execution, saga compensation, finalization, and drain-deadline lease abandonment |
-| `plan-orchestrator/completer` | See [plan-orchestrator/completer ownership](#plan-orchestratorcompleter-ownership) below | `plan-orchestrator/error`, `plan-orchestrator/saga_runner`, [boundary-wrappers](#import-boundary-wrappers), [clock-port](#import-clock-port), [idempotency-store-port](#import-idempotency-store-port), and all 18 irreversible family ports listed in [plan-orchestrator/completer ownership](#plan-orchestratorcompleter-ownership) | XA-03@v2, XA-04@v4, RO-05@v2, XA-10@v3 lapsed-lease reconciliation across all 18 irreversible ports and unresolvable-incident escalation |
-| `settings-catalogue/declaration` | See [settings-catalogue/declaration ownership](#settings-cataloguedeclaration-ownership) below | See [settings-catalogue/declaration ownership](#settings-cataloguedeclaration-ownership) below | ST-01, ST-02, ST-07, SI-19, SI-20, IC-04, RO-07, PCN-CACHE-ONLY-MODE typed settings-catalogue identifiers and defaults |
-| `settings-catalogue/error` | Shared intake: uniquely owned, secret-free `SettingsCatalogueError` over protocol-fixed override, constraint, coinciding-root, forbidden-setting, `XA-02` presence-required, reserved consent-item, document-parse, and preserved inner `StorageError` refusals | `settings-catalogue/declaration`, [boundary-wrappers](#import-boundary-wrappers), [storage-port](#import-storage-port) | ST-03, ST-08, XA-04 typed settings refusal fidelity |
-| `settings-catalogue/admission` | See [settings-catalogue/admission ownership](#settings-catalogueadmission-ownership) below | See [settings-catalogue/admission ownership](#settings-catalogueadmission-ownership) below | ST-01, ST-02, ST-03@v2, ST-08, SI-19, SI-20, XA-01, XA-02, LC-03, LC-11, FF-04, S40, X31, X33, XA-11, PCN-CACHE-ONLY-MODE fail-closed settings admission |
-| `settings-catalogue/document_codec` | Shared intake: secret-free additive-versioned JSON settings backup, export, validated import enforcing pre-parse byte ceilings (`XA-01`), narrowing `serde_json::Value` on entry, rendering typed identifiers solely at document boundaries via `name()`, and `fuzz/fuzz_targets/document_codec.rs` | `settings-catalogue/declaration`, `settings-catalogue/error`, `settings-catalogue/admission`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | ST-03@v2, ST-04@v2, ST-08, IC-04, XA-01 secret-free additive-versioned settings export and import |
-| `settings-catalogue/catalogue` | See [settings-catalogue/catalogue ownership](#settings-cataloguecatalogue-ownership) below | `settings-catalogue/declaration`, `settings-catalogue/error`, `settings-catalogue/admission`, `settings-catalogue/document_codec`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [clock-port](#import-clock-port), [storage-port](#import-storage-port), [platform-boundary-ports](#import-platform-boundary-ports), [host-service-and-redirect-ports](#import-host-service-and-redirect-ports) | ST-01, ST-02, ST-03@v2, ST-04 to ST-08, SI-17, SI-19, SI-20, IC-04, RO-05@v2, RO-07, XA-10@v3, PCN-CACHE-ONLY-MODE unified settings catalogue |
+| `plan-engine/error` (replaces `Retired 2027-01-01` `plan-orchestrator/error`) | Orchestrator (`L1-CT`, `#![forbid(unsafe_code)]`): `ClosedSetId`, distinct `ConfigurationRefusal`, `ServiceDeclarationRefusal`, `CompositionRefusal`, and opaque `OrchestratorError` (stage attribution, compensation errors, typed reference downcasting without per-family wrappers, & consuming single-use input extractor across failed/unexecuted stages; zero wrappers on `ReplayedFailure`) | [boundary-wrappers](#import-boundary-wrappers) (`L0` `ct-boundary-wrappers`) | IC-05, SI-10, XA-04@v4 distinct pre-run refusals and post-admission single-use input recovery |
+| `plan-engine/plan_intake` (replaces `Retired 2027-01-01` `plan-orchestrator/plan_intake`) | Orchestrator (`L1-CT`, `#![forbid(unsafe_code)]`): compile-time `C: FamilyCatalog` + `CombinedCatalog<A, B>` coproduct traits, Phase (1) pre-parse JSON byte ceilings, additive schema-version admission (`serde_json::Value` narrowed on entry), total `C::FamilyId`/`C::MemberSelection` spelling mapping (`ConfigurationRefusal`), & `fuzz/fuzz_targets/plan_intake.rs` | `plan-engine/error`, [boundary-wrappers](#import-boundary-wrappers) (`L0` `ct-boundary-wrappers`), `serde_json` (sheds `43` edges: `12` upward `L2`/`L3` + `31` non-`plan-engine` `L1-CT` domain-port/`protocol-products` edges) | XA-01, IC-05, IC-09, `PC-2` generic `FamilyCatalog` fail-closed configuration intake and spelling admission |
+| `plan-engine/declaration_graph` (replaces `Retired 2027-01-01` `plan-orchestrator/declaration_graph`) | Orchestrator (`L1-CT`, `#![forbid(unsafe_code)]`): generic `C::StaticDeclaration` & pre-fold `C::DynamicDeclaration` service-read collection envelope and Phase (1) declaration-graph inner-selection cycle check invoked by composition roots (`CompositionRefusal`) ahead of the fold | `plan-engine/error`, `plan-engine/plan_intake`, [boundary-wrappers](#import-boundary-wrappers) (`L0` `ct-boundary-wrappers`) | IC-05, SI-10 Phase (1) generic `C: FamilyCatalog` declaration-graph cycle refusal |
+| `plan-engine/fold` (replaces `Retired 2027-01-01` `plan-orchestrator/fold`) | See [plan-engine/fold ownership](#plan-enginefold-ownership) below | `plan-engine/error`, `plan-engine/plan_intake`, `plan-engine/declaration_graph`, [boundary-wrappers](#import-boundary-wrappers) (`L0` `ct-boundary-wrappers`) | IC-05, IC-09, SI-10 generic `C: FamilyCatalog` pre-construction DAG fold and finality ordering |
+| `plan-engine/saga_runner` (replaces `Retired 2027-01-01` `plan-orchestrator/saga_runner`) | Orchestrator (`L1-CT`, `#![forbid(unsafe_code)]`): flat topological DAG execution across admitted `C: FamilyCatalog` stages (`C::StageDeps<'a>`, zero nested callbacks), `IdempotencyScopeKind::SagaRun` checkpoints via `idempotency-store-port/call`, `at-rest-cipher-port/call`, & split `clock-port/call`, reverse-topological compensation, finalizers, single-use recovery, & drain-to-deadline lease abandonment | `plan-engine/error`, `plan-engine/plan_intake`, `plan-engine/fold`, [boundary-wrappers](#import-boundary-wrappers) (`L0` `ct-boundary-wrappers`), [clock-port](#import-clock-port), [idempotency-store-port](#import-idempotency-store-port), [at-rest-cipher-port](#import-at-rest-cipher-port) | XA-03@v2, XA-04@v4, SI-10, XA-10@v3, NF-R13 flat generic DAG execution, saga compensation, finalization, and drain-deadline abandonment |
+| `plan-engine/completer` (replaces `Retired 2027-01-01` `plan-orchestrator/completer`) | See [plan-engine/completer ownership](#plan-enginecompleter-ownership) below | `plan-engine/error`, `plan-engine/saga_runner`, [boundary-wrappers](#import-boundary-wrappers) (`L0` `ct-boundary-wrappers`), [clock-port](#import-clock-port), [idempotency-store-port](#import-idempotency-store-port), [operator-escalation-port](#import-operator-escalation-port) | XA-03@v2, XA-04@v4, RO-05@v2, XA-10@v3 generic `C::IrreversibleFamilyId` lapsed-lease reconciliation and incident escalation |
+| `host-settings/declaration` (replaces `Retired 2027-01-01` `settings-catalogue/declaration`) | See [host-settings/declaration ownership](#host-settingsdeclaration-ownership) below | See [host-settings/declaration ownership](#host-settingsdeclaration-ownership) below | ST-01, ST-02, ST-07, SI-19, SI-20, IC-04, RO-07, PCN-CACHE-ONLY-MODE `L2` `~62` universal host/core settings identifiers and defaults (zero `L3` edges) |
+| `host-settings/error` (replaces `Retired 2027-01-01` `settings-catalogue/error`) | Shared intake (`L2`): uniquely owned, secret-free `HostSettingsError` (`SettingsCatalogueError`) over protocol-fixed override, constraint, coinciding-root, forbidden-setting, `XA-02` presence-required, reserved consent-item, document-parse, and preserved inner `StorageError` refusals | `host-settings/declaration`, [boundary-wrappers](#import-boundary-wrappers) (`L0` `ct-boundary-wrappers`), [storage-port](#import-storage-port) | ST-03@v2, ST-08, XA-04@v4 typed `L2` host-settings refusal fidelity |
+| `host-settings/admission` (replaces `Retired 2027-01-01` `settings-catalogue/admission`) | See [host-settings/admission ownership](#host-settingsadmission-ownership) below | See [host-settings/admission ownership](#host-settingsadmission-ownership) below | ST-01, ST-02, ST-03@v2, ST-08, SI-19, SI-20, XA-01, XA-02, LC-03, LC-11, FF-04, S40, X31, X33, XA-11, PCN-CACHE-ONLY-MODE fail-closed `L2` settings admission |
+| `host-settings/document_codec` (replaces `Retired 2027-01-01` `settings-catalogue/document_codec`) | Shared intake (`L2`): secret-free additive-versioned JSON host-settings backup, export, & validated import enforcing pre-parse byte ceilings (`XA-01`), narrowing `serde_json::Value` on entry, rendering typed identifiers solely at document boundaries via `name()`, and `fuzz/fuzz_targets/document_codec.rs` | `host-settings/declaration`, `host-settings/error`, `host-settings/admission`, [boundary-wrappers](#import-boundary-wrappers) (`L0` `ct-boundary-wrappers`), [protocol-products](#import-protocol-products) (`L0` `ct-core-types` + `L1-CT` `chaintorrent-products`) | ST-03@v2, ST-04@v2, ST-08, IC-04, XA-01 secret-free additive-versioned `L2` settings export and import |
+| `host-settings/catalogue` (replaces `Retired 2027-01-01` `settings-catalogue/catalogue`) | See [host-settings/catalogue ownership](#host-settingscatalogue-ownership) below | `host-settings/{declaration,error,admission,document_codec}`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [clock-port](#import-clock-port), [storage-port](#import-storage-port), [platform-boundary-ports](#import-platform-boundary-ports), [host-service-and-redirect-ports](#import-host-service-and-redirect-ports) (`L2` `firewall-port` only) | ST-01, ST-02, ST-03@v2, ST-04 to ST-08, SI-17, SI-19, SI-20, IC-04, RO-05@v2, RO-07, XA-10@v3, PCN-CACHE-ONLY-MODE `L2` universal host-settings registry |
 | `host-ipc-sdk` (`L2` `host-platform` cluster; held until Phase 3b/3c) | Surface 2 `Hello`/`Ping` `[min, max]` per-group capability negotiation (`host/v1.x`, `content/v1.x`, `chain/v1.x`, `ext.<id>/v1.x`), lossless canonical compatibility translation across `N-2..N` minors, and RFC 7234 `Warning` + `removed_in` deprecation signaling across `apps/daemon` and all `L3` shells/CLI/desktop | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [clock-port](#import-clock-port), [platform-boundary-ports](#import-platform-boundary-ports) | IC-03, IC-10, XA-01, XA-02 Surface 2 `[min, max]` IPC negotiation and translation |
 | `wasm-host` (`L2` `host-platform` cluster; held until Phase 3b/3c) | Surface 3 `#![forbid(unsafe_code)]` two-tier capability extension host and non-exportable Key Custody Oracle (`PC-2`); see [wasm-host ownership](#wasm-host-ownership) below | `host-ipc-sdk`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [clock-port](#import-clock-port), [platform-boundary-ports](#import-platform-boundary-ports), [custody-and-identity-ports](#import-custody-and-identity-ports) | IC-01, IC-03, CR-07, XA-01, XA-02, `PC-2` Surface 3 two-tier extension sandbox and Key Custody Oracle |
-| `apps/installer` (`L2` composition-root cluster; held until Phase 3c.3 `CRQ-COMPOSITION-ROOT-HOLDS`) | Product-neutral base `chaintorrentd` installer **only** (zero compiled-in `L3` npm/VS Code/Tauri/redirect edges `Retired 2027-01-01`); see [apps/installer ownership](#appsinstaller-ownership) below | `plan-orchestrator/*` (`L1-CT` `plan-engine` `HostBaseCatalog`), `settings-catalogue/*` (`L2` `host-settings`), `host-ipc-sdk`, and upstream need + `wiring` imports in [apps/installer ownership](#appsinstaller-ownership) | SI-01 to SI-20, ST-07, IC-01 to IC-08, NF-R13 base `L2` installer composition root and named plan tests |
-| `apps/daemon` (`L2` composition-root cluster; held until Phase 3c.3 `CRQ-COMPOSITION-ROOT-HOLDS`) | Universal product-neutral `chaintorrentd` machine daemon (Surface 2 `host-ipc-sdk` + Surface 3 `wasm-host` + non-exportable Key Custody Oracle `PC-2`, zero compiled-in `L3` product/npm edges `Retired 2027-01-01`); see [apps/daemon ownership](#appsdaemon-ownership) below | `plan-orchestrator/*` (`L1-CT` `plan-engine` `HostBaseCatalog`), `settings-catalogue/*` (`L2` `host-settings`), `host-ipc-sdk`, `wasm-host`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), `L1-CT` + `L2` family ports, and `wiring` imports in [apps/daemon ownership](#appsdaemon-ownership) | IC-03, IC-05, IC-08, IC-09, FF-01 to FF-09, CD-01 to CD-06, CD-08, EC-01 to EC-08, IW-05, CR-07, PC-01 to PC-07, LI-01, RO-03 to RO-08, XA-02, XA-04, NF-R13, `PC-2` `L2` daemon composition root |
+| `apps/installer` (`L2` composition-root cluster; held until Phase 3c.3 `CRQ-COMPOSITION-ROOT-HOLDS`) | Product-neutral base `chaintorrentd` installer **only** (zero compiled-in `L3` npm/VS Code/Tauri/redirect edges `Retired 2027-01-01`); see [apps/installer ownership](#appsinstaller-ownership) below | `plan-engine/*` (`L1-CT` `HostBaseCatalog`), `host-settings/*` (`L2`), `host-ipc-sdk`, and upstream need + `wiring` imports in [apps/installer ownership](#appsinstaller-ownership) | SI-01 to SI-20, ST-07, IC-01 to IC-08, NF-R13 base `L2` installer composition root and named plan tests |
+| `apps/daemon` (`L2` composition-root cluster; held until Phase 3c.3 `CRQ-COMPOSITION-ROOT-HOLDS`) | Universal product-neutral `chaintorrentd` machine daemon (Surface 2 `host-ipc-sdk` + Surface 3 `wasm-host` + non-exportable Key Custody Oracle `PC-2`, zero compiled-in `L3` product/npm edges `Retired 2027-01-01`); see [apps/daemon ownership](#appsdaemon-ownership) below | `plan-engine/*` (`L1-CT` `HostBaseCatalog`), `host-settings/*` (`L2`), `host-ipc-sdk`, `wasm-host`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), `L1-CT` + `L2` family ports, and `wiring` imports in [apps/daemon ownership](#appsdaemon-ownership) | IC-03, IC-05, IC-08, IC-09, FF-01 to FF-09, CD-01 to CD-06, CD-08, EC-01 to EC-08, IW-05, CR-07, PC-01 to PC-07, LI-01, RO-03 to RO-08, XA-02, XA-04, NF-R13, `PC-2` `L2` daemon composition root |
 
-#### settings-catalogue/declaration ownership
+#### host-settings/declaration ownership
 
-- Upstream product & port imports: [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [chain-port](#import-chain-port), [transport-port](#import-transport-port), [discovery-port](#import-discovery-port), [seed-host-port](#import-seed-host-port), [platform-boundary-ports](#import-platform-boundary-ports), [host-service-and-redirect-ports](#import-host-service-and-redirect-ports), [cas-package-and-ingest-ports](#import-cas-package-and-ingest-ports), [custody-and-identity-ports](#import-custody-and-identity-ports), and [settlement-and-claim-ports](#import-settlement-and-claim-ports).
-- Shared intake: typed setting, category, scope (`machine`, `identity`, `project`), apply-mode, exposure, control-surface, all 6 `ST-02` store-root (`platform-paths-port`), Stage-1 `Base` / Stage-2 `Chain_PQ` network-profile (projecting onto `chain-port` `ChainIdentifier` and `protocol-products` `Caip2ChainNamespace`), instrumentation-level, export-target, log-level, active `RO-07` upload/CPU, forbidden-setting, and consent-item identifiers (`name()`, including `PCN-CACHE-ONLY-MODE`, ~2x disclosure, and reserved unavailable `account-link`), plus `ST-01`/`ST-07` defaults referencing upstream `*-port` identifiers.
+- Upstream `L0`, `L1-CT` & `L2` product/port imports (**sheds all `4` `L3` edges** — `package-host-port`, `ingest-port`, `redirect-port`, and `publisher-proof-port` — from `Retired 2027-01-01` 70-variant `settings-catalogue`, with **zero** lower-layer extension-schema, consent-contribution, or namespace-descriptor registry per [directionality.md](../../agents/standards/structure/boundaries/directionality.md)):
+  [boundary-wrappers](#import-boundary-wrappers) (`L0` `ct-boundary-wrappers`), [protocol-products](#import-protocol-products) (`L0` `ct-core-types` + `L1-CT` `chaintorrent-products`), [chain-port](#import-chain-port), [transport-port](#import-transport-port), [discovery-port](#import-discovery-port), [seed-host-port](#import-seed-host-port), [platform-boundary-ports](#import-platform-boundary-ports) (`L2`), [host-service-and-redirect-ports](#import-host-service-and-redirect-ports) (`L2` `firewall-port` only), [cas-package-and-ingest-ports](#import-cas-package-and-ingest-ports) (`L1-CT` neutral `u64` `cas-port` only), [custody-and-identity-ports](#import-custody-and-identity-ports) (`custody-port`, `pairing-stage-port`, `wallet-port`), and [settlement-and-claim-ports](#import-settlement-and-claim-ports) (`L1-CT` `payment-port` & `claim-verifier-port` only; `ClaimProofClassIdentifier` `Retired 2027-01-01`).
+- Shared `L2` `host-platform` intake (`~62` universal host/core settings; closed `L3` product settings live independently inside `L3` `chaintorrent-pkg` `ext-pkg-host`): typed setting, category, scope (`machine`, `identity`, `project`), apply-mode, exposure, control-surface, all 6 `ST-02` store-root (`platform-paths-port`), and Stage-1 `Base` / Stage-2 `TorrentChain` (`Chain_PQ`) network-profile (projecting onto `chain-port` `ChainIdentifier` and `Caip2ChainNamespace`),
+  paired with `ContentByteLimitPolicy`, instrumentation-level, export-target, log-level, active `RO-07` upload/CPU, forbidden-setting, and host consent-item identifiers (`name()`, including `PCN-CACHE-ONLY-MODE`, ~2x disclosure, `RecoveryConfirmation` `shown_at_install() == false` `IW-05`, and reserved unavailable `account-link`; `PackageManagerRedirect` relocated to `L3`), plus `ST-01`/`ST-07` defaults referencing `L1-CT`/`L2` `*-port` identifiers.
 
-#### settings-catalogue/admission ownership
+#### host-settings/admission ownership
 
-- Local & upstream imports: `settings-catalogue/declaration`, `settings-catalogue/error`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [chain-port](#import-chain-port), [transport-port](#import-transport-port), [discovery-port](#import-discovery-port), [seed-host-port](#import-seed-host-port), [platform-boundary-ports](#import-platform-boundary-ports), [host-service-and-redirect-ports](#import-host-service-and-redirect-ports), [cas-package-and-ingest-ports](#import-cas-package-and-ingest-ports), [custody-and-identity-ports](#import-custody-and-identity-ports), and [settlement-and-claim-ports](#import-settlement-and-claim-ports).
-- Shared intake: constraint validation, stricter-only `ST-01` tier checks, coinciding-root refusal across all 6 `ST-02` store roots (`ST-03`), `XA-02` presence/control-principal gating, `PCN-CACHE-ONLY-MODE` & reserved unavailable `account-link` checks, forbidden-setting refusals (`ST-08`, `LC-03`, `LC-11`, `FF-04`, `S40`, `X31`, `X33`, `XA-11`), and `fuzz/fuzz_targets/admission.rs`.
+- Local & upstream `L0`/`L1-CT`/`L2` imports (zero `L3` edges): `host-settings/declaration`, `host-settings/error`, [boundary-wrappers](#import-boundary-wrappers) (`L0` `ct-boundary-wrappers`), [protocol-products](#import-protocol-products) (`L0` `ct-core-types` + `L1-CT` `chaintorrent-products`), [chain-port](#import-chain-port), [transport-port](#import-transport-port), [discovery-port](#import-discovery-port), [seed-host-port](#import-seed-host-port), [platform-boundary-ports](#import-platform-boundary-ports), [host-service-and-redirect-ports](#import-host-service-and-redirect-ports) (`L2` `firewall-port` only), [cas-package-and-ingest-ports](#import-cas-package-and-ingest-ports) (`L1-CT` `cas-port` only), [custody-and-identity-ports](#import-custody-and-identity-ports), and [settlement-and-claim-ports](#import-settlement-and-claim-ports) (`L1-CT` `payment-port` & `claim-verifier-port` only).
+- Shared `L2` intake: constraint validation across the `~62` universal host/core settings, stricter-only `ST-01` tier checks, coinciding-root refusal across all 6 `ST-02` store roots (`ST-03@v2`), `XA-02` presence/control-principal gating, `PCN-CACHE-ONLY-MODE` & reserved unavailable `account-link` checks, forbidden-setting refusals (`ST-08`, `LC-03`, `LC-11`, `FF-04`, `S40`, `X31`, `X33`, `XA-11`, plus `IW-05` forbidden recovery bypasses), zero telemetry emissions, and `fuzz/fuzz_targets/admission.rs`.
 
-#### settings-catalogue/catalogue ownership
+#### host-settings/catalogue ownership
 
-- Shared intake: transactional registry operations over `storage-port/call` (`StorageTableId::{Settings,ConsentTrace}`), identical schema exposure across all four user surfaces (`ST-05`), reinstall override preservation (`ST-07`), backup-before-apply, and repointable 6-store-root migration plan preparation (`ST-02`).
-- Appends durable typed `SI-19`/`SI-20`/`ST-05` `consent_trace` entries stamped with caller-supplied `clock-port`-issued timestamps (direct read with no deadline; including `PCN-CACHE-ONLY-MODE`, ~2x disclosure, and reserved unavailable `account-link`) and verifies all transactional flows over `storage-port/port_substitute`.
+- Shared `L2` intake: transactional registry operations over `storage-port/call` (`StorageTableId::{Settings,ConsentTrace}`, Surface 4 `store_format_version` + `@vN` two-release write rollout), identical universal host-schema exposure across all four user surfaces (`ST-05`, while `L3` `chaintorrent-pkg` owns its closed `L3` product settings in `ExtensionPrivateStore` with zero `L2` extension-schema registry), reinstall override preservation (`ST-07`), secret-free `IW-05` `BackupVerificationReceipt` (`v1`) persistence (`ST-04`), backup-before-apply, and repointable 6-store-root migration plan preparation (`ST-02`).
+- Appends durable typed `SI-19`/`SI-20`/`ST-05` `consent_trace` entries stamped with caller-supplied `clock-port`-issued timestamps (direct read with no deadline `XA-10@v3`; including `PCN-CACHE-ONLY-MODE`, ~2x disclosure, `RecoveryConfirmation`, and reserved unavailable `account-link`), emits zero telemetry, and verifies all transactional flows over `storage-port/port_substitute`.
 
-#### plan-orchestrator/fold ownership
+#### plan-engine/fold ownership
 
-- Verifies plan-DAG acyclicity and folds each named plan DAG in topological order over declarations (static member declarations plus pre-fold read-only `service_declaration` forms from `adapter-chain-base` and `adapter-chain-pq` via `chain-port/declaration`) and plan parameters alone before constructing non-service-reading concretes or performing any side effect ([families.md](../../agents/standards/families.md), [composition-root-lifecycle.md](../../agents/standards/code/dependency-injection/composition-root-lifecycle.md)).
-- Enforces per-stage family `acceptance`, inner service-adapter form expectations, immutable `protocol-products/compatibility_suite` alignment, single-use product single-consumer uniqueness, stage crash-repetition plan admission, and irreversible finality ordering (requiring every other irreversible stage not strictly downstream of a post-admission refusal-capable stage to be `compensable` with both compensation and finalizer wired — and if that stage's refusal can follow its own effect, the stage itself to be `compensable` with both wired — placing `terminal` stages at the no-return commit point and `resumable` stages strictly downstream; [finality.md](../../agents/standards/families/irreversible-effects/finality.md)).
+- Parameterized over `C: FamilyCatalog` (`FamilyId: ClosedSetId`, `MemberSelection`, `StaticDeclaration`, `DynamicDeclaration`, `StagePlanParams`, `FormDescriptor`, `StageDeps<'a>`, `IrreversibleFamilyId: ClosedSetId`, plus `CombinedCatalog<A, B>` coproduct combinator; `#![forbid(unsafe_code)]`, zero `protocol-products` or domain-port edges on `plan-engine/fold` itself): verifies plan-DAG acyclicity and folds each named plan DAG in topological order over `C::StaticDeclaration`, pre-fold read-only `C::DynamicDeclaration` service-declaration forms, and `C::StagePlanParams` alone before constructing non-service-reading concretes or performing any side effect ([families.md](../../agents/standards/families.md), [composition-root-lifecycle.md](../../agents/standards/code/dependency-injection/composition-root-lifecycle.md)).
+- Enforces catalog-projected per-stage family `acceptance`, `InnerServiceExpectation` service-adapter form checks, `CompatibilitySuite` alignment across `C::FormDescriptor`, single-use product single-consumer uniqueness, stage crash-repetition plan admission, and irreversible finality ordering (requiring every other irreversible stage not strictly downstream of a post-admission refusal-capable stage to be `compensable` with both compensation and finalizer wired — and if that stage's refusal can follow its own effect, the stage itself to be `compensable` with both wired — placing `terminal` stages at the no-return commit point and `resumable` stages strictly downstream; [finality.md](../../agents/standards/families/irreversible-effects/finality.md)).
 
-#### plan-orchestrator/completer ownership
+#### plan-engine/completer ownership
 
-- Background lapsed-lease completer depending on `plan-orchestrator/error`, `plan-orchestrator/saga_runner`, [boundary-wrappers](#import-boundary-wrappers), [clock-port](#import-clock-port), [filesystem-port](#import-filesystem-port), [idempotency-store-port](#import-idempotency-store-port), [operator-escalation-port](#import-operator-escalation-port), and [seed-host-port](#import-seed-host-port).
-- Invokes `reconcile` entrypoints across all `18` irreversible family ports: [filesystem-port](#import-filesystem-port), [operator-escalation-port](#import-operator-escalation-port), [seed-host-port](#import-seed-host-port), [host-service-and-redirect-ports](#import-host-service-and-redirect-ports) (`lifecycle`, `credential-store`, `firewall`, `redirect`), [cas-package-and-ingest-ports](#import-cas-package-and-ingest-ports) (`cas`), [custody-and-identity-ports](#import-custody-and-identity-ports) (`custody`), [settlement-and-claim-ports](#import-settlement-and-claim-ports) (`payment`, `submission`), [consumption-and-delivery-stage-ports](#import-consumption-and-delivery-stage-ports) (`{delivery,identity,first-finder}-stage`), and [resolution-install-and-publish-stage-ports](#import-resolution-install-and-publish-stage-ports) (`{resolution,install,publish,claim}-stage`).
-- Reconciles lapsed `StageLeasesAndOutcomes` and `SagaRuns` leases without waiting for caller retries and raises unresolvable lapsed or compensation-halted records via `operator-escalation-port/call`.
+- Generic `#![forbid(unsafe_code)]` background lapsed-lease completer inside `L1-CT` `plan-engine` depending **only** on `plan-engine/error`, `plan-engine/saga_runner`, [boundary-wrappers](#import-boundary-wrappers) (`L0` `ct-boundary-wrappers`), [clock-port](#import-clock-port), [idempotency-store-port](#import-idempotency-store-port), and neutralized [operator-escalation-port](#import-operator-escalation-port) (completing the exact `5`-crate + `serde_json` dependency closure of `L1-CT` `plan-engine` after shedding `43` edges from `Retired 2027-01-01` 46-family `plan-orchestrator`).
+- Scans bounded `ListLapsedRecords` pages across `StageLeasesAndOutcomes` and `SagaRuns` via `idempotency-store-port/call` with direct-return no-deadline `clock-port` time reads (`XA-10@v3`), converges lapsed provisional sagas via `plan-engine/saga_runner`, dispatches stage-lease `reconcile` generically across `C::IrreversibleFamilyId` (`C: FamilyCatalog`, without `plan-engine` importing domain or `L2`/`L3` ports directly), emits zero telemetry, and raises unresolvable lapsed or compensation-halted records via neutralized `operator-escalation-port/call`.
 
 #### wasm-host ownership
 
@@ -245,7 +247,7 @@ Followed by unrefined `L2` `host-platform` Surface 2 `host-ipc-sdk`, Surface 3 `
 
 #### apps/installer ownership
 
-- Required (`need`) framework, product, process & cryptographic port imports: `plan-orchestrator/*` (`L1-CT` `plan-engine` `HostBaseCatalog`), `settings-catalogue/*` (`L2` `host-settings`), `host-ipc-sdk`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [entropy-port](#import-entropy-port), [clock-port](#import-clock-port), [filesystem-port](#import-filesystem-port), [idempotency-store-port](#import-idempotency-store-port), [at-rest-cipher-port](#import-at-rest-cipher-port), [operator-escalation-port](#import-operator-escalation-port), [hashing-port](#import-hashing-port), [kdf-port](#import-kdf-port), [signature-port](#import-signature-port), [chain-forms-port](#import-chain-forms-port), and [envelope-port](#import-envelope-port).
+- Required (`need`) framework, product, process & cryptographic port imports: `plan-engine/*` (`L1-CT` `HostBaseCatalog`, replacing `Retired 2027-01-01` `plan-orchestrator/*`), `host-settings/*` (`L2`, replacing `Retired 2027-01-01` `settings-catalogue/*`), `host-ipc-sdk`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [entropy-port](#import-entropy-port), [clock-port](#import-clock-port), [filesystem-port](#import-filesystem-port), [idempotency-store-port](#import-idempotency-store-port), [at-rest-cipher-port](#import-at-rest-cipher-port), [operator-escalation-port](#import-operator-escalation-port), [hashing-port](#import-hashing-port), [kdf-port](#import-kdf-port), [signature-port](#import-signature-port), [chain-forms-port](#import-chain-forms-port), and [envelope-port](#import-envelope-port).
 - Required (`need`) ledger, swarm, `L2` host & `L1-CT`/`L2` stage port imports: [chain-port](#import-chain-port), [storage-port](#import-storage-port), [transport-port](#import-transport-port), [discovery-port](#import-discovery-port), [seed-host-port](#import-seed-host-port), [platform-boundary-ports](#import-platform-boundary-ports), [host-service-and-redirect-ports](#import-host-service-and-redirect-ports) (`L2` ports only; zero `L3` `redirect-port`), [cas-package-and-ingest-ports](#import-cas-package-and-ingest-ports) (`L1-CT` `cas-port` only), [custody-and-identity-ports](#import-custody-and-identity-ports), [settlement-and-claim-ports](#import-settlement-and-claim-ports) (`L1-CT` ports only), [consumption-and-delivery-stage-ports](#import-consumption-and-delivery-stage-ports), and [resolution-install-and-publish-stage-ports](#import-resolution-install-and-publish-stage-ports) (`L2` `install-stage-port` & `L1-CT` `publish`/`claim` only).
 - Selectable (`wiring`) cryptographic, process & swarm concrete/adapter imports (`HostBaseCatalog` only): [primary-entropy-adapter](#import-primary-entropy-adapter) (`wiring`), [primary-and-symmetric-cryptographic-concretes](#import-primary-and-symmetric-cryptographic-concretes) (`wiring`), [process-and-custody-adapters](#import-process-and-custody-adapters) (`wiring`), [signature-and-chain-forms-concretes](#import-signature-and-chain-forms-concretes) (`wiring`), [envelope-concretes](#import-envelope-concretes) (`wiring`), and [swarm-and-storage-adapters](#import-swarm-and-storage-adapters) (`wiring`).
 - Selectable (`wiring`) `L2` host boundary & CAS adapter imports (zero `L3` npm/VS Code/Tauri/redirect/ingest/resolution edges `Retired 2027-01-01`): [platform-boundary-adapters](#import-platform-boundary-adapters) (`wiring`), [host-lifecycle-keystore-and-firewall-adapters](#import-host-lifecycle-keystore-and-firewall-adapters) (`wiring`), and [cas-package-ingest-and-redirect-adapters](#import-cas-package-ingest-and-redirect-adapters) (`wiring` — `L1-CT` `adapter-cas-filesystem` only).
@@ -255,7 +257,7 @@ Followed by unrefined `L2` `host-platform` Surface 2 `host-ipc-sdk`, Surface 3 `
 
 #### apps/daemon ownership
 
-- Required (`need`) framework, Surface 2/3 & `L1-CT`/`L2` port imports: `plan-orchestrator/*` (`L1-CT` `plan-engine` `HostBaseCatalog`), `settings-catalogue/*` (`L2` `host-settings`), `host-ipc-sdk` (Surface 2 `[min, max]` `Hello`/`Ping`), `wasm-host` (Surface 3 `#![forbid(unsafe_code)]` two-tier extension sandbox + non-exportable Key Custody Oracle `PC-2`), [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), and all `L1-CT` + `L2` family ports (zero compiled-in `L3` `package-host-port`, `ingest-port`, `redirect-port`, `publisher-proof-port`, or `resolution-stage-port` edges `Retired 2027-01-01`).
+- Required (`need`) framework, Surface 2/3 & `L1-CT`/`L2` port imports: `plan-engine/*` (`L1-CT` `HostBaseCatalog`, replacing `Retired 2027-01-01` `plan-orchestrator/*`), `host-settings/*` (`L2`, replacing `Retired 2027-01-01` `settings-catalogue/*`), `host-ipc-sdk` (Surface 2 `[min, max]` `Hello`/`Ping`), `wasm-host` (Surface 3 `#![forbid(unsafe_code)]` two-tier extension sandbox + non-exportable Key Custody Oracle `PC-2`), [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), and all `L1-CT` + `L2` family ports (zero compiled-in `L3` `package-host-port`, `ingest-port`, `redirect-port`, `publisher-proof-port`, or `resolution-stage-port` edges `Retired 2027-01-01`).
 - Selectable (`wiring`) cryptographic, process & swarm concrete/adapter imports (`HostBaseCatalog` only): [primary-entropy-adapter](#import-primary-entropy-adapter) (`wiring`), [primary-and-symmetric-cryptographic-concretes](#import-primary-and-symmetric-cryptographic-concretes) (`wiring`), [process-and-custody-adapters](#import-process-and-custody-adapters) (`wiring`), [signature-and-chain-forms-concretes](#import-signature-and-chain-forms-concretes) (`wiring`), [kem-concretes](#import-kem-concretes) (`wiring`), [envelope-concretes](#import-envelope-concretes) (`wiring`), [delivery-proof-concretes](#import-delivery-proof-concretes) (`wiring`), and [swarm-and-storage-adapters](#import-swarm-and-storage-adapters) (`wiring`).
 - Selectable (`wiring`) `L2` host boundary & CAS adapter imports (`L3` package/ingest/redirect/resolution concretes load dynamically as signed `ext-pkg-host` bundles over Surface 3 `wasm-host`): [platform-boundary-adapters](#import-platform-boundary-adapters) (`wiring`), [host-lifecycle-keystore-and-firewall-adapters](#import-host-lifecycle-keystore-and-firewall-adapters) (`wiring`), and [cas-package-ingest-and-redirect-adapters](#import-cas-package-ingest-and-redirect-adapters) (`wiring` — `L1-CT` `adapter-cas-filesystem` only).
 - Selectable (`wiring`) `L1-CT` & `L2` custody, chain & stage imports: [core-custody-identity-and-sponsored-submission-adapters](#import-core-custody-identity-and-sponsored-submission-adapters) (`wiring`), [onboarding-identity-and-resolution-stage-concretes](#import-onboarding-identity-and-resolution-stage-concretes) (`wiring` — `L1-CT` `concrete-identity-stage` only), [chain-and-settlement-adapters](#import-chain-and-settlement-adapters) (`wiring` — `L1-CT` `adapter-chain-base`, `L2` `adapter-chain-torrentchain` **Handoff 2** + optional `torrentchaind` `chain/v1.x` `HS256` JWT `iat ±60s` / ACL IPC, `L1-CT` settlement), [host-cas-and-custody-adapters](#import-host-cas-and-custody-adapters) (`wiring`), and [application-stage-concretes](#import-application-stage-concretes) (`wiring`).
@@ -277,10 +279,14 @@ flowchart TB
         u_impls["Upstream Concrete & Adapter Packages (cryptographic/process, swarm/storage, host/custody/settlement/stage)"]
     end
 
-    subgraph orch_pkg["plan-orchestrator & settings-catalogue (Port-Only Dependencies)"]
+    subgraph plan_eng_pkg["L1-CT plan-engine (#![forbid(unsafe_code)] Generic C: FamilyCatalog; Replaces Retired 2027-01-01 plan-orchestrator)"]
         direction TB
-        po_err["plan-orchestrator/error"] --> po_in["plan-orchestrator/plan_intake"] --> po_dg["plan-orchestrator/declaration_graph"] --> po_fold["plan-orchestrator/fold"] --> po_run["plan-orchestrator/saga_runner"] --> po_cmp["plan-orchestrator/completer"]
-        sc_dec["settings-catalogue/declaration"] --> sc_err["settings-catalogue/error"] --> sc_adm["settings-catalogue/admission"] --> sc_doc["settings-catalogue/document_codec"] --> sc_cat["settings-catalogue/catalogue"]
+        pe_err["plan-engine/error"] --> pe_in["plan-engine/plan_intake (+ FamilyCatalog & CombinedCatalog)"] --> pe_dg["plan-engine/declaration_graph"] --> pe_fold["plan-engine/fold"] --> pe_run["plan-engine/saga_runner"] --> pe_cmp["plan-engine/completer"]
+    end
+
+    subgraph host_set_pkg["L2 host-settings (~62 Universal Settings; Replaces Retired 2027-01-01 settings-catalogue; Zero L3 Edges)"]
+        direction TB
+        hs_dec["host-settings/declaration"] --> hs_err["host-settings/error"] --> hs_adm["host-settings/admission"] --> hs_doc["host-settings/document_codec"] --> hs_cat["host-settings/catalogue"]
     end
 
     subgraph core_roots["L2 Surface 2/3 SDKs & Core Base Installer / Universal Daemon Composition Roots"]
@@ -290,20 +296,21 @@ flowchart TB
         l2_wasm --> cr_daem["apps/daemon (L2 universal chaintorrentd; zero compiled-in L3 edges)"]
     end
 
-    u_ports --> orch_pkg
+    u_ports -->|"ct-boundary-wrappers + {clock,idempotency-store,at-rest-cipher,operator-escalation}-port only"| plan_eng_pkg
+    u_ports -->|"L0/L1-CT + L2 ports only (sheds 4 L3 edges)"| host_set_pkg
     u_ports --> core_roots
     u_impls -->|"wiring (L1-CT + L2 HostBaseCatalog only)"| core_roots
-    po_cmp --> cr_inst
-    po_cmp --> cr_daem
-    sc_cat --> cr_inst
-    sc_cat --> cr_daem
+    pe_cmp --> cr_inst
+    pe_cmp --> cr_daem
+    hs_cat --> cr_inst
+    hs_cat --> cr_daem
 
     subgraph downstream["Downstream Peer Consumers"]
         d_shells["shells-services-and-release.md"]
     end
 
-    po_cmp --> d_shells
-    sc_cat --> d_shells
+    pe_cmp --> d_shells
+    hs_cat --> d_shells
     l2_ipc --> d_shells
     l2_wasm --> d_shells
     cr_inst --> d_shells
@@ -315,12 +322,12 @@ flowchart TB
 ## Outbound Peer Connections
 
 ### Export: plan-orchestrator
-- **Producers:** `plan-orchestrator/error`, `plan-orchestrator/plan_intake`, `plan-orchestrator/declaration_graph`, `plan-orchestrator/fold`, `plan-orchestrator/saga_runner`, `plan-orchestrator/completer`
+- **Producers:** `plan-engine/error`, `plan-engine/plan_intake`, `plan-engine/declaration_graph`, `plan-engine/fold`, `plan-engine/saga_runner`, `plan-engine/completer` (`L1-CT` `torrent-core` `#![forbid(unsafe_code)]` generic `C: FamilyCatalog` / `CombinedCatalog<A, B>` engine replacing `Retired 2027-01-01` 46-family `plan-orchestrator/*`; `#export-plan-orchestrator` anchor retained for peer link stability)
 - **Downstream consumers:**
   - [shells-services-and-release.md — Import: plan-orchestrator](./shells-services-and-release.md#import-plan-orchestrator)
 
 ### Export: settings-catalogue
-- **Producers:** `settings-catalogue/declaration`, `settings-catalogue/error`, `settings-catalogue/admission`, `settings-catalogue/document_codec`, `settings-catalogue/catalogue`
+- **Producers:** `host-settings/declaration`, `host-settings/error`, `host-settings/admission`, `host-settings/document_codec`, `host-settings/catalogue` (`L2` `host-platform` `~62` universal host/core settings shedding `4` `L3` edges and replacing `Retired 2027-01-01` 70-variant `settings-catalogue/*`; `#export-settings-catalogue` anchor retained for peer link stability)
 - **Downstream consumers:**
   - [shells-services-and-release.md — Import: settings-catalogue](./shells-services-and-release.md#import-settings-catalogue)
 
