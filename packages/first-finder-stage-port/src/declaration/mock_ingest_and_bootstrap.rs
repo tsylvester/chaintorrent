@@ -19,13 +19,56 @@ use protocol_products::piece_geometry::{
 };
 
 use super::interface::{
-    DeploymentBootstrapInputForm, DeploymentBootstrapInputFormConstructorParams,
-    FirstFinderBootstrapOrigin, FirstFinderRandomnessPolicy, ForegroundIngestInputForm,
-    ForegroundIngestInputFormConstructorParams, MAX_FIRST_FINDER_TARBALL_BYTES,
+    ContentByteLimitPolicy, DeploymentBootstrapInputForm,
+    DeploymentBootstrapInputFormConstructorParams, FirstFinderBootstrapOrigin,
+    FirstFinderRandomnessPolicy, ForegroundIngestInputForm,
+    ForegroundIngestInputFormConstructorParams, MAX_FIRST_FINDER_FRAME_BYTES,
+    MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES, OpaqueContentMediaType,
+    OpaqueContentMediaTypeConstructorParams,
 };
 
 const DEFAULT_ENTROPY_DRAW_BYTES: usize = 32;
 const DEFAULT_CIPHER_STATE_BYTES: usize = 48;
+const DEFAULT_OPAQUE_MEDIA_TYPE: &str = "application/octet-stream";
+
+/// Optional field overrides for [`build_opaque_content_media_type_constructor_params`].
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct OpaqueContentMediaTypeConstructorParamsOverrides {
+    /// Optional replacement opaque RFC 6838 `media_type` descriptor string.
+    pub media_type: Option<String>,
+}
+
+/// Optional field overrides for [`build_opaque_content_media_type`].
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct OpaqueContentMediaTypeOverrides {
+    /// Optional replacement opaque RFC 6838 `media_type` descriptor string.
+    pub media_type: Option<String>,
+}
+
+/// Builds valid [`OpaqueContentMediaTypeConstructorParams`].
+#[must_use]
+pub fn build_opaque_content_media_type_constructor_params(
+    overrides: OpaqueContentMediaTypeConstructorParamsOverrides,
+) -> OpaqueContentMediaTypeConstructorParams {
+    OpaqueContentMediaTypeConstructorParams {
+        media_type: overrides
+            .media_type
+            .unwrap_or_else(|| DEFAULT_OPAQUE_MEDIA_TYPE.to_owned()),
+    }
+}
+
+/// Builds a real validated [`OpaqueContentMediaType`] via [`OpaqueContentMediaType::try_new`].
+#[must_use]
+pub fn build_opaque_content_media_type(
+    overrides: OpaqueContentMediaTypeOverrides,
+) -> OpaqueContentMediaType {
+    OpaqueContentMediaType::try_new(build_opaque_content_media_type_constructor_params(
+        OpaqueContentMediaTypeConstructorParamsOverrides {
+            media_type: overrides.media_type,
+        },
+    ))
+    .expect("built OpaqueContentMediaTypeConstructorParams satisfy RFC 6838 syntax invariants")
+}
 
 /// Optional field overrides for [`build_foreground_ingest_input_form_constructor_params`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -36,8 +79,12 @@ pub struct ForegroundIngestInputFormConstructorParamsOverrides {
     pub upstream_attestation_presence: Option<UpstreamAttestationPresence>,
     /// Optional replacement optional attestation signature scheme.
     pub attestation_scheme: Option<Option<SignatureSchemeId>>,
-    /// Optional replacement tarball byte ceiling.
-    pub max_tarball_bytes: Option<u64>,
+    /// Optional replacement adapter logical `u64` Content Object byte-limit policy.
+    pub content_byte_limit_policy: Option<ContentByteLimitPolicy>,
+    /// Optional replacement streaming verified-slice byte ceiling (`<= 1 MiB`).
+    pub max_verified_slice_bytes: Option<usize>,
+    /// Optional replacement wire/IPC frame byte ceiling (`<= 2 MiB`).
+    pub max_frame_bytes: Option<usize>,
 }
 
 /// Optional field overrides for [`build_foreground_ingest_input_form`].
@@ -49,8 +96,12 @@ pub struct ForegroundIngestInputFormOverrides {
     pub upstream_attestation_presence: Option<UpstreamAttestationPresence>,
     /// Optional replacement optional attestation signature scheme.
     pub attestation_scheme: Option<Option<SignatureSchemeId>>,
-    /// Optional replacement tarball byte ceiling.
-    pub max_tarball_bytes: Option<u64>,
+    /// Optional replacement adapter logical `u64` Content Object byte-limit policy.
+    pub content_byte_limit_policy: Option<ContentByteLimitPolicy>,
+    /// Optional replacement streaming verified-slice byte ceiling (`<= 1 MiB`).
+    pub max_verified_slice_bytes: Option<usize>,
+    /// Optional replacement wire/IPC frame byte ceiling (`<= 2 MiB`).
+    pub max_frame_bytes: Option<usize>,
 }
 
 /// Builds valid [`ForegroundIngestInputFormConstructorParams`].
@@ -70,9 +121,15 @@ pub fn build_foreground_ingest_input_form_constructor_params(
         attestation_scheme: overrides
             .attestation_scheme
             .unwrap_or(Some(SignatureSchemeId::EcdsaP256)),
-        max_tarball_bytes: overrides
-            .max_tarball_bytes
-            .unwrap_or(MAX_FIRST_FINDER_TARBALL_BYTES),
+        content_byte_limit_policy: overrides
+            .content_byte_limit_policy
+            .unwrap_or(ContentByteLimitPolicy::Unbounded),
+        max_verified_slice_bytes: overrides
+            .max_verified_slice_bytes
+            .unwrap_or(MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES),
+        max_frame_bytes: overrides
+            .max_frame_bytes
+            .unwrap_or(MAX_FIRST_FINDER_FRAME_BYTES),
     }
 }
 
@@ -86,7 +143,9 @@ pub fn build_foreground_ingest_input_form(
             plaintext_root_form: overrides.plaintext_root_form,
             upstream_attestation_presence: overrides.upstream_attestation_presence,
             attestation_scheme: overrides.attestation_scheme,
-            max_tarball_bytes: overrides.max_tarball_bytes,
+            content_byte_limit_policy: overrides.content_byte_limit_policy,
+            max_verified_slice_bytes: overrides.max_verified_slice_bytes,
+            max_frame_bytes: overrides.max_frame_bytes,
         },
     ))
     .expect("built ForegroundIngestInputFormConstructorParams satisfy all ingest form invariants")

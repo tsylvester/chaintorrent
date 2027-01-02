@@ -47,7 +47,8 @@ use super::interface_forms::{
     ForegroundIngestInputForm, RegistrationAndSeedingInputForm,
 };
 use super::interface_identifiers::{
-    FirstFinderBootstrapOrigin, FirstFinderRandomnessPolicy, MAX_FIRST_FINDER_TARBALL_BYTES,
+    ContentByteLimitPolicy, FirstFinderBootstrapOrigin, FirstFinderRandomnessPolicy,
+    MAX_FIRST_FINDER_FRAME_BYTES, MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
 };
 
 const CANONICAL_ENTROPY_DRAW_BYTES: usize = 32;
@@ -93,7 +94,9 @@ pub(super) fn canonical_foreground_ingest_forms() -> BTreeSet<ForegroundIngestIn
                 plaintext_root_form: MerkleRootForm::PlaintextPublic { codec_kind },
                 upstream_attestation_presence,
                 attestation_scheme,
-                max_tarball_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
+                content_byte_limit_policy: ContentByteLimitPolicy::Unbounded,
+                max_verified_slice_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+                max_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
             });
         }
     }

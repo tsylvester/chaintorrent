@@ -10,7 +10,7 @@ use crate::acceptance::{
 use crate::declaration::{
     DeploymentBootstrapInputFormOverrides, FirstFinderBootstrapOrigin, FirstFinderBootstrapPhase,
     FirstFinderStageIdentifier, FirstFinderStageMemberDeclaration, FirstFinderStagePlanParameters,
-    FirstFinderStagePlanParametersOverrides, MAX_FIRST_FINDER_TARBALL_BYTES,
+    FirstFinderStagePlanParametersOverrides, MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
     build_deployment_bootstrap_input_form, build_first_finder_stage_plan_parameters,
 };
 use crate::port::{
@@ -117,7 +117,7 @@ pub struct FirstFinderStageBoundCheckCaseOverrides {
     pub out_of_bound_input_forms: Option<FirstFinderStageInputFormBundle>,
 }
 
-/// Builds a valid [`FirstFinderStageBoundCheckCase`] pairing `MAX_FIRST_FINDER_TARBALL_BYTES` at-bound descriptors with a 1-byte-outside tarball ceiling pair.
+/// Builds a valid [`FirstFinderStageBoundCheckCase`] pairing `MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES` at-bound descriptors with a 1-byte-outside verified-slice ceiling pair.
 #[must_use]
 pub fn build_first_finder_stage_bound_check_case(
     overrides: FirstFinderStageBoundCheckCaseOverrides,
@@ -135,7 +135,9 @@ pub fn build_first_finder_stage_bound_check_case(
         }),
         out_of_bound_plan_parameters: overrides.out_of_bound_plan_parameters.unwrap_or_else(|| {
             build_first_finder_stage_plan_parameters(FirstFinderStagePlanParametersOverrides {
-                max_tarball_bytes: Some(MAX_FIRST_FINDER_TARBALL_BYTES.saturating_sub(1_u64)),
+                max_verified_slice_bytes: Some(
+                    MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES.saturating_sub(1_usize),
+                ),
                 ..FirstFinderStagePlanParametersOverrides::default()
             })
         }),

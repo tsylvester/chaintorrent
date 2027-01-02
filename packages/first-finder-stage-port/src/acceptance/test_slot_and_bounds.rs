@@ -1,12 +1,14 @@
-//! Unit tests for collaborator-set mismatch, origin, slot-membership, and tarball-limit refusals in [`super`].
+//! Unit tests for collaborator-set mismatch, origin, slot-membership, and content-policy/streaming-limit refusals in [`super`].
 
 use std::collections::BTreeSet;
+use std::num::NonZeroU64;
 
 use crate::declaration::{
-    DeploymentBootstrapInputFormOverrides, FirstFinderBootstrapOrigin, FirstFinderDeclaredSlotKind,
-    FirstFinderInnerFamilySelection, FirstFinderStageInputForm, FirstFinderStageMemberDeclaration,
-    FirstFinderStageMemberDeclarationOverrides, FirstFinderStagePlanParametersOverrides,
-    ForegroundIngestInputFormOverrides, MAX_FIRST_FINDER_TARBALL_BYTES,
+    ContentByteLimitPolicy, DeploymentBootstrapInputFormOverrides, FirstFinderBootstrapOrigin,
+    FirstFinderDeclaredSlotKind, FirstFinderInnerFamilySelection, FirstFinderStageInputForm,
+    FirstFinderStageMemberDeclaration, FirstFinderStageMemberDeclarationOverrides,
+    FirstFinderStagePlanParametersOverrides, ForegroundIngestInputFormOverrides,
+    MAX_FIRST_FINDER_FRAME_BYTES, MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
     build_deployment_bootstrap_input_form, build_first_finder_stage_member_declaration,
     build_first_finder_stage_plan_parameters, build_foreground_ingest_input_form,
 };
@@ -238,92 +240,113 @@ fn admit_composition_refuses_unaccepted_input_slot_forms_across_all_four_slots()
     }
 } // admit_composition_refuses_unaccepted_input_slot_forms_across_all_four_slots
 
-/// Covers: FF-01, FF-02, BRANCH-ACCEPT-TARBALL-LIMIT-VIOLATION
-/// Contract: admit_first_finder_stage_composition enforces declared min/max tarball bounds on plan_parameters and [declaration.min_tarball_bytes(), plan_parameters.max_tarball_bytes()] on foreground_ingest.
-/// Arrange: bounded declaration [1024, 8192] accepting 512-byte and 4096-byte ingest slots plus canonical declaration with a 4096-byte plan ceiling and MAX_FIRST_FINDER_TARBALL_BYTES ingest slot.
-/// Act: invoke admit_first_finder_stage_composition with plan below min, plan above max, slot above plan max, and slot below declared min.
-/// Assert: each invocation returns Err(TarballLimitOutOfRange) with exact declared_min_bytes, effective_max_bytes, and actual_bytes.
+/// Covers: FF-01, FF-02, BRANCH-ACCEPT-CONTENT-OR-STREAMING-LIMIT-VIOLATION
+/// Contract: admit_first_finder_stage_composition enforces monotonic ContentByteLimitPolicy narrowing and monotonic <= 1 MiB verified-slice / <= 2 MiB frame ceilings from declaration to plan_parameters to foreground_ingest.
+/// Arrange: bounded declaration (policy=8192 B, slice=4096 B, frame=8192 B) plus canonical declaration with narrowed plan ceilings.
+/// Act: invoke admit_first_finder_stage_composition across plan policy widening, slot policy widening, plan slice/frame excess, and slot slice/frame excess.
+/// Assert: each invocation returns exact ContentByteLimitPolicyExceeded or StreamingFrameLimitOutOfRange refusals.
 #[test]
-fn admit_composition_refuses_tarball_limits_outside_declared_and_plan_bounds() {
+fn admit_composition_refuses_content_policy_and_streaming_limits_outside_bounds() {
     // Arrange
-    let slot_512 = build_foreground_ingest_input_form(ForegroundIngestInputFormOverrides {
-        max_tarball_bytes: Some(512),
+    let policy_4k = ContentByteLimitPolicy::Bounded {
+        max_object_bytes: NonZeroU64::new(4_096).unwrap_or(NonZeroU64::MIN),
+    };
+    let policy_8k = ContentByteLimitPolicy::Bounded {
+        max_object_bytes: NonZeroU64::new(8_192).unwrap_or(NonZeroU64::MIN),
+    };
+    let policy_16k = ContentByteLimitPolicy::Bounded {
+        max_object_bytes: NonZeroU64::new(16_384).unwrap_or(NonZeroU64::MIN),
+    };
+    let slot_narrow = build_foreground_ingest_input_form(ForegroundIngestInputFormOverrides {
+        content_byte_limit_policy: Some(policy_4k),
+        max_verified_slice_bytes: Some(4_096),
+        max_frame_bytes: Some(8_192),
         ..Default::default()
     });
-    let slot_4096 = build_foreground_ingest_input_form(ForegroundIngestInputFormOverrides {
-        max_tarball_bytes: Some(4_096),
+    let slot_wide_policy = build_foreground_ingest_input_form(ForegroundIngestInputFormOverrides {
+        content_byte_limit_policy: Some(policy_8k),
+        max_verified_slice_bytes: Some(4_096),
+        max_frame_bytes: Some(8_192),
         ..Default::default()
     });
     let bounded_declaration =
         build_first_finder_stage_member_declaration(FirstFinderStageMemberDeclarationOverrides {
-            accepted_foreground_ingest_forms: Some(BTreeSet::from([slot_512, slot_4096])),
-            min_tarball_bytes: Some(1_024),
-            max_tarball_bytes: Some(8_192),
+            accepted_foreground_ingest_forms: Some(BTreeSet::from([slot_narrow, slot_wide_policy])),
+            content_byte_limit_policy: Some(policy_8k),
+            max_verified_slice_bytes: Some(4_096),
+            max_frame_bytes: Some(8_192),
             ..Default::default()
         });
     let canonical_declaration =
         FirstFinderStageMemberDeclaration::canonical_bootstrap_declaration();
 
-    let plan_below_min = build_first_finder_stage_acceptance_params(
+    let plan_policy_wider_than_decl = build_first_finder_stage_acceptance_params(
         &bounded_declaration,
         FirstFinderStageAcceptanceParamsOverrides {
             plan_parameters: Some(build_first_finder_stage_plan_parameters(
                 FirstFinderStagePlanParametersOverrides {
-                    max_tarball_bytes: Some(512),
+                    content_byte_limit_policy: Some(policy_16k),
+                    max_verified_slice_bytes: Some(4_096),
+                    max_frame_bytes: Some(8_192),
                     ..Default::default()
                 },
             )),
             input_forms: Some(build_first_finder_stage_input_form_bundle(
                 FirstFinderStageInputFormBundleOverrides {
-                    foreground_ingest: Some(slot_4096),
+                    foreground_ingest: Some(slot_narrow),
                     ..Default::default()
                 },
             )),
             ..Default::default()
         },
     );
-    let plan_above_max = build_first_finder_stage_acceptance_params(
+    let slot_policy_wider_than_plan = build_first_finder_stage_acceptance_params(
         &bounded_declaration,
         FirstFinderStageAcceptanceParamsOverrides {
             plan_parameters: Some(build_first_finder_stage_plan_parameters(
                 FirstFinderStagePlanParametersOverrides {
-                    max_tarball_bytes: Some(16_384),
+                    content_byte_limit_policy: Some(policy_4k),
+                    max_verified_slice_bytes: Some(4_096),
+                    max_frame_bytes: Some(8_192),
                     ..Default::default()
                 },
             )),
             input_forms: Some(build_first_finder_stage_input_form_bundle(
                 FirstFinderStageInputFormBundleOverrides {
-                    foreground_ingest: Some(slot_4096),
+                    foreground_ingest: Some(slot_wide_policy),
                     ..Default::default()
                 },
             )),
             ..Default::default()
         },
     );
-    let slot_above_plan_max = build_first_finder_stage_acceptance_params(
+    let plan_slice_above_decl = build_first_finder_stage_acceptance_params(
+        &bounded_declaration,
+        FirstFinderStageAcceptanceParamsOverrides {
+            plan_parameters: Some(build_first_finder_stage_plan_parameters(
+                FirstFinderStagePlanParametersOverrides {
+                    content_byte_limit_policy: Some(policy_8k),
+                    max_verified_slice_bytes: Some(8_192),
+                    max_frame_bytes: Some(16_384),
+                    ..Default::default()
+                },
+            )),
+            input_forms: Some(build_first_finder_stage_input_form_bundle(
+                FirstFinderStageInputFormBundleOverrides {
+                    foreground_ingest: Some(slot_narrow),
+                    ..Default::default()
+                },
+            )),
+            ..Default::default()
+        },
+    );
+    let slot_slice_above_plan = build_first_finder_stage_acceptance_params(
         &canonical_declaration,
         FirstFinderStageAcceptanceParamsOverrides {
             plan_parameters: Some(build_first_finder_stage_plan_parameters(
                 FirstFinderStagePlanParametersOverrides {
-                    max_tarball_bytes: Some(4_096),
-                    ..Default::default()
-                },
-            )),
-            ..Default::default()
-        },
-    );
-    let slot_below_declared_min = build_first_finder_stage_acceptance_params(
-        &bounded_declaration,
-        FirstFinderStageAcceptanceParamsOverrides {
-            plan_parameters: Some(build_first_finder_stage_plan_parameters(
-                FirstFinderStagePlanParametersOverrides {
-                    max_tarball_bytes: Some(4_096),
-                    ..Default::default()
-                },
-            )),
-            input_forms: Some(build_first_finder_stage_input_form_bundle(
-                FirstFinderStageInputFormBundleOverrides {
-                    foreground_ingest: Some(slot_512),
+                    max_verified_slice_bytes: Some(4_096),
+                    max_frame_bytes: Some(MAX_FIRST_FINDER_FRAME_BYTES),
                     ..Default::default()
                 },
             )),
@@ -332,42 +355,50 @@ fn admit_composition_refuses_tarball_limits_outside_declared_and_plan_bounds() {
     );
 
     // Act
-    let res_plan_below_min = admit_first_finder_stage_composition(plan_below_min);
-    let res_plan_above_max = admit_first_finder_stage_composition(plan_above_max);
-    let res_slot_above_plan_max = admit_first_finder_stage_composition(slot_above_plan_max);
-    let res_slot_below_declared_min = admit_first_finder_stage_composition(slot_below_declared_min);
+    let res_plan_policy = admit_first_finder_stage_composition(plan_policy_wider_than_decl);
+    let res_slot_policy = admit_first_finder_stage_composition(slot_policy_wider_than_plan);
+    let res_plan_slice = admit_first_finder_stage_composition(plan_slice_above_decl);
+    let res_slot_slice = admit_first_finder_stage_composition(slot_slice_above_plan);
 
     // Assert
     assert_eq!(
-        res_plan_below_min,
-        Err(FirstFinderStageCompositionRefusal::TarballLimitOutOfRange {
-            declared_min_bytes: 1_024,
-            effective_max_bytes: 8_192,
-            actual_bytes: 512,
-        })
+        res_plan_policy,
+        Err(
+            FirstFinderStageCompositionRefusal::ContentByteLimitPolicyExceeded {
+                effective_policy: policy_8k,
+                actual_policy: policy_16k,
+            }
+        )
     );
     assert_eq!(
-        res_plan_above_max,
-        Err(FirstFinderStageCompositionRefusal::TarballLimitOutOfRange {
-            declared_min_bytes: 1_024,
-            effective_max_bytes: 8_192,
-            actual_bytes: 16_384,
-        })
+        res_slot_policy,
+        Err(
+            FirstFinderStageCompositionRefusal::ContentByteLimitPolicyExceeded {
+                effective_policy: policy_4k,
+                actual_policy: policy_8k,
+            }
+        )
     );
     assert_eq!(
-        res_slot_above_plan_max,
-        Err(FirstFinderStageCompositionRefusal::TarballLimitOutOfRange {
-            declared_min_bytes: 1,
-            effective_max_bytes: 4_096,
-            actual_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
-        })
+        res_plan_slice,
+        Err(
+            FirstFinderStageCompositionRefusal::StreamingFrameLimitOutOfRange {
+                declared_max_slice_bytes: 4_096,
+                declared_max_frame_bytes: 8_192,
+                actual_slice_bytes: 8_192,
+                actual_frame_bytes: 16_384,
+            }
+        )
     );
     assert_eq!(
-        res_slot_below_declared_min,
-        Err(FirstFinderStageCompositionRefusal::TarballLimitOutOfRange {
-            declared_min_bytes: 1_024,
-            effective_max_bytes: 4_096,
-            actual_bytes: 512,
-        })
+        res_slot_slice,
+        Err(
+            FirstFinderStageCompositionRefusal::StreamingFrameLimitOutOfRange {
+                declared_max_slice_bytes: 4_096,
+                declared_max_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
+                actual_slice_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+                actual_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
+            }
+        )
     );
-} // admit_composition_refuses_tarball_limits_outside_declared_and_plan_bounds
+} // admit_composition_refuses_content_policy_and_streaming_limits_outside_bounds

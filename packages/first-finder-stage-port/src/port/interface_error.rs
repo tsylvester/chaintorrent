@@ -130,15 +130,6 @@ pub enum FirstFinderStagePortValidationError {
         /// Rejected signature scheme identifier.
         actual_scheme: Option<SignatureSchemeId>,
     },
-    /// Tarball byte length fell outside `[MIN_FIRST_FINDER_TARBALL_BYTES, MAX_FIRST_FINDER_TARBALL_BYTES]` (`FF-01`, `FF-02`).
-    TarballByteLengthOutOfBounds {
-        /// Presented tarball byte length.
-        actual_bytes: u64,
-        /// Inclusive minimum admitted tarball byte length.
-        min_bytes: u64,
-        /// Inclusive maximum admitted tarball byte length.
-        max_bytes: u64,
-    },
     /// Foreground CAS serve output reported `served_before_background_bootstrap == false` (`FF-02`).
     ForegroundServeMustPrecedeBackgroundBootstrap,
     /// Release compatibility set form refused `compatibility_statement`'s form descriptor.

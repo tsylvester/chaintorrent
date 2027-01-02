@@ -42,8 +42,9 @@ use protocol_products::swarm_locators::SwarmLocatorForm;
 
 use super::interface_error::FirstFinderStageDeclarationError;
 use super::interface_identifiers::{
-    FirstFinderBootstrapOrigin, FirstFinderBootstrapPhase, FirstFinderCrossSlotRelation,
-    FirstFinderInnerFamilySelection, FirstFinderOutputInheritanceRule, FirstFinderRandomnessPolicy,
+    ContentByteLimitPolicy, FirstFinderBootstrapOrigin, FirstFinderBootstrapPhase,
+    FirstFinderCrossSlotRelation, FirstFinderInnerFamilySelection,
+    FirstFinderOutputInheritanceRule, FirstFinderRandomnessPolicy,
     FirstFinderStageCrashRepetitionPolicy, FirstFinderStageFinalityMode,
     FirstFinderStageIdentifier,
 };
@@ -53,31 +54,36 @@ use super::interface_identifiers::{
 pub struct ForegroundIngestInputFormConstructorParams {
     /// Universal `CT-MERKLE-512-4K-V1` plaintext root form (`MerkleRootForm::PlaintextPublic`).
     pub plaintext_root_form: MerkleRootForm,
-    /// Explicit upstream npm release-attestation presence classification.
+    /// Explicit upstream release-attestation presence classification.
     pub upstream_attestation_presence: UpstreamAttestationPresence,
     /// Required `Some(SignatureSchemeId::EcdsaP256)` for `SignedSourceStatement` and `None` for `RecordedAbsence`.
     pub attestation_scheme: Option<SignatureSchemeId>,
-    /// Bounded upstream tarball byte ceiling in `[MIN_FIRST_FINDER_TARBALL_BYTES, MAX_FIRST_FINDER_TARBALL_BYTES]`.
-    pub max_tarball_bytes: u64,
+    /// Adapter-configured logical `u64` Content Object byte-limit policy (`0`-byte objects valid; zero arbitrary core cap).
+    pub content_byte_limit_policy: ContentByteLimitPolicy,
+    /// Bounded streaming verified-slice byte ceiling in `1..=MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES` (`<= 1 MiB`).
+    pub max_verified_slice_bytes: usize,
+    /// Bounded wire/IPC frame byte ceiling in `max_verified_slice_bytes..=MAX_FIRST_FINDER_FRAME_BYTES` (`<= 2 MiB`).
+    pub max_frame_bytes: usize,
 }
 
 /// Two-arm return alias for [`ForegroundIngestInputForm::try_new`].
 pub type ForegroundIngestInputFormReturn =
     Result<ForegroundIngestInputForm, FirstFinderStageDeclarationError>;
 
-/// Validated foreground npm ingest and CAS commit input slot form (`FF-01`, `FF-02`).
+/// Validated foreground streaming Content Object ingest and CAS commit input slot form (`FF-01`, `FF-02`).
 ///
 /// # Examples
 ///
 /// ```
 /// // Covers: FF-01, FF-02, BRANCH-FOREGROUND-INGEST-VALID
-/// // Contract: ForegroundIngestInputForm::try_new admits PlaintextPublic root form, SignedSourceStatement paired with EcdsaP256, and bounded tarball size.
-/// // Arrange: ForegroundIngestInputFormConstructorParams with PlaintextPublic (EvmAbi), SignedSourceStatement, Some(EcdsaP256), and MAX_FIRST_FINDER_TARBALL_BYTES.
+/// // Contract: ForegroundIngestInputForm::try_new admits PlaintextPublic root form, SignedSourceStatement paired with EcdsaP256, ContentByteLimitPolicy::Unbounded, and bounded <= 1 MiB slice / <= 2 MiB frame ceilings.
+/// // Arrange: ForegroundIngestInputFormConstructorParams with PlaintextPublic (EvmAbi), SignedSourceStatement, Some(EcdsaP256), Unbounded policy, and canonical slice/frame ceilings.
 /// // Act: construct ForegroundIngestInputForm via try_new and read its accessors.
 /// // Assert: construction succeeds and accessors return the validated fields unchanged.
 /// use first_finder_stage_port::declaration::{
-///     FirstFinderStageDeclarationError, ForegroundIngestInputForm,
-///     ForegroundIngestInputFormConstructorParams, MAX_FIRST_FINDER_TARBALL_BYTES,
+///     ContentByteLimitPolicy, FirstFinderStageDeclarationError, ForegroundIngestInputForm,
+///     ForegroundIngestInputFormConstructorParams, MAX_FIRST_FINDER_FRAME_BYTES,
+///     MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
 /// };
 /// use protocol_products::compatibility_suite::UpstreamAttestationPresence;
 /// use protocol_products::key_commitment::SignatureSchemeId;
@@ -91,7 +97,9 @@ pub type ForegroundIngestInputFormReturn =
 ///     plaintext_root_form: root_form,
 ///     upstream_attestation_presence: UpstreamAttestationPresence::SignedSourceStatement,
 ///     attestation_scheme: Some(SignatureSchemeId::EcdsaP256),
-///     max_tarball_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
+///     content_byte_limit_policy: ContentByteLimitPolicy::Unbounded,
+///     max_verified_slice_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+///     max_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
 /// };
 ///
 /// // Act
@@ -104,7 +112,9 @@ pub type ForegroundIngestInputFormReturn =
 ///     UpstreamAttestationPresence::SignedSourceStatement
 /// );
 /// assert_eq!(form.attestation_scheme(), Some(SignatureSchemeId::EcdsaP256));
-/// assert_eq!(form.max_tarball_bytes(), MAX_FIRST_FINDER_TARBALL_BYTES);
+/// assert_eq!(form.content_byte_limit_policy(), ContentByteLimitPolicy::Unbounded);
+/// assert_eq!(form.max_verified_slice_bytes(), MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES);
+/// assert_eq!(form.max_frame_bytes(), MAX_FIRST_FINDER_FRAME_BYTES);
 /// # Ok::<(), FirstFinderStageDeclarationError>(())
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -112,7 +122,9 @@ pub struct ForegroundIngestInputForm {
     pub(super) plaintext_root_form: MerkleRootForm,
     pub(super) upstream_attestation_presence: UpstreamAttestationPresence,
     pub(super) attestation_scheme: Option<SignatureSchemeId>,
-    pub(super) max_tarball_bytes: u64,
+    pub(super) content_byte_limit_policy: ContentByteLimitPolicy,
+    pub(super) max_verified_slice_bytes: usize,
+    pub(super) max_frame_bytes: usize,
 }
 
 /// Constructor parameters for [`DeploymentBootstrapInputForm::try_new`] (`FF-04`, `FF-05`, `FF-09`, `CR-05`).
@@ -298,7 +310,7 @@ pub struct RegistrationAndSeedingInputForm {
 /// Closed input-slot form descriptor sum across all four First Finder stage input slots.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum FirstFinderStageInputForm {
-    /// Foreground npm ingest and CAS commit input slot form.
+    /// Foreground Content Object ingest and CAS commit input slot form.
     ForegroundIngest(ForegroundIngestInputForm),
     /// Deployment-identity, geometry, root, and transient-secret bootstrap input slot form.
     DeploymentBootstrap(DeploymentBootstrapInputForm),
@@ -371,8 +383,12 @@ pub struct FirstFinderStagePlanParametersConstructorParams {
     pub require_self_grant_on_completion: bool,
     /// Must be `true` per `FF-07` and `FF-08` so completion requires persistent ciphertext and sidecar seeding.
     pub require_persistent_seeding_on_completion: bool,
-    /// Bounded upstream tarball byte ceiling in `[MIN_FIRST_FINDER_TARBALL_BYTES, MAX_FIRST_FINDER_TARBALL_BYTES]`.
-    pub max_tarball_bytes: u64,
+    /// Adapter-configured logical `u64` Content Object byte-limit policy (`0`-byte objects valid; zero arbitrary core cap).
+    pub content_byte_limit_policy: ContentByteLimitPolicy,
+    /// Bounded streaming verified-slice byte ceiling in `1..=MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES` (`<= 1 MiB`).
+    pub max_verified_slice_bytes: usize,
+    /// Bounded wire/IPC frame byte ceiling in `max_verified_slice_bytes..=MAX_FIRST_FINDER_FRAME_BYTES` (`<= 2 MiB`).
+    pub max_frame_bytes: usize,
 }
 
 /// Two-arm return alias for [`FirstFinderStagePlanParameters::try_new`].
@@ -385,14 +401,14 @@ pub type FirstFinderStagePlanParametersReturn =
 ///
 /// ```
 /// // Covers: FF-04, FF-07, FF-08, BRANCH-PLAN-PARAMS-VALID
-/// // Contract: FirstFinderStagePlanParameters::try_new admits aligned ChainPq/PqNativeMlDsa87 lattice plans requiring both self-grant and persistent seeding within tarball bounds.
+/// // Contract: FirstFinderStagePlanParameters::try_new admits aligned ChainPq/PqNativeMlDsa87 lattice plans requiring both self-grant and persistent seeding within streaming slice/frame bounds.
 /// // Arrange: FirstFinderStagePlanParametersConstructorParams for PurePostQuantumLattice, Kmac256OptionH1, ChainPq, and PqNativeMlDsa87.
 /// // Act: construct FirstFinderStagePlanParameters via try_new and inspect its accessors.
 /// // Assert: construction succeeds and every accessor returns the declared plan parameter.
 /// use first_finder_stage_port::declaration::{
-///     FirstFinderBootstrapOrigin, FirstFinderStageDeclarationError,
+///     ContentByteLimitPolicy, FirstFinderBootstrapOrigin, FirstFinderStageDeclarationError,
 ///     FirstFinderStagePlanParameters, FirstFinderStagePlanParametersConstructorParams,
-///     MAX_FIRST_FINDER_TARBALL_BYTES,
+///     MAX_FIRST_FINDER_FRAME_BYTES, MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
 /// };
 /// use protocol_products::capsule_and_key_forms::SidecarWrapSuiteIdentifier;
 /// use protocol_products::compatibility_suite::{
@@ -415,7 +431,9 @@ pub type FirstFinderStagePlanParametersReturn =
 ///     min_settlement_tier: SettlementTierIdentifier::Hard,
 ///     require_self_grant_on_completion: true,
 ///     require_persistent_seeding_on_completion: true,
-///     max_tarball_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
+///     content_byte_limit_policy: ContentByteLimitPolicy::Unbounded,
+///     max_verified_slice_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+///     max_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
 /// };
 ///
 /// // Act
@@ -435,7 +453,9 @@ pub type FirstFinderStagePlanParametersReturn =
 /// assert_eq!(plan.min_settlement_tier(), SettlementTierIdentifier::Hard);
 /// assert!(plan.require_self_grant_on_completion());
 /// assert!(plan.require_persistent_seeding_on_completion());
-/// assert_eq!(plan.max_tarball_bytes(), MAX_FIRST_FINDER_TARBALL_BYTES);
+/// assert_eq!(plan.content_byte_limit_policy(), ContentByteLimitPolicy::Unbounded);
+/// assert_eq!(plan.max_verified_slice_bytes(), MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES);
+/// assert_eq!(plan.max_frame_bytes(), MAX_FIRST_FINDER_FRAME_BYTES);
 /// # Ok::<(), FirstFinderStageDeclarationError>(())
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -450,7 +470,9 @@ pub struct FirstFinderStagePlanParameters {
     pub(super) min_settlement_tier: SettlementTierIdentifier,
     pub(super) require_self_grant_on_completion: bool,
     pub(super) require_persistent_seeding_on_completion: bool,
-    pub(super) max_tarball_bytes: u64,
+    pub(super) content_byte_limit_policy: ContentByteLimitPolicy,
+    pub(super) max_verified_slice_bytes: usize,
+    pub(super) max_frame_bytes: usize,
 }
 
 /// Constructor parameters for [`FirstFinderStageMemberDeclaration::try_new`].
@@ -468,10 +490,12 @@ pub struct FirstFinderStageMemberDeclarationConstructorParams {
     pub accepted_registration_and_seeding_forms: BTreeSet<RegistrationAndSeedingInputForm>,
     /// Non-empty bounded set of emitted output slot forms (`1..=MAX_DECLARED_SLOT_FORMS`).
     pub emitted_output_forms: BTreeSet<FirstFinderStageOutputForm>,
-    /// Inclusive minimum admitted tarball byte length (`>= MIN_FIRST_FINDER_TARBALL_BYTES`).
-    pub min_tarball_bytes: u64,
-    /// Inclusive maximum admitted tarball byte length (`<= MAX_FIRST_FINDER_TARBALL_BYTES`, `>= min_tarball_bytes`).
-    pub max_tarball_bytes: u64,
+    /// Declared adapter logical `u64` Content Object byte-limit policy (`Unbounded` in canonical bootstrap).
+    pub content_byte_limit_policy: ContentByteLimitPolicy,
+    /// Inclusive maximum admitted streaming verified-slice byte length (`1..=MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES`).
+    pub max_verified_slice_bytes: usize,
+    /// Inclusive maximum admitted wire/IPC frame byte length (`max_verified_slice_bytes..=MAX_FIRST_FINDER_FRAME_BYTES`).
+    pub max_frame_bytes: usize,
     /// Non-empty bounded set of admitted bootstrap trigger origins.
     pub admitted_origins: BTreeSet<FirstFinderBootstrapOrigin>,
     /// Non-empty bounded set of admitted escrow intent actions covering all seven required actions.
@@ -543,8 +567,9 @@ pub struct FirstFinderStageMemberDeclaration {
     pub(super) accepted_escrow_kem_and_delivery_forms: BTreeSet<EscrowKemAndDeliveryInputForm>,
     pub(super) accepted_registration_and_seeding_forms: BTreeSet<RegistrationAndSeedingInputForm>,
     pub(super) emitted_output_forms: BTreeSet<FirstFinderStageOutputForm>,
-    pub(super) min_tarball_bytes: u64,
-    pub(super) max_tarball_bytes: u64,
+    pub(super) content_byte_limit_policy: ContentByteLimitPolicy,
+    pub(super) max_verified_slice_bytes: usize,
+    pub(super) max_frame_bytes: usize,
     pub(super) admitted_origins: BTreeSet<FirstFinderBootstrapOrigin>,
     pub(super) admitted_intent_actions: BTreeSet<IntentActionKind>,
     pub(super) cross_slot_relations: BTreeSet<FirstFinderCrossSlotRelation>,

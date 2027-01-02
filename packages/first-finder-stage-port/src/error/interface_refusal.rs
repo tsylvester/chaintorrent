@@ -24,9 +24,10 @@ use super::interface_identifiers::{
 /// // Act: inspect slot_kind() on both forms and call compare_receipt_form() for equal and distinct pairs.
 /// // Assert: slot kinds equal ForegroundIngest and EmittedOutput, equal forms return Matched, and distinct forms return Mismatched deriving slot_kind from expected_form.
 /// use first_finder_stage_port::declaration::{
-///     FirstFinderDeclaredSlotKind, FirstFinderStageInputForm, FirstFinderStageOutputForm,
-///     ForegroundIngestInputForm, ForegroundIngestInputFormConstructorParams,
-///     MAX_FIRST_FINDER_TARBALL_BYTES,
+///     ContentByteLimitPolicy, FirstFinderDeclaredSlotKind, FirstFinderStageInputForm,
+///     FirstFinderStageOutputForm, ForegroundIngestInputForm,
+///     ForegroundIngestInputFormConstructorParams, MAX_FIRST_FINDER_FRAME_BYTES,
+///     MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
 /// };
 /// use first_finder_stage_port::error::{
 ///     FirstFinderSlotFormComparison, FirstFinderStageSlotForm,
@@ -43,7 +44,9 @@ use super::interface_identifiers::{
 ///     plaintext_root_form: root_form,
 ///     upstream_attestation_presence: UpstreamAttestationPresence::SignedSourceStatement,
 ///     attestation_scheme: Some(SignatureSchemeId::EcdsaP256),
-///     max_tarball_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
+///     content_byte_limit_policy: ContentByteLimitPolicy::Unbounded,
+///     max_verified_slice_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+///     max_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
 /// })?;
 /// let input_slot = FirstFinderStageSlotForm::Input(
 ///     FirstFinderStageInputForm::ForegroundIngest(ingest),

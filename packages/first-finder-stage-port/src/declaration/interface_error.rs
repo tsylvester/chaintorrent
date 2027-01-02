@@ -105,14 +105,23 @@ pub enum FirstFinderStageDeclarationError {
         /// Permitted maximum cardinality (`MAX_DECLARED_SLOT_FORMS`).
         max_count: usize,
     },
-    /// Tarball byte bounds were zero, inverted, or exceeded `MAX_FIRST_FINDER_TARBALL_BYTES`.
-    InvalidTarballByteBounds {
-        /// Presented inclusive minimum tarball byte bound.
-        min_bytes: u64,
-        /// Presented inclusive maximum tarball byte bound.
-        max_bytes: u64,
-        /// Admitted tarball byte ceiling (`MAX_FIRST_FINDER_TARBALL_BYTES`).
-        ceiling_bytes: u64,
+    /// Verified-slice or wire/IPC frame byte ceilings were zero, inverted (`max_verified_slice_bytes > max_frame_bytes`), or exceeded `MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES` (`1 MiB`) / `MAX_FIRST_FINDER_FRAME_BYTES` (`2 MiB`).
+    InvalidStreamingFrameBounds {
+        /// Presented inclusive maximum verified-slice byte ceiling.
+        max_verified_slice_bytes: usize,
+        /// Presented inclusive maximum wire/IPC frame byte ceiling.
+        max_frame_bytes: usize,
+        /// Admitted verified-slice byte ceiling (`MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES`).
+        slice_ceiling_bytes: usize,
+        /// Admitted wire/IPC frame byte ceiling (`MAX_FIRST_FINDER_FRAME_BYTES`).
+        frame_ceiling_bytes: usize,
+    },
+    /// Optional bounded opaque RFC 6838 `media_type` descriptor was empty, exceeded `MAX_FIRST_FINDER_MEDIA_TYPE_BYTES`, or violated structural `type/subtype` restricted-name syntax (`FF-01`, `FF-02`).
+    InvalidOpaqueMediaType {
+        /// Presented media-type descriptor byte length.
+        byte_length: usize,
+        /// Admitted maximum byte length (`MAX_FIRST_FINDER_MEDIA_TYPE_BYTES`).
+        max_bytes: usize,
     },
     /// Foreground ingest plaintext root form was not `MerkleRootForm::PlaintextPublic`.
     NonUniversalPlaintextRootForm {

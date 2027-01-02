@@ -4,8 +4,8 @@ use crate::acceptance::FirstFinderStageCompositionRefusal;
 use crate::declaration::{
     FirstFinderBootstrapPhase, FirstFinderStageFinalityMode, FirstFinderStageIdentifier,
     FirstFinderStageInputForm, FirstFinderStageMemberDeclaration,
-    FirstFinderStagePlanParametersOverrides, MAX_FIRST_FINDER_TARBALL_BYTES,
-    MIN_FIRST_FINDER_TARBALL_BYTES, build_first_finder_stage_plan_parameters,
+    FirstFinderStagePlanParametersOverrides, MAX_FIRST_FINDER_FRAME_BYTES,
+    MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES, build_first_finder_stage_plan_parameters,
 };
 use crate::error::{
     FirstFinderFailedCapability, FirstFinderPreEffectDisposition, FirstFinderReceiptFormMismatch,
@@ -298,8 +298,8 @@ fn consumer_contract_detects_accepted_and_boundary_bound_failures() {
                 FirstFinderStageBoundCheckCaseOverrides {
                     at_bound_plan_parameters: Some(build_first_finder_stage_plan_parameters(
                         FirstFinderStagePlanParametersOverrides {
-                            max_tarball_bytes: Some(
-                                MAX_FIRST_FINDER_TARBALL_BYTES.saturating_sub(1_u64),
+                            max_verified_slice_bytes: Some(
+                                MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES.saturating_sub(1_usize),
                             ),
                             ..FirstFinderStagePlanParametersOverrides::default()
                         },
@@ -363,11 +363,15 @@ fn consumer_contract_detects_accepted_and_boundary_bound_failures() {
         at_bound_err,
         FirstFinderStageContractViolation::AtBoundFormRefused {
             case_index: 0,
-            refusal: Box::new(FirstFinderStageCompositionRefusal::TarballLimitOutOfRange {
-                declared_min_bytes: MIN_FIRST_FINDER_TARBALL_BYTES,
-                effective_max_bytes: MAX_FIRST_FINDER_TARBALL_BYTES.saturating_sub(1_u64),
-                actual_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
-            },),
+            refusal: Box::new(
+                FirstFinderStageCompositionRefusal::StreamingFrameLimitOutOfRange {
+                    declared_max_slice_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES
+                        .saturating_sub(1_usize),
+                    declared_max_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
+                    actual_slice_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+                    actual_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
+                },
+            ),
         }
     );
     assert_eq!(

@@ -35,7 +35,7 @@ use protocol_products::piece_geometry::{
 };
 
 use crate::declaration::{
-    FirstFinderBootstrapOrigin, MAX_FIRST_FINDER_TARBALL_BYTES, MIN_FIRST_FINDER_TARBALL_BYTES,
+    FirstFinderBootstrapOrigin, OpaqueContentMediaTypeOverrides, build_opaque_content_media_type,
 };
 use crate::error::FirstFinderStageErrorValidationError;
 
@@ -47,20 +47,29 @@ use super::{
     build_foreground_ingest_input_constructor_params,
 };
 
-/// Covers: FF-01, FF-02, BRANCH-FOREGROUND-INGEST-INVALID-PACKAGE-KEY, BRANCH-FOREGROUND-INGEST-NON-UNIVERSAL-PLAINTEXT-ROOT, BRANCH-FOREGROUND-INGEST-OUTBOARD-FORM-MISMATCH, BRANCH-FOREGROUND-INGEST-INVALID-ATTESTATION-SCHEME, BRANCH-FOREGROUND-INGEST-TARBALL-BOUNDS-VIOLATION, BRANCH-FOREGROUND-INGEST-VALID
-/// Contract: ForegroundIngestInput::try_new refuses invalid package keys, non-universal plaintext roots, mismatched outboards, non-EcdsaP256 signed attestations, and out-of-bounds tarball sizes while admitting valid inputs with both SignedSourceStatement(EcdsaP256) and RecordedAbsence.
-/// Arrange: valid ForegroundIngestInputConstructorParams plus targeted invalid mutations for each of the five refusal checks and a RecordedAbsence variant.
+/// Covers: FF-01, FF-02, BRANCH-FOREGROUND-INGEST-INVALID-PACKAGE-KEY, BRANCH-FOREGROUND-INGEST-NON-UNIVERSAL-PLAINTEXT-ROOT, BRANCH-FOREGROUND-INGEST-OUTBOARD-FORM-MISMATCH, BRANCH-FOREGROUND-INGEST-INVALID-ATTESTATION-SCHEME, BRANCH-FOREGROUND-INGEST-VALID
+/// Contract: ForegroundIngestInput::try_new refuses invalid package keys, non-universal plaintext roots, mismatched outboards, and non-EcdsaP256 signed attestations while admitting 0-byte, multi-GiB u64 Content Objects, optional opaque RFC 6838 media_type descriptors, and both SignedSourceStatement(EcdsaP256) and RecordedAbsence.
+/// Arrange: valid ForegroundIngestInputConstructorParams (including 0-byte with media_type and >4 GiB u64 length) plus targeted invalid mutations for each of the four refusal checks.
 /// Act: invoke ForegroundIngestInput::try_new across every valid and invalid case.
 /// Assert: each invalid case fails with its exact typed FirstFinderStagePortValidationError variant, and valid cases expose exact accessors and form projections.
 #[test]
 fn foreground_ingest_input_validation_and_accessors() {
     // Arrange
     let valid_signed = build_foreground_ingest_input_constructor_params(Default::default());
-    let valid_absent = build_foreground_ingest_input_constructor_params(
+    let media_type = build_opaque_content_media_type(OpaqueContentMediaTypeOverrides::default());
+    let valid_zero_byte = build_foreground_ingest_input_constructor_params(
         ForegroundIngestInputConstructorParamsOverrides {
             plaintext_outboard: Some(None),
             upstream_attestation: Some(HashCardUpstreamAttestationView::RecordedAbsence),
-            tarball_byte_length: Some(MIN_FIRST_FINDER_TARBALL_BYTES),
+            content_object_byte_length: Some(0_u64),
+            media_type: Some(Some(media_type.clone())),
+            ..Default::default()
+        },
+    );
+    let multi_gib_length = 4_u64.saturating_mul(1_024_u64.saturating_mul(1_048_576_u64));
+    let valid_multi_gib = build_foreground_ingest_input_constructor_params(
+        ForegroundIngestInputConstructorParamsOverrides {
+            content_object_byte_length: Some(multi_gib_length),
             ..Default::default()
         },
     );
@@ -118,24 +127,14 @@ fn foreground_ingest_input_validation_and_accessors() {
             ..Default::default()
         },
     );
-    let zero_tarball = build_foreground_ingest_input_constructor_params(
-        ForegroundIngestInputConstructorParamsOverrides {
-            tarball_byte_length: Some(0),
-            ..Default::default()
-        },
-    );
-    let huge_tarball = build_foreground_ingest_input_constructor_params(
-        ForegroundIngestInputConstructorParamsOverrides {
-            tarball_byte_length: Some(MAX_FIRST_FINDER_TARBALL_BYTES.saturating_add(1)),
-            ..Default::default()
-        },
-    );
 
     // Act
     let signed_built = ForegroundIngestInput::try_new(valid_signed)
         .expect("valid signed foreground ingest input succeeds");
-    let absent_built = ForegroundIngestInput::try_new(valid_absent)
-        .expect("valid RecordedAbsence foreground ingest input succeeds");
+    let zero_built = ForegroundIngestInput::try_new(valid_zero_byte)
+        .expect("0-byte Content Object with optional opaque media_type succeeds");
+    let multi_gib_built = ForegroundIngestInput::try_new(valid_multi_gib)
+        .expect("multi-GiB u64 Content Object succeeds with zero logical core cap");
 
     // Assert
     assert_eq!(
@@ -157,17 +156,20 @@ fn foreground_ingest_input_validation_and_accessors() {
         signed_built.attestation_scheme(),
         Some(SignatureSchemeId::EcdsaP256)
     );
-    assert_eq!(signed_built.tarball_byte_length(), 65_536);
+    assert_eq!(signed_built.content_object_byte_length(), 65_536);
+    assert_eq!(signed_built.media_type(), None);
 
-    assert!(absent_built.plaintext_outboard().is_none());
+    assert!(zero_built.plaintext_outboard().is_none());
     assert_eq!(
-        absent_built.upstream_attestation_presence(),
+        zero_built.upstream_attestation_presence(),
         UpstreamAttestationPresence::RecordedAbsence
     );
-    assert_eq!(absent_built.attestation_scheme(), None);
+    assert_eq!(zero_built.attestation_scheme(), None);
+    assert_eq!(zero_built.content_object_byte_length(), 0_u64);
+    assert_eq!(zero_built.media_type(), Some(&media_type));
     assert_eq!(
-        absent_built.tarball_byte_length(),
-        MIN_FIRST_FINDER_TARBALL_BYTES
+        multi_gib_built.content_object_byte_length(),
+        multi_gib_length
     );
 
     assert_eq!(
@@ -211,26 +213,6 @@ fn foreground_ingest_input_validation_and_accessors() {
             FirstFinderStagePortValidationError::InvalidUpstreamAttestationScheme {
                 presence: UpstreamAttestationPresence::SignedSourceStatement,
                 actual_scheme: Some(SignatureSchemeId::Ed25519),
-            }
-        )
-    );
-    assert_eq!(
-        ForegroundIngestInput::try_new(zero_tarball),
-        Err(
-            FirstFinderStagePortValidationError::TarballByteLengthOutOfBounds {
-                actual_bytes: 0,
-                min_bytes: MIN_FIRST_FINDER_TARBALL_BYTES,
-                max_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
-            }
-        )
-    );
-    assert_eq!(
-        ForegroundIngestInput::try_new(huge_tarball),
-        Err(
-            FirstFinderStagePortValidationError::TarballByteLengthOutOfBounds {
-                actual_bytes: MAX_FIRST_FINDER_TARBALL_BYTES.saturating_add(1),
-                min_bytes: MIN_FIRST_FINDER_TARBALL_BYTES,
-                max_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
             }
         )
     );

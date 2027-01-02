@@ -27,7 +27,7 @@ use protocol_products::swarm_locators::{SwarmCodecKind, SwarmLocatorForm};
 
 use crate::declaration::{
     FirstFinderCheckpointKind, FirstFinderEscrowHandoverState, FirstFinderEscrowRaceDisposition,
-    FirstFinderStageOutputForm,
+    FirstFinderStageOutputForm, OpaqueContentMediaTypeOverrides, build_opaque_content_media_type,
 };
 
 use super::{
@@ -43,10 +43,10 @@ use super::{
 };
 
 /// Covers: FF-01, FF-02, BRANCH-OUTPUT-FOREGROUND-CAS-INVALID, BRANCH-OUTPUT-FOREGROUND-CAS-VALID
-/// Contract: ForegroundCasServedOutput::try_new refuses blank package keys, non-universal roots, out-of-bounds tarball sizes, and served_before_background_bootstrap == false, while valid outputs project ForegroundCasServed output form.
-/// Arrange: explicit named invalid foreground output cases and one valid foreground output case.
+/// Contract: ForegroundCasServedOutput::try_new refuses blank package keys, non-universal roots, and served_before_background_bootstrap == false, while admitting 0-byte and multi-GiB u64 Content Objects plus optional opaque RFC 6838 media_type descriptors and projecting ForegroundCasServed output form.
+/// Arrange: explicit named invalid foreground output cases and valid default and 0-byte foreground output cases.
 /// Act: invoke ForegroundCasServedOutput::try_new across all cases and wrap the valid output in FirstFinderStageOutput.
-/// Assert: each invalid case fails with its exact typed error and the valid output preserves served_before_background_bootstrap() == true and projects matching kind() and output_form().
+/// Assert: each invalid case fails with its exact typed error and the valid outputs preserve committed_content_object_bytes, media_type, served_before_background_bootstrap() == true, and matching kind() and output_form().
 #[test]
 fn foreground_cas_served_output_validation_and_projection() {
     // Arrange
@@ -98,31 +98,30 @@ fn foreground_cas_served_output_validation_and_projection() {
                 actual_form: bad_root_form,
             },
         ),
-        (
-            "zero_committed_tarball_bytes",
-            "BRANCH-OUTPUT-FOREGROUND-CAS-INVALID",
-            build_foreground_cas_served_output_constructor_params(
-                ForegroundCasServedOutputConstructorParamsOverrides {
-                    committed_tarball_bytes: Some(0),
-                    ..Default::default()
-                },
-            ),
-            FirstFinderStagePortValidationError::TarballByteLengthOutOfBounds {
-                actual_bytes: 0,
-                min_bytes: crate::declaration::MIN_FIRST_FINDER_TARBALL_BYTES,
-                max_bytes: crate::declaration::MAX_FIRST_FINDER_TARBALL_BYTES,
-            },
-        ),
     ];
+    let media_type = build_opaque_content_media_type(OpaqueContentMediaTypeOverrides::default());
+    let valid_zero_byte = build_foreground_cas_served_output_constructor_params(
+        ForegroundCasServedOutputConstructorParamsOverrides {
+            committed_content_object_bytes: Some(0_u64),
+            media_type: Some(Some(media_type.clone())),
+            ..Default::default()
+        },
+    );
     let valid = build_foreground_cas_served_output_constructor_params(Default::default());
 
     // Act
     let built = ForegroundCasServedOutput::try_new(valid)
         .expect("valid foreground CAS served output succeeds");
+    let built_zero = ForegroundCasServedOutput::try_new(valid_zero_byte)
+        .expect("0-byte foreground CAS served output with opaque media_type succeeds");
     let wrapped = FirstFinderStageOutput::ForegroundCasServed(Box::new(built.clone()));
 
     // Assert
     assert!(built.served_before_background_bootstrap());
+    assert_eq!(built.committed_content_object_bytes(), 65_536);
+    assert_eq!(built.media_type(), None);
+    assert_eq!(built_zero.committed_content_object_bytes(), 0_u64);
+    assert_eq!(built_zero.media_type(), Some(&media_type));
     assert_eq!(
         wrapped.kind(),
         FirstFinderStageOutputKind::ForegroundCasServed

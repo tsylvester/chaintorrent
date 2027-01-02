@@ -30,6 +30,7 @@ use protocol_products::swarm_locators::SwarmLocatorProduct;
 
 use crate::declaration::{
     FirstFinderCheckpointKind, FirstFinderEscrowHandoverState, FirstFinderEscrowRaceDisposition,
+    OpaqueContentMediaType,
 };
 
 use super::interface::{
@@ -39,7 +40,7 @@ use super::interface::{
     ForegroundCasServedOutputConstructorParams,
 };
 use super::mock_inputs::{
-    DEFAULT_TARBALL_BYTES, DEFAULT_UPSTREAM_PACKAGE_KEY, build_default_ciphertext_root,
+    DEFAULT_CONTENT_OBJECT_BYTES, DEFAULT_UPSTREAM_PACKAGE_KEY, build_default_ciphertext_root,
     build_default_plaintext_root, build_default_sidecar_root,
 };
 use super::mock_registration_and_durable::{
@@ -55,8 +56,10 @@ pub struct ForegroundCasServedOutputConstructorParamsOverrides {
     pub plaintext_root: Option<MerkleRootProduct>,
     /// Optional replacement upstream attestation presence classification.
     pub upstream_attestation_presence: Option<UpstreamAttestationPresence>,
-    /// Optional replacement committed tarball byte length.
-    pub committed_tarball_bytes: Option<u64>,
+    /// Optional replacement committed logical `u64` Content Object byte length (`0`-byte valid).
+    pub committed_content_object_bytes: Option<u64>,
+    /// Optional replacement optional bounded opaque RFC 6838 `media_type` descriptor.
+    pub media_type: Option<Option<OpaqueContentMediaType>>,
     /// Optional replacement foreground-before-bootstrap certification flag.
     pub served_before_background_bootstrap: Option<bool>,
 }
@@ -70,8 +73,10 @@ pub struct ForegroundCasServedOutputOverrides {
     pub plaintext_root: Option<MerkleRootProduct>,
     /// Optional replacement upstream attestation presence classification.
     pub upstream_attestation_presence: Option<UpstreamAttestationPresence>,
-    /// Optional replacement committed tarball byte length.
-    pub committed_tarball_bytes: Option<u64>,
+    /// Optional replacement committed logical `u64` Content Object byte length (`0`-byte valid).
+    pub committed_content_object_bytes: Option<u64>,
+    /// Optional replacement optional bounded opaque RFC 6838 `media_type` descriptor.
+    pub media_type: Option<Option<OpaqueContentMediaType>>,
     /// Optional replacement foreground-before-bootstrap certification flag.
     pub served_before_background_bootstrap: Option<bool>,
 }
@@ -91,9 +96,10 @@ pub fn build_foreground_cas_served_output_constructor_params(
         upstream_attestation_presence: overrides
             .upstream_attestation_presence
             .unwrap_or(UpstreamAttestationPresence::SignedSourceStatement),
-        committed_tarball_bytes: overrides
-            .committed_tarball_bytes
-            .unwrap_or(DEFAULT_TARBALL_BYTES),
+        committed_content_object_bytes: overrides
+            .committed_content_object_bytes
+            .unwrap_or(DEFAULT_CONTENT_OBJECT_BYTES),
+        media_type: overrides.media_type.unwrap_or(None),
         served_before_background_bootstrap: overrides
             .served_before_background_bootstrap
             .unwrap_or(true),
@@ -110,7 +116,8 @@ pub fn build_foreground_cas_served_output(
             upstream_package_key: overrides.upstream_package_key,
             plaintext_root: overrides.plaintext_root,
             upstream_attestation_presence: overrides.upstream_attestation_presence,
-            committed_tarball_bytes: overrides.committed_tarball_bytes,
+            committed_content_object_bytes: overrides.committed_content_object_bytes,
+            media_type: overrides.media_type,
             served_before_background_bootstrap: overrides.served_before_background_bootstrap,
         },
     ))

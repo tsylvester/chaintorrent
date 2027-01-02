@@ -41,7 +41,9 @@ use protocol_products::piece_geometry::{
     build_group_index_product, build_piece_geometry_product,
 };
 
-use crate::declaration::{FirstFinderBootstrapOrigin, FirstFinderRandomnessPolicy};
+use crate::declaration::{
+    FirstFinderBootstrapOrigin, FirstFinderRandomnessPolicy, OpaqueContentMediaType,
+};
 use crate::error::{
     NonEmptyRecoveredPieceGroupKeys, NonEmptyRecoveredPieceGroupKeysOverrides,
     build_non_empty_recovered_piece_group_keys,
@@ -53,7 +55,7 @@ use super::interface::{
 };
 
 pub(super) const DEFAULT_UPSTREAM_PACKAGE_KEY: &str = "@chaintorrent/sample-pkg@1.0.0";
-pub(super) const DEFAULT_TARBALL_BYTES: u64 = 65_536;
+pub(super) const DEFAULT_CONTENT_OBJECT_BYTES: u64 = 65_536;
 const DEFAULT_ENTROPY_DRAW_BYTES: usize = 32;
 const DEFAULT_CIPHER_STATE_BYTES: usize = 48;
 
@@ -120,8 +122,10 @@ pub struct ForegroundIngestInputConstructorParamsOverrides {
     pub plaintext_outboard: Option<Option<MerkleOutboardProduct>>,
     /// Optional replacement upstream attestation view.
     pub upstream_attestation: Option<HashCardUpstreamAttestationView>,
-    /// Optional replacement tarball byte length.
-    pub tarball_byte_length: Option<u64>,
+    /// Optional replacement logical `u64` Content Object byte length (`0`-byte valid).
+    pub content_object_byte_length: Option<u64>,
+    /// Optional replacement optional bounded opaque RFC 6838 `media_type` descriptor.
+    pub media_type: Option<Option<OpaqueContentMediaType>>,
 }
 
 /// Optional field overrides for [`build_foreground_ingest_input`].
@@ -135,8 +139,10 @@ pub struct ForegroundIngestInputOverrides {
     pub plaintext_outboard: Option<Option<MerkleOutboardProduct>>,
     /// Optional replacement upstream attestation view.
     pub upstream_attestation: Option<HashCardUpstreamAttestationView>,
-    /// Optional replacement tarball byte length.
-    pub tarball_byte_length: Option<u64>,
+    /// Optional replacement logical `u64` Content Object byte length (`0`-byte valid).
+    pub content_object_byte_length: Option<u64>,
+    /// Optional replacement optional bounded opaque RFC 6838 `media_type` descriptor.
+    pub media_type: Option<Option<OpaqueContentMediaType>>,
 }
 
 /// Builds valid [`ForegroundIngestInputConstructorParams`].
@@ -169,9 +175,10 @@ pub fn build_foreground_ingest_input_constructor_params(
                 }),
             )
         }),
-        tarball_byte_length: overrides
-            .tarball_byte_length
-            .unwrap_or(DEFAULT_TARBALL_BYTES),
+        content_object_byte_length: overrides
+            .content_object_byte_length
+            .unwrap_or(DEFAULT_CONTENT_OBJECT_BYTES),
+        media_type: overrides.media_type.unwrap_or(None),
     }
 }
 
@@ -186,7 +193,8 @@ pub fn build_foreground_ingest_input(
             plaintext_root: overrides.plaintext_root,
             plaintext_outboard: overrides.plaintext_outboard,
             upstream_attestation: overrides.upstream_attestation,
-            tarball_byte_length: overrides.tarball_byte_length,
+            content_object_byte_length: overrides.content_object_byte_length,
+            media_type: overrides.media_type,
         },
     ))
     .expect("built ForegroundIngestInputConstructorParams satisfy all foreground ingest invariants")

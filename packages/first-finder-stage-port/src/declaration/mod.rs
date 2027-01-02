@@ -19,9 +19,14 @@
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across any closed enum's variants and zero production `Default` implementations):
 //! - Bounded declaration constants:
-//!   - `MIN_FIRST_FINDER_TARBALL_BYTES` (`1_u64`, refusing empty `0`-byte upstream tarballs prior to CAS commit and encryption under `FF-01` and `FF-02`).
-//!   - `MAX_FIRST_FINDER_TARBALL_BYTES` (`1_073_741_824_u64`, `1 GiB`, bounding untrusted upstream npm tarball ingest and local CAS staging well below `CounterLayout::NinetySixIvThirtyTwo`'s `64 GiB` ceiling while accommodating large package archives).
+//!   - `MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES` (`1_048_576_usize`, `1 MiB`, bounding per-slice verified streaming chunks over `O(log N)` `CT-MERKLE-512-4K-V1` outboard sessions under `FF-01` and `FF-02`).
+//!   - `MAX_FIRST_FINDER_FRAME_BYTES` (`2_097_152_usize`, `2 MiB`, bounding per-encoded wire or IPC frames during First Finder bootstrap under `FF-01` and `FF-02`).
+//!   - `MAX_FIRST_FINDER_MEDIA_TYPE_BYTES` (`128_usize`, bounding optional opaque RFC 6838 `media_type` descriptors carried strictly as pass-through metadata and never branched on by `L1-CT`).
 //!   - `MAX_DECLARED_SLOT_FORMS` (`128_usize`, bounding each static member declaration slot-form `BTreeSet` so pre-fold DAG acceptance and receipt admission execute in bounded time and memory).
+//!   - Logical Content Object size carries zero arbitrary core cap beyond `u64` Merkle framing (`0`-byte objects valid); optional total-object ceilings live solely in adapter-configured `ContentByteLimitPolicy` (`Unbounded | Bounded { max_object_bytes: NonZeroU64 }`).
+//! - Neutral Content Object policy and opaque media-type descriptor value objects (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`):
+//!   - `ContentByteLimitPolicy` (`Copy`; `Unbounded` | `Bounded { max_object_bytes: NonZeroU64 }`) exposing `const fn admits_object_bytes(self, byte_length: u64) -> bool` (always admitting `0_u64`), `const fn is_within_policy(self, parent: Self) -> bool`, and `const fn max_object_bytes(self) -> Option<NonZeroU64>`.
+//!   - `OpaqueContentMediaType` (`OpaqueContentMediaTypeConstructorParams`, `OpaqueContentMediaTypeReturn`) validating bounded `1..=MAX_FIRST_FINDER_MEDIA_TYPE_BYTES` RFC 6838 `type/subtype` restricted-name ASCII grammar without semantic parsing or branching and exposing `fn as_str(&self) -> &str`.
 //! - Closed member, domain, finality, crash-repetition, phase, randomness, race, handover, origin, checkpoint, slot, relation, inheritance, and inner-family identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), each exposing `ALL` in strictly ascending `Ord` and `wire_code` order, total lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str)` (delegated by `TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8` (`0_u8` reserved and refused so zero-initialized or scrubbed memory never aliases a valid variant), and boundary wire-code admission `try_from_wire_code(wire_code: u8)` (delegated by `TryFrom<u8>`) returning its public named two-arm admission return alias (`Result<Self, FirstFinderStageDeclarationError>`):
 //!   - `FirstFinderStageIdentifier` (`FirstFinderStageIdentifierAdmissionReturn`; `Bootstrap`, spelling `"bootstrap"`, wire code `1_u8`; zero mock or substitute variants because `first-finder-stage-port` declares zero `port_substitute`).
 //!   - `FirstFinderStageDeclarationDomain` (`FirstFinderStageDeclarationDomainAdmissionReturn`; `Domain`, `Member`, `FinalityMode`, `CrashRepetitionPolicy`, `BootstrapPhase`, `RandomnessPolicy`, `EscrowRaceDisposition`, `EscrowHandoverState`, `BootstrapOrigin`, `CheckpointKind`, `DeclaredSlotKind`, `CrossSlotRelation`, `OutputInheritanceRule`, `InnerFamilySelection`, spellings `"domain"` through `"inner_family_selection"`, wire codes `1_u8..=14_u8`) typing unknown-spelling and unknown-wire-code refusals without holding closed-set names as text.
@@ -41,7 +46,7 @@
 //!   - `FirstFinderInnerFamilySelection` (`FirstFinderInnerFamilySelectionAdmissionReturn`; `Ingest`, `Cas`, `Entropy`, `AtRestCipher`, `Signature`, `ChainForms`, `Kem`, `Cipher`, `Hashing`, `SidecarStage`, `Envelope`, `Proof`, `Chain`, `Transport`, `Discovery`, `Submission`, `Custody`, `SeedHost`, `IdempotencyStore`, spellings `"ingest_port"`, `"cas_port"`, `"entropy_port"`, `"at_rest_cipher_port"`, `"signature_port"`, `"chain_forms_port"`, `"kem_port"`, `"cipher_port"`, `"hashing_port"`, `"sidecar_stage_port"`, `"envelope_port"`, `"proof_port"`, `"chain_port"`, `"transport_port"`, `"discovery_port"`, `"submission_port"`, `"custody_port"`, `"seed_host_port"`, `"idempotency_store_port"`, wire codes `1_u8..=19_u8`) naming the fixed inner family ports invoked by `FirstFinderStageIdentifier::Bootstrap`.
 //! - Closed bounded input and output slot form descriptors (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), computable strictly from plan parameters and declarations with private validated fields, named `*ConstructorParams` structs, named `*Return` (`Result<Self, FirstFinderStageDeclarationError>`) aliases, and read-only accessors:
 //!   - `ForegroundIngestInputForm` (`ForegroundIngestInputFormConstructorParams`, `ForegroundIngestInputFormReturn`) over [`protocol_products::merkle_commitment`], [`protocol_products::compatibility_suite`], and [`protocol_products::key_commitment`]:
-//!     binds `plaintext_root_form: MerkleRootForm` (requiring `MerkleRootForm::PlaintextPublic { .. }` universal `CT-MERKLE-512-4K-V1` `asset_root`), `upstream_attestation_presence: UpstreamAttestationPresence`, `attestation_scheme: Option<SignatureSchemeId>` (requiring `Some(SignatureSchemeId::EcdsaP256)` when `SignedSourceStatement` and `None` when `RecordedAbsence`), and `max_tarball_bytes: u64` (`MIN_FIRST_FINDER_TARBALL_BYTES..=MAX_FIRST_FINDER_TARBALL_BYTES`) for `FF-01` and `FF-02`.
+//!     binds `plaintext_root_form: MerkleRootForm` (requiring `MerkleRootForm::PlaintextPublic { .. }` universal `CT-MERKLE-512-4K-V1` `asset_root`), `upstream_attestation_presence: UpstreamAttestationPresence`, `attestation_scheme: Option<SignatureSchemeId>` (requiring `Some(SignatureSchemeId::EcdsaP256)` when `SignedSourceStatement` and `None` when `RecordedAbsence`), adapter `content_byte_limit_policy: ContentByteLimitPolicy`, `max_verified_slice_bytes: usize` (`1..=MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES`), and `max_frame_bytes: usize` (`max_verified_slice_bytes..=MAX_FIRST_FINDER_FRAME_BYTES`) for `FF-01` and `FF-02`.
 //!   - `DeploymentBootstrapInputForm` (`DeploymentBootstrapInputFormConstructorParams`, `DeploymentBootstrapInputFormReturn`) over [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::deployment_identity`], [`protocol_products::piece_geometry`], [`protocol_products::merkle_commitment`], [`protocol_products::capsule_and_key_forms`], and [`protocol_products::compatibility_suite`]:
 //!     - Identity, geometry, and root descriptors: binds `origin: FirstFinderBootstrapOrigin`, `compatibility_statement_form: CompatibilityStatementFormDescriptor`, `deployment_id_form: DeploymentIdFormDescriptor`, `deployment_id_single_use_form: SingleUseFormDescriptor` (requiring `deployment_id_form.single_use_form_descriptor()`, registry-assigned `PublicSingleUseMaterialKind::DeploymentId` under `FF-04`), `piece_geometry_form: PieceGeometryForm`, `group_index_form: GroupIndexForm` (matching `piece_geometry_form.wire_encoding()`), `ciphertext_root_form: MerkleRootForm` (`MerkleObjectRole::Ciphertext`), and `sidecar_root_form: MerkleRootForm` (`MerkleObjectRole::Sidecar` sharing ciphertext `CommitmentSchemeId`).
 //!     - Randomness and memory-only secret descriptors (`FF-04`, `FF-05`, `FF-09`, `CR-05`): binds `randomness_policy: FirstFinderRandomnessPolicy` (`CsprngOnly`), `piece_group_key_form: PieceGroupKeyFormDescriptor` (matching `piece_geometry_form.counter_layout()`), `MemoryOnly` secret descriptors `entropy_draw_secret_form` (`SecretMaterialKind::EntropyDraw`), `piece_group_key_secret_form` (`SecretMaterialKind::PieceGroupKey`), `cipher_state_secret_form` (`SecretMaterialKind::CipherState`), and `trapdoor_intermediate_secret_form: Option<SecretFormDescriptor>` (`Some(TrapdoorSetupIntermediate)` when `compatibility_statement_form.uses_lattice_algebra()` for `[MP12]` `R_Z` erasure, `None` otherwise).
@@ -53,13 +58,13 @@
 //!     - Seeding locator and durable idempotency descriptors (`FF-03`, `FF-07`, `FF-08`): binds `ciphertext_locator_form: SwarmLocatorForm` (`SwarmLocatorScope::DeploymentCiphertext`), `sidecar_locator_form: SwarmLocatorForm` (`SwarmLocatorScope::DeploymentSidecar` sharing ciphertext `CommitmentSchemeId`), `idempotency_scope: ExecutionIdempotencyScopeKind` (`StageExecution`), `outcome_record_version: SettlementOutcomeRecordVersion` (`V1`), and `output_slot_custody_mode: OutputSlotCustodyMode`.
 //!   - Closed input-slot sum `FirstFinderStageInputForm` (`ForegroundIngest(ForegroundIngestInputForm)`, `DeploymentBootstrap(DeploymentBootstrapInputForm)`, `EscrowKemAndDelivery(EscrowKemAndDeliveryInputForm)`, `RegistrationAndSeeding(RegistrationAndSeedingInputForm)`) and closed output-slot sum `FirstFinderStageOutputForm` (`ForegroundCasServed { plaintext_root_form, upstream_attestation_presence }`, `BootstrapCompleted { deployment_id_form, hash_card_form, ciphertext_root_form, sidecar_root_form, ciphertext_locator_form, sidecar_locator_form, self_grant_envelope_form, self_grant_interval_form }`, `BootstrapCheckpointRecorded { outcome_record_version, idempotency_scope, output_slot_custody_mode }`, keeping runtime `FirstFinderEscrowRaceDisposition`, `FirstFinderEscrowHandoverState`, and `FirstFinderCheckpointKind` values strictly on runtime output product views rather than pre-fold form descriptors).
 //! - Plan parameters and static member declaration:
-//!   - `FirstFinderStagePlanParameters` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `FirstFinderStagePlanParametersConstructorParams`, `FirstFinderStagePlanParametersReturn`) binding `origin: FirstFinderBootstrapOrigin`, `compatibility_statement_form: CompatibilityStatementFormDescriptor`, `commitment_scheme_id: CommitmentSchemeId`, `counter_layout: CounterLayout`, `wrap_suite: SidecarWrapSuiteIdentifier`, `chain_forms: SuiteChainFormsIdentifier`, `signed_intent_form: SignedIntentFormDescriptor`, `min_settlement_tier: SettlementTierIdentifier`, `require_self_grant_on_completion: bool` (`true` required per `FF-07`), `require_persistent_seeding_on_completion: bool` (`true` required per `FF-07` and `FF-08`), and `max_tarball_bytes: u64` (`MIN_FIRST_FINDER_TARBALL_BYTES..=MAX_FIRST_FINDER_TARBALL_BYTES`).
+//!   - `FirstFinderStagePlanParameters` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `FirstFinderStagePlanParametersConstructorParams`, `FirstFinderStagePlanParametersReturn`) binding `origin: FirstFinderBootstrapOrigin`, `compatibility_statement_form: CompatibilityStatementFormDescriptor`, `commitment_scheme_id: CommitmentSchemeId`, `counter_layout: CounterLayout`, `wrap_suite: SidecarWrapSuiteIdentifier`, `chain_forms: SuiteChainFormsIdentifier`, `signed_intent_form: SignedIntentFormDescriptor`, `min_settlement_tier: SettlementTierIdentifier`, `require_self_grant_on_completion: bool` (`true` required per `FF-07`), `require_persistent_seeding_on_completion: bool` (`true` required per `FF-07` and `FF-08`), `content_byte_limit_policy: ContentByteLimitPolicy`, `max_verified_slice_bytes: usize` (`1..=MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES`), and `max_frame_bytes: usize` (`max_verified_slice_bytes..=MAX_FIRST_FINDER_FRAME_BYTES`).
 //!   - `FirstFinderStageMemberDeclaration` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `FirstFinderStageMemberDeclarationConstructorParams`, `FirstFinderStageMemberDeclarationReturn`) plus static infallible `FirstFinderStageMemberDeclaration::canonical_bootstrap_declaration() -> FirstFinderStageMemberDeclaration`:
-//!     - Accepted and emitted slot sets: holds `member: FirstFinderStageIdentifier`, non-empty bounded (`1..=MAX_DECLARED_SLOT_FORMS`) `BTreeSet`s for each accepted input slot (`accepted_foreground_ingest_forms`, `accepted_deployment_bootstrap_forms`, `accepted_escrow_kem_and_delivery_forms`, `accepted_registration_and_seeding_forms`) and `emitted_output_forms`, `min_tarball_bytes: u64` and `max_tarball_bytes: u64`, and non-empty `admitted_origins: BTreeSet<FirstFinderBootstrapOrigin>`.
+//!     - Accepted and emitted slot sets: holds `member: FirstFinderStageIdentifier`, non-empty bounded (`1..=MAX_DECLARED_SLOT_FORMS`) `BTreeSet`s for each accepted input slot (`accepted_foreground_ingest_forms`, `accepted_deployment_bootstrap_forms`, `accepted_escrow_kem_and_delivery_forms`, `accepted_registration_and_seeding_forms`) and `emitted_output_forms`, `content_byte_limit_policy: ContentByteLimitPolicy` (`Unbounded` in canonical bootstrap), `max_verified_slice_bytes: usize` and `max_frame_bytes: usize`, and non-empty `admitted_origins: BTreeSet<FirstFinderBootstrapOrigin>`.
 //!     - Relations, provenance, and inner selections: holds `admitted_intent_actions: BTreeSet<IntentActionKind>` (requiring `RegisterAsset`, `RegisterParameterSet`, `RegisterDeployment`, `RegisterEscrow`, `AddSidecar`, `Mint`, and `Grant`), `cross_slot_relations: BTreeSet<FirstFinderCrossSlotRelation>` (requiring all `FirstFinderCrossSlotRelation::ALL`), `output_inheritance: BTreeSet<FirstFinderOutputInheritanceRule>` (requiring all `FirstFinderOutputInheritanceRule::ALL`), and `inner_family_selections: BTreeSet<FirstFinderInnerFamilySelection>` (requiring all `FirstFinderInnerFamilySelection::ALL`).
 //!     - Irreversible finality and refusal declarations: holds `performs_irreversible_side_effect: bool` (`true`), `phase_finality_modes: BTreeMap<FirstFinderBootstrapPhase, FirstFinderStageFinalityMode>` (covering all six phases in `FirstFinderBootstrapPhase::ALL` with each phase's required `Compensable`, `Terminal`, or `Resumable` finality mode), `crash_repetition_policy: FirstFinderStageCrashRepetitionPolicy`, `can_raise_post_admission_refusal: bool`, and `refusal_can_follow_own_effect: bool`.
 //! - Uniquely owned secret-free thread-safe validation error `FirstFinderStageDeclarationError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, holding zero `Arc`/`Rc` handles and zero raw secret bytes, with zero shared variant prefix or suffix):
-//!   - Identifier and slot-bound variants: `UnknownIdentifierName { domain: FirstFinderStageDeclarationDomain, unrecognized_name: String }`, `UnknownWireCode { domain: FirstFinderStageDeclarationDomain, wire_code: u8 }`, `EmptyDeclaredSlotSet { slot_kind: FirstFinderDeclaredSlotKind }`, `DeclaredSlotSetExceedsMaximum { slot_kind: FirstFinderDeclaredSlotKind, actual_count: usize, max_count: usize }`, and `InvalidTarballByteBounds { min_bytes: u64, max_bytes: u64, ceiling_bytes: u64 }`.
+//!   - Identifier and slot-bound variants: `UnknownIdentifierName { domain: FirstFinderStageDeclarationDomain, unrecognized_name: String }`, `UnknownWireCode { domain: FirstFinderStageDeclarationDomain, wire_code: u8 }`, `EmptyDeclaredSlotSet { slot_kind: FirstFinderDeclaredSlotKind }`, `DeclaredSlotSetExceedsMaximum { slot_kind: FirstFinderDeclaredSlotKind, actual_count: usize, max_count: usize }`, `InvalidStreamingFrameBounds { max_verified_slice_bytes: usize, max_frame_bytes: usize, slice_ceiling_bytes: usize, frame_ceiling_bytes: usize }`, and `InvalidOpaqueMediaType { byte_length: usize, max_bytes: usize }`.
 //!   - Ingest and bootstrap form variants: `NonUniversalPlaintextRootForm { actual_form: MerkleRootForm }`, `InvalidAttestationSchemePairing { presence: UpstreamAttestationPresence, scheme_id: Option<SignatureSchemeId> }`, `DeploymentIdSingleUseFormMismatch { expected_form: SingleUseFormDescriptor, actual_form: SingleUseFormDescriptor }`, `InvalidCiphertextOrSidecarRootForm { expected_role: MerkleObjectRole, actual_form: MerkleRootForm }`, `CommitmentSchemeDisagreement { ciphertext_scheme: CommitmentSchemeId, sidecar_scheme: CommitmentSchemeId }`, `GeometryWireEncodingMismatch { geometry_encoding: PieceGeometryWireEncoding, group_index_encoding: PieceGeometryWireEncoding }`, `PieceGroupKeyCounterLayoutMismatch { geometry_layout: CounterLayout, key_layout: CounterLayout }`, `NonMemoryOnlyTransientSecret { expected_kind: SecretMaterialKind, actual_form: SecretFormDescriptor }`, and `TrapdoorIntermediatePolicyMismatch { uses_lattice: bool, has_trapdoor_form: bool }`.
 //!   - Escrow KEM and self-grant delivery variants: `NonAssetEscrowIdentityScope { actual_scope: IdentityScope }`, `NonCustodyProtectedIssuanceSecret { actual_form: SingleUseFormDescriptor }`, `EscrowCredentialFormDisagreement { parameter_set_form: CredentialForm, mismatched_form: CredentialForm }`, `NonMintWitnessOrigin { actual_origin: WitnessOrigin }`, `IncompatibleSidecarWrapSuite { credential_form: CredentialForm, wrap_suite: SidecarWrapSuiteIdentifier }`,
 //!     `IncompatibleFinderEnvelopePublicKeyForm { expected_form: EnvelopePublicKeyFormDescriptor, actual_form: EnvelopePublicKeyFormDescriptor }`, `IncompatibleSelfGrantEnvelopeForm { expected_form: EnvelopeProductFormDescriptor, actual_form: EnvelopeProductFormDescriptor }`, `IncompatibleEnvelopeOrWrapCoinsForm { envelope_form: EnvelopeProductFormDescriptor, wrap_coins_form: WrapCoinsFormDescriptor }`, `SelfGrantStatementRefusesMint { statement_form: DeliveryStatementFormDescriptor }`, `IncompatibleSelfGrantDeliveryForm { expected_proof_form: DeliveryProofFormDescriptor, actual_proof_form: DeliveryProofFormDescriptor }`, and `NonGenesisSelfGrantIntervalForm { actual_form: IntervalIndexFormDescriptor }`.
@@ -67,7 +72,7 @@
 //!   - Plan-parameter variants: `IncompatiblePlanWrapSuite { statement_form: CompatibilityStatementFormDescriptor, wrap_suite: SidecarWrapSuiteIdentifier }` and `CompletionRequiresSelfGrantAndSeeding`.
 //!   - Member-declaration finality and completeness variants: `IrreversibleStageMustDeclareIrreversibleEffect`, `IncompletePhaseFinalityMap { missing_phase: FirstFinderBootstrapPhase }`, `DisallowedPhaseFinalityMode { phase: FirstFinderBootstrapPhase, expected_mode: FirstFinderStageFinalityMode, actual_mode: FirstFinderStageFinalityMode }`, `PostEffectRefusalRequiresPostAdmissionRefusal`, `MissingRequiredIntentAction { missing_action: IntentActionKind }`, `MissingRequiredCrossSlotRelation { missing_relation: FirstFinderCrossSlotRelation }`, `MissingRequiredOutputInheritance { missing_rule: FirstFinderOutputInheritanceRule }`, and `MissingRequiredInnerFamily { missing_family: FirstFinderInnerFamilySelection }`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
-//!   owned-object `<Type>Overrides` and `build_<type>` builders for `ForegroundIngestInputFormConstructorParams`, `ForegroundIngestInputForm`, `DeploymentBootstrapInputFormConstructorParams`, `DeploymentBootstrapInputForm`, `EscrowKemAndDeliveryInputFormConstructorParams`, `EscrowKemAndDeliveryInputForm`, `RegistrationAndSeedingInputFormConstructorParams`, `RegistrationAndSeedingInputForm`, `FirstFinderStagePlanParametersConstructorParams`, `FirstFinderStagePlanParameters`, `FirstFinderStageMemberDeclarationConstructorParams`, and `FirstFinderStageMemberDeclaration`, with zero enum builders on `FirstFinderStageInputForm` or `FirstFinderStageOutputForm` and zero `port_substitute`.
+//!   owned-object `<Type>Overrides` and `build_<type>` builders for `OpaqueContentMediaTypeConstructorParams`, `OpaqueContentMediaType`, `ForegroundIngestInputFormConstructorParams`, `ForegroundIngestInputForm`, `DeploymentBootstrapInputFormConstructorParams`, `DeploymentBootstrapInputForm`, `EscrowKemAndDeliveryInputFormConstructorParams`, `EscrowKemAndDeliveryInputForm`, `RegistrationAndSeedingInputFormConstructorParams`, `RegistrationAndSeedingInputForm`, `FirstFinderStagePlanParametersConstructorParams`, `FirstFinderStagePlanParameters`, `FirstFinderStageMemberDeclarationConstructorParams`, and `FirstFinderStageMemberDeclaration`, with zero enum builders on `ContentByteLimitPolicy`, `FirstFinderStageInputForm`, or `FirstFinderStageOutputForm` and zero `port_substitute`.
 //!
 //! Branches (canonical `Ord` and `ALL` ordering across owned closed-set identifiers and slot form sums):
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: `ALL` across `FirstFinderStageIdentifier`, `FirstFinderStageDeclarationDomain`, `FirstFinderStageFinalityMode`, `FirstFinderStageCrashRepetitionPolicy`, `FirstFinderBootstrapPhase`, `FirstFinderRandomnessPolicy`, `FirstFinderEscrowRaceDisposition`, `FirstFinderEscrowHandoverState`, `FirstFinderBootstrapOrigin`, `FirstFinderCheckpointKind`, `FirstFinderDeclaredSlotKind`, `FirstFinderCrossSlotRelation`, `FirstFinderOutputInheritanceRule`, and `FirstFinderInnerFamilySelection`, plus `FirstFinderStageInputForm` and `FirstFinderStageOutputForm` arms, are inspected across adjacent pairs and `BTreeSet` insertion.
@@ -119,7 +124,7 @@
 //!
 //! Branches (`FirstFinderBootstrapPhase::finality_mode`, `runs_in_foreground`, and `requires_durable_idempotency_key`):
 //! - `BRANCH-PHASE-FOREGROUND-CAS`: Condition: `self` equals `FirstFinderBootstrapPhase::ForegroundCasServe`.
-//!   Decision: exhaustive `match` classifies synchronous foreground verified-tarball CAS commit and serve (`FF-01`, `FF-02`) as foreground and `Compensable` with zero asynchronous durable job key required to serve the initiating request.
+//!   Decision: exhaustive `match` classifies synchronous foreground verified Content Object CAS commit and serve (`FF-01`, `FF-02`) as foreground and `Compensable` with zero asynchronous durable job key required to serve the initiating request.
 //!   Dependency: none.
 //!   Outcome: returns `FirstFinderStageFinalityMode::Compensable`, `runs_in_foreground() == true`, and `requires_durable_idempotency_key() == false`.
 //! - `BRANCH-PHASE-PRE-RACE-COMPENSABLE`: Condition: `self` equals `RegistryDeploymentAllocation` or `KemSetupAndEncryption`.
@@ -157,20 +162,34 @@
 //!   Dependency: none.
 //!   Outcome: returns `permits_issuance_secret_erasure() == true`.
 //!
+//! Branches (`ContentByteLimitPolicy` and `OpaqueContentMediaType::try_new`):
+//! - `BRANCH-CONTENT-BYTE-LIMIT-POLICY-ADMISSION`: Condition: `admits_object_bytes`, `is_within_policy`, and `max_object_bytes` are queried on `ContentByteLimitPolicy::Unbounded` and `ContentByteLimitPolicy::Bounded { max_object_bytes }`.
+//!   Decision: `Unbounded` admits every `u64` including `0` and `u64::MAX`, `Bounded` admits `0..=max_object_bytes.get()`, and `is_within_policy` enforces monotonic narrowing (`Bounded` within `Unbounded` or larger `Bounded`, refusing `Unbounded` against `Bounded`).
+//!   Dependency: none.
+//!   Outcome: returns deterministic boolean admission results and optional `NonZeroU64` ceiling.
+//! - `BRANCH-OPAQUE-MEDIA-TYPE-INVALID`: Condition: `params.media_type` is empty, exceeds `MAX_FIRST_FINDER_MEDIA_TYPE_BYTES` (`128`), lacks a single `'/'` separator, or violates RFC 6838 `restricted-name "/" restricted-name` ASCII grammar.
+//!   Decision: validates bounded structural RFC 6838 syntax without branching on media-type semantics (`FF-01`, `FF-02`).
+//!   Dependency: none.
+//!   Outcome: returns `Err(FirstFinderStageDeclarationError::InvalidOpaqueMediaType { byte_length, max_bytes: MAX_FIRST_FINDER_MEDIA_TYPE_BYTES })`.
+//! - `BRANCH-OPAQUE-MEDIA-TYPE-VALID`: Condition: `params.media_type` lies within `1..=MAX_FIRST_FINDER_MEDIA_TYPE_BYTES` and matches RFC 6838 `restricted-name "/" restricted-name` ASCII grammar.
+//!   Decision: admits the opaque pass-through media-type descriptor without semantic inspection (`FF-01`, `FF-02`).
+//!   Dependency: none.
+//!   Outcome: returns `Ok(OpaqueContentMediaType)`.
+//!
 //! Branches (`ForegroundIngestInputForm::try_new`):
 //! - `BRANCH-FOREGROUND-INGEST-NON-UNIVERSAL-ROOT`: Condition: `params.plaintext_root_form` is not `MerkleRootForm::PlaintextPublic { .. }`.
 //!   Decision: rejects any non-`PlaintextPublic` root form because First Finder CAS commit and asset registration require universal `CT-MERKLE-512-4K-V1` `asset_root` (`FF-01`, `FF-02`, `FF-04`).
 //!   Dependency: `MerkleRootForm::role` and `MerkleRootForm::disclosure_mode` from [`protocol_products::merkle_commitment`].
 //!   Outcome: returns `Err(FirstFinderStageDeclarationError::NonUniversalPlaintextRootForm { actual_form: params.plaintext_root_form })`.
 //! - `BRANCH-FOREGROUND-INGEST-ATTESTATION-PAIRING-MISMATCH`: Condition: `(params.upstream_attestation_presence, params.attestation_scheme)` is neither `(UpstreamAttestationPresence::SignedSourceStatement, Some(SignatureSchemeId::EcdsaP256))` nor `(UpstreamAttestationPresence::RecordedAbsence, None)`.
-//!   Decision: refuses missing or non-`EcdsaP256` schemes on signed npm release attestations and refuses extraneous scheme declarations on recorded-absence registrations (`FF-01`).
+//!   Decision: refuses missing or non-`EcdsaP256` schemes on signed upstream release attestations and refuses extraneous scheme declarations on recorded-absence registrations (`FF-01`).
 //!   Dependency: none.
 //!   Outcome: returns `Err(FirstFinderStageDeclarationError::InvalidAttestationSchemePairing { presence: params.upstream_attestation_presence, scheme_id: params.attestation_scheme })`.
-//! - `BRANCH-FOREGROUND-INGEST-TARBALL-BOUNDS-INVALID`: Condition: `params.max_tarball_bytes < MIN_FIRST_FINDER_TARBALL_BYTES` or `params.max_tarball_bytes > MAX_FIRST_FINDER_TARBALL_BYTES`.
-//!   Decision: rejects zero-byte or over-ceiling tarball ingest bounds ahead of foreground CAS staging (`FF-01`, `FF-02`).
+//! - `BRANCH-FOREGROUND-INGEST-STREAMING-BOUNDS-INVALID`: Condition: `params.max_verified_slice_bytes` is `0` or `> MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES` (`1 MiB`), `params.max_frame_bytes` is `0` or `> MAX_FIRST_FINDER_FRAME_BYTES` (`2 MiB`), or `params.max_verified_slice_bytes > params.max_frame_bytes`.
+//!   Decision: rejects zero, inverted, or over-ceiling streaming verified-slice and wire/IPC frame limits ahead of foreground streaming CAS staging while imposing zero logical-object cap beyond `u64` Merkle framing (`FF-01`, `FF-02`).
 //!   Dependency: none.
-//!   Outcome: returns `Err(FirstFinderStageDeclarationError::InvalidTarballByteBounds { min_bytes: MIN_FIRST_FINDER_TARBALL_BYTES, max_bytes: params.max_tarball_bytes, ceiling_bytes: MAX_FIRST_FINDER_TARBALL_BYTES })`.
-//! - `BRANCH-FOREGROUND-INGEST-VALID`: Condition: `plaintext_root_form` is `MerkleRootForm::PlaintextPublic { .. }`, attestation presence and scheme pair validly, and `max_tarball_bytes` lies in `[MIN_FIRST_FINDER_TARBALL_BYTES, MAX_FIRST_FINDER_TARBALL_BYTES]`.
+//!   Outcome: returns `Err(FirstFinderStageDeclarationError::InvalidStreamingFrameBounds { max_verified_slice_bytes, max_frame_bytes, slice_ceiling_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES, frame_ceiling_bytes: MAX_FIRST_FINDER_FRAME_BYTES })`.
+//! - `BRANCH-FOREGROUND-INGEST-VALID`: Condition: `plaintext_root_form` is `MerkleRootForm::PlaintextPublic { .. }`, attestation presence and scheme pair validly, and streaming slice/frame ceilings lie in `1..=MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES` and `max_verified_slice_bytes..=MAX_FIRST_FINDER_FRAME_BYTES`.
 //!   Decision: admits the foreground ingest input slot form.
 //!   Dependency: none.
 //!   Outcome: returns `Ok(ForegroundIngestInputForm)`.
@@ -231,10 +250,10 @@
 //!   Outcome: returns `Ok(RegistrationAndSeedingInputForm)`.
 //!
 //! Branches (`FirstFinderStagePlanParameters::try_new`):
-//! - `BRANCH-PLAN-PARAMS-TARBALL-BOUNDS-INVALID`: Condition: `params.max_tarball_bytes < MIN_FIRST_FINDER_TARBALL_BYTES` or `params.max_tarball_bytes > MAX_FIRST_FINDER_TARBALL_BYTES`.
-//!   Decision: refuses out-of-range plan tarball ceilings.
+//! - `BRANCH-PLAN-PARAMS-STREAMING-BOUNDS-INVALID`: Condition: `params.max_verified_slice_bytes` is `0` or `> MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES`, `params.max_frame_bytes` is `0` or `> MAX_FIRST_FINDER_FRAME_BYTES`, or `params.max_verified_slice_bytes > params.max_frame_bytes`.
+//!   Decision: refuses zero, inverted, or over-ceiling plan streaming slice/frame ceilings.
 //!   Dependency: none.
-//!   Outcome: returns `Err(FirstFinderStageDeclarationError::InvalidTarballByteBounds { min_bytes: MIN_FIRST_FINDER_TARBALL_BYTES, max_bytes: params.max_tarball_bytes, ceiling_bytes: MAX_FIRST_FINDER_TARBALL_BYTES })`.
+//!   Outcome: returns `Err(FirstFinderStageDeclarationError::InvalidStreamingFrameBounds { max_verified_slice_bytes, max_frame_bytes, slice_ceiling_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES, frame_ceiling_bytes: MAX_FIRST_FINDER_FRAME_BYTES })`.
 //! - `BRANCH-PLAN-PARAMS-CHAIN-INTENT-MISMATCH`: Condition: `params.signed_intent_form.principal_form() != params.chain_forms.principal_form()` or `params.wrap_suite == SidecarWrapSuiteIdentifier::Blake3KeyedClassical` while `params.compatibility_statement_form.uses_lattice_algebra()`.
 //!   Decision: refuses mismatched chain-principal/signed-intent forms and refuses classical `Blake3KeyedClassical` sidecar wrapping on post-quantum or hybrid lattice suites (`FF-04`, `FF-07`).
 //!   Dependency: `SuiteChainFormsIdentifier::principal_form`, `SignedIntentFormDescriptor::principal_form`, and `CompatibilityStatementFormDescriptor::uses_lattice_algebra`.
@@ -243,7 +262,7 @@
 //!   Decision: refuses any plan attempting to mark First Finder bootstrap complete without persistent ciphertext/sidecar seeding and the finder's self-grant mint (`FF-07`, `FF-08`).
 //!   Dependency: none.
 //!   Outcome: returns `Err(FirstFinderStageDeclarationError::CompletionRequiresSelfGrantAndSeeding)`.
-//! - `BRANCH-PLAN-PARAMS-VALID`: Condition: tarball ceiling, chain-intent alignment, wrap-suite compatibility, and mandatory seeding plus self-grant completion flags all hold.
+//! - `BRANCH-PLAN-PARAMS-VALID`: Condition: streaming slice/frame ceilings, chain-intent alignment, wrap-suite compatibility, and mandatory seeding plus self-grant completion flags all hold.
 //!   Decision: admits `FirstFinderStagePlanParameters`.
 //!   Dependency: none.
 //!   Outcome: returns `Ok(FirstFinderStagePlanParameters)`.
@@ -253,10 +272,10 @@
 //!   Decision: refuses empty or unbounded static declarations ahead of DAG fold admission.
 //!   Dependency: none.
 //!   Outcome: returns `Err(EmptyDeclaredSlotSet { slot_kind } | DeclaredSlotSetExceedsMaximum { slot_kind, actual_count, max_count: MAX_DECLARED_SLOT_FORMS })`.
-//! - `BRANCH-MEMBER-DECL-TARBALL-BOUNDS-INVALID`: Condition: `params.min_tarball_bytes < MIN_FIRST_FINDER_TARBALL_BYTES`, `params.max_tarball_bytes > MAX_FIRST_FINDER_TARBALL_BYTES`, or `params.min_tarball_bytes > params.max_tarball_bytes`.
-//!   Decision: refuses inverted or out-of-range member tarball bounds.
+//! - `BRANCH-MEMBER-DECL-STREAMING-BOUNDS-INVALID`: Condition: `params.max_verified_slice_bytes` is `0` or `> MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES`, `params.max_frame_bytes` is `0` or `> MAX_FIRST_FINDER_FRAME_BYTES`, or `params.max_verified_slice_bytes > params.max_frame_bytes`.
+//!   Decision: refuses zero, inverted, or over-ceiling member streaming slice/frame ceilings.
 //!   Dependency: none.
-//!   Outcome: returns `Err(FirstFinderStageDeclarationError::InvalidTarballByteBounds { min_bytes: params.min_tarball_bytes, max_bytes: params.max_tarball_bytes, ceiling_bytes: MAX_FIRST_FINDER_TARBALL_BYTES })`.
+//!   Outcome: returns `Err(FirstFinderStageDeclarationError::InvalidStreamingFrameBounds { max_verified_slice_bytes, max_frame_bytes, slice_ceiling_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES, frame_ceiling_bytes: MAX_FIRST_FINDER_FRAME_BYTES })`.
 //! - `BRANCH-MEMBER-DECL-IRREVERSIBLE-OR-FINALITY-VIOLATION`: Condition: `!params.performs_irreversible_side_effect`, `params.phase_finality_modes` omits any phase in `FirstFinderBootstrapPhase::ALL`, any phase maps to a finality mode other than `phase.finality_mode()`, or `params.refusal_can_follow_own_effect && !params.can_raise_post_admission_refusal`.
 //!   Decision: enforces write-path irreversible stage identity, exact `Compensable`/`Terminal`/`Resumable` finality ordering across all six First Finder bootstrap phases (`FF-03`, `FF-05`, `FF-06`, `FF-07`), and refusal-declaration consistency.
 //!   Dependency: `FirstFinderBootstrapPhase::ALL` and `FirstFinderBootstrapPhase::finality_mode`.
@@ -265,7 +284,7 @@
 //!   Decision: refuses incomplete member declarations so pre-fold DAG cycle checks, acceptance checks, and output provenance tracking never miss a declared dependency or invariant.
 //!   Dependency: `FirstFinderCrossSlotRelation::ALL`, `FirstFinderOutputInheritanceRule::ALL`, and `FirstFinderInnerFamilySelection::ALL`.
 //!   Outcome: returns `Err(MissingRequiredIntentAction | MissingRequiredCrossSlotRelation | MissingRequiredOutputInheritance | MissingRequiredInnerFamily)`.
-//! - `BRANCH-MEMBER-DECL-VALID`: Condition: all slot sets are non-empty and bounded, tarball bounds are valid, irreversible and per-phase `Compensable`/`Terminal`/`Resumable` finality declarations hold, and all required intent actions, cross-slot relations, output-inheritance rules, and inner family selections are present.
+//! - `BRANCH-MEMBER-DECL-VALID`: Condition: all slot sets are non-empty and bounded, streaming slice/frame ceilings are valid, irreversible and per-phase `Compensable`/`Terminal`/`Resumable` finality declarations hold, and all required intent actions, cross-slot relations, output-inheritance rules, and inner family selections are present.
 //!   Decision: admits `FirstFinderStageMemberDeclaration`.
 //!   Dependency: none.
 //!   Outcome: returns `Ok(FirstFinderStageMemberDeclaration)`.
@@ -316,11 +335,12 @@ mod test_registration_and_seeding;
 mod test_slot_forms;
 
 pub use self::interface::{
-    DeploymentBootstrapInputForm, DeploymentBootstrapInputFormConstructorParams,
-    DeploymentBootstrapInputFormReturn, EscrowKemAndDeliveryInputForm,
-    EscrowKemAndDeliveryInputFormConstructorParams, EscrowKemAndDeliveryInputFormReturn,
-    FirstFinderBootstrapOrigin, FirstFinderBootstrapOriginAdmissionReturn,
-    FirstFinderBootstrapPhase, FirstFinderBootstrapPhaseAdmissionReturn, FirstFinderCheckpointKind,
+    ContentByteLimitPolicy, DeploymentBootstrapInputForm,
+    DeploymentBootstrapInputFormConstructorParams, DeploymentBootstrapInputFormReturn,
+    EscrowKemAndDeliveryInputForm, EscrowKemAndDeliveryInputFormConstructorParams,
+    EscrowKemAndDeliveryInputFormReturn, FirstFinderBootstrapOrigin,
+    FirstFinderBootstrapOriginAdmissionReturn, FirstFinderBootstrapPhase,
+    FirstFinderBootstrapPhaseAdmissionReturn, FirstFinderCheckpointKind,
     FirstFinderCheckpointKindAdmissionReturn, FirstFinderCrossSlotRelation,
     FirstFinderCrossSlotRelationAdmissionReturn, FirstFinderDeclaredSlotKind,
     FirstFinderDeclaredSlotKindAdmissionReturn, FirstFinderEscrowHandoverState,
@@ -338,9 +358,11 @@ pub use self::interface::{
     FirstFinderStageOutputForm, FirstFinderStagePlanParameters,
     FirstFinderStagePlanParametersConstructorParams, FirstFinderStagePlanParametersReturn,
     ForegroundIngestInputForm, ForegroundIngestInputFormConstructorParams,
-    ForegroundIngestInputFormReturn, MAX_DECLARED_SLOT_FORMS, MAX_FIRST_FINDER_TARBALL_BYTES,
-    MIN_FIRST_FINDER_TARBALL_BYTES, RegistrationAndSeedingInputForm,
-    RegistrationAndSeedingInputFormConstructorParams, RegistrationAndSeedingInputFormReturn,
+    ForegroundIngestInputFormReturn, MAX_DECLARED_SLOT_FORMS, MAX_FIRST_FINDER_FRAME_BYTES,
+    MAX_FIRST_FINDER_MEDIA_TYPE_BYTES, MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+    OpaqueContentMediaType, OpaqueContentMediaTypeConstructorParams, OpaqueContentMediaTypeReturn,
+    RegistrationAndSeedingInputForm, RegistrationAndSeedingInputFormConstructorParams,
+    RegistrationAndSeedingInputFormReturn,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{
@@ -351,7 +373,8 @@ pub use self::mock::{
     FirstFinderStageMemberDeclarationOverrides,
     FirstFinderStagePlanParametersConstructorParamsOverrides,
     FirstFinderStagePlanParametersOverrides, ForegroundIngestInputFormConstructorParamsOverrides,
-    ForegroundIngestInputFormOverrides, RegistrationAndSeedingInputFormConstructorParamsOverrides,
+    ForegroundIngestInputFormOverrides, OpaqueContentMediaTypeConstructorParamsOverrides,
+    OpaqueContentMediaTypeOverrides, RegistrationAndSeedingInputFormConstructorParamsOverrides,
     RegistrationAndSeedingInputFormOverrides, build_deployment_bootstrap_input_form,
     build_deployment_bootstrap_input_form_constructor_params,
     build_escrow_kem_and_delivery_input_form,
@@ -361,6 +384,7 @@ pub use self::mock::{
     build_first_finder_stage_plan_parameters,
     build_first_finder_stage_plan_parameters_constructor_params,
     build_foreground_ingest_input_form, build_foreground_ingest_input_form_constructor_params,
+    build_opaque_content_media_type, build_opaque_content_media_type_constructor_params,
     build_registration_and_seeding_input_form,
     build_registration_and_seeding_input_form_constructor_params,
 };

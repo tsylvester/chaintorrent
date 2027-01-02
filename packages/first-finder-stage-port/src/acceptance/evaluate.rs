@@ -27,12 +27,13 @@ use super::interface::{FirstFinderStageAcceptanceParams, FirstFinderStageAccepta
 ///     admit_first_finder_stage_composition,
 /// };
 /// use first_finder_stage_port::declaration::{
-///     DeploymentBootstrapInputForm, DeploymentBootstrapInputFormConstructorParams,
-///     EscrowKemAndDeliveryInputForm, EscrowKemAndDeliveryInputFormConstructorParams,
-///     FirstFinderBootstrapOrigin, FirstFinderRandomnessPolicy, FirstFinderStageIdentifier,
-///     FirstFinderStageMemberDeclaration, FirstFinderStagePlanParameters,
-///     FirstFinderStagePlanParametersConstructorParams, ForegroundIngestInputForm,
-///     ForegroundIngestInputFormConstructorParams, MAX_FIRST_FINDER_TARBALL_BYTES,
+///     ContentByteLimitPolicy, DeploymentBootstrapInputForm,
+///     DeploymentBootstrapInputFormConstructorParams, EscrowKemAndDeliveryInputForm,
+///     EscrowKemAndDeliveryInputFormConstructorParams, FirstFinderBootstrapOrigin,
+///     FirstFinderRandomnessPolicy, FirstFinderStageIdentifier, FirstFinderStageMemberDeclaration,
+///     FirstFinderStagePlanParameters, FirstFinderStagePlanParametersConstructorParams,
+///     ForegroundIngestInputForm, ForegroundIngestInputFormConstructorParams,
+///     MAX_FIRST_FINDER_FRAME_BYTES, MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
 ///     RegistrationAndSeedingInputForm, RegistrationAndSeedingInputFormConstructorParams,
 /// };
 /// use protocol_products::capsule_and_key_forms::{
@@ -86,7 +87,9 @@ use super::interface::{FirstFinderStageAcceptanceParams, FirstFinderStageAccepta
 ///         min_settlement_tier: SettlementTierIdentifier::Hard,
 ///         require_self_grant_on_completion: true,
 ///         require_persistent_seeding_on_completion: true,
-///         max_tarball_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
+///         content_byte_limit_policy: ContentByteLimitPolicy::Unbounded,
+///         max_verified_slice_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+///         max_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
 ///     },
 /// )?;
 /// let foreground_ingest = ForegroundIngestInputForm::try_new(
@@ -96,7 +99,9 @@ use super::interface::{FirstFinderStageAcceptanceParams, FirstFinderStageAccepta
 ///         },
 ///         upstream_attestation_presence: UpstreamAttestationPresence::SignedSourceStatement,
 ///         attestation_scheme: Some(SignatureSchemeId::EcdsaP256),
-///         max_tarball_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
+///         content_byte_limit_policy: ContentByteLimitPolicy::Unbounded,
+///         max_verified_slice_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+///         max_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
 ///     },
 /// )?;
 /// let deployment_id_form = DeploymentIdFormDescriptor::CanonicalBytes64;

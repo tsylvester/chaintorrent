@@ -14,7 +14,7 @@ use super::interface::{
     FirstFinderDeclaredSlotKind, FirstFinderInnerFamilySelection, FirstFinderOutputInheritanceRule,
     FirstFinderStageDeclarationError, FirstFinderStageFinalityMode,
     FirstFinderStageMemberDeclaration, FirstFinderStagePlanParameters, MAX_DECLARED_SLOT_FORMS,
-    MAX_FIRST_FINDER_TARBALL_BYTES, MIN_FIRST_FINDER_TARBALL_BYTES,
+    MAX_FIRST_FINDER_FRAME_BYTES, MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
 };
 use super::mock::{
     FirstFinderStageMemberDeclarationConstructorParamsOverrides,
@@ -24,11 +24,11 @@ use super::mock::{
     build_foreground_ingest_input_form,
 };
 
-/// Covers: FF-04, FF-07, FF-08, BRANCH-PLAN-PARAMS-TARBALL-BOUNDS-INVALID, BRANCH-PLAN-PARAMS-CHAIN-INTENT-MISMATCH, BRANCH-PLAN-PARAMS-INCOMPLETE-COMPLETION-POLICY, BRANCH-PLAN-PARAMS-VALID
-/// Contract: FirstFinderStagePlanParameters::try_new enforces tarball bounds, chain-principal/signed-intent alignment, post-quantum wrap suite compatibility, and mandatory self-grant plus persistent seeding completion flags.
-/// Arrange: valid ChainPq and classical Evm params plus failing params for invalid bounds, principal mismatch, lattice/Blake3 mismatch, and false completion flags.
+/// Covers: FF-04, FF-07, FF-08, BRANCH-PLAN-PARAMS-STREAMING-BOUNDS-INVALID, BRANCH-PLAN-PARAMS-CHAIN-INTENT-MISMATCH, BRANCH-PLAN-PARAMS-INCOMPLETE-COMPLETION-POLICY, BRANCH-PLAN-PARAMS-VALID
+/// Contract: FirstFinderStagePlanParameters::try_new enforces streaming slice/frame ceilings, chain-principal/signed-intent alignment, post-quantum wrap suite compatibility, and mandatory self-grant plus persistent seeding completion flags.
+/// Arrange: valid ChainPq and classical Evm params plus failing params for invalid slice/frame bounds, principal mismatch, lattice/Blake3 mismatch, and false completion flags.
 /// Act: invoke FirstFinderStagePlanParameters::try_new on valid and failing parameter fixtures.
-/// Assert: valid params return Ok matching accessors; invalid cases return exact InvalidTarballByteBounds, SignedIntentPrincipalFormMismatch, IncompatiblePlanWrapSuite, and CompletionRequiresSelfGrantAndSeeding errors.
+/// Assert: valid params return Ok matching accessors; invalid cases return exact InvalidStreamingFrameBounds, SignedIntentPrincipalFormMismatch, IncompatiblePlanWrapSuite, and CompletionRequiresSelfGrantAndSeeding errors.
 #[test]
 fn plan_parameters_validate_bounds_chain_intent_wrap_suite_and_completion_policy() {
     // Arrange
@@ -47,41 +47,38 @@ fn plan_parameters_validate_bounds_chain_intent_wrap_suite_and_completion_policy
             ..Default::default()
         },
     );
+    let over_slice = MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES.saturating_add(1);
     let error_cases = [
         (
-            "zero_plan_tarball_bytes",
-            "BRANCH-PLAN-PARAMS-TARBALL-BOUNDS-INVALID",
+            "zero_plan_slice_bytes",
+            "BRANCH-PLAN-PARAMS-STREAMING-BOUNDS-INVALID",
             build_first_finder_stage_plan_parameters_constructor_params(
                 FirstFinderStagePlanParametersConstructorParamsOverrides {
-                    max_tarball_bytes: Some(0),
+                    max_verified_slice_bytes: Some(0),
                     ..Default::default()
                 },
             ),
-            FirstFinderStageDeclarationError::InvalidTarballByteBounds {
-                min_bytes: MIN_FIRST_FINDER_TARBALL_BYTES,
-                max_bytes: 0,
-                ceiling_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
+            FirstFinderStageDeclarationError::InvalidStreamingFrameBounds {
+                max_verified_slice_bytes: 0,
+                max_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
+                slice_ceiling_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+                frame_ceiling_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
             },
         ),
         (
-            "over_ceiling_plan_tarball_bytes",
-            "BRANCH-PLAN-PARAMS-TARBALL-BOUNDS-INVALID",
+            "over_ceiling_plan_slice_bytes",
+            "BRANCH-PLAN-PARAMS-STREAMING-BOUNDS-INVALID",
             build_first_finder_stage_plan_parameters_constructor_params(
                 FirstFinderStagePlanParametersConstructorParamsOverrides {
-                    max_tarball_bytes: Some(
-                        MAX_FIRST_FINDER_TARBALL_BYTES
-                            .checked_add(1)
-                            .expect("tarball ceiling + 1 fits u64"),
-                    ),
+                    max_verified_slice_bytes: Some(over_slice),
                     ..Default::default()
                 },
             ),
-            FirstFinderStageDeclarationError::InvalidTarballByteBounds {
-                min_bytes: MIN_FIRST_FINDER_TARBALL_BYTES,
-                max_bytes: MAX_FIRST_FINDER_TARBALL_BYTES
-                    .checked_add(1)
-                    .expect("tarball ceiling + 1 fits u64"),
-                ceiling_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
+            FirstFinderStageDeclarationError::InvalidStreamingFrameBounds {
+                max_verified_slice_bytes: over_slice,
+                max_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
+                slice_ceiling_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+                frame_ceiling_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
             },
         ),
         (
@@ -169,7 +166,15 @@ fn plan_parameters_validate_bounds_chain_intent_wrap_suite_and_completion_policy
     assert_eq!(built_pq.min_settlement_tier(), pq_valid.min_settlement_tier);
     assert!(built_pq.require_self_grant_on_completion());
     assert!(built_pq.require_persistent_seeding_on_completion());
-    assert_eq!(built_pq.max_tarball_bytes(), pq_valid.max_tarball_bytes);
+    assert_eq!(
+        built_pq.content_byte_limit_policy(),
+        pq_valid.content_byte_limit_policy
+    );
+    assert_eq!(
+        built_pq.max_verified_slice_bytes(),
+        pq_valid.max_verified_slice_bytes
+    );
+    assert_eq!(built_pq.max_frame_bytes(), pq_valid.max_frame_bytes);
 
     let built_classical = classical.expect("classical plan parameters must succeed");
     assert_eq!(built_classical.origin(), classical_valid.origin);
@@ -191,9 +196,9 @@ fn plan_parameters_validate_bounds_chain_intent_wrap_suite_and_completion_policy
     }
 } // plan_parameters_validate_bounds_chain_intent_wrap_suite_and_completion_policy
 
-/// Covers: FF-01, FF-02, FF-03, FF-05, FF-06, FF-07, BRANCH-MEMBER-DECL-EMPTY-OR-OVERSIZED-SLOT-SET, BRANCH-MEMBER-DECL-TARBALL-BOUNDS-INVALID, BRANCH-MEMBER-DECL-IRREVERSIBLE-OR-FINALITY-VIOLATION, BRANCH-MEMBER-DECL-MISSING-REQUIRED-RELATIONS-OR-FAMILIES, BRANCH-MEMBER-DECL-VALID
-/// Contract: FirstFinderStageMemberDeclaration::try_new enforces non-empty bounded slot sets, valid tarball bounds, irreversible finality modes across all six phases, refusal consistency, and complete intent actions, cross-slot relations, output inheritance, and inner family selections.
-/// Arrange: valid constructor params plus failing params covering empty sets, oversized sets, invalid tarball bounds, finality/refusal violations, and missing required intent/relation/inheritance/family items.
+/// Covers: FF-01, FF-02, FF-03, FF-05, FF-06, FF-07, BRANCH-MEMBER-DECL-EMPTY-OR-OVERSIZED-SLOT-SET, BRANCH-MEMBER-DECL-STREAMING-BOUNDS-INVALID, BRANCH-MEMBER-DECL-IRREVERSIBLE-OR-FINALITY-VIOLATION, BRANCH-MEMBER-DECL-MISSING-REQUIRED-RELATIONS-OR-FAMILIES, BRANCH-MEMBER-DECL-VALID
+/// Contract: FirstFinderStageMemberDeclaration::try_new enforces non-empty bounded slot sets, valid streaming slice/frame ceilings, irreversible finality modes across all six phases, refusal consistency, and complete intent actions, cross-slot relations, output inheritance, and inner family selections.
+/// Arrange: valid constructor params plus failing params covering empty sets, oversized sets, invalid slice/frame ceilings, finality/refusal violations, and missing required intent/relation/inheritance/family items.
 /// Act: invoke FirstFinderStageMemberDeclaration::try_new across every valid and invalid case.
 /// Assert: valid params return Ok equal to canonical_bootstrap_declaration() and every invalid case returns its exact FirstFinderStageDeclarationError variant.
 #[test]
@@ -205,12 +210,10 @@ fn member_declaration_validates_bounds_finality_and_completeness() {
 
     let mut oversized_ingest = BTreeSet::new();
     for offset in 0..=MAX_DECLARED_SLOT_FORMS {
-        let bytes = MIN_FIRST_FINDER_TARBALL_BYTES
-            .checked_add(u64::try_from(offset).expect("usize fits u64"))
-            .expect("tarball size offset fits u64");
+        let slice_bytes = 1_usize.saturating_add(offset);
         oversized_ingest.insert(build_foreground_ingest_input_form(
             ForegroundIngestInputFormOverrides {
-                max_tarball_bytes: Some(bytes),
+                max_verified_slice_bytes: Some(slice_bytes),
                 ..Default::default()
             },
         ));
@@ -297,55 +300,52 @@ fn member_declaration_validates_bounds_finality_and_completeness() {
             },
         ),
         (
-            "zero_min_tarball_bytes",
-            "BRANCH-MEMBER-DECL-TARBALL-BOUNDS-INVALID",
+            "zero_member_slice_bytes",
+            "BRANCH-MEMBER-DECL-STREAMING-BOUNDS-INVALID",
             build_first_finder_stage_member_declaration_constructor_params(
                 FirstFinderStageMemberDeclarationConstructorParamsOverrides {
-                    min_tarball_bytes: Some(0),
+                    max_verified_slice_bytes: Some(0),
                     ..Default::default()
                 },
             ),
-            FirstFinderStageDeclarationError::InvalidTarballByteBounds {
-                min_bytes: 0,
-                max_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
-                ceiling_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
+            FirstFinderStageDeclarationError::InvalidStreamingFrameBounds {
+                max_verified_slice_bytes: 0,
+                max_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
+                slice_ceiling_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+                frame_ceiling_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
             },
         ),
         (
-            "over_ceiling_max_tarball_bytes",
-            "BRANCH-MEMBER-DECL-TARBALL-BOUNDS-INVALID",
+            "over_ceiling_member_frame_bytes",
+            "BRANCH-MEMBER-DECL-STREAMING-BOUNDS-INVALID",
             build_first_finder_stage_member_declaration_constructor_params(
                 FirstFinderStageMemberDeclarationConstructorParamsOverrides {
-                    max_tarball_bytes: Some(
-                        MAX_FIRST_FINDER_TARBALL_BYTES
-                            .checked_add(1)
-                            .expect("tarball ceiling + 1 fits u64"),
-                    ),
+                    max_frame_bytes: Some(MAX_FIRST_FINDER_FRAME_BYTES.saturating_add(1)),
                     ..Default::default()
                 },
             ),
-            FirstFinderStageDeclarationError::InvalidTarballByteBounds {
-                min_bytes: MIN_FIRST_FINDER_TARBALL_BYTES,
-                max_bytes: MAX_FIRST_FINDER_TARBALL_BYTES
-                    .checked_add(1)
-                    .expect("tarball ceiling + 1 fits u64"),
-                ceiling_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
+            FirstFinderStageDeclarationError::InvalidStreamingFrameBounds {
+                max_verified_slice_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+                max_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES.saturating_add(1),
+                slice_ceiling_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+                frame_ceiling_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
             },
         ),
         (
-            "inverted_tarball_bounds",
-            "BRANCH-MEMBER-DECL-TARBALL-BOUNDS-INVALID",
+            "inverted_member_slice_and_frame_bytes",
+            "BRANCH-MEMBER-DECL-STREAMING-BOUNDS-INVALID",
             build_first_finder_stage_member_declaration_constructor_params(
                 FirstFinderStageMemberDeclarationConstructorParamsOverrides {
-                    min_tarball_bytes: Some(1_024),
-                    max_tarball_bytes: Some(512),
+                    max_verified_slice_bytes: Some(1_024),
+                    max_frame_bytes: Some(512),
                     ..Default::default()
                 },
             ),
-            FirstFinderStageDeclarationError::InvalidTarballByteBounds {
-                min_bytes: 1_024,
-                max_bytes: 512,
-                ceiling_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
+            FirstFinderStageDeclarationError::InvalidStreamingFrameBounds {
+                max_verified_slice_bytes: 1_024,
+                max_frame_bytes: 512,
+                slice_ceiling_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+                frame_ceiling_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
             },
         ),
         (

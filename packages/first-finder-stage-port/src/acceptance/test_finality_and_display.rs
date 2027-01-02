@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 use std::error::Error;
+use std::num::NonZeroU64;
 
 use protocol_products::capsule_and_key_forms::SidecarWrapSuiteIdentifier;
 use protocol_products::compatibility_suite::{
@@ -18,11 +19,12 @@ use protocol_products::piece_geometry::{
 };
 
 use crate::declaration::{
-    DeploymentBootstrapInputFormOverrides, FirstFinderBootstrapOrigin, FirstFinderDeclaredSlotKind,
-    FirstFinderInnerFamilySelection, FirstFinderStageCrashRepetitionPolicy,
-    FirstFinderStageInputForm, FirstFinderStageMemberDeclaration,
-    FirstFinderStageMemberDeclarationOverrides, FirstFinderStageOutputForm,
-    build_deployment_bootstrap_input_form, build_first_finder_stage_member_declaration,
+    ContentByteLimitPolicy, DeploymentBootstrapInputFormOverrides, FirstFinderBootstrapOrigin,
+    FirstFinderDeclaredSlotKind, FirstFinderInnerFamilySelection,
+    FirstFinderStageCrashRepetitionPolicy, FirstFinderStageInputForm,
+    FirstFinderStageMemberDeclaration, FirstFinderStageMemberDeclarationOverrides,
+    FirstFinderStageOutputForm, build_deployment_bootstrap_input_form,
+    build_first_finder_stage_member_declaration,
 };
 
 use super::admit_first_finder_stage_composition;
@@ -308,8 +310,8 @@ fn admit_composition_refuses_undeclared_computed_output_forms() {
 } // admit_composition_refuses_undeclared_computed_output_forms
 
 /// Covers: IC-05, FF-01, FF-02, FF-03, FF-04, FF-05, FF-06, FF-07, FF-08, FF-09, CR-05, BRANCH-COMPOSITION-REFUSAL-DISPLAY-SECRET-FREE
-/// Contract: FirstFinderStageCompositionRefusal implements Send + Sync + 'static + std::error::Error with source() == None and secret-free Display rendering canonical names, descriptors, and bounds across all 21 variants.
-/// Arrange: all 21 FirstFinderStageCompositionRefusal variants with distinct expected canonical tokens.
+/// Contract: FirstFinderStageCompositionRefusal implements Send + Sync + 'static + std::error::Error with source() == None and secret-free Display rendering canonical names, descriptors, and bounds across all 22 variants.
+/// Arrange: all 22 FirstFinderStageCompositionRefusal variants with distinct expected canonical tokens.
 /// Act: format each variant via Display, inspect std::error::Error::source, and verify thread-safety trait bounds.
 /// Assert: every variant returns source() == None, produces a non-empty unique diagnostic containing its expected canonical spelling or integer bound, and satisfies Send + Sync + 'static.
 #[test]
@@ -320,7 +322,10 @@ fn composition_refusal_display_and_error_surface_is_secret_free_and_thread_safe(
     // Arrange
     let inputs = build_first_finder_stage_input_form_bundle(Default::default());
     let outputs = build_first_finder_stage_accepted_output_forms(Default::default());
-    let variants: [(&str, FirstFinderStageCompositionRefusal, &str); 21] = [
+    let bounded_8k = ContentByteLimitPolicy::Bounded {
+        max_object_bytes: NonZeroU64::new(8_192).unwrap_or(NonZeroU64::MIN),
+    };
+    let variants: [(&str, FirstFinderStageCompositionRefusal, &str); 22] = [
         (
             "BRANCH-COMPOSITION-REFUSAL-DISPLAY-SECRET-FREE: MissingCollaboratorSelections",
             FirstFinderStageCompositionRefusal::MissingCollaboratorSelections {
@@ -357,11 +362,20 @@ fn composition_refusal_display_and_error_surface_is_secret_free_and_thread_safe(
             FirstFinderDeclaredSlotKind::ForegroundIngest.name(),
         ),
         (
-            "BRANCH-COMPOSITION-REFUSAL-DISPLAY-SECRET-FREE: TarballLimitOutOfRange",
-            FirstFinderStageCompositionRefusal::TarballLimitOutOfRange {
-                declared_min_bytes: 1_024,
-                effective_max_bytes: 8_192,
-                actual_bytes: 16_384,
+            "BRANCH-COMPOSITION-REFUSAL-DISPLAY-SECRET-FREE: ContentByteLimitPolicyExceeded",
+            FirstFinderStageCompositionRefusal::ContentByteLimitPolicyExceeded {
+                effective_policy: bounded_8k,
+                actual_policy: ContentByteLimitPolicy::Unbounded,
+            },
+            "Unbounded",
+        ),
+        (
+            "BRANCH-COMPOSITION-REFUSAL-DISPLAY-SECRET-FREE: StreamingFrameLimitOutOfRange",
+            FirstFinderStageCompositionRefusal::StreamingFrameLimitOutOfRange {
+                declared_max_slice_bytes: 4_096,
+                declared_max_frame_bytes: 8_192,
+                actual_slice_bytes: 16_384,
+                actual_frame_bytes: 32_768,
             },
             "16384",
         ),
@@ -509,5 +523,5 @@ fn composition_refusal_display_and_error_surface_is_secret_free_and_thread_safe(
             "{case_name}: Display message must be unique across variants"
         );
     }
-    assert_eq!(rendered_messages.len(), 21);
+    assert_eq!(rendered_messages.len(), 22);
 } // composition_refusal_display_and_error_surface_is_secret_free_and_thread_safe

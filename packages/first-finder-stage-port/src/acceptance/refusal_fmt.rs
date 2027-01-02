@@ -42,13 +42,21 @@ impl Display for FirstFinderStageCompositionRefusal {
                 "input slot '{}' form {actual_form:?} is not accepted by member declaration",
                 slot_kind.name()
             ),
-            Self::TarballLimitOutOfRange {
-                declared_min_bytes,
-                effective_max_bytes,
-                actual_bytes,
+            Self::ContentByteLimitPolicyExceeded {
+                effective_policy,
+                actual_policy,
             } => write!(
                 formatter,
-                "tarball byte limit {actual_bytes} lies outside allowed bounds [{declared_min_bytes}, {effective_max_bytes}]"
+                "content byte-limit policy {actual_policy:?} widens beyond effective policy {effective_policy:?}"
+            ),
+            Self::StreamingFrameLimitOutOfRange {
+                declared_max_slice_bytes,
+                declared_max_frame_bytes,
+                actual_slice_bytes,
+                actual_frame_bytes,
+            } => write!(
+                formatter,
+                "streaming slice/frame limits (slice={actual_slice_bytes}, frame={actual_frame_bytes}) exceed allowed ceilings (slice<={declared_max_slice_bytes}, frame<={declared_max_frame_bytes})"
             ),
             Self::CompatibilityStatementConflict {
                 plan_statement_form,

@@ -92,23 +92,57 @@ pub(super) fn verify_collaborators_origin_and_slots(
         });
     }
 
-    let declared_min_bytes = params.declaration.min_tarball_bytes();
-    let declared_max_bytes = params.declaration.max_tarball_bytes();
-    let plan_max_bytes = params.plan_parameters.max_tarball_bytes();
-    if plan_max_bytes < declared_min_bytes || plan_max_bytes > declared_max_bytes {
-        return Err(FirstFinderStageCompositionRefusal::TarballLimitOutOfRange {
-            declared_min_bytes,
-            effective_max_bytes: declared_max_bytes,
-            actual_bytes: plan_max_bytes,
-        });
+    let declared_policy = params.declaration.content_byte_limit_policy();
+    let plan_policy = params.plan_parameters.content_byte_limit_policy();
+    if !plan_policy.is_within_policy(declared_policy) {
+        return Err(
+            FirstFinderStageCompositionRefusal::ContentByteLimitPolicyExceeded {
+                effective_policy: declared_policy,
+                actual_policy: plan_policy,
+            },
+        );
     }
-    let slot_max_bytes = params.input_forms.foreground_ingest.max_tarball_bytes();
-    if slot_max_bytes < declared_min_bytes || slot_max_bytes > plan_max_bytes {
-        return Err(FirstFinderStageCompositionRefusal::TarballLimitOutOfRange {
-            declared_min_bytes,
-            effective_max_bytes: plan_max_bytes,
-            actual_bytes: slot_max_bytes,
-        });
+    let slot_policy = params
+        .input_forms
+        .foreground_ingest
+        .content_byte_limit_policy();
+    if !slot_policy.is_within_policy(plan_policy) {
+        return Err(
+            FirstFinderStageCompositionRefusal::ContentByteLimitPolicyExceeded {
+                effective_policy: plan_policy,
+                actual_policy: slot_policy,
+            },
+        );
+    }
+
+    let declared_max_slice_bytes = params.declaration.max_verified_slice_bytes();
+    let declared_max_frame_bytes = params.declaration.max_frame_bytes();
+    let plan_slice_bytes = params.plan_parameters.max_verified_slice_bytes();
+    let plan_frame_bytes = params.plan_parameters.max_frame_bytes();
+    if plan_slice_bytes > declared_max_slice_bytes || plan_frame_bytes > declared_max_frame_bytes {
+        return Err(
+            FirstFinderStageCompositionRefusal::StreamingFrameLimitOutOfRange {
+                declared_max_slice_bytes,
+                declared_max_frame_bytes,
+                actual_slice_bytes: plan_slice_bytes,
+                actual_frame_bytes: plan_frame_bytes,
+            },
+        );
+    }
+    let slot_slice_bytes = params
+        .input_forms
+        .foreground_ingest
+        .max_verified_slice_bytes();
+    let slot_frame_bytes = params.input_forms.foreground_ingest.max_frame_bytes();
+    if slot_slice_bytes > plan_slice_bytes || slot_frame_bytes > plan_frame_bytes {
+        return Err(
+            FirstFinderStageCompositionRefusal::StreamingFrameLimitOutOfRange {
+                declared_max_slice_bytes: plan_slice_bytes,
+                declared_max_frame_bytes: plan_frame_bytes,
+                actual_slice_bytes: slot_slice_bytes,
+                actual_frame_bytes: slot_frame_bytes,
+            },
+        );
     }
 
     Ok(())

@@ -33,14 +33,15 @@ use super::interface::{
     FirstFinderBootstrapPhase, FirstFinderCrossSlotRelation, FirstFinderDeclaredSlotKind,
     FirstFinderInnerFamilySelection, FirstFinderOutputInheritanceRule,
     FirstFinderStageDeclarationDomain, FirstFinderStageDeclarationError,
-    FirstFinderStageFinalityMode, MAX_DECLARED_SLOT_FORMS, MAX_FIRST_FINDER_TARBALL_BYTES,
+    FirstFinderStageFinalityMode, MAX_DECLARED_SLOT_FORMS, MAX_FIRST_FINDER_FRAME_BYTES,
+    MAX_FIRST_FINDER_MEDIA_TYPE_BYTES, MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
 };
 
 fn assert_error_is_send_sync_static<E: std::error::Error + Send + Sync + 'static>() {}
 
 /// Covers: FF-01, FF-04, FF-05, FF-06, FF-07, CR-05, BRANCH-ERROR-DISPLAY-SECRET-FREE
-/// Contract: FirstFinderStageDeclarationError implements std::error::Error + Send + Sync + 'static and Display renders deterministic secret-free messages across all 44 variants.
-/// Arrange: one representative instance for every single one of the 44 FirstFinderStageDeclarationError variants.
+/// Contract: FirstFinderStageDeclarationError implements std::error::Error + Send + Sync + 'static and Display renders deterministic secret-free messages across all 45 variants.
+/// Arrange: one representative instance for every single one of the 45 FirstFinderStageDeclarationError variants.
 /// Act: verify Error + Send + Sync + 'static trait bounds and format every variant twice via Display.
 /// Assert: every variant renders distinct non-empty deterministic diagnostic text.
 #[test]
@@ -79,10 +80,15 @@ fn declaration_error_display_is_deterministic_secret_free_and_thread_safe() {
             actual_count: 129,
             max_count: MAX_DECLARED_SLOT_FORMS,
         },
-        FirstFinderStageDeclarationError::InvalidTarballByteBounds {
-            min_bytes: 0,
-            max_bytes: 10,
-            ceiling_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
+        FirstFinderStageDeclarationError::InvalidStreamingFrameBounds {
+            max_verified_slice_bytes: 0,
+            max_frame_bytes: 10,
+            slice_ceiling_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+            frame_ceiling_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
+        },
+        FirstFinderStageDeclarationError::InvalidOpaqueMediaType {
+            byte_length: 0,
+            max_bytes: MAX_FIRST_FINDER_MEDIA_TYPE_BYTES,
         },
         FirstFinderStageDeclarationError::NonUniversalPlaintextRootForm {
             actual_form: root_form,
@@ -226,7 +232,7 @@ fn declaration_error_display_is_deterministic_secret_free_and_thread_safe() {
         .collect();
 
     // Assert
-    assert_eq!(rendered.len(), 44);
+    assert_eq!(rendered.len(), 45);
     let mut distinct_messages = BTreeSet::new();
     for (first, second) in rendered {
         assert!(!first.is_empty());

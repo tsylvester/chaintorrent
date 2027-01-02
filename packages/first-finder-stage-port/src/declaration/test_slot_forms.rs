@@ -1,5 +1,7 @@
 //! Unit tests for foreground ingest and deployment bootstrap input slot form constructors in [`super`].
 
+use std::num::NonZeroU64;
+
 use boundary_wrappers::secret_wrapper::{SecretFormDescriptor, SecretMaterialKind};
 use boundary_wrappers::single_use_wrapper::{PublicSingleUseMaterialKind, SingleUseFormDescriptor};
 use protocol_products::compatibility_suite::{
@@ -15,8 +17,9 @@ use protocol_products::piece_geometry::{
 };
 
 use super::interface::{
-    DeploymentBootstrapInputForm, FirstFinderBootstrapOrigin, FirstFinderStageDeclarationError,
-    ForegroundIngestInputForm, MAX_FIRST_FINDER_TARBALL_BYTES, MIN_FIRST_FINDER_TARBALL_BYTES,
+    ContentByteLimitPolicy, DeploymentBootstrapInputForm, FirstFinderBootstrapOrigin,
+    FirstFinderStageDeclarationError, ForegroundIngestInputForm, MAX_FIRST_FINDER_FRAME_BYTES,
+    MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
 };
 use super::mock::{
     DeploymentBootstrapInputFormConstructorParamsOverrides,
@@ -25,17 +28,20 @@ use super::mock::{
     build_foreground_ingest_input_form_constructor_params,
 };
 
-/// Covers: FF-01, FF-02, FF-04, BRANCH-FOREGROUND-INGEST-NON-UNIVERSAL-ROOT, BRANCH-FOREGROUND-INGEST-ATTESTATION-PAIRING-MISMATCH, BRANCH-FOREGROUND-INGEST-TARBALL-BOUNDS-INVALID, BRANCH-FOREGROUND-INGEST-VALID
-/// Contract: ForegroundIngestInputForm::try_new admits PlaintextPublic with valid attestation pairing and tarball bounds, and refuses non-universal roots, invalid attestation pairings, and out-of-range tarball bounds.
-/// Arrange: valid SignedSourceStatement/RecordedAbsence params plus invalid params for non-universal root, mismatched attestation pairings, zero bytes, and over-ceiling bytes.
+/// Covers: FF-01, FF-02, FF-04, BRANCH-FOREGROUND-INGEST-NON-UNIVERSAL-ROOT, BRANCH-FOREGROUND-INGEST-ATTESTATION-PAIRING-MISMATCH, BRANCH-FOREGROUND-INGEST-STREAMING-BOUNDS-INVALID, BRANCH-FOREGROUND-INGEST-VALID
+/// Contract: ForegroundIngestInputForm::try_new admits PlaintextPublic with valid attestation pairing, ContentByteLimitPolicy, and <= 1 MiB slice / <= 2 MiB frame bounds, and refuses non-universal roots, invalid attestation pairings, and invalid streaming slice/frame ceilings.
+/// Arrange: valid SignedSourceStatement/RecordedAbsence params plus invalid params for non-universal root, mismatched attestation pairings, zero slice, inverted slice>frame, and over-ceiling slice/frame bytes.
 /// Act: invoke ForegroundIngestInputForm::try_new on each case.
-/// Assert: valid cases return Ok matching all accessors; invalid cases return exact NonUniversalPlaintextRootForm, InvalidAttestationSchemePairing, and InvalidTarballByteBounds errors.
+/// Assert: valid cases return Ok matching all accessors; invalid cases return exact NonUniversalPlaintextRootForm, InvalidAttestationSchemePairing, and InvalidStreamingFrameBounds errors.
 #[test]
-fn foreground_ingest_input_form_validates_root_attestation_and_tarball_bounds() {
+fn foreground_ingest_input_form_validates_root_attestation_and_streaming_bounds() {
     // Arrange
     let signed_valid = build_foreground_ingest_input_form_constructor_params(
         ForegroundIngestInputFormConstructorParamsOverrides::default(),
     );
+    let bounded_policy = ContentByteLimitPolicy::Bounded {
+        max_object_bytes: NonZeroU64::new(65_536).unwrap_or(NonZeroU64::MIN),
+    };
     let absence_valid = build_foreground_ingest_input_form_constructor_params(
         ForegroundIngestInputFormConstructorParamsOverrides {
             plaintext_root_form: Some(MerkleRootForm::PlaintextPublic {
@@ -43,13 +49,17 @@ fn foreground_ingest_input_form_validates_root_attestation_and_tarball_bounds() 
             }),
             upstream_attestation_presence: Some(UpstreamAttestationPresence::RecordedAbsence),
             attestation_scheme: Some(None),
-            max_tarball_bytes: Some(MIN_FIRST_FINDER_TARBALL_BYTES),
+            content_byte_limit_policy: Some(bounded_policy),
+            max_verified_slice_bytes: Some(4_096_usize),
+            max_frame_bytes: Some(8_192_usize),
         },
     );
     let keyed_root = MerkleRootForm::PlaintextKeyed {
         scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
         codec_kind: MerkleCodecKind::EvmAbi,
     };
+    let over_slice = MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES.saturating_add(1);
+    let over_frame = MAX_FIRST_FINDER_FRAME_BYTES.saturating_add(1);
     let error_cases = [
         (
             "non_universal_plaintext_root",
@@ -110,39 +120,68 @@ fn foreground_ingest_input_form_validates_root_attestation_and_tarball_bounds() 
             },
         ),
         (
-            "zero_tarball_bytes",
-            "BRANCH-FOREGROUND-INGEST-TARBALL-BOUNDS-INVALID",
+            "zero_verified_slice_bytes",
+            "BRANCH-FOREGROUND-INGEST-STREAMING-BOUNDS-INVALID",
             build_foreground_ingest_input_form_constructor_params(
                 ForegroundIngestInputFormConstructorParamsOverrides {
-                    max_tarball_bytes: Some(0),
+                    max_verified_slice_bytes: Some(0),
                     ..Default::default()
                 },
             ),
-            FirstFinderStageDeclarationError::InvalidTarballByteBounds {
-                min_bytes: MIN_FIRST_FINDER_TARBALL_BYTES,
-                max_bytes: 0,
-                ceiling_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
+            FirstFinderStageDeclarationError::InvalidStreamingFrameBounds {
+                max_verified_slice_bytes: 0,
+                max_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
+                slice_ceiling_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+                frame_ceiling_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
             },
         ),
         (
-            "over_ceiling_tarball_bytes",
-            "BRANCH-FOREGROUND-INGEST-TARBALL-BOUNDS-INVALID",
+            "over_ceiling_verified_slice_bytes",
+            "BRANCH-FOREGROUND-INGEST-STREAMING-BOUNDS-INVALID",
             build_foreground_ingest_input_form_constructor_params(
                 ForegroundIngestInputFormConstructorParamsOverrides {
-                    max_tarball_bytes: Some(
-                        MAX_FIRST_FINDER_TARBALL_BYTES
-                            .checked_add(1)
-                            .expect("tarball ceiling + 1 fits u64"),
-                    ),
+                    max_verified_slice_bytes: Some(over_slice),
                     ..Default::default()
                 },
             ),
-            FirstFinderStageDeclarationError::InvalidTarballByteBounds {
-                min_bytes: MIN_FIRST_FINDER_TARBALL_BYTES,
-                max_bytes: MAX_FIRST_FINDER_TARBALL_BYTES
-                    .checked_add(1)
-                    .expect("tarball ceiling + 1 fits u64"),
-                ceiling_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
+            FirstFinderStageDeclarationError::InvalidStreamingFrameBounds {
+                max_verified_slice_bytes: over_slice,
+                max_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
+                slice_ceiling_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+                frame_ceiling_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
+            },
+        ),
+        (
+            "over_ceiling_frame_bytes",
+            "BRANCH-FOREGROUND-INGEST-STREAMING-BOUNDS-INVALID",
+            build_foreground_ingest_input_form_constructor_params(
+                ForegroundIngestInputFormConstructorParamsOverrides {
+                    max_frame_bytes: Some(over_frame),
+                    ..Default::default()
+                },
+            ),
+            FirstFinderStageDeclarationError::InvalidStreamingFrameBounds {
+                max_verified_slice_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+                max_frame_bytes: over_frame,
+                slice_ceiling_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+                frame_ceiling_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
+            },
+        ),
+        (
+            "slice_exceeds_frame_bytes",
+            "BRANCH-FOREGROUND-INGEST-STREAMING-BOUNDS-INVALID",
+            build_foreground_ingest_input_form_constructor_params(
+                ForegroundIngestInputFormConstructorParamsOverrides {
+                    max_verified_slice_bytes: Some(8_192),
+                    max_frame_bytes: Some(4_096),
+                    ..Default::default()
+                },
+            ),
+            FirstFinderStageDeclarationError::InvalidStreamingFrameBounds {
+                max_verified_slice_bytes: 8_192,
+                max_frame_bytes: 4_096,
+                slice_ceiling_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+                frame_ceiling_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
             },
         ),
     ];
@@ -176,7 +215,15 @@ fn foreground_ingest_input_form_validates_root_attestation_and_tarball_bounds() 
         signed.attestation_scheme(),
         Some(SignatureSchemeId::EcdsaP256)
     );
-    assert_eq!(signed.max_tarball_bytes(), MAX_FIRST_FINDER_TARBALL_BYTES);
+    assert_eq!(
+        signed.content_byte_limit_policy(),
+        ContentByteLimitPolicy::Unbounded
+    );
+    assert_eq!(
+        signed.max_verified_slice_bytes(),
+        MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES
+    );
+    assert_eq!(signed.max_frame_bytes(), MAX_FIRST_FINDER_FRAME_BYTES);
 
     let absent = absence_form.expect("recorded absence ingest form must succeed");
     assert_eq!(
@@ -188,12 +235,14 @@ fn foreground_ingest_input_form_validates_root_attestation_and_tarball_bounds() 
         UpstreamAttestationPresence::RecordedAbsence
     );
     assert_eq!(absent.attestation_scheme(), None);
-    assert_eq!(absent.max_tarball_bytes(), MIN_FIRST_FINDER_TARBALL_BYTES);
+    assert_eq!(absent.content_byte_limit_policy(), bounded_policy);
+    assert_eq!(absent.max_verified_slice_bytes(), 4_096_usize);
+    assert_eq!(absent.max_frame_bytes(), 8_192_usize);
 
     for (case_name, branch_tag, actual, expected_err) in error_results {
         assert_eq!(actual, Err(expected_err), "{case_name} ({branch_tag})");
     }
-} // foreground_ingest_input_form_validates_root_attestation_and_tarball_bounds
+} // foreground_ingest_input_form_validates_root_attestation_and_streaming_bounds
 
 /// Covers: FF-04, FF-05, FF-09, CR-05, BRANCH-DEPLOYMENT-BOOTSTRAP-SINGLE-USE-ID-MISMATCH, BRANCH-DEPLOYMENT-BOOTSTRAP-ROOT-OR-GEOMETRY-MISMATCH, BRANCH-DEPLOYMENT-BOOTSTRAP-SECRET-HYGIENE-REFUSED, BRANCH-DEPLOYMENT-BOOTSTRAP-VALID
 /// Contract: DeploymentBootstrapInputForm::try_new enforces registry single-use deployment_id alignment, Option C1 ciphertext/sidecar root and geometry/counter-layout alignment, and MemoryOnly transient secret hygiene including lattice trapdoor policy.

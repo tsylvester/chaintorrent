@@ -215,7 +215,7 @@ impl FirstFinderRecoveryAction {
                 "Restore protected escrow custody availability or verify the authorized claimant handover grant before retrying."
             }
             Self::VerifyUpstreamAndRetryIngest => {
-                "Verify upstream npm release integrity and attestation policy, then retry verified tarball ingest."
+                "Verify upstream Content Object integrity and attestation policy, then retry verified streaming ingest."
             }
             Self::CorrectPlanOrFormDeclaration => {
                 "Correct the plan parameters, member selection, or declared slot form descriptors before invoking the stage."

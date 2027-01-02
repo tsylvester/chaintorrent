@@ -309,9 +309,10 @@ pub use self::mock::*;
 ///     FirstFinderStageInputFormBundle,
 /// };
 /// use first_finder_stage_port::declaration::{
-///     FirstFinderBootstrapOrigin, FirstFinderBootstrapPhase, FirstFinderStageIdentifier,
-///     FirstFinderStageMemberDeclaration, FirstFinderStagePlanParameters,
-///     FirstFinderStagePlanParametersConstructorParams, MAX_FIRST_FINDER_TARBALL_BYTES,
+///     ContentByteLimitPolicy, FirstFinderBootstrapOrigin, FirstFinderBootstrapPhase,
+///     FirstFinderStageIdentifier, FirstFinderStageMemberDeclaration,
+///     FirstFinderStagePlanParameters, FirstFinderStagePlanParametersConstructorParams,
+///     MAX_FIRST_FINDER_FRAME_BYTES, MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
 /// };
 /// use first_finder_stage_port::error::{
 ///     FirstFinderFailedCapability, FirstFinderRecoveryAction, FirstFinderStageError,
@@ -384,7 +385,9 @@ pub use self::mock::*;
 ///         min_settlement_tier: SettlementTierIdentifier::Hard,
 ///         require_self_grant_on_completion: true,
 ///         require_persistent_seeding_on_completion: true,
-///         max_tarball_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
+///         content_byte_limit_policy: ContentByteLimitPolicy::Unbounded,
+///         max_verified_slice_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+///         max_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
 ///     },
 /// )?;
 /// let store_call_params = IdempotencyStoreCallParams {

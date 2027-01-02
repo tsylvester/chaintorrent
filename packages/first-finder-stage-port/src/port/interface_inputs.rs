@@ -33,7 +33,8 @@ use protocol_products::swarm_locators::{CandidatePeerProduct, SwarmLocatorProduc
 
 use crate::declaration::{
     DeploymentBootstrapInputForm, EscrowKemAndDeliveryInputForm, FirstFinderBootstrapOrigin,
-    FirstFinderCheckpointKind, FirstFinderRandomnessPolicy, RegistrationAndSeedingInputForm,
+    FirstFinderCheckpointKind, FirstFinderRandomnessPolicy, OpaqueContentMediaType,
+    RegistrationAndSeedingInputForm,
 };
 use crate::error::{
     NonEmptyRecoveredEncapsulatedKeys, NonEmptyRecoveredPieceGroupKeys,
@@ -51,24 +52,27 @@ pub struct ForegroundIngestInputConstructorParams {
     pub plaintext_root: MerkleRootProduct,
     /// Optional pre-computed `PlaintextPublic` outboard matching `plaintext_root`'s `MerkleCodecKind`.
     pub plaintext_outboard: Option<MerkleOutboardProduct>,
-    /// Upstream npm release attestation (`SignedSourceStatement` under `EcdsaP256` or `RecordedAbsence`).
+    /// Upstream release attestation (`SignedSourceStatement` under `EcdsaP256` or `RecordedAbsence`).
     pub upstream_attestation: HashCardUpstreamAttestationView,
-    /// Bounded tarball byte length (`MIN_FIRST_FINDER_TARBALL_BYTES..=MAX_FIRST_FINDER_TARBALL_BYTES`).
-    pub tarball_byte_length: u64,
+    /// Logical `u64` Content Object byte length (`0`-byte objects valid; zero arbitrary core cap beyond `u64` Merkle framing).
+    pub content_object_byte_length: u64,
+    /// Optional bounded opaque RFC 6838 `media_type` descriptor carried strictly as pass-through metadata and never branched on.
+    pub media_type: Option<OpaqueContentMediaType>,
 }
 
 /// Two-arm boundary constructor return alias for [`ForegroundIngestInput::try_new`].
 pub type ForegroundIngestInputReturn =
     Result<ForegroundIngestInput, FirstFinderStagePortValidationError>;
 
-/// Validated foreground npm ingest and CAS commit input payload (`FF-01`, `FF-02`).
+/// Validated foreground streaming Content Object ingest and CAS commit input payload (`FF-01`, `FF-02`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ForegroundIngestInput {
     pub(super) upstream_package_key: String,
     pub(super) plaintext_root: MerkleRootProduct,
     pub(super) plaintext_outboard: Option<MerkleOutboardProduct>,
     pub(super) upstream_attestation: HashCardUpstreamAttestationView,
-    pub(super) tarball_byte_length: u64,
+    pub(super) content_object_byte_length: u64,
+    pub(super) media_type: Option<OpaqueContentMediaType>,
 }
 
 /// Move-only boundary constructor parameters for [`DeploymentBootstrapInput::try_new`] (`FF-03`, `FF-04`, `FF-05`, `FF-09`, `CR-05`).

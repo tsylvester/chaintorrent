@@ -175,7 +175,7 @@ pub type FirstFinderRefusalDetailKindAdmissionReturn =
 pub enum FirstFinderFailedCapability {
     /// Family call admission, receipt form checking, or member selection (`"stage_admission"`, wire code `1_u8`).
     StageAdmission,
-    /// Upstream npm tarball ingest and release-attestation verification (`"upstream_ingest"`, wire code `2_u8`, `FF-01`).
+    /// Upstream streaming Content Object ingest and release-attestation verification (`"upstream_ingest"`, wire code `2_u8`, `FF-01`).
     UpstreamIngest,
     /// Synchronous foreground local CAS commit and serve (`"foreground_cas_commit"`, wire code `3_u8`, `FF-02`).
     ForegroundCasCommit,
@@ -238,7 +238,7 @@ pub enum FirstFinderRecoveryAction {
     ZeroizeLoserAndResolveCanonicalWinner,
     /// Restore protected custody availability or verify authorized claimant grant (`"restore_custody_or_verify_authorized_grant"`, wire code `6_u8`).
     RestoreCustodyOrVerifyAuthorizedGrant,
-    /// Verify upstream npm release integrity and retry ingest (`"verify_upstream_and_retry_ingest"`, wire code `7_u8`).
+    /// Verify upstream Content Object integrity and retry streaming ingest (`"verify_upstream_and_retry_ingest"`, wire code `7_u8`).
     VerifyUpstreamAndRetryIngest,
     /// Correct plan parameters, wiring selection, or declared slot forms (`"correct_plan_or_form_declaration"`, wire code `8_u8`).
     CorrectPlanOrFormDeclaration,

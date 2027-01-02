@@ -16,12 +16,11 @@ use protocol_products::swarm_locators::{SwarmLocatorProduct, SwarmLocatorScope};
 
 use crate::declaration::{
     FirstFinderCheckpointKind, FirstFinderEscrowHandoverState, FirstFinderEscrowRaceDisposition,
-    FirstFinderStageOutputForm,
+    FirstFinderStageOutputForm, OpaqueContentMediaType,
 };
 
 use super::inputs_foreground_and_bootstrap::{
-    validate_bootstrap_root_pair, validate_tarball_byte_length, validate_universal_plaintext_root,
-    validate_upstream_package_key,
+    validate_bootstrap_root_pair, validate_universal_plaintext_root, validate_upstream_package_key,
 };
 use super::inputs_registration::validate_uniform_locators;
 use super::interface_error::FirstFinderStagePortValidationError;
@@ -42,7 +41,6 @@ impl ForegroundCasServedOutput {
     ) -> ForegroundCasServedOutputReturn {
         validate_upstream_package_key(&params.upstream_package_key)?;
         let _codec = validate_universal_plaintext_root(&params.plaintext_root)?;
-        validate_tarball_byte_length(params.committed_tarball_bytes)?;
         if !params.served_before_background_bootstrap {
             return Err(
                 FirstFinderStagePortValidationError::ForegroundServeMustPrecedeBackgroundBootstrap,
@@ -52,7 +50,8 @@ impl ForegroundCasServedOutput {
             upstream_package_key: params.upstream_package_key,
             plaintext_root: params.plaintext_root,
             upstream_attestation_presence: params.upstream_attestation_presence,
-            committed_tarball_bytes: params.committed_tarball_bytes,
+            committed_content_object_bytes: params.committed_content_object_bytes,
+            media_type: params.media_type,
             served_before_background_bootstrap: params.served_before_background_bootstrap,
         })
     }
@@ -75,10 +74,16 @@ impl ForegroundCasServedOutput {
         self.upstream_attestation_presence
     }
 
-    /// Returns the committed tarball byte length.
+    /// Returns the committed logical `u64` Content Object byte length (`0`-byte objects valid).
     #[must_use]
-    pub const fn committed_tarball_bytes(&self) -> u64 {
-        self.committed_tarball_bytes
+    pub const fn committed_content_object_bytes(&self) -> u64 {
+        self.committed_content_object_bytes
+    }
+
+    /// Borrows the optional bounded opaque RFC 6838 `media_type` pass-through descriptor.
+    #[must_use]
+    pub const fn media_type(&self) -> Option<&OpaqueContentMediaType> {
+        self.media_type.as_ref()
     }
 
     /// Returns `true`, certifying foreground serving preceded background bootstrap completion.

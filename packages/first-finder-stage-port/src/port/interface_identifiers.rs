@@ -196,9 +196,10 @@ pub type FirstFinderStagePortParamsReturn =
 /// // Act: build params via from_validated and try_new for valid and invalid finality-action pairs.
 /// // Assert: valid constructions expose exact phase/finality/action and Terminal+FinalizeProvisional fails with LifecycleActionDisallowedForPhaseFinality.
 /// use first_finder_stage_port::declaration::{
-///     FirstFinderBootstrapOrigin, FirstFinderBootstrapPhase, FirstFinderStageFinalityMode,
-///     FirstFinderStagePlanParameters, FirstFinderStagePlanParametersConstructorParams,
-///     MAX_FIRST_FINDER_TARBALL_BYTES,
+///     ContentByteLimitPolicy, FirstFinderBootstrapOrigin, FirstFinderBootstrapPhase,
+///     FirstFinderStageFinalityMode, FirstFinderStagePlanParameters,
+///     FirstFinderStagePlanParametersConstructorParams, MAX_FIRST_FINDER_FRAME_BYTES,
+///     MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
 /// };
 /// use first_finder_stage_port::port::{
 ///     FirstFinderCompensableBootstrapPhase, FirstFinderStageLifecycleAction,
@@ -229,7 +230,9 @@ pub type FirstFinderStagePortParamsReturn =
 ///         min_settlement_tier: SettlementTierIdentifier::Hard,
 ///         require_self_grant_on_completion: true,
 ///         require_persistent_seeding_on_completion: true,
-///         max_tarball_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
+///         content_byte_limit_policy: ContentByteLimitPolicy::Unbounded,
+///         max_verified_slice_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+///         max_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
 ///     },
 /// )?;
 ///

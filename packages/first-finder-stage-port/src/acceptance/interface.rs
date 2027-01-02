@@ -15,8 +15,8 @@ use protocol_products::merkle_commitment::CommitmentSchemeId;
 use protocol_products::piece_geometry::CounterLayout;
 
 use crate::declaration::{
-    DeploymentBootstrapInputForm, EscrowKemAndDeliveryInputForm, FirstFinderBootstrapOrigin,
-    FirstFinderDeclaredSlotKind, FirstFinderInnerFamilySelection,
+    ContentByteLimitPolicy, DeploymentBootstrapInputForm, EscrowKemAndDeliveryInputForm,
+    FirstFinderBootstrapOrigin, FirstFinderDeclaredSlotKind, FirstFinderInnerFamilySelection,
     FirstFinderStageCrashRepetitionPolicy, FirstFinderStageIdentifier, FirstFinderStageInputForm,
     FirstFinderStageMemberDeclaration, FirstFinderStageOutputForm, FirstFinderStagePlanParameters,
     ForegroundIngestInputForm, RegistrationAndSeedingInputForm,
@@ -25,7 +25,7 @@ use crate::declaration::{
 /// Bundle of all four validated First Finder stage input slot descriptors evaluated atomically during pre-fold acceptance (`IC-05`, `FF-01` to `FF-09`, `CR-05`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct FirstFinderStageInputFormBundle {
-    /// Validated foreground npm ingest and CAS commit input slot descriptor.
+    /// Validated foreground streaming Content Object ingest and CAS commit input slot descriptor.
     pub foreground_ingest: ForegroundIngestInputForm,
     /// Validated deployment-identity, piece-geometry, Option C1 root, and transient-secret bootstrap input slot descriptor.
     pub deployment_bootstrap: DeploymentBootstrapInputForm,
@@ -187,14 +187,23 @@ pub enum FirstFinderStageCompositionRefusal {
         /// Boxed rejected input slot form descriptor.
         actual_form: Box<FirstFinderStageInputForm>,
     },
-    /// Plan or foreground ingest tarball byte ceiling falls outside the effective declared bounds.
-    TarballLimitOutOfRange {
-        /// Inclusive declared minimum tarball byte bound.
-        declared_min_bytes: u64,
-        /// Inclusive effective maximum tarball byte bound (`declaration.max_tarball_bytes()` or `plan_parameters.max_tarball_bytes()`).
-        effective_max_bytes: u64,
-        /// Rejected tarball byte ceiling value.
-        actual_bytes: u64,
+    /// Plan or foreground ingest adapter `ContentByteLimitPolicy` widens beyond the effective declared or plan policy (`FF-01`, `FF-02`).
+    ContentByteLimitPolicyExceeded {
+        /// Effective monotonic parent policy (`declaration.content_byte_limit_policy()` or `plan_parameters.content_byte_limit_policy()`).
+        effective_policy: ContentByteLimitPolicy,
+        /// Rejected wider `ContentByteLimitPolicy`.
+        actual_policy: ContentByteLimitPolicy,
+    },
+    /// Plan or foreground ingest streaming verified-slice (`<= 1 MiB`) or wire/IPC frame (`<= 2 MiB`) ceiling exceeds effective declared or plan bounds (`FF-01`, `FF-02`).
+    StreamingFrameLimitOutOfRange {
+        /// Inclusive effective maximum verified-slice byte bound.
+        declared_max_slice_bytes: usize,
+        /// Inclusive effective maximum wire/IPC frame byte bound.
+        declared_max_frame_bytes: usize,
+        /// Presented verified-slice byte ceiling.
+        actual_slice_bytes: usize,
+        /// Presented wire/IPC frame byte ceiling.
+        actual_frame_bytes: usize,
     },
     /// Deployment bootstrap slot compatibility statement disagrees with plan parameters.
     CompatibilityStatementConflict {

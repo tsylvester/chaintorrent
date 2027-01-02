@@ -111,10 +111,10 @@ fn port_trait_is_dyn_compatible_and_returns_send_future() {
 } // port_trait_is_dyn_compatible_and_returns_send_future
 
 /// Covers: FF-01, FF-04, CR-05, BRANCH-PORT-VALIDATION-ERROR-DISPLAY-SECRET-FREE, BRANCH-PORT-VALIDATION-ERROR-SOURCE-DELEGATED, BRANCH-PORT-VALIDATION-ERROR-SOURCE-NONE
-/// Contract: every FirstFinderStagePortValidationError variant renders deterministic secret-free Display text, Declaration and ErrorValidation return Some(inner) from Error::source with downcast type fidelity, and all 50 direct variants return None from Error::source.
-/// Arrange: one representative instance of every single FirstFinderStagePortValidationError variant (50 direct + 2 delegated).
+/// Contract: every FirstFinderStagePortValidationError variant renders deterministic secret-free Display text, Declaration and ErrorValidation return Some(inner) from Error::source with downcast type fidelity, and all 49 direct variants return None from Error::source.
+/// Arrange: one representative instance of every single FirstFinderStagePortValidationError variant (49 direct + 2 delegated).
 /// Act: format Display and call std::error::Error::source() on every variant, downcasting delegated sources by concrete inner error type.
-/// Assert: every Display string is non-empty, delegated variants downcast via Error::source to exact inner errors, and all 50 direct variants return None.
+/// Assert: every Display string is non-empty, delegated variants downcast via Error::source to exact inner errors, and all 49 direct variants return None.
 #[test]
 fn validation_error_display_and_error_source_cover_all_variants() {
     // Arrange
@@ -164,11 +164,6 @@ fn validation_error_display_and_error_source_cover_all_variants() {
         FirstFinderStagePortValidationError::InvalidUpstreamAttestationScheme {
             presence: UpstreamAttestationPresence::SignedSourceStatement,
             actual_scheme: Some(SignatureSchemeId::Ed25519),
-        },
-        FirstFinderStagePortValidationError::TarballByteLengthOutOfBounds {
-            actual_bytes: 0,
-            min_bytes: 1,
-            max_bytes: 100,
         },
         FirstFinderStagePortValidationError::ForegroundServeMustPrecedeBackgroundBootstrap,
         FirstFinderStagePortValidationError::ReleaseSetDisallowsStatementForm {

@@ -1,15 +1,114 @@
 //! Bounded declaration constants, closed identifier enums, and boundary admission return aliases for [`super`].
 
+use std::num::NonZeroU64;
+
 use super::interface_error::FirstFinderStageDeclarationError;
 
-/// Inclusive minimum upstream tarball byte length accepted prior to CAS commit and encryption (`1`, `FF-01`, `FF-02`).
-pub const MIN_FIRST_FINDER_TARBALL_BYTES: u64 = 1_u64;
+/// Inclusive maximum per-slice verified chunk byte length admitted during streaming Content Object verification (`1_048_576`, `1 MiB`, `FF-01`, `FF-02`).
+pub const MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES: usize = 1_048_576_usize;
 
-/// Inclusive maximum upstream tarball byte length accepted for First Finder ingest and CAS staging (`1_073_741_824`, `1 GiB`, `FF-01`, `FF-02`).
-pub const MAX_FIRST_FINDER_TARBALL_BYTES: u64 = 1_073_741_824_u64;
+/// Inclusive maximum per-encoded wire or IPC frame byte length admitted during First Finder bootstrap (`2_097_152`, `2 MiB`, `FF-01`, `FF-02`).
+pub const MAX_FIRST_FINDER_FRAME_BYTES: usize = 2_097_152_usize;
+
+/// Inclusive maximum ASCII byte length of an optional bounded opaque RFC 6838 `media_type` descriptor (`128`, `FF-01`, `FF-02`).
+pub const MAX_FIRST_FINDER_MEDIA_TYPE_BYTES: usize = 128_usize;
 
 /// Inclusive maximum cardinality of each static member declaration slot-form `BTreeSet` (`128`).
 pub const MAX_DECLARED_SLOT_FORMS: usize = 128_usize;
+
+/// Adapter-configured logical byte-length policy for opaque `u64` Content Objects (`0`-byte objects valid; zero arbitrary core logical-object cap beyond `u64` Merkle framing; `FF-01`, `FF-02`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: FF-01, FF-02, BRANCH-CONTENT-BYTE-LIMIT-POLICY-ADMISSION
+/// // Contract: ContentByteLimitPolicy::Unbounded admits every u64 length including 0 and u64::MAX, Bounded admits 0..=max_object_bytes, and is_within_policy enforces monotonic narrowing.
+/// // Arrange: Unbounded and Bounded(4_096) / Bounded(8_192) policies.
+/// // Act: evaluate admits_object_bytes and is_within_policy across policy pairs.
+/// // Assert: 0-byte objects are admitted by every policy, Unbounded admits u64::MAX, and Bounded cannot widen to Unbounded or a larger bound.
+/// use std::num::NonZeroU64;
+/// use first_finder_stage_port::declaration::ContentByteLimitPolicy;
+///
+/// // Arrange
+/// let unbounded = ContentByteLimitPolicy::Unbounded;
+/// let small = ContentByteLimitPolicy::Bounded {
+///     max_object_bytes: NonZeroU64::new(4_096).unwrap_or(NonZeroU64::MIN),
+/// };
+/// let large = ContentByteLimitPolicy::Bounded {
+///     max_object_bytes: NonZeroU64::new(8_192).unwrap_or(NonZeroU64::MIN),
+/// };
+///
+/// // Act & Assert
+/// assert!(unbounded.admits_object_bytes(0));
+/// assert!(unbounded.admits_object_bytes(u64::MAX));
+/// assert!(small.admits_object_bytes(0));
+/// assert!(small.admits_object_bytes(4_096));
+/// assert!(!small.admits_object_bytes(4_097));
+/// assert!(small.is_within_policy(unbounded));
+/// assert!(small.is_within_policy(large));
+/// assert!(!unbounded.is_within_policy(small));
+/// assert!(!large.is_within_policy(small));
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ContentByteLimitPolicy {
+    /// Unbounded logical `u64` Content Object framing (`0`-byte objects valid; zero arbitrary core cap).
+    Unbounded,
+    /// Adapter-configured inclusive upper bound on logical Content Object byte length (`0..=max_object_bytes.get()`).
+    Bounded {
+        /// Inclusive maximum logical Content Object byte length admitted by adapter policy.
+        max_object_bytes: NonZeroU64,
+    },
+}
+
+/// Boundary constructor parameters for [`OpaqueContentMediaType::try_new`] (`FF-01`, `FF-02`).
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct OpaqueContentMediaTypeConstructorParams {
+    /// Bounded opaque RFC 6838 `type/subtype` media-type descriptor (`1..=MAX_FIRST_FINDER_MEDIA_TYPE_BYTES`, never branched on by `L1-CT`).
+    pub media_type: String,
+}
+
+/// Two-arm boundary constructor return alias for [`OpaqueContentMediaType::try_new`].
+pub type OpaqueContentMediaTypeReturn =
+    Result<OpaqueContentMediaType, FirstFinderStageDeclarationError>;
+
+/// Validated bounded opaque RFC 6838 `media_type` descriptor carried strictly as pass-through metadata and never parsed for semantic branching (`FF-01`, `FF-02`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: FF-01, FF-02, BRANCH-OPAQUE-MEDIA-TYPE-VALID, BRANCH-OPAQUE-MEDIA-TYPE-INVALID
+/// // Contract: OpaqueContentMediaType::try_new admits bounded RFC 6838 type/subtype strings without semantic branching and refuses empty, oversized, or malformed values.
+/// // Arrange: a valid RFC 6838 string "application/octet-stream" and an invalid string lacking '/'.
+/// // Act: construct both through OpaqueContentMediaType::try_new.
+/// // Assert: valid input succeeds and preserves as_str(), while invalid input fails with InvalidOpaqueMediaType.
+/// use first_finder_stage_port::declaration::{
+///     FirstFinderStageDeclarationError, MAX_FIRST_FINDER_MEDIA_TYPE_BYTES,
+///     OpaqueContentMediaType, OpaqueContentMediaTypeConstructorParams,
+/// };
+///
+/// // Arrange & Act
+/// let valid = OpaqueContentMediaType::try_new(OpaqueContentMediaTypeConstructorParams {
+///     media_type: "application/octet-stream".to_owned(),
+/// })?;
+/// let invalid = OpaqueContentMediaType::try_new(OpaqueContentMediaTypeConstructorParams {
+///     media_type: "not-a-media-type".to_owned(),
+/// });
+///
+/// // Assert
+/// assert_eq!(valid.as_str(), "application/octet-stream");
+/// assert_eq!(
+///     invalid,
+///     Err(FirstFinderStageDeclarationError::InvalidOpaqueMediaType {
+///         byte_length: 16,
+///         max_bytes: MAX_FIRST_FINDER_MEDIA_TYPE_BYTES,
+///     })
+/// );
+/// # Ok::<(), FirstFinderStageDeclarationError>(())
+/// ```
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct OpaqueContentMediaType {
+    pub(super) media_type: String,
+}
 
 /// Closed member identifier for the `first-finder-stage-port` family (`FF-01` to `FF-09`, `CR-05`).
 ///
@@ -192,7 +291,7 @@ pub type FirstFinderStageCrashRepetitionPolicyAdmissionReturn =
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum FirstFinderBootstrapPhase {
-    /// Synchronous foreground verified-tarball CAS commit and serve (`"foreground_cas_serve"`, wire code `1_u8`).
+    /// Synchronous foreground verified Content Object CAS commit and serve (`"foreground_cas_serve"`, wire code `1_u8`).
     ForegroundCasServe,
     /// Asynchronous state-locked registry `deployment_id` allocation (`"registry_deployment_allocation"`, wire code `2_u8`).
     RegistryDeploymentAllocation,
@@ -337,7 +436,7 @@ pub type FirstFinderBootstrapOriginAdmissionReturn =
 /// Closed durable job checkpoint kind tagging recoverable First Finder bootstrap progress (`FF-03`, `FF-07`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum FirstFinderCheckpointKind {
-    /// Verified plaintext tarball committed to local CAS (`"foreground_plaintext_committed"`, wire code `1_u8`).
+    /// Verified plaintext Content Object committed to local CAS (`"foreground_plaintext_committed"`, wire code `1_u8`).
     ForegroundPlaintextCommitted,
     /// Registry-assigned `deployment_id` allocated for this bootstrap job (`"deployment_id_allocated"`, wire code `2_u8`).
     DeploymentIdAllocated,

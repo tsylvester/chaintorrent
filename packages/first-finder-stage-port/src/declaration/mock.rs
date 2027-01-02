@@ -14,25 +14,29 @@ use protocol_products::merkle_commitment::CommitmentSchemeId;
 use protocol_products::piece_geometry::CounterLayout;
 
 use super::interface::{
-    DeploymentBootstrapInputForm, EscrowKemAndDeliveryInputForm, FirstFinderBootstrapOrigin,
-    FirstFinderBootstrapPhase, FirstFinderCrossSlotRelation, FirstFinderInnerFamilySelection,
-    FirstFinderOutputInheritanceRule, FirstFinderStageCrashRepetitionPolicy,
-    FirstFinderStageFinalityMode, FirstFinderStageIdentifier, FirstFinderStageMemberDeclaration,
+    ContentByteLimitPolicy, DeploymentBootstrapInputForm, EscrowKemAndDeliveryInputForm,
+    FirstFinderBootstrapOrigin, FirstFinderBootstrapPhase, FirstFinderCrossSlotRelation,
+    FirstFinderInnerFamilySelection, FirstFinderOutputInheritanceRule,
+    FirstFinderStageCrashRepetitionPolicy, FirstFinderStageFinalityMode,
+    FirstFinderStageIdentifier, FirstFinderStageMemberDeclaration,
     FirstFinderStageMemberDeclarationConstructorParams, FirstFinderStageOutputForm,
     FirstFinderStagePlanParameters, FirstFinderStagePlanParametersConstructorParams,
-    ForegroundIngestInputForm, MAX_FIRST_FINDER_TARBALL_BYTES, RegistrationAndSeedingInputForm,
+    ForegroundIngestInputForm, MAX_FIRST_FINDER_FRAME_BYTES, MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+    RegistrationAndSeedingInputForm,
 };
 
 pub use super::mock_forms::{
     DeploymentBootstrapInputFormConstructorParamsOverrides, DeploymentBootstrapInputFormOverrides,
     EscrowKemAndDeliveryInputFormConstructorParamsOverrides,
     EscrowKemAndDeliveryInputFormOverrides, ForegroundIngestInputFormConstructorParamsOverrides,
-    ForegroundIngestInputFormOverrides, RegistrationAndSeedingInputFormConstructorParamsOverrides,
+    ForegroundIngestInputFormOverrides, OpaqueContentMediaTypeConstructorParamsOverrides,
+    OpaqueContentMediaTypeOverrides, RegistrationAndSeedingInputFormConstructorParamsOverrides,
     RegistrationAndSeedingInputFormOverrides, build_deployment_bootstrap_input_form,
     build_deployment_bootstrap_input_form_constructor_params,
     build_escrow_kem_and_delivery_input_form,
     build_escrow_kem_and_delivery_input_form_constructor_params,
     build_foreground_ingest_input_form, build_foreground_ingest_input_form_constructor_params,
+    build_opaque_content_media_type, build_opaque_content_media_type_constructor_params,
     build_registration_and_seeding_input_form,
     build_registration_and_seeding_input_form_constructor_params,
 };
@@ -60,8 +64,12 @@ pub struct FirstFinderStagePlanParametersConstructorParamsOverrides {
     pub require_self_grant_on_completion: Option<bool>,
     /// Optional replacement persistent seeding completion requirement flag.
     pub require_persistent_seeding_on_completion: Option<bool>,
-    /// Optional replacement upstream tarball byte ceiling.
-    pub max_tarball_bytes: Option<u64>,
+    /// Optional replacement adapter logical `u64` Content Object byte-limit policy.
+    pub content_byte_limit_policy: Option<ContentByteLimitPolicy>,
+    /// Optional replacement streaming verified-slice byte ceiling (`<= 1 MiB`).
+    pub max_verified_slice_bytes: Option<usize>,
+    /// Optional replacement wire/IPC frame byte ceiling (`<= 2 MiB`).
+    pub max_frame_bytes: Option<usize>,
 }
 
 /// Optional field overrides for [`build_first_finder_stage_plan_parameters`].
@@ -87,8 +95,12 @@ pub struct FirstFinderStagePlanParametersOverrides {
     pub require_self_grant_on_completion: Option<bool>,
     /// Optional replacement persistent seeding completion requirement flag.
     pub require_persistent_seeding_on_completion: Option<bool>,
-    /// Optional replacement upstream tarball byte ceiling.
-    pub max_tarball_bytes: Option<u64>,
+    /// Optional replacement adapter logical `u64` Content Object byte-limit policy.
+    pub content_byte_limit_policy: Option<ContentByteLimitPolicy>,
+    /// Optional replacement streaming verified-slice byte ceiling (`<= 1 MiB`).
+    pub max_verified_slice_bytes: Option<usize>,
+    /// Optional replacement wire/IPC frame byte ceiling (`<= 2 MiB`).
+    pub max_frame_bytes: Option<usize>,
 }
 
 /// Builds valid [`FirstFinderStagePlanParametersConstructorParams`].
@@ -127,9 +139,15 @@ pub fn build_first_finder_stage_plan_parameters_constructor_params(
         require_persistent_seeding_on_completion: overrides
             .require_persistent_seeding_on_completion
             .unwrap_or(true),
-        max_tarball_bytes: overrides
-            .max_tarball_bytes
-            .unwrap_or(MAX_FIRST_FINDER_TARBALL_BYTES),
+        content_byte_limit_policy: overrides
+            .content_byte_limit_policy
+            .unwrap_or(ContentByteLimitPolicy::Unbounded),
+        max_verified_slice_bytes: overrides
+            .max_verified_slice_bytes
+            .unwrap_or(MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES),
+        max_frame_bytes: overrides
+            .max_frame_bytes
+            .unwrap_or(MAX_FIRST_FINDER_FRAME_BYTES),
     }
 }
 
@@ -152,7 +170,9 @@ pub fn build_first_finder_stage_plan_parameters(
                 require_self_grant_on_completion: overrides.require_self_grant_on_completion,
                 require_persistent_seeding_on_completion: overrides
                     .require_persistent_seeding_on_completion,
-                max_tarball_bytes: overrides.max_tarball_bytes,
+                content_byte_limit_policy: overrides.content_byte_limit_policy,
+                max_verified_slice_bytes: overrides.max_verified_slice_bytes,
+                max_frame_bytes: overrides.max_frame_bytes,
             },
         ),
     )
@@ -174,10 +194,12 @@ pub struct FirstFinderStageMemberDeclarationConstructorParamsOverrides {
     pub accepted_registration_and_seeding_forms: Option<BTreeSet<RegistrationAndSeedingInputForm>>,
     /// Optional replacement emitted output slot forms.
     pub emitted_output_forms: Option<BTreeSet<FirstFinderStageOutputForm>>,
-    /// Optional replacement inclusive minimum tarball bytes.
-    pub min_tarball_bytes: Option<u64>,
-    /// Optional replacement inclusive maximum tarball bytes.
-    pub max_tarball_bytes: Option<u64>,
+    /// Optional replacement adapter logical `u64` Content Object byte-limit policy.
+    pub content_byte_limit_policy: Option<ContentByteLimitPolicy>,
+    /// Optional replacement streaming verified-slice byte ceiling (`<= 1 MiB`).
+    pub max_verified_slice_bytes: Option<usize>,
+    /// Optional replacement wire/IPC frame byte ceiling (`<= 2 MiB`).
+    pub max_frame_bytes: Option<usize>,
     /// Optional replacement admitted bootstrap origins.
     pub admitted_origins: Option<BTreeSet<FirstFinderBootstrapOrigin>>,
     /// Optional replacement admitted intent actions.
@@ -216,10 +238,12 @@ pub struct FirstFinderStageMemberDeclarationOverrides {
     pub accepted_registration_and_seeding_forms: Option<BTreeSet<RegistrationAndSeedingInputForm>>,
     /// Optional replacement emitted output slot forms.
     pub emitted_output_forms: Option<BTreeSet<FirstFinderStageOutputForm>>,
-    /// Optional replacement inclusive minimum tarball bytes.
-    pub min_tarball_bytes: Option<u64>,
-    /// Optional replacement inclusive maximum tarball bytes.
-    pub max_tarball_bytes: Option<u64>,
+    /// Optional replacement adapter logical `u64` Content Object byte-limit policy.
+    pub content_byte_limit_policy: Option<ContentByteLimitPolicy>,
+    /// Optional replacement streaming verified-slice byte ceiling (`<= 1 MiB`).
+    pub max_verified_slice_bytes: Option<usize>,
+    /// Optional replacement wire/IPC frame byte ceiling (`<= 2 MiB`).
+    pub max_frame_bytes: Option<usize>,
     /// Optional replacement admitted bootstrap origins.
     pub admitted_origins: Option<BTreeSet<FirstFinderBootstrapOrigin>>,
     /// Optional replacement admitted intent actions.
@@ -266,12 +290,15 @@ pub fn build_first_finder_stage_member_declaration_constructor_params(
         emitted_output_forms: overrides
             .emitted_output_forms
             .unwrap_or_else(|| canonical.emitted_output_forms().clone()),
-        min_tarball_bytes: overrides
-            .min_tarball_bytes
-            .unwrap_or_else(|| canonical.min_tarball_bytes()),
-        max_tarball_bytes: overrides
-            .max_tarball_bytes
-            .unwrap_or_else(|| canonical.max_tarball_bytes()),
+        content_byte_limit_policy: overrides
+            .content_byte_limit_policy
+            .unwrap_or_else(|| canonical.content_byte_limit_policy()),
+        max_verified_slice_bytes: overrides
+            .max_verified_slice_bytes
+            .unwrap_or_else(|| canonical.max_verified_slice_bytes()),
+        max_frame_bytes: overrides
+            .max_frame_bytes
+            .unwrap_or_else(|| canonical.max_frame_bytes()),
         admitted_origins: overrides
             .admitted_origins
             .unwrap_or_else(|| canonical.admitted_origins().clone()),
@@ -321,8 +348,9 @@ pub fn build_first_finder_stage_member_declaration(
                 accepted_registration_and_seeding_forms: overrides
                     .accepted_registration_and_seeding_forms,
                 emitted_output_forms: overrides.emitted_output_forms,
-                min_tarball_bytes: overrides.min_tarball_bytes,
-                max_tarball_bytes: overrides.max_tarball_bytes,
+                content_byte_limit_policy: overrides.content_byte_limit_policy,
+                max_verified_slice_bytes: overrides.max_verified_slice_bytes,
+                max_frame_bytes: overrides.max_frame_bytes,
                 admitted_origins: overrides.admitted_origins,
                 admitted_intent_actions: overrides.admitted_intent_actions,
                 cross_slot_relations: overrides.cross_slot_relations,

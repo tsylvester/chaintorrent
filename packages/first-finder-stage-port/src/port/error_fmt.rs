@@ -59,14 +59,6 @@ impl Display for FirstFinderStagePortValidationError {
                 "invalid upstream attestation scheme {actual_scheme:?} for presence '{}'",
                 presence.name()
             ),
-            Self::TarballByteLengthOutOfBounds {
-                actual_bytes,
-                min_bytes,
-                max_bytes,
-            } => write!(
-                f,
-                "tarball byte length {actual_bytes} outside [{min_bytes}, {max_bytes}]"
-            ),
             Self::ForegroundServeMustPrecedeBackgroundBootstrap => write!(
                 f,
                 "foreground CAS serve must precede background bootstrap completion"
@@ -395,7 +387,6 @@ impl Error for FirstFinderStagePortValidationError {
             | Self::NonUniversalPlaintextRoot { .. }
             | Self::PlaintextOutboardFormDisagreement { .. }
             | Self::InvalidUpstreamAttestationScheme { .. }
-            | Self::TarballByteLengthOutOfBounds { .. }
             | Self::ForegroundServeMustPrecedeBackgroundBootstrap
             | Self::ReleaseSetDisallowsStatementForm { .. }
             | Self::InvalidPayloadCipherIvForm { .. }

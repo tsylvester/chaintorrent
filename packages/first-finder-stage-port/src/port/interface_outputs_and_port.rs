@@ -17,6 +17,7 @@ use protocol_products::swarm_locators::{SwarmLocatorForm, SwarmLocatorProduct};
 
 use crate::declaration::{
     FirstFinderCheckpointKind, FirstFinderEscrowHandoverState, FirstFinderEscrowRaceDisposition,
+    OpaqueContentMediaType,
 };
 use crate::error::FirstFinderStageError;
 
@@ -31,10 +32,12 @@ pub struct ForegroundCasServedOutputConstructorParams {
     pub upstream_package_key: String,
     /// Universal `CT-MERKLE-512-4K-V1` plaintext asset root (`MerkleRootForm::PlaintextPublic`).
     pub plaintext_root: MerkleRootProduct,
-    /// Explicit upstream npm release-attestation presence classification.
+    /// Explicit upstream release-attestation presence classification.
     pub upstream_attestation_presence: UpstreamAttestationPresence,
-    /// Verified tarball byte length committed into local CAS (`MIN_FIRST_FINDER_TARBALL_BYTES..=MAX_FIRST_FINDER_TARBALL_BYTES`).
-    pub committed_tarball_bytes: u64,
+    /// Verified logical `u64` Content Object byte length committed into local CAS (`0`-byte objects valid; zero arbitrary core cap).
+    pub committed_content_object_bytes: u64,
+    /// Optional bounded opaque RFC 6838 `media_type` descriptor carried strictly as pass-through metadata and never branched on.
+    pub media_type: Option<OpaqueContentMediaType>,
     /// Must be `true` per `FF-02`, certifying foreground serving preceded background bootstrap completion.
     pub served_before_background_bootstrap: bool,
 }
@@ -83,7 +86,8 @@ pub type ForegroundCasServedOutputReturn =
 ///     upstream_package_key: "@scope/pkg@1.0.0".to_owned(),
 ///     plaintext_root,
 ///     upstream_attestation_presence: UpstreamAttestationPresence::RecordedAbsence,
-///     committed_tarball_bytes: 4_096,
+///     committed_content_object_bytes: 4_096,
+///     media_type: None,
 ///     served_before_background_bootstrap: true,
 /// })?;
 /// let wrapped = FirstFinderStageOutput::ForegroundCasServed(Box::new(served));
@@ -104,7 +108,8 @@ pub struct ForegroundCasServedOutput {
     pub(super) upstream_package_key: String,
     pub(super) plaintext_root: MerkleRootProduct,
     pub(super) upstream_attestation_presence: UpstreamAttestationPresence,
-    pub(super) committed_tarball_bytes: u64,
+    pub(super) committed_content_object_bytes: u64,
+    pub(super) media_type: Option<OpaqueContentMediaType>,
     pub(super) served_before_background_bootstrap: bool,
 }
 
@@ -242,9 +247,10 @@ pub type FirstFinderStageCallFuture<'a> =
 ///     ExecutionStageIdempotencyKeyConstructorParams,
 /// };
 /// use first_finder_stage_port::declaration::{
-///     FirstFinderBootstrapOrigin, FirstFinderBootstrapPhase, FirstFinderStageIdentifier,
-///     FirstFinderStagePlanParameters, FirstFinderStagePlanParametersConstructorParams,
-///     MAX_FIRST_FINDER_TARBALL_BYTES,
+///     ContentByteLimitPolicy, FirstFinderBootstrapOrigin, FirstFinderBootstrapPhase,
+///     FirstFinderStageIdentifier, FirstFinderStagePlanParameters,
+///     FirstFinderStagePlanParametersConstructorParams, MAX_FIRST_FINDER_FRAME_BYTES,
+///     MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
 /// };
 /// use first_finder_stage_port::error::{
 ///     FirstFinderFailedCapability, FirstFinderRecoveryAction, FirstFinderStageError,
@@ -309,7 +315,9 @@ pub type FirstFinderStageCallFuture<'a> =
 ///         min_settlement_tier: SettlementTierIdentifier::Hard,
 ///         require_self_grant_on_completion: true,
 ///         require_persistent_seeding_on_completion: true,
-///         max_tarball_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
+///         content_byte_limit_policy: ContentByteLimitPolicy::Unbounded,
+///         max_verified_slice_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+///         max_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
 ///     },
 /// )?;
 /// let params = FirstFinderStagePortParams::from_validated(FirstFinderValidatedPortParams {

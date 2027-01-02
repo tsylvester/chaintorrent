@@ -20,7 +20,7 @@
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across any closed enum's variants and zero production `Default` implementations):
 //! - Bounded pre-effect single-use recovery constants:
-//!   - `MAX_RECOVERED_PIECE_GROUP_KEYS` (`1_024_usize`, accommodating `MAX_FIRST_FINDER_TARBALL_BYTES` (`1 GiB`) from [`crate::declaration`] partitioned at `PQ_DEFAULT_PIECE_GROUP_SIZE_BYTES` (`4 MiB`, `256` groups) from [`protocol_products::piece_geometry`] with fourfold headroom for smaller piece-group geometries while capping per-error heap allocation).
+//!   - `MAX_RECOVERED_PIECE_GROUP_KEYS` (`1_024_usize`, bounding per-error heap allocation for recovered per-group symmetric keys across [`protocol_products::piece_geometry`] while remaining independent of logical `u64` Content Object size).
 //!   - `MAX_RECOVERED_ENCAPSULATED_KEYS` (`1_024_usize`, matching `MAX_RECOVERED_PIECE_GROUP_KEYS` one-to-one per piece group while capping per-error heap allocation).
 //!   - `MAX_RECOVERED_SIGNED_INTENTS` (`16_usize`, accommodating the seven First Finder escrow `IntentActionKind` submissions `RegisterAsset`, `RegisterParameterSet`, `RegisterDeployment`, `RegisterEscrow`, `AddSidecar`, `Mint`, and `Grant` from [`protocol_products::intent_and_voucher_forms`] plus multi-sidecar headroom while capping per-error heap allocation).
 //!   - `MAX_RECOVERED_TOTAL_SINGLE_USE_INPUTS` (`2_069_usize`, exact checked sum of the five optional single-use slots plus `MAX_RECOVERED_PIECE_GROUP_KEYS`, `MAX_RECOVERED_ENCAPSULATED_KEYS`, and `MAX_RECOVERED_SIGNED_INTENTS`, bounding total recovered wrappers in one error value).

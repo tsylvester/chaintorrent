@@ -53,7 +53,10 @@ fn foreground_ingest_matches_bundle(
         && ingest.upstream_attestation_presence()
             == bundle.foreground_ingest.upstream_attestation_presence()
         && ingest.attestation_scheme() == bundle.foreground_ingest.attestation_scheme()
-        && ingest.tarball_byte_length() <= bundle.foreground_ingest.max_tarball_bytes()
+        && bundle
+            .foreground_ingest
+            .content_byte_limit_policy()
+            .admits_object_bytes(ingest.content_object_byte_length())
 }
 
 pub(super) fn verify_payload_matches_input_forms(

@@ -47,9 +47,11 @@ use super::interface::{
 pub use super::mock_ingest_and_bootstrap::{
     DeploymentBootstrapInputFormConstructorParamsOverrides, DeploymentBootstrapInputFormOverrides,
     ForegroundIngestInputFormConstructorParamsOverrides, ForegroundIngestInputFormOverrides,
+    OpaqueContentMediaTypeConstructorParamsOverrides, OpaqueContentMediaTypeOverrides,
     build_deployment_bootstrap_input_form,
     build_deployment_bootstrap_input_form_constructor_params, build_foreground_ingest_input_form,
-    build_foreground_ingest_input_form_constructor_params,
+    build_foreground_ingest_input_form_constructor_params, build_opaque_content_media_type,
+    build_opaque_content_media_type_constructor_params,
 };
 
 /// Optional field overrides for [`build_escrow_kem_and_delivery_input_form_constructor_params`].

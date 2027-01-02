@@ -34,13 +34,21 @@ impl Display for FirstFinderStageDeclarationError {
                 "declared slot set '{}' count {actual_count} exceeds maximum {max_count}",
                 slot_kind.name()
             ),
-            Self::InvalidTarballByteBounds {
-                min_bytes,
-                max_bytes,
-                ceiling_bytes,
+            Self::InvalidStreamingFrameBounds {
+                max_verified_slice_bytes,
+                max_frame_bytes,
+                slice_ceiling_bytes,
+                frame_ceiling_bytes,
             } => write!(
                 formatter,
-                "invalid First Finder tarball byte bounds [{min_bytes}, {max_bytes}] against ceiling {ceiling_bytes}"
+                "invalid First Finder streaming slice/frame ceilings (slice={max_verified_slice_bytes}, frame={max_frame_bytes}) against protocol ceilings (slice<={slice_ceiling_bytes}, frame<={frame_ceiling_bytes})"
+            ),
+            Self::InvalidOpaqueMediaType {
+                byte_length,
+                max_bytes,
+            } => write!(
+                formatter,
+                "invalid opaque RFC 6838 media_type descriptor (byte_length={byte_length}, max_bytes={max_bytes})"
             ),
             Self::NonUniversalPlaintextRootForm { actual_form } => write!(
                 formatter,

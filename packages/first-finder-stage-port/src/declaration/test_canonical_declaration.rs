@@ -1,13 +1,20 @@
-//! Unit tests for `FirstFinderStageMemberDeclaration::canonical_bootstrap_declaration` in [`super`].
+//! Unit tests for `FirstFinderStageMemberDeclaration::canonical_bootstrap_declaration`, `ContentByteLimitPolicy`, and `OpaqueContentMediaType` in [`super`].
+
+use std::num::NonZeroU64;
 
 use super::interface::{
-    DeploymentBootstrapInputForm, DeploymentBootstrapInputFormConstructorParams,
-    EscrowKemAndDeliveryInputForm, EscrowKemAndDeliveryInputFormConstructorParams,
-    FirstFinderBootstrapOrigin, FirstFinderStageCrashRepetitionPolicy, FirstFinderStageIdentifier,
-    FirstFinderStageMemberDeclaration, FirstFinderStageMemberDeclarationConstructorParams,
-    ForegroundIngestInputForm, ForegroundIngestInputFormConstructorParams, MAX_DECLARED_SLOT_FORMS,
-    RegistrationAndSeedingInputForm, RegistrationAndSeedingInputFormConstructorParams,
+    ContentByteLimitPolicy, DeploymentBootstrapInputForm,
+    DeploymentBootstrapInputFormConstructorParams, EscrowKemAndDeliveryInputForm,
+    EscrowKemAndDeliveryInputFormConstructorParams, FirstFinderBootstrapOrigin,
+    FirstFinderStageCrashRepetitionPolicy, FirstFinderStageDeclarationError,
+    FirstFinderStageIdentifier, FirstFinderStageMemberDeclaration,
+    FirstFinderStageMemberDeclarationConstructorParams, ForegroundIngestInputForm,
+    ForegroundIngestInputFormConstructorParams, MAX_DECLARED_SLOT_FORMS,
+    MAX_FIRST_FINDER_MEDIA_TYPE_BYTES, OpaqueContentMediaType,
+    OpaqueContentMediaTypeConstructorParams, RegistrationAndSeedingInputForm,
+    RegistrationAndSeedingInputFormConstructorParams,
 };
+use super::mock::{OpaqueContentMediaTypeOverrides, build_opaque_content_media_type};
 
 /// Covers: FF-01, FF-02, FF-03, FF-04, FF-05, FF-06, FF-07, FF-08, FF-09, CR-05, BRANCH-CANONICAL-BOOTSTRAP-DECLARATION
 /// Contract: canonical_bootstrap_declaration() constructs a bounded, self-consistent declaration whose every slot form and outer record re-validates cleanly through try_new.
@@ -36,8 +43,9 @@ fn canonical_bootstrap_declaration_revalidates_every_declared_slot_form() {
                 .accepted_registration_and_seeding_forms()
                 .clone(),
             emitted_output_forms: declaration.emitted_output_forms().clone(),
-            min_tarball_bytes: declaration.min_tarball_bytes(),
-            max_tarball_bytes: declaration.max_tarball_bytes(),
+            content_byte_limit_policy: declaration.content_byte_limit_policy(),
+            max_verified_slice_bytes: declaration.max_verified_slice_bytes(),
+            max_frame_bytes: declaration.max_frame_bytes(),
             admitted_origins: declaration.admitted_origins().clone(),
             admitted_intent_actions: declaration.admitted_intent_actions().clone(),
             cross_slot_relations: declaration.cross_slot_relations().clone(),
@@ -58,7 +66,9 @@ fn canonical_bootstrap_declaration_revalidates_every_declared_slot_form() {
                 plaintext_root_form: form.plaintext_root_form(),
                 upstream_attestation_presence: form.upstream_attestation_presence(),
                 attestation_scheme: form.attestation_scheme(),
-                max_tarball_bytes: form.max_tarball_bytes(),
+                content_byte_limit_policy: form.content_byte_limit_policy(),
+                max_verified_slice_bytes: form.max_verified_slice_bytes(),
+                max_frame_bytes: form.max_frame_bytes(),
             })
             .expect("canonical foreground ingest form must pass try_new")
         })
@@ -175,3 +185,69 @@ fn canonical_bootstrap_declaration_revalidates_every_declared_slot_form() {
     assert!(declaration.emitted_output_forms().len() <= MAX_DECLARED_SLOT_FORMS);
     assert!(!declaration.emitted_output_forms().is_empty());
 } // canonical_bootstrap_declaration_revalidates_every_declared_slot_form
+
+/// Covers: FF-01, FF-02, BRANCH-CONTENT-BYTE-LIMIT-POLICY-ADMISSION, BRANCH-OPAQUE-MEDIA-TYPE-INVALID, BRANCH-OPAQUE-MEDIA-TYPE-VALID
+/// Contract: ContentByteLimitPolicy admits 0-byte objects across Unbounded and Bounded policies and enforces monotonic narrowing; OpaqueContentMediaType validates bounded RFC 6838 type/subtype strings without semantic branching.
+/// Arrange: Unbounded and Bounded policies plus valid and invalid RFC 6838 media_type strings.
+/// Act: evaluate policy predicates and OpaqueContentMediaType::try_new across all fixtures.
+/// Assert: 0-byte and u64::MAX admission and monotonic narrowing hold; valid media types succeed and invalid ones fail with InvalidOpaqueMediaType.
+#[test]
+fn content_byte_limit_policy_and_opaque_media_type_validate_neutral_framing() {
+    // Arrange
+    let unbounded = ContentByteLimitPolicy::Unbounded;
+    let limit_4k = NonZeroU64::new(4_096).unwrap_or(NonZeroU64::MIN);
+    let limit_8k = NonZeroU64::new(8_192).unwrap_or(NonZeroU64::MIN);
+    let bounded_4k = ContentByteLimitPolicy::Bounded {
+        max_object_bytes: limit_4k,
+    };
+    let bounded_8k = ContentByteLimitPolicy::Bounded {
+        max_object_bytes: limit_8k,
+    };
+    let built_default = build_opaque_content_media_type(OpaqueContentMediaTypeOverrides::default());
+    let valid_oci = OpaqueContentMediaType::try_new(OpaqueContentMediaTypeConstructorParams {
+        media_type: "application/vnd.oci.image.layer.v1.tar+gzip".to_owned(),
+    });
+    let invalid_media_types = [
+        String::new(),
+        "no-slash".to_owned(),
+        "a/b/c".to_owned(),
+        "application/octet stream".to_owned(),
+        "-bad/type".to_owned(),
+        format!(
+            "application/{}",
+            "a".repeat(MAX_FIRST_FINDER_MEDIA_TYPE_BYTES)
+        ),
+    ];
+
+    // Act & Assert
+    assert!(unbounded.admits_object_bytes(0));
+    assert!(unbounded.admits_object_bytes(u64::MAX));
+    assert_eq!(unbounded.max_object_bytes(), None);
+    assert!(bounded_4k.admits_object_bytes(0));
+    assert!(bounded_4k.admits_object_bytes(4_096));
+    assert!(!bounded_4k.admits_object_bytes(4_097));
+    assert_eq!(bounded_4k.max_object_bytes(), Some(limit_4k));
+    assert!(unbounded.is_within_policy(unbounded));
+    assert!(bounded_4k.is_within_policy(unbounded));
+    assert!(bounded_4k.is_within_policy(bounded_8k));
+    assert!(!unbounded.is_within_policy(bounded_4k));
+    assert!(!bounded_8k.is_within_policy(bounded_4k));
+
+    assert_eq!(built_default.as_str(), "application/octet-stream");
+    assert_eq!(
+        valid_oci.as_ref().map(OpaqueContentMediaType::as_str),
+        Ok("application/vnd.oci.image.layer.v1.tar+gzip")
+    );
+    for bad in invalid_media_types {
+        let byte_length = bad.len();
+        assert_eq!(
+            OpaqueContentMediaType::try_new(OpaqueContentMediaTypeConstructorParams {
+                media_type: bad,
+            }),
+            Err(FirstFinderStageDeclarationError::InvalidOpaqueMediaType {
+                byte_length,
+                max_bytes: MAX_FIRST_FINDER_MEDIA_TYPE_BYTES,
+            })
+        );
+    }
+} // content_byte_limit_policy_and_opaque_media_type_validate_neutral_framing

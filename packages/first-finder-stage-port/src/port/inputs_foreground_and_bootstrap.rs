@@ -21,8 +21,7 @@ use protocol_products::piece_geometry::{CounterLayout, GroupIndexProduct, PieceG
 
 use crate::declaration::{
     DeploymentBootstrapInputForm, DeploymentBootstrapInputFormConstructorParams,
-    FirstFinderBootstrapOrigin, FirstFinderRandomnessPolicy, MAX_FIRST_FINDER_TARBALL_BYTES,
-    MIN_FIRST_FINDER_TARBALL_BYTES,
+    FirstFinderBootstrapOrigin, FirstFinderRandomnessPolicy, OpaqueContentMediaType,
 };
 use crate::error::{
     MAX_RECOVERED_PIECE_GROUP_KEYS, NonEmptyRecoveredPieceGroupKeys,
@@ -69,21 +68,6 @@ pub(super) fn validate_universal_plaintext_root(
             Err(FirstFinderStagePortValidationError::NonUniversalPlaintextRoot { actual_form })
         }
     }
-}
-
-pub(super) fn validate_tarball_byte_length(
-    actual_bytes: u64,
-) -> Result<(), FirstFinderStagePortValidationError> {
-    if !(MIN_FIRST_FINDER_TARBALL_BYTES..=MAX_FIRST_FINDER_TARBALL_BYTES).contains(&actual_bytes) {
-        return Err(
-            FirstFinderStagePortValidationError::TarballByteLengthOutOfBounds {
-                actual_bytes,
-                min_bytes: MIN_FIRST_FINDER_TARBALL_BYTES,
-                max_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
-            },
-        );
-    }
-    Ok(())
 }
 
 pub(super) fn validate_bootstrap_root_pair(
@@ -185,13 +169,13 @@ impl ForegroundIngestInput {
                 }
             }
         }
-        validate_tarball_byte_length(params.tarball_byte_length)?;
         Ok(Self {
             upstream_package_key: params.upstream_package_key,
             plaintext_root: params.plaintext_root,
             plaintext_outboard: params.plaintext_outboard,
             upstream_attestation: params.upstream_attestation,
-            tarball_byte_length: params.tarball_byte_length,
+            content_object_byte_length: params.content_object_byte_length,
+            media_type: params.media_type,
         })
     }
 
@@ -213,16 +197,22 @@ impl ForegroundIngestInput {
         self.plaintext_outboard.as_ref()
     }
 
-    /// Borrows the upstream npm release-attestation view.
+    /// Borrows the upstream release-attestation view.
     #[must_use]
     pub const fn upstream_attestation(&self) -> &HashCardUpstreamAttestationView {
         &self.upstream_attestation
     }
 
-    /// Returns the validated tarball byte length.
+    /// Returns the logical `u64` Content Object byte length (`0`-byte objects valid).
     #[must_use]
-    pub const fn tarball_byte_length(&self) -> u64 {
-        self.tarball_byte_length
+    pub const fn content_object_byte_length(&self) -> u64 {
+        self.content_object_byte_length
+    }
+
+    /// Borrows the optional bounded opaque RFC 6838 `media_type` pass-through descriptor.
+    #[must_use]
+    pub const fn media_type(&self) -> Option<&OpaqueContentMediaType> {
+        self.media_type.as_ref()
     }
 
     /// Projects the plaintext root's closed [`MerkleRootForm`].

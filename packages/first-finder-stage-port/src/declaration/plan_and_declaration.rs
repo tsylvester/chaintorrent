@@ -25,12 +25,13 @@ use super::interface_forms::{
     ForegroundIngestInputForm, RegistrationAndSeedingInputForm,
 };
 use super::interface_identifiers::{
-    FirstFinderBootstrapOrigin, FirstFinderBootstrapPhase, FirstFinderCrossSlotRelation,
-    FirstFinderDeclaredSlotKind, FirstFinderInnerFamilySelection, FirstFinderOutputInheritanceRule,
-    FirstFinderStageCrashRepetitionPolicy, FirstFinderStageFinalityMode,
-    FirstFinderStageIdentifier, MAX_DECLARED_SLOT_FORMS, MAX_FIRST_FINDER_TARBALL_BYTES,
-    MIN_FIRST_FINDER_TARBALL_BYTES,
+    ContentByteLimitPolicy, FirstFinderBootstrapOrigin, FirstFinderBootstrapPhase,
+    FirstFinderCrossSlotRelation, FirstFinderDeclaredSlotKind, FirstFinderInnerFamilySelection,
+    FirstFinderOutputInheritanceRule, FirstFinderStageCrashRepetitionPolicy,
+    FirstFinderStageFinalityMode, FirstFinderStageIdentifier, MAX_DECLARED_SLOT_FORMS,
+    MAX_FIRST_FINDER_FRAME_BYTES, MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
 };
+use super::slot_forms::validate_streaming_frame_bounds;
 
 const REQUIRED_ESCROW_INTENT_ACTIONS: [IntentActionKind; 7] = [
     IntentActionKind::RegisterAsset,
@@ -66,15 +67,7 @@ impl FirstFinderStagePlanParameters {
     pub fn try_new(
         params: FirstFinderStagePlanParametersConstructorParams,
     ) -> FirstFinderStagePlanParametersReturn {
-        if params.max_tarball_bytes < MIN_FIRST_FINDER_TARBALL_BYTES
-            || params.max_tarball_bytes > MAX_FIRST_FINDER_TARBALL_BYTES
-        {
-            return Err(FirstFinderStageDeclarationError::InvalidTarballByteBounds {
-                min_bytes: MIN_FIRST_FINDER_TARBALL_BYTES,
-                max_bytes: params.max_tarball_bytes,
-                ceiling_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
-            });
-        }
+        validate_streaming_frame_bounds(params.max_verified_slice_bytes, params.max_frame_bytes)?;
 
         let expected_principal_form = params.chain_forms.principal_form();
         let actual_principal_form = params.signed_intent_form.principal_form();
@@ -116,7 +109,9 @@ impl FirstFinderStagePlanParameters {
             require_self_grant_on_completion: params.require_self_grant_on_completion,
             require_persistent_seeding_on_completion: params
                 .require_persistent_seeding_on_completion,
-            max_tarball_bytes: params.max_tarball_bytes,
+            content_byte_limit_policy: params.content_byte_limit_policy,
+            max_verified_slice_bytes: params.max_verified_slice_bytes,
+            max_frame_bytes: params.max_frame_bytes,
         })
     }
 
@@ -180,10 +175,22 @@ impl FirstFinderStagePlanParameters {
         self.require_persistent_seeding_on_completion
     }
 
-    /// Returns the bounded upstream tarball byte ceiling.
+    /// Returns the adapter-configured logical `u64` [`ContentByteLimitPolicy`].
     #[must_use]
-    pub const fn max_tarball_bytes(self) -> u64 {
-        self.max_tarball_bytes
+    pub const fn content_byte_limit_policy(self) -> ContentByteLimitPolicy {
+        self.content_byte_limit_policy
+    }
+
+    /// Returns the validated streaming verified-slice byte ceiling (`<= 1 MiB`).
+    #[must_use]
+    pub const fn max_verified_slice_bytes(self) -> usize {
+        self.max_verified_slice_bytes
+    }
+
+    /// Returns the validated wire/IPC frame byte ceiling (`<= 2 MiB`).
+    #[must_use]
+    pub const fn max_frame_bytes(self) -> usize {
+        self.max_frame_bytes
     }
 }
 
@@ -233,16 +240,7 @@ impl FirstFinderStageMemberDeclaration {
             params.inner_family_selections.len(),
         )?;
 
-        if params.min_tarball_bytes < MIN_FIRST_FINDER_TARBALL_BYTES
-            || params.max_tarball_bytes > MAX_FIRST_FINDER_TARBALL_BYTES
-            || params.min_tarball_bytes > params.max_tarball_bytes
-        {
-            return Err(FirstFinderStageDeclarationError::InvalidTarballByteBounds {
-                min_bytes: params.min_tarball_bytes,
-                max_bytes: params.max_tarball_bytes,
-                ceiling_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
-            });
-        }
+        validate_streaming_frame_bounds(params.max_verified_slice_bytes, params.max_frame_bytes)?;
 
         if !params.performs_irreversible_side_effect {
             return Err(
@@ -324,8 +322,9 @@ impl FirstFinderStageMemberDeclaration {
             accepted_escrow_kem_and_delivery_forms: params.accepted_escrow_kem_and_delivery_forms,
             accepted_registration_and_seeding_forms: params.accepted_registration_and_seeding_forms,
             emitted_output_forms: params.emitted_output_forms,
-            min_tarball_bytes: params.min_tarball_bytes,
-            max_tarball_bytes: params.max_tarball_bytes,
+            content_byte_limit_policy: params.content_byte_limit_policy,
+            max_verified_slice_bytes: params.max_verified_slice_bytes,
+            max_frame_bytes: params.max_frame_bytes,
             admitted_origins: params.admitted_origins,
             admitted_intent_actions: params.admitted_intent_actions,
             cross_slot_relations: params.cross_slot_relations,
@@ -354,8 +353,9 @@ impl FirstFinderStageMemberDeclaration {
             accepted_escrow_kem_and_delivery_forms: canonical_escrow_kem_and_delivery_forms(),
             accepted_registration_and_seeding_forms: canonical_registration_and_seeding_forms(),
             emitted_output_forms: canonical_emitted_output_forms(),
-            min_tarball_bytes: MIN_FIRST_FINDER_TARBALL_BYTES,
-            max_tarball_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
+            content_byte_limit_policy: ContentByteLimitPolicy::Unbounded,
+            max_verified_slice_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+            max_frame_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
             admitted_origins: BTreeSet::from(FirstFinderBootstrapOrigin::ALL),
             admitted_intent_actions: BTreeSet::from(REQUIRED_ESCROW_INTENT_ACTIONS),
             cross_slot_relations: BTreeSet::from(FirstFinderCrossSlotRelation::ALL),
@@ -412,16 +412,22 @@ impl FirstFinderStageMemberDeclaration {
         &self.emitted_output_forms
     }
 
-    /// Returns the inclusive minimum tarball byte length.
+    /// Returns the declared adapter logical `u64` [`ContentByteLimitPolicy`].
     #[must_use]
-    pub const fn min_tarball_bytes(&self) -> u64 {
-        self.min_tarball_bytes
+    pub const fn content_byte_limit_policy(&self) -> ContentByteLimitPolicy {
+        self.content_byte_limit_policy
     }
 
-    /// Returns the inclusive maximum tarball byte length.
+    /// Returns the inclusive maximum admitted streaming verified-slice byte length (`<= 1 MiB`).
     #[must_use]
-    pub const fn max_tarball_bytes(&self) -> u64 {
-        self.max_tarball_bytes
+    pub const fn max_verified_slice_bytes(&self) -> usize {
+        self.max_verified_slice_bytes
+    }
+
+    /// Returns the inclusive maximum admitted wire/IPC frame byte length (`<= 2 MiB`).
+    #[must_use]
+    pub const fn max_frame_bytes(&self) -> usize {
+        self.max_frame_bytes
     }
 
     /// Returns the admitted bootstrap trigger origins.

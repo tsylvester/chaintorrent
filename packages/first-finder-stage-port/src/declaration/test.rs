@@ -11,8 +11,7 @@ use super::interface::{
     FirstFinderOutputInheritanceRule, FirstFinderRandomnessPolicy,
     FirstFinderStageCrashRepetitionPolicy, FirstFinderStageDeclarationDomain,
     FirstFinderStageDeclarationError, FirstFinderStageFinalityMode, FirstFinderStageIdentifier,
-    FirstFinderStageInputForm, FirstFinderStageOutputForm, MAX_FIRST_FINDER_TARBALL_BYTES,
-    MIN_FIRST_FINDER_TARBALL_BYTES,
+    FirstFinderStageInputForm, FirstFinderStageOutputForm, MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
 };
 use super::mock::{
     DeploymentBootstrapInputFormOverrides, EscrowKemAndDeliveryInputFormOverrides,
@@ -241,18 +240,18 @@ fn closed_identifier_enums_satisfy_order_spelling_wire_code_and_admission() {
 
 /// Covers: FF-01, FF-02, FF-03, FF-04, FF-07, BRANCH-CLOSED-SET-ORDER
 /// Contract: FirstFinderStageInputForm and FirstFinderStageOutputForm order deterministically by variant then fields in declared order across BTreeSet insertion, including two values of one variant differing in a single field.
-/// Arrange: all four FirstFinderStageInputForm arms (with two ForegroundIngest values differing only in max_tarball_bytes) and all three FirstFinderStageOutputForm arms (with two ForegroundCasServed values differing only in plaintext_root_form codec).
+/// Arrange: all four FirstFinderStageInputForm arms (with two ForegroundIngest values differing only in max_verified_slice_bytes) and all three FirstFinderStageOutputForm arms (with two ForegroundCasServed values differing only in plaintext_root_form codec).
 /// Act: insert the reversed input-arm and output-arm slices into BTreeSet and collect back into Vec.
 /// Assert: collected Vecs match exact declared variant and single-field order with strictly ascending pairwise comparisons.
 #[test]
 fn slot_form_sums_order_deterministically_in_declared_variant_order() {
     // Arrange
     let ingest_low = build_foreground_ingest_input_form(ForegroundIngestInputFormOverrides {
-        max_tarball_bytes: Some(MIN_FIRST_FINDER_TARBALL_BYTES),
+        max_verified_slice_bytes: Some(4_096_usize),
         ..Default::default()
     });
     let ingest_high = build_foreground_ingest_input_form(ForegroundIngestInputFormOverrides {
-        max_tarball_bytes: Some(MAX_FIRST_FINDER_TARBALL_BYTES),
+        max_verified_slice_bytes: Some(MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES),
         ..Default::default()
     });
     let bootstrap =

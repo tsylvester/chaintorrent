@@ -14,7 +14,7 @@ pub use super::interface_forms::{
     RegistrationAndSeedingInputFormConstructorParams, RegistrationAndSeedingInputFormReturn,
 };
 pub use super::interface_identifiers::{
-    FirstFinderBootstrapOrigin, FirstFinderBootstrapOriginAdmissionReturn,
+    ContentByteLimitPolicy, FirstFinderBootstrapOrigin, FirstFinderBootstrapOriginAdmissionReturn,
     FirstFinderBootstrapPhase, FirstFinderBootstrapPhaseAdmissionReturn, FirstFinderCheckpointKind,
     FirstFinderCheckpointKindAdmissionReturn, FirstFinderCrossSlotRelation,
     FirstFinderCrossSlotRelationAdmissionReturn, FirstFinderDeclaredSlotKind,
@@ -28,5 +28,7 @@ pub use super::interface_identifiers::{
     FirstFinderStageDeclarationDomainAdmissionReturn, FirstFinderStageFinalityMode,
     FirstFinderStageFinalityModeAdmissionReturn, FirstFinderStageIdentifier,
     FirstFinderStageIdentifierAdmissionReturn, MAX_DECLARED_SLOT_FORMS,
-    MAX_FIRST_FINDER_TARBALL_BYTES, MIN_FIRST_FINDER_TARBALL_BYTES,
+    MAX_FIRST_FINDER_FRAME_BYTES, MAX_FIRST_FINDER_MEDIA_TYPE_BYTES,
+    MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES, OpaqueContentMediaType,
+    OpaqueContentMediaTypeConstructorParams, OpaqueContentMediaTypeReturn,
 };

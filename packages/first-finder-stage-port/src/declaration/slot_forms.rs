@@ -1,5 +1,7 @@
 //! Validated constructors and read-only accessors for foreground ingest and deployment bootstrap input slot forms in [`super`].
 
+use std::num::NonZeroU64;
+
 use boundary_wrappers::secret_wrapper::{
     SecretCustodyClass, SecretFormDescriptor, SecretMaterialKind,
 };
@@ -22,9 +24,125 @@ use super::interface_forms::{
     ForegroundIngestInputFormConstructorParams, ForegroundIngestInputFormReturn,
 };
 use super::interface_identifiers::{
-    FirstFinderBootstrapOrigin, FirstFinderRandomnessPolicy, MAX_FIRST_FINDER_TARBALL_BYTES,
-    MIN_FIRST_FINDER_TARBALL_BYTES,
+    ContentByteLimitPolicy, FirstFinderBootstrapOrigin, FirstFinderRandomnessPolicy,
+    MAX_FIRST_FINDER_FRAME_BYTES, MAX_FIRST_FINDER_MEDIA_TYPE_BYTES,
+    MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES, OpaqueContentMediaType,
+    OpaqueContentMediaTypeConstructorParams, OpaqueContentMediaTypeReturn,
 };
+
+pub(super) fn validate_streaming_frame_bounds(
+    max_verified_slice_bytes: usize,
+    max_frame_bytes: usize,
+) -> Result<(), FirstFinderStageDeclarationError> {
+    if max_verified_slice_bytes == 0
+        || max_verified_slice_bytes > MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES
+        || max_frame_bytes == 0
+        || max_frame_bytes > MAX_FIRST_FINDER_FRAME_BYTES
+        || max_verified_slice_bytes > max_frame_bytes
+    {
+        return Err(
+            FirstFinderStageDeclarationError::InvalidStreamingFrameBounds {
+                max_verified_slice_bytes,
+                max_frame_bytes,
+                slice_ceiling_bytes: MAX_FIRST_FINDER_VERIFIED_SLICE_BYTES,
+                frame_ceiling_bytes: MAX_FIRST_FINDER_FRAME_BYTES,
+            },
+        );
+    }
+    Ok(())
+}
+
+fn is_valid_rfc6838_restricted_name(segment: &str) -> bool {
+    let mut bytes = segment.bytes();
+    let Some(first) = bytes.next() else {
+        return false;
+    };
+    if !first.is_ascii_alphanumeric() {
+        return false;
+    }
+    bytes.all(|b| {
+        b.is_ascii_alphanumeric()
+            || matches!(
+                b,
+                b'!' | b'#' | b'$' | b'&' | b'-' | b'^' | b'_' | b'.' | b'+'
+            )
+    })
+}
+
+impl ContentByteLimitPolicy {
+    /// Returns `true` iff `byte_length` (`0`-byte objects valid) is admitted by `self`.
+    #[must_use]
+    pub const fn admits_object_bytes(self, byte_length: u64) -> bool {
+        match self {
+            Self::Unbounded => true,
+            Self::Bounded { max_object_bytes } => byte_length <= max_object_bytes.get(),
+        }
+    }
+
+    /// Returns `true` iff `self` is monotonically equal to or narrower than `parent`.
+    #[must_use]
+    pub const fn is_within_policy(self, parent: Self) -> bool {
+        match (self, parent) {
+            (Self::Unbounded, Self::Unbounded) | (Self::Bounded { .. }, Self::Unbounded) => true,
+            (Self::Unbounded, Self::Bounded { .. }) => false,
+            (
+                Self::Bounded {
+                    max_object_bytes: child,
+                },
+                Self::Bounded {
+                    max_object_bytes: limit,
+                },
+            ) => child.get() <= limit.get(),
+        }
+    }
+
+    /// Returns the optional inclusive upper bound for `Bounded` policies, or `None` for `Unbounded`.
+    #[must_use]
+    pub const fn max_object_bytes(self) -> Option<NonZeroU64> {
+        match self {
+            Self::Unbounded => None,
+            Self::Bounded { max_object_bytes } => Some(max_object_bytes),
+        }
+    }
+}
+
+impl OpaqueContentMediaType {
+    /// Validates bounded opaque RFC 6838 `type/subtype` syntax without semantic branching (`FF-01`, `FF-02`).
+    pub fn try_new(
+        params: OpaqueContentMediaTypeConstructorParams,
+    ) -> OpaqueContentMediaTypeReturn {
+        let byte_length = params.media_type.len();
+        if byte_length == 0 || byte_length > MAX_FIRST_FINDER_MEDIA_TYPE_BYTES {
+            return Err(FirstFinderStageDeclarationError::InvalidOpaqueMediaType {
+                byte_length,
+                max_bytes: MAX_FIRST_FINDER_MEDIA_TYPE_BYTES,
+            });
+        }
+        let valid_syntax = match params.media_type.split_once('/') {
+            Some((type_part, subtype_part)) => {
+                !subtype_part.contains('/')
+                    && is_valid_rfc6838_restricted_name(type_part)
+                    && is_valid_rfc6838_restricted_name(subtype_part)
+            }
+            None => false,
+        };
+        if !valid_syntax {
+            return Err(FirstFinderStageDeclarationError::InvalidOpaqueMediaType {
+                byte_length,
+                max_bytes: MAX_FIRST_FINDER_MEDIA_TYPE_BYTES,
+            });
+        }
+        Ok(Self {
+            media_type: params.media_type,
+        })
+    }
+
+    /// Borrows the validated opaque RFC 6838 media-type string without interpreting its semantics.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        self.media_type.as_str()
+    }
+}
 
 fn validate_memory_only_transient_secret(
     expected_kind: SecretMaterialKind,
@@ -74,21 +192,15 @@ impl ForegroundIngestInputForm {
             );
         }
 
-        if params.max_tarball_bytes < MIN_FIRST_FINDER_TARBALL_BYTES
-            || params.max_tarball_bytes > MAX_FIRST_FINDER_TARBALL_BYTES
-        {
-            return Err(FirstFinderStageDeclarationError::InvalidTarballByteBounds {
-                min_bytes: MIN_FIRST_FINDER_TARBALL_BYTES,
-                max_bytes: params.max_tarball_bytes,
-                ceiling_bytes: MAX_FIRST_FINDER_TARBALL_BYTES,
-            });
-        }
+        validate_streaming_frame_bounds(params.max_verified_slice_bytes, params.max_frame_bytes)?;
 
         Ok(Self {
             plaintext_root_form: params.plaintext_root_form,
             upstream_attestation_presence: params.upstream_attestation_presence,
             attestation_scheme: params.attestation_scheme,
-            max_tarball_bytes: params.max_tarball_bytes,
+            content_byte_limit_policy: params.content_byte_limit_policy,
+            max_verified_slice_bytes: params.max_verified_slice_bytes,
+            max_frame_bytes: params.max_frame_bytes,
         })
     }
 
@@ -110,10 +222,22 @@ impl ForegroundIngestInputForm {
         self.attestation_scheme
     }
 
-    /// Returns the validated upstream tarball byte ceiling.
+    /// Returns the adapter-configured logical `u64` [`ContentByteLimitPolicy`].
     #[must_use]
-    pub const fn max_tarball_bytes(self) -> u64 {
-        self.max_tarball_bytes
+    pub const fn content_byte_limit_policy(self) -> ContentByteLimitPolicy {
+        self.content_byte_limit_policy
+    }
+
+    /// Returns the validated streaming verified-slice byte ceiling (`<= 1 MiB`).
+    #[must_use]
+    pub const fn max_verified_slice_bytes(self) -> usize {
+        self.max_verified_slice_bytes
+    }
+
+    /// Returns the validated wire/IPC frame byte ceiling (`<= 2 MiB`).
+    #[must_use]
+    pub const fn max_frame_bytes(self) -> usize {
+        self.max_frame_bytes
     }
 }
 
